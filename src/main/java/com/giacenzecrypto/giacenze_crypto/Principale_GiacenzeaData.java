@@ -2097,7 +2097,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
      */
     public static final int DETTAGLIO_INIZIO_MOVIMENTI = 19;
 
-    /** Numero di colonne del model del dettaglio: le sue 19 più le 43 della tabella dei movimenti. */
+    /** Numero di colonne del model del dettaglio: le sue 19 più le 46 della tabella dei movimenti. */
     public static final int DETTAGLIO_COLONNE = DETTAGLIO_INIZIO_MOVIMENTI + LayoutColonneMovimenti.COLONNA_MASSIMA + 1;
 
     /**
@@ -2150,7 +2150,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
     /**
      * Copia in coda alla riga del dettaglio le colonne che il movimento ha nella tabella dei movimenti: i campi
      * {@code v[0..39]} come sono, la Plusvalenza vuota come "0" (così la mostra la tabella dei movimenti, che però la
-     * scrive nel movimento: qui no), e le tre colonne derivate 40-42.
+     * scrive nel movimento: qui no), e le colonne derivate 40-45.
      *
      * @param Riga la riga del dettaglio, lunga {@link #DETTAGLIO_COLONNE}
      * @param v il movimento
@@ -2172,8 +2172,9 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
         Riga[Inizio + 40] = FontePrezzi(v.length > 40 ? v[40] : null);
         Riga[Inizio + 41] = AliasGruppoWallet(DatabaseH2.Pers_GruppoWallet_Leggi(v[3], true), AliasGruppi);
         Riga[Inizio + 42] = Operazioni == null ? "" : Operazioni.getOrDefault(v[0], "");
-        Riga[Inizio + 43] = Derivati.ColonnaDerivato(v);
+        Riga[Inizio + 43] = Derivati.Natura(v);
         Riga[Inizio + 44] = Derivati.ColonnaRisultato(v);
+        Riga[Inizio + 45] = Derivati.ColonnaPnLTotale(v);
     }
 
     /**

@@ -46,6 +46,9 @@ import java.util.zip.GZIPInputStream;
  *       si chiudono alla data di riscatto dello storico ordini (OKX le converte in token di Liquid Staking, senza bill
  *       di riscatto). Gli interessi maturati dentro Earn non sono in nessuno dei due: mentre le monete sono in Earn
  *       l'archivio, che li registra, e' piu' alto di OKX esattamente di quegli interessi.</li>
+ *   <li><b>Le posizioni a voucher non sono contante</b>: i bill di un episodio su derivati pagato con un voucher
+ *       ({@link OKXVoucher}) hanno un {@code bal} che parte dal valore del voucher e formano una catena che l'archivio non
+ *       ha (l'archivio importa solo il bill 257). Si tolgono prima di costruire le catene ({@link #EscludiEpisodiVoucher}).</li>
  * </ul>
  * Prima del primo bill dei documenti la giacenza non si conosce ({@code n.d.}); una catena il cui primo bill non parte
  * da zero esisteva gia' prima dei documenti, e il suo saldo di partenza vale fino a quel bill.
@@ -320,13 +323,16 @@ final class GiacenzeExchange {
     static StoricoOKX DaFile(Collection<File> File_) {
         Map<String, Bill> bills = new LinkedHashMap<>();
         Map<String, OrdineOnChain> ordini = new LinkedHashMap<>();
+        Map<String, JsonObject> grezzi = new LinkedHashMap<>();
         long[] inizioRichiesto = {Long.MAX_VALUE};
-        for (File f : File_) LeggiDocumento(f, bills, ordini, inizioRichiesto);
+        for (File f : File_) LeggiDocumento(f, bills, ordini, inizioRichiesto, grezzi);
+        EscludiEpisodiVoucher(bills, grezzi);
         return bills.isEmpty() ? null : Costruisci(bills.values(), ordini.values(), inizioRichiesto[0] < INIZIO_STORIA_COMPLETA);
     }
 
     /** Legge un documento NDJSON, tollerando la riga troncata di uno scaricamento interrotto. */
-    private static void LeggiDocumento(File f, Map<String, Bill> Bills, Map<String, OrdineOnChain> Ordini, long[] InizioRichiesto) {
+    private static void LeggiDocumento(File f, Map<String, Bill> Bills, Map<String, OrdineOnChain> Ordini, long[] InizioRichiesto,
+                                       Map<String, JsonObject> Grezzi) {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(
                 new GZIPInputStream(new FileInputStream(f)), StandardCharsets.UTF_8))) {
             String linea;
@@ -337,7 +343,7 @@ final class GiacenzeExchange {
                     break;
                 }
                 if (linea == null) break;
-                LeggiRisposta(linea, Bills, Ordini, InizioRichiesto);
+                LeggiRisposta(linea, Bills, Ordini, InizioRichiesto, Grezzi);
             }
         } catch (IOException e) {
             LoggerGC.ScriviErrore(e);
@@ -345,15 +351,21 @@ final class GiacenzeExchange {
     }
 
     static void LeggiRisposta(String Linea, Map<String, Bill> Bills, Map<String, OrdineOnChain> Ordini) {
-        LeggiRisposta(Linea, Bills, Ordini, new long[]{Long.MAX_VALUE});
+        LeggiRisposta(Linea, Bills, Ordini, new long[]{Long.MAX_VALUE}, null);
+    }
+
+    static void LeggiRisposta(String Linea, Map<String, Bill> Bills, Map<String, OrdineOnChain> Ordini, long[] InizioRichiesto) {
+        LeggiRisposta(Linea, Bills, Ordini, InizioRichiesto, null);
     }
 
     /**
      * Una riga {@code {ts, script, argomenti, risposta}}: i bill dei due conti e gli ordini On-chain Earn.
      *
      * @param InizioRichiesto il minimo {@code startDate} degli scaricamenti dei bill, aggiornato qui
+     * @param Grezzi se non {@code null}, dove tenere i bill del Trading come letti (per {@link #EscludiEpisodiVoucher})
      */
-    static void LeggiRisposta(String Linea, Map<String, Bill> Bills, Map<String, OrdineOnChain> Ordini, long[] InizioRichiesto) {
+    static void LeggiRisposta(String Linea, Map<String, Bill> Bills, Map<String, OrdineOnChain> Ordini, long[] InizioRichiesto,
+                              Map<String, JsonObject> Grezzi) {
         JsonObject r;
         try {
             JsonElement e = JsonParser.parseString(Linea);
@@ -367,9 +379,9 @@ final class GiacenzeExchange {
         } catch (RuntimeException troncata) {
             return;
         }
-        AggiungiBill(r, "okx_fundingBills", "F", Bills);
-        AggiungiBill(r, "okx_tradingBills", "T", Bills);
-        AggiungiBill(r, "okx_archivioBills", "T", Bills);
+        AggiungiBill(r, "okx_fundingBills", "F", Bills, null);
+        AggiungiBill(r, "okx_tradingBills", "T", Bills, Grezzi);
+        AggiungiBill(r, "okx_archivioBills", "T", Bills, Grezzi);
         for (String k : new String[]{"staking_storico", "staking_attivi"}) {
             if (!r.has(k) || !r.get(k).isJsonArray()) continue;
             for (JsonElement el : r.getAsJsonArray(k)) {
@@ -393,7 +405,7 @@ final class GiacenzeExchange {
         }
     }
 
-    private static void AggiungiBill(JsonObject r, String Chiave, String Conto, Map<String, Bill> Bills) {
+    private static void AggiungiBill(JsonObject r, String Chiave, String Conto, Map<String, Bill> Bills, Map<String, JsonObject> Grezzi) {
         if (!r.has(Chiave) || !r.get(Chiave).isJsonArray()) return;
         for (JsonElement el : r.getAsJsonArray(Chiave)) {
             if (!el.isJsonObject()) continue;
@@ -411,7 +423,26 @@ final class GiacenzeExchange {
                 continue;
             }
             Bills.putIfAbsent(Conto + "|" + id, new Bill(Conto, ccy, ts, billId, chg, bal, Testo(o, "type"), Testo(o, "notes")));
+            if (Grezzi != null) Grezzi.putIfAbsent(id, o);
         }
+    }
+
+    /**
+     * Toglie dai bill quelli delle posizioni su derivati aperte con un voucher ({@link OKXVoucher}, stessa identita'
+     * esatta dell'import). Il margine di quelle posizioni e' del voucher, non contante: i loro bill portano un {@code bal}
+     * che parte da un saldo mai visto (il valore del voucher) e, senza questa esclusione, la catena che ne nasce
+     * resta per sempre nella somma, come un saldo che l'archivio non ha. Il bill 257 (l'unico accredito vero) resta,
+     * e continua la catena del contante. L'analisi gira sui bill di tutti i documenti insieme: un episodio puo'
+     * aprirsi in uno scaricamento e chiudersi in un altro.
+     *
+     * @param Bills i bill letti, modificata
+     * @param Grezzi i bill del Trading come letti, per {@code billId}
+     */
+    static void EscludiEpisodiVoucher(Map<String, Bill> Bills, Map<String, JsonObject> Grezzi) {
+        if (Grezzi == null || Grezzi.isEmpty()) return;
+        com.google.gson.JsonArray tutti = new com.google.gson.JsonArray();
+        for (JsonObject o : Grezzi.values()) tutti.add(o);
+        for (String id : OKXVoucher.Analizza(tutti).omessi) Bills.remove("T|" + id);
     }
 
     private static String Testo(JsonObject o, String k) {

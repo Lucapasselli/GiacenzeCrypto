@@ -265,7 +265,7 @@ public final class Principale_DerivatiMarcatura {
             t.append("Anni: ").append(perAnno).append("\n\n");
             t.append("Marcare dice solo che cosa sono: non cambia nessuna plusvalenza, giacenza o anno già dichiarato. ")
              .append("I movimenti restano da classificare e potranno essere classificati con la voce Classifica come derivato. ")
-             .append("Compariranno nelle colonne Derivato e Risultato derivati, nel totale dei redditi da derivati e negli avvisi sui derivati.\n");
+             .append("Compariranno nelle colonne Derivato e PnL Derivati in Euro, nel totale dei redditi da derivati e negli avvisi sui derivati.\n");
         }
         if (!piano.sposta.isEmpty()) {
             Map<String, Integer> perExchange = new TreeMap<>();

@@ -207,4 +207,37 @@ class GiacenzeExchangeTest {
         List<String> d = GiacenzeExchange.DifferenzeSaldi(archivio, binance);
         assertEquals(List.of("BTC: programma 0.5, Binance 0.3", "SOL: programma 0, Binance 2"), d);
     }
+
+    private static String billJson(String id, String ts, String type, String sub, String inst, String chg, String bal, String posBal, String posChg) {
+        return "{\"billId\":\"" + id + "\",\"ts\":\"" + ts + "\",\"ccy\":\"USDC\",\"type\":\"" + type + "\",\"subType\":\"" + sub
+                + "\",\"instType\":\"" + (inst.isEmpty() ? "" : "FUTURES") + "\",\"instId\":\"" + inst + "\",\"balChg\":\"" + chg
+                + "\",\"bal\":\"" + bal + "\",\"posBal\":\"" + posBal + "\",\"posBalChg\":\"" + posChg + "\"}";
+    }
+
+    /** Un episodio a voucher (margine 40, mai contante) non e' una catena di saldo: resta solo il 257 sulla catena del contante. */
+    @Test
+    void unEpisodioAVoucherNonEUnSaldo() {
+        String xp = "TESTCOIN-USD_UM_XPERP-999999";
+        long t0 = 1_800_000_000_000L;
+        String json = "{\"risposta\":{\"okx_tradingBills\":["
+                + billJson("4000", String.valueOf(t0 - 1000), "1", "11", "", "100", "100", "0", "0") + ","
+                + billJson("4001", String.valueOf(t0), "2", "1", xp, "-15.01", "25.02", "15", "15") + ","
+                + billJson("4002", String.valueOf(t0), "2", "1", xp, "-25.02", "0", "40", "25") + ","
+                + billJson("4003", String.valueOf(t0 + 600_000), "2", "2", xp, "41.46", "41.46", "0", "-40") + ","
+                + billJson("4004", String.valueOf(t0 + 604_000), "1", "257", "", "1.43", "101.43", "0", "0")
+                + "]}}";
+        Map<String, GiacenzeExchange.Bill> bills = new LinkedHashMap<>();
+        Map<String, GiacenzeExchange.OrdineOnChain> ordini = new LinkedHashMap<>();
+        Map<String, com.google.gson.JsonObject> grezzi = new LinkedHashMap<>();
+        GiacenzeExchange.LeggiRisposta(json, bills, ordini, new long[]{0}, grezzi);
+        assertEquals(5, bills.size());
+
+        GiacenzeExchange.StoricoOKX senza = GiacenzeExchange.Costruisci(bills.values(), ordini.values());
+        assertEquals(0, new BigDecimal("142.89").compareTo(senza.Saldo("USDC", t0 + 700_000)), "senza l'esclusione il voucher conta come contante");
+
+        GiacenzeExchange.EscludiEpisodiVoucher(bills, grezzi);
+        assertEquals(2, bills.size(), "restano il deposito e il 257");
+        GiacenzeExchange.StoricoOKX s = GiacenzeExchange.Costruisci(bills.values(), ordini.values());
+        assertEquals(0, new BigDecimal("101.43").compareTo(s.Saldo("USDC", t0 + 700_000)));
+    }
 }

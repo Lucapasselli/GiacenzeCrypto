@@ -265,13 +265,93 @@ public final class Derivati {
         return Tipo(v);
     }
 
+    /** Prefisso della {@link #Natura} dei movimenti di derivati. */
+    static final String NATURA_PREFISSO = "Derivati: ";
+
     /**
-     * Colonna 44 "Risultato derivati": il risultato in euro di {@code [46]} come testo, vuota se il movimento non ne ha uno.
+     * La <b>natura</b> di un movimento marcato con {@code [44]}, in parole, per la colonna 43 della tabella dei movimenti. Il
+     * suffisso dell'ID ({@code DC}, {@code PC}, {@code CM}, {@code TI}) descrive solo la forma del movimento (deposito, prelievo,
+     * commissione, trasferimento) e per un derivato è ambiguo: qui si dice cosa è davvero. <b>Solo per la vista</b>: calcolata,
+     * mai salvata, nessun motore la legge. Vuota se il movimento non è marcato.
+     * <ul>
+     *   <li>{@code PNL}, {@code FUNDING}, {@code BONUS}, ...: <i>incassato</i> con {@code DDV}, <i>pagato</i> con {@code PDV},
+     *       <i>da classificare</i> se il campo 18 non ha ancora il marcatore (la commissione e il rimborso non hanno verso);</li>
+     *   <li>{@code MARGINE}: <i>margine versato</i> se va dallo spot al conto derivati, <i>margine rientrato</i> nel verso
+     *       opposto (letto dalla gamba: {@code Derivati} in entrata o {@code Principale} in uscita = versato);</li>
+     *   <li>{@code CONTRATTO}: <i>apertura</i> con {@code DCZ} (o token in entrata), <i>chiusura</i> con {@code PWN} (o token in uscita);</li>
+     *   <li>{@code DUAL}: <i>Dual Investment</i>, che non è un derivato per il programma ma porta l'etichetta.</li>
+     * </ul>
+     */
+    public static String Natura(String[] v) {
+        String tipo = Tipo(v);
+        if (tipo.isEmpty()) return "";
+        if (tipo.equals(DUAL)) return "Dual Investment";
+        boolean entrata = v.length > 11 && v[11] != null && !v[11].isBlank();
+        boolean uscita = v.length > 8 && v[8] != null && !v[8].isBlank();
+        String c18 = v.length > 18 && v[18] != null ? v[18] : "";
+        if (tipo.equals(MARGINE)) {
+            if (entrata == uscita) return NATURA_PREFISSO + "margine";
+            boolean sulConto = v.length > 4 && v[4] != null && OKXDerivati.SOTTOWALLET.equals(v[4]);
+            return NATURA_PREFISSO + (entrata == sulConto ? "margine versato" : "margine rientrato");
+        }
+        if (tipo.equals(CONTRATTO)) {
+            if (c18.contains("DCZ")) return NATURA_PREFISSO + "apertura contratto";
+            if (c18.contains("PWN")) return NATURA_PREFISSO + "chiusura contratto";
+            if (entrata == uscita) return NATURA_PREFISSO + "contratto";
+            return NATURA_PREFISSO + (entrata ? "apertura contratto" : "chiusura contratto");
+        }
+        String cosa;
+        boolean senzaVerso = false;
+        switch (tipo) {
+            case PNL -> cosa = "PnL";
+            case FUNDING -> cosa = "funding";
+            case BONUS -> cosa = "bonus";
+            case CONSEGNA -> cosa = "consegna";
+            case COMMISSIONE -> {
+                cosa = "commissione";
+                senzaVerso = true;
+            }
+            case RIMBORSO_COMMISSIONI -> {
+                cosa = "rimborso commissioni";
+                senzaVerso = true;
+            }
+            default -> cosa = tipo.toLowerCase(java.util.Locale.ROOT);
+        }
+        if (senzaVerso) return NATURA_PREFISSO + cosa;
+        if (c18.contains(MARCATORE_ACCREDITO)) return NATURA_PREFISSO + cosa + " incassato";
+        if (c18.contains(MARCATORE_ADDEBITO)) return NATURA_PREFISSO + cosa + " pagato";
+        return NATURA_PREFISSO + cosa + " da classificare";
+    }
+
+    /**
+     * Colonna 44 "PnL Derivati in Euro": il risultato in euro di {@code [46]} come testo, vuota se il movimento non ne ha uno.
      * Il risultato dei derivati non e' in {@code v[19]}: va letto da qui.
      */
     public static String ColonnaRisultato(String[] v) {
         java.math.BigDecimal r = Risultato(v);
         return r == null ? "" : r.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+
+    /**
+     * Colonna 45 "PnL Crypto e Derivati": la plusvalenza delle cripto-attivita' ({@code [19]}) piu' il risultato dei
+     * derivati ({@code [46]}), un campo vuoto vale zero, come testo con due decimali. <b>Solo per la vista</b>: non si
+     * scrive mai nel movimento e non entra in nessuna somma dei riquadri ne' dei quadri (il risultato dei derivati non
+     * si somma mai a {@code v[19]}). Vuota se il movimento non ha ne' l'uno ne' l'altro.
+     */
+    public static String ColonnaPnLTotale(String[] v) {
+        java.math.BigDecimal crypto = null;
+        if (v != null && v.length > 19 && v[19] != null && !v[19].isBlank()) {
+            try {
+                crypto = new java.math.BigDecimal(v[19].trim());
+            } catch (NumberFormatException e) {
+                crypto = null;
+            }
+        }
+        java.math.BigDecimal derivati = Risultato(v);
+        if (crypto == null && derivati == null) return "";
+        java.math.BigDecimal somma = (crypto == null ? java.math.BigDecimal.ZERO : crypto)
+                .add(derivati == null ? java.math.BigDecimal.ZERO : derivati);
+        return somma.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
     /**
@@ -413,7 +493,7 @@ public final class Derivati {
         if (classificatiAnno > 0) {
             java.math.BigDecimal r = RisultatoDellAnno(Anno);
             sb.append("\n\n").append(classificatiAnno).append(classificatiAnno == 1 ? " movimento dell'anno è classificato" : " movimenti dell'anno sono classificati")
-                    .append(" come derivati: il loro risultato (colonna Risultato derivati");
+                    .append(" come derivati: il loro risultato (colonna PnL Derivati in Euro");
             if (r != null) sb.append(", in totale ").append(r.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()).append(" euro nel ").append(Anno);
             sb.append(") è riportato nel quadro T/RT, nella sezione dei redditi diversi di natura finanziaria, movimento per movimento.");
         }

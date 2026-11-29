@@ -297,6 +297,11 @@ public class Tabelle {
                     setBackground(bg);
                     setForeground(rosso);
                 }
+                else if (tabMovimenti && (mCol == 44 || mCol == 45) && value != null && !value.toString().isBlank()) {
+                    //PnL Derivati e PnL Crypto e Derivati: verde se positivo, rosso se negativo, zero col colore normale
+                    c.setBackground(bg);
+                    setForeground(ColoreSegno(value, fore));
+                }
                 else if (value!=null && table.convertColumnIndexToModel(col)==19 && value.toString().trim().contains("-")) {
                   //  bg = (row % 2 == 0 ? grigioChiaro : bianco);
                     c.setBackground(bg);
@@ -715,9 +720,10 @@ public class Tabelle {
                 }
             else if (Boolean.TRUE.equals(table.getClientProperty(PROP_COLORA_SOLO_QTA_E_DIFFERENZA))) {
                     //Tabella dettaglio di "Giacenze a data": solo Quantita' (5) e Differenza valore - costo (17)
-                    //hanno un colore (verde se positivi, rosso se negativi), il resto resta del colore normale
+                    //hanno un colore (verde se positivi, rosso se negativi), come i due PnL dei derivati ripetuti in coda; il resto resta del colore normale
                     c.setBackground(bg);
-                    c.setForeground(ColoreSegno(col == 5 || col == 17 ? value : null, fore));
+                    c.setForeground(ColoreSegno(col == 5 || col == 17 || col == Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI + 44
+                            || col == Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI + 45 ? value : null, fore));
                     //Qta Blockchain: confronto con la Qta Residua a fine secondo (le righe di una transazione sono piu' d'una)
                     if (col == 18 && table.getClientProperty(PROP_CONFRONTO_BLOCKCHAIN) instanceof java.util.Map<?, ?> Confronto) {
                         Object Archivio = Confronto.get(String.valueOf(table.getModel().getValueAt(modelRow, 8)));

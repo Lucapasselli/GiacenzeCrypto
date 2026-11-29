@@ -472,7 +472,7 @@ public class Importazioni {
                 + "Il programma li gestisce come derivati (le opzioni non ancora). Profitti, perdite, funding, commissioni e bonus "
                 + "appena importati sono già <b>classificati come derivati</b> (salvo quelli di anni con una dichiarazione "
                 + "definitiva archiviata, per cui il programma chiede): il loro risultato va nella colonna "
-                + "<i>Risultato derivati</i> della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività. "
+                + "<i>PnL Derivati in Euro</i> della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività. "
                 + "Il conto derivati è parte del derivato: il passaggio di cripto-attività dallo spot al conto è una cessione, "
                 + "per i perpetui e i futures di OKX il contratto è neutro e il reddito è calcolato in "
                 + "<b>LIFO</b>. Il risultato compare nel quadro <b>T/RT</b>, nella sezione dei redditi diversi di natura "

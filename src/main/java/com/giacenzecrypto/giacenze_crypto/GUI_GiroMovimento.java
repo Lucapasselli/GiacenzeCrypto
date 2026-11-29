@@ -57,7 +57,7 @@ public class GUI_GiroMovimento extends JDialog {
         testo.setBorder(BorderFactory.createEmptyBorder(10, 10, 6, 10));
 
         DefaultTableModel modello = new DefaultTableModel(new Object[0][0], new Object[]{"Data e ora", "Spiegazione", "Uscita",
-            "Entrata", "Valore (euro)", "Plusvalenza", "Risultato derivati", "Legame", "Exchange", "Wallet", "Movimento", "ID"}) {
+            "Entrata", "Valore (euro)", "PnL Crypto in Euro", "PnL Derivati in Euro", "Legame", "Exchange", "Wallet", "Movimento", "ID"}) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;

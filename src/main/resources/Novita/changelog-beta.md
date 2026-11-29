@@ -5,6 +5,26 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.09
+
+Questa versione aggiunge la scheda Carte, completa la Dashboard con il capitale investito e cambia i nomi di alcune colonne della tabella dei movimenti. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Carte**: nuova scheda *Carte*, prima della *Carta Crypto.com*, con le spese di tutte le carte in un elenco solo: schede riassuntive, totali per anno o per mese, ricerca per descrizione e somma delle righe che si vedono. La carta Crypto.com si legge dal suo file CSV, le altre carte (Binance, ether.fi, MiniPay, OKX) dai movimenti classificati come spesa con carta. È un quadro informativo: non entra nei calcoli delle plusvalenze né nelle dichiarazioni.
+
+- **Dashboard**: tre schede nuove, *Capitale investito*, *Cashout e spese* e *Capitale a rischio* (investito meno cashout dal primo anno fino a fine anno), con le commissioni escluse. I depositi e prelievi cripto non classificati non sono nel conto e la scheda li dichiara. Le schede si dispongono in base alla larghezza della finestra, così non escono più dal monitor, e il valore a fine anno coincide ora con quello a inizio dell'anno dopo. Sono numeri informativi, senza effetto sui calcoli.
+
+- **Derivati nella tabella dei movimenti**: la colonna *Derivato* si chiama ora *Natura* e dice cosa è davvero il movimento (margine versato, margine rientrato, apertura contratto, PnL pagato, funding incassato, commissione), perché il suffisso dell'ID dice solo la forma, deposito o prelievo. Il filtro della colonna segue il nuovo nome.
+
+- **Colonne dei PnL nella tabella dei movimenti**: *Plusvalenza in EURO* si chiama ora *PnL Crypto in Euro* e *Risultato derivati* si chiama *PnL Derivati in Euro*, in vista di default. Nuova colonna *PnL Crypto e Derivati*, da attivare in *Colonne*, che somma le due. I due totali sotto la tabella si chiamano *PnL Crypto in Tabella* e *PnL Derivati in Tabella*. I PnL sono in verde se positivi e in rosso se negativi.
+
+**Correzione di bug**
+
+- **Giacenze a data, "Qta OKX" con le posizioni pagate con voucher**: la quantità letta dai saldi di OKX risultava più alta di quella vera quando una posizione su derivati era pagata con un voucher. Ora il voucher non conta come contante. Solo visualizzazione.
+
+- **Gestione Wallet, wallet MiniPay nel gruppo «Wallet da Classificare»**: il wallet MiniPay su Celo compariva ancora fra quelli da classificare. Ora la tabella trova il gruppo giusto. Solo visualizzazione.
+
 ## Versione 1.0.66.08
 
 Questa versione aggiunge la scheda Dashboard e il tema Blu, cambia la tipologia dei contratti derivati e corregge un avviso dopo l'importazione OKX. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

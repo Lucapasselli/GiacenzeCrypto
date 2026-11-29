@@ -269,6 +269,8 @@ private static final long serialVersionUID = 3L;
     /** La scheda Dashboard (a codice, prima fra quelle di {@code CDC}) e la versione dei movimenti con cui è stata compilata. */
     private transient GUI_Dashboard Dashboard;
     private long dashboardVersione = -1;
+    /** La scheda Carte (a codice): le spese di tutte le carte, informativa. Si ricompila ogni volta che la si apre. */
+    private transient GUI_Carte Carte;
     /** Grafico della giacenza e del valore della moneta selezionata in "Giacenze a data" (scheda accanto al dettaglio). */
     private transient GiacenzeaData_Grafico GiacenzeaData_Grafico;
     
@@ -526,6 +528,12 @@ private static final long serialVersionUID = 3L;
                 Dashboard_Aggiorna(false);
                 Dashboard.AlMostrarsi();
             }
+        });
+        //Scheda "Carte" (senza .form), prima della "Carta Crypto.com" di cui legge i dati: la posizione si ricava dal componente
+        Carte = new GUI_Carte(this::Carte_Aggiorna);
+        CDC.insertTab("Carte", null, Carte, null, CDC.indexOfComponent(CDC_CardWallet_Pannello));
+        CDC.addChangeListener(e -> {
+            if (CDC.getSelectedComponent() == Carte) Carte_Aggiorna();
         });
         //Scheda "Redditi da derivati" del quadro RT (senza .form): si riempie alla scelta dell'anno in RT_CompilaTabellaDettagli
         RT_Derivati = new GUI_RT_Derivati();
@@ -1592,14 +1600,14 @@ private static final long serialVersionUID = 3L;
 
             },
             new String [] {
-                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>Plusvalenza<br>in EURO</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Derivato", "Risultato derivati"
+                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>"
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
+                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
             };
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -1722,6 +1730,8 @@ private static final long serialVersionUID = 3L;
         TransazioniCryptoTabella.getTableHeader().setPreferredSize(new Dimension(TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 100));
         Tabelle.ColoraRigheTabellaCrypto(TransazioniCryptoTabella);
         Tabelle.Tabelle_FiltroColonne(TransazioniCryptoTabella,TransazioniCryptoFiltro_Text,popup);
+        //I due PnL dei derivati sono testo nel model: si ordinano comunque per valore
+        Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 44, 45);
 
         TransazioniCrypto_Bottone_Importa.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
         TransazioniCrypto_Bottone_Importa.setText("<html><center><b>Carica CSV</b></html>");
@@ -1777,7 +1787,7 @@ private static final long serialVersionUID = 3L;
 
         TransazioniCrypto_Label_Plusvalenza.setFont(new java.awt.Font("Noto Sans", 1, 14)); // NOI18N
         TransazioniCrypto_Label_Plusvalenza.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        TransazioniCrypto_Label_Plusvalenza.setText("Plusvalenze cripto della tabella : ");
+        TransazioniCrypto_Label_Plusvalenza.setText("PnL Crypto in Tabella : ");
 
         TransazioniCrypto_Text_Plusvalenza.setEditable(false);
         TransazioniCrypto_Text_Plusvalenza.setBackground(new java.awt.Color(51, 51, 51));
@@ -1948,7 +1958,7 @@ private static final long serialVersionUID = 3L;
 
         TransazioniCrypto_Label_Derivati.setFont(new java.awt.Font("Noto Sans", 1, 14)); // NOI18N
         TransazioniCrypto_Label_Derivati.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        TransazioniCrypto_Label_Derivati.setText("Derivati della tabella : ");
+        TransazioniCrypto_Label_Derivati.setText("PnL Derivati in Tabella : ");
 
         TransazioniCrypto_Text_Derivati.setEditable(false);
         TransazioniCrypto_Text_Derivati.setBackground(new java.awt.Color(51, 51, 51));
@@ -7757,7 +7767,18 @@ private void SettaIcone(){
             String jsonLayoutColonne = DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE);
             LayoutColonneMovimenti layoutColonne = LayoutColonneMovimenti.fromJson(jsonLayoutColonne);
             if (layoutColonne != null) {
+                //"PnL Derivati in Euro" (44) e' in vista di default: a chi ha gia' un layout salvato la si aggiunge una volta
+                //sola, subito dopo il PnL Crypto (19). Se poi la toglie, il segno resta e non torna
+                if (!"SI".equals(DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI))) {
+                    layoutColonne = layoutColonne.conColonna(44, 19);
+                    DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE, layoutColonne.toJson());
+                    DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI, "SI");
+                }
                 LayoutColonneMovimenti.applica(TransazioniCryptoTabella, layoutColonne);
+            } else if (!"SI".equals(DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI))) {
+                //Nessun layout salvato: si vede il default, che ha gia' la colonna 44. Il segno va scritto lo stesso, altrimenti chi la
+                //toglie e salva il suo primo layout la rivedrebbe una volta al riavvio successivo
+                DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI, "SI");
             }
         } catch (Exception eLayoutColonne) {
             System.out.println("AggiornaSpunte: layout colonne movimenti non applicato : " + eLayoutColonne.getMessage());
@@ -15642,6 +15663,37 @@ if (result.isAction("delete-all")) {
         }
     }
 
+    /**
+     * Compila la scheda Carte: le righe del CSV della carta Crypto.com (con l'abbinamento delle ricariche al Fiat Wallet caricato) e
+     * le spese con carta dei movimenti. Le mappe sono non sincronizzate e un caricamento le può modificare: si lavora su copie e, se
+     * una modifica è in corso, la scheda lo dice invece di mostrare un elenco a metà. La logica sta in {@link Principale_Carte}.
+     */
+    private void Carte_Aggiorna() {
+        try {
+            java.util.List<String[]> movimenti = new java.util.ArrayList<>(MappaCryptoWallet.values());
+            Map<String, String> righeCarta = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            righeCarta.putAll(CDC_CardWallet_Mappa);
+            Map<String, String> righeFiat = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            righeFiat.putAll(CDC_FiatWallet_Mappa);
+
+            Principale_Carte.Esito cryptoCom = Principale_Carte.DaCartaCryptoCom(righeCarta);
+            java.util.List<Principale_Carte.Voce> voci = new java.util.ArrayList<>(
+                    Principale_Carte.AbbinaRicariche(cryptoCom.voci(), righeFiat));
+            voci.addAll(Principale_Carte.DaMovimenti(movimenti));
+
+            java.util.List<String> note = new java.util.ArrayList<>();
+            if (cryptoCom.righeSenzaEuro() > 0) {
+                note.add(cryptoCom.righeSenzaEuro() + " righe del file della carta Crypto.com non hanno un importo in euro e non sono contate.");
+            }
+            String nonAbbinate = Principale_Carte.AvvisoRicaricheNonAbbinate(voci);
+            if (nonAbbinate != null) note.add(nonAbbinate);
+            Carte.Imposta(voci, TabellaCryptodaAggiornare ? "Il registro si sta aggiornando: premi Aggiorna fra qualche istante." : null,
+                    note.isEmpty() ? null : String.join(" ", note));
+        } catch (java.util.ConcurrentModificationException ex) {
+            Carte.Imposta(java.util.List.of(), "Il registro si sta aggiornando: premi Aggiorna fra qualche istante.", null);
+        }
+    }
+
     /** Un solo thread per i valori della Dashboard: l'ultima richiesta vince, le precedenti ancora in coda si saltano. */
     private final java.util.concurrent.ExecutorService dashboardValoreEsecutore = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "DashboardValore");
@@ -22016,7 +22068,7 @@ try {
                 //li ricava TransazioniCrypto_AggiornaRiquadriTotali dalle righe che la tabella mostra davvero
                 if (costruisciRighe) {
                     Object[] z = Funzioni.Converti_String_Object(v);
-                    //z ha tanti elementi quanti v[] (45), ma il model ne ha 43: il resto viene
+                    //z ha tanti elementi quanti v[] (48), ma il model ne ha 46: il resto viene
                     //troncato da DefaultTableModel.justifyRows. Le posizioni 40-42 del *model* non
                     //sono v[40]-v[42] "grezzi": sono state aggiunte in coda apposta (vedi
                     //LayoutColonneMovimenti) per non spostare nessun indice esistente, quindi vanno
@@ -22040,10 +22092,13 @@ try {
                     //la ricerca e i filtri di colonna agiscono sul model, e lì il campo 45 non c'è. Fino al
                     //2026-10-05 mostrava v[43], che allora conteneva anche i contratti
                     z[42] = OperazioneDi.getOrDefault(v[0], "");
-                    //[43] "Derivato" e [44] "Risultato derivati": come la 42 non sono v[43]/v[44] ma il marcatore dei derivati (v[44]) e il
+                    //[43] "Derivato" e [44] "PnL Derivati in Euro": come la 42 non sono v[43]/v[44] ma il marcatore dei derivati (v[44]) e il
                     //risultato in euro (v[46]). Servono a filtrare e a vedere il reddito dei derivati, che non e' in v[19]
-                    z[43] = Derivati.ColonnaDerivato(v);
+                    z[43] = Derivati.Natura(v);
                     z[44] = Derivati.ColonnaRisultato(v);
+                    //[45] "PnL Crypto e Derivati": v[19] + v[46] solo per la vista. Va impostata sempre: z ha 48 elementi
+                    //(Converti_String_Object ne produce quanti v[]) e senza questa la colonna mostrerebbe v[45], la chiave dell'operazione
+                    z[45] = Derivati.ColonnaPnLTotale(v);
                     ModelloTabellaCrypto.addRow(z);
                 }
             }
@@ -22081,6 +22136,7 @@ try {
             //Va PRIMA del ripristino dell'ordinamento, così l'ordinamento lavora solo sulle righe
             //rimaste visibili invece che su tutte.
             Tabelle.Tabelle_FiltroColonne(TransazioniCryptoTabella,TransazioniCryptoFiltro_Text,popup);
+            Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 44, 45);
 
            // Ripristino l’ordinamento precedente
             if (sortKeys != null) {

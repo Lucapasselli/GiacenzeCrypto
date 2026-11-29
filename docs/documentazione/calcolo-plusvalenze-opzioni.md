@@ -426,7 +426,7 @@ importati nascono già **classificati come derivati** (accredito o addebito da d
 si classificano con la voce *Classifica come derivato* del menu dei movimenti. Se un movimento importato ha la data
 in un anno con una dichiarazione definitiva archiviata resta da classificare, per non cambiare i valori di
 quell'anno, e alla fine dell'importazione il programma chiede se classificarlo comunque. Il risultato dei derivati va nella
-colonna *Risultato derivati* della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività, e
+colonna *PnL Derivati in Euro* della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività, e
 compare nel **quadro T/RT** (vedi [Derivati nei quadri T e RT](#derivati-quadri)), mentre il valore del conto derivati compare nel quadro W/RW con il codice 9 (vedi [Il conto derivati](#conto-derivati)). Per i perpetui e i futures di OKX e di Bybit (conto Derivati e
 Unified Trading Account) il reddito è il differenziale calcolato in LIFO sulla chiusura di ogni posizione, nelle
 posizioni in cui i prezzi di esecuzione ricostruiscono il profitto che l'exchange dichiara. Altrimenti, per esempio
@@ -620,7 +620,7 @@ I redditi da derivati vanno nella **sezione II-A del quadro RT** (modello Reddit
 del quadro T** (modello 730), insieme agli altri redditi diversi di natura finanziaria tassati al 26%. Il programma
 riporta i movimenti classificati come derivati. Quelli non classificati restano cripto-attività.
 
-**Il criterio: movimento per movimento.** Ogni movimento dell'anno con un valore nella colonna *Risultato derivati* va
+**Il criterio: movimento per movimento.** Ogni movimento dell'anno con un valore nella colonna *PnL Derivati in Euro* va
 nella colonna 1 (differenziali positivi e altri proventi) se è positivo, e nella colonna 2 (costi) senza segno se è
 negativo. Il criterio è uguale per ogni exchange, perché le singole posizioni non sempre si possono individuare: gli
 export di alcuni exchange non riportano il contratto. Il risultato, cioè la somma algebrica di differenziali, proventi e
@@ -628,7 +628,7 @@ oneri, non dipende dal modo di raggruppare. Le due colonne sono arrotondate all'
 
 Esempio con cifre inventate, anno 2025:
 
-| Movimento | Risultato derivati |
+| Movimento | PnL Derivati in Euro |
 |---|---|
 | OKX chiusura 1 (LIFO) | +300 |
 | OKX chiusura 2 (LIFO) | −100 |

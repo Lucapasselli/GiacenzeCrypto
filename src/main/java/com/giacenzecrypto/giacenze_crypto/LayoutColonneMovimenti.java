@@ -54,6 +54,9 @@ public final class LayoutColonneMovimenti {
     /** Chiave in {@code personale.mv.db} (via {@code DatabaseH2.Pers_Opzioni_*}). */
     public static final String OPZIONE = "Movimenti_LayoutColonne";
 
+    /** Segno che la colonna "PnL Derivati in Euro" (44), in vista di default, e' gia' stata aggiunta al layout salvato dell'utente. */
+    public static final String OPZIONE_MIGRAZIONE_PNL_DERIVATI = "Movimenti_LayoutColonne_PnLDerivati";
+
     /** Indici di model mai offerti all'utente: id, campi ausiliari letti dai renderer, colonne "null". */
     static final List<Integer> COLONNE_INTERNE = List.of(0,2,22, 32, 33, 35, 36, 37, 38, 39);
 
@@ -61,10 +64,10 @@ public final class LayoutColonneMovimenti {
     static final List<Integer> COLONNE_FISSE = List.of(1, 3, 5, 8, 10, 11, 13);
 
     /** Ordine di default delle colonne visibili: coincide con lo storico di NascondiColonneTabellaCrypto(). */
-    static final List<Integer> ORDINE_DEFAULT = List.of(1, 3, 4, 5, 6, 8, 10, 11, 13, 15, 17, 19);
+    static final List<Integer> ORDINE_DEFAULT = List.of(1, 3, 4, 5, 6, 8, 10, 11, 13, 15, 17, 19, 44);
 
-    /** Indice di model massimo esistente (0-based): 40 = Fonte Prezzi, 41 = Alias Gruppo Wallet, 42 = Operazione, 43 = Derivato (marcatore v[44]), 44 = Risultato derivati (v[46]). */
-    static final int COLONNA_MASSIMA = 44;
+    /** Indice di model massimo esistente (0-based): 40 = Fonte Prezzi, 41 = Alias Gruppo Wallet, 42 = Operazione, 43 = Derivato (marcatore v[44]), 44 = PnL Derivati in Euro (v[46]), 45 = PnL Crypto e Derivati (v[19] + v[46], solo vista). */
+    static final int COLONNA_MASSIMA = 45;
 
     /**
      * Ciò che distingue una tabella personalizzabile dall'altra. Gli indici sono sempre quelli del
@@ -219,6 +222,18 @@ public final class LayoutColonneMovimenti {
             if (!profilo.interne.contains(m)) l.add(m);
         }
         return l;
+    }
+
+    /**
+     * Il layout con la colonna {@code colonna} in più, se non c'è già: va subito dopo {@code dopo} se questa è in vista,
+     * altrimenti in coda. Serve a mostrare una colonna nuova a chi ha già un layout salvato.
+     */
+    LayoutColonneMovimenti conColonna(int colonna, int dopo) {
+        if (ordine.contains(colonna)) return this;
+        List<Integer> nuovo = new ArrayList<>(ordine);
+        int pos = nuovo.indexOf(dopo);
+        nuovo.add(pos >= 0 ? pos + 1 : nuovo.size(), colonna);
+        return new LayoutColonneMovimenti(profilo, nuovo, larghezze);
     }
 
     static LayoutColonneMovimenti predefinito() {
@@ -394,10 +409,12 @@ public final class LayoutColonneMovimenti {
         preferita(cm, inizio + 16, 100);   // Costo di Carico C.A. Uscente
         preferita(cm, inizio + 17, 100);   // Nuovo Costo di Carico in EURO
         preferita(cm, inizio + 18, 100);   // Tipo Trasferimento
-        preferita(cm, inizio + 19, 100);   // Plusvalenza in EURO
+        preferita(cm, inizio + 19, 100);   // PnL Crypto in Euro
         preferita(cm, inizio + 40, 100);   // Fonte Prezzi
         preferita(cm, inizio + 41, 120);   // Alias Gruppo Wallet
         preferita(cm, inizio + 42, 150);   // Operazione
+        preferita(cm, inizio + 44, 100);   // PnL Derivati in Euro
+        preferita(cm, inizio + 45, 110);   // PnL Crypto e Derivati
     }
 
     private static void preferita(TableColumnModel cm, int modelIndex, int pref) {

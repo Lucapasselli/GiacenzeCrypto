@@ -516,7 +516,7 @@ private static final long serialVersionUID = 8L;
         String notaConto = sulConto == 0 ? ""
                 : "\n\n" + (sulConto == n ? (n == 1 ? "Questo movimento sta" : "Questi movimenti stanno")
                 : sulConto + " di questi movimenti stanno") + " sul conto derivati e contano già come derivati anche da classificare: "
-                + "il loro risultato va nella colonna Risultato derivati e la classificazione non lo cambia.";
+                + "il loro risultato va nella colonna PnL Derivati in Euro e la classificazione non lo cambia.";
         AppDialog.DialogResult r = AppDialog.builder(this)
                 .windowTitle("Derivati in anni già dichiarati")
                 .bodyTitle("Movimenti su derivati in anni con una dichiarazione definitiva")
@@ -527,7 +527,7 @@ private static final long serialVersionUID = 8L;
                         + " la data in anni con una dichiarazione definitiva archiviata (" + anni + "). "
                         + (n == 1 ? "È rimasto" : "Sono rimasti") + " da classificare, per non cambiare i valori di quegli anni.")
                 .details("Da classificare sono trattati come cripto-attività: concorrono a plusvalenze e giacenze cripto, e il loro "
-                        + "risultato non va nella colonna Risultato derivati.\n\n"
+                        + "risultato non va nella colonna PnL Derivati in Euro.\n\n"
                         + "Classificandoli adesso nascono come gli altri movimenti su derivati importati: il loro risultato esce dalle "
                         + "plusvalenze delle cripto-attività e cambiano le plusvalenze e le giacenze di quegli anni e dei successivi. "
                         + "Il confronto con la dichiarazione definitiva segnalerà la differenza. Ha senso, per esempio, se la "

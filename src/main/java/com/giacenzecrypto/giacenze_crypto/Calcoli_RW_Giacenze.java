@@ -57,6 +57,9 @@ public class Calcoli_RW_Giacenze {
     /** Valore di una giacenza a zero o non conteggiata: con le 4 cifre non fa scattare l'errore "prezzo mancante". */
     static final String VALORE_ZERO = "0.0000";
 
+    /** Inizio della causale (colonna 12) dei righi di un gruppo aperto dentro il tratto: il suo valore iniziale è quello del primo movimento. */
+    public static final String CAUSALE_APERTURA_WALLET = "Apertura Wallet/";
+
     /** Controvalore in euro di una quantità di moneta a un istante; {@code null} se il prezzo non si trova. */
     @FunctionalInterface
     public interface PrezzoGiacenza {
@@ -304,7 +307,7 @@ public class Calcoli_RW_Giacenze {
             xlista[9] = df + " 23:59";                                          //Data Fine
             xlista[10] = valoreFin;                                             //Prezzo Fine
             xlista[11] = giorni;                                                //Giorni di Detenzione
-            xlista[12] = monetaDiApertura ? "Apertura Wallet/" + causaleFine : causaleFine; //Causale
+            xlista[12] = monetaDiApertura ? CAUSALE_APERTURA_WALLET + causaleFine : causaleFine; //Causale
             xlista[13] = monetaDiApertura ? g.apertura.id : etichettaInizio;   //ID Movimento Apertura
             xlista[14] = etichettaFine;                                         //ID Movimento Chiusura
             xlista[15] = (segnoIni < 0 || segnoFin < 0) ? ERRORE_GIACENZA_NEGATIVA : ""; //Tipo Errore

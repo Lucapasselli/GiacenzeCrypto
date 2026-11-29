@@ -58,7 +58,10 @@ import javax.swing.table.TableCellRenderer;
  */
 final class GUI_Dashboard extends JPanel {
 
-    private static final int COLONNE = 4;
+    /** Larghezza che serve a una scheda perché il suo testo stia intero: il numero di colonne si ricava da qui. */
+    private static final int LARGHEZZA_SCHEDA = 295;
+    private static final int COLONNE_MINIME = 2;
+    private static final int COLONNE_MASSIME = 6;
     private static final String[] INTESTAZIONI = {"Anno", "Movimenti", "Costi di carico", "Corrispettivi", "Plusvalenze",
         "Minusvalenze", "Risultato netto", "Derivati", "Errori", "Dichiarazioni archiviate"};
     private static final int COLONNA_ERRORI = 8;
@@ -91,7 +94,7 @@ final class GUI_Dashboard extends JPanel {
     private int epoca;
     private final JLabel avviso = new JLabel(" ");
     private final JLabel titoloAnno = new JLabel();
-    private final JPanel schede = new JPanel(new GridLayout(0, COLONNE, 12, 12));
+    private final JPanel schede = new GrigliaSchede();
     private final DefaultTableModel modello = new DefaultTableModel(INTESTAZIONI, 0) {
         @Override
         public boolean isCellEditable(int riga, int colonna) {
@@ -130,7 +133,7 @@ final class GUI_Dashboard extends JPanel {
         JPanel testata = new JPanel(new BorderLayout(12, 4));
         JLabel titolo = new JLabel("Dashboard");
         titolo.setFont(titolo.getFont().deriveFont(Font.BOLD, titolo.getFont().getSize2D() * 1.7f));
-        JLabel spiegazione = new JLabel("<html><body style='width:880px'>Riepilogo per anno dei risultati che il programma ha già calcolato sulle righe del registro. "
+        JLabel spiegazione = new JLabel("<html><body style='width:700px'>Riepilogo per anno dei risultati che il programma ha già calcolato sulle righe del registro. "
                 + "È un quadro informativo: il quadro RT ha la sua elaborazione (soglia fino al 2022, compensazioni, derivati). "
                 + "I redditi da derivati sono a parte e non si sommano alla plusvalenza cripto.</body></html>");
         JPanel sinistra = new JPanel(new BorderLayout(0, 4));
@@ -197,6 +200,34 @@ final class GUI_Dashboard extends JPanel {
     }
 
     /**
+     * Le schede in una griglia con le colonne che la larghezza permette (da 2 a 6): su una finestra stretta la pagina non esce dai bordi
+     * e su un monitor grande le righe sono meno e il resto della pagina si vede senza scorrere. Il numero di colonne si decide al
+     * disegno e, se cambia, la pagina si rifà una volta sola (l'altezza dipende dalle colonne).
+     */
+    private static final class GrigliaSchede extends JPanel {
+        GrigliaSchede() {
+            super(new GridLayout(0, 4, 12, 12));
+        }
+
+        @Override
+        public void doLayout() {
+            GridLayout griglia = (GridLayout) getLayout();
+            int colonne = Math.max(COLONNE_MINIME, Math.min(COLONNE_MASSIME, getWidth() / LARGHEZZA_SCHEDA));
+            if (getWidth() > 0 && griglia.getColumns() != colonne) {
+                griglia.setColumns(colonne);
+                revalidate();
+            }
+            super.doLayout();
+        }
+
+        /** Senza questo la larghezza minima è quella di tutte le colonne affiancate e la pagina verrebbe tagliata a destra. */
+        @Override
+        public Dimension getMinimumSize() {
+            return new Dimension(LARGHEZZA_SCHEDA * COLONNE_MINIME, super.getMinimumSize().height);
+        }
+    }
+
+    /**
      * Il contenitore scorrevole: segue la larghezza della finestra (niente barra orizzontale) e lascia al contenuto la
      * sua altezza, senza stirarlo quando la finestra è più alta.
      */
@@ -207,7 +238,9 @@ final class GUI_Dashboard extends JPanel {
 
         @Override
         public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
+            // La finestra principale parte da qui (pack): chiedere tutta l'altezza della pagina la faceva più alta del monitor
+            Dimension intera = getPreferredSize();
+            return new Dimension(Math.min(intera.width, 1000), Math.min(intera.height, 560));
         }
 
         @Override
@@ -426,6 +459,7 @@ final class GUI_Dashboard extends JPanel {
         schede.add(Scheda("Plusvalenze", Principale_Dashboard.EuroConSegno(r.plusvalenze()), "Solo le righe in guadagno", r.plusvalenze()));
         schede.add(Scheda("Minusvalenze", Principale_Dashboard.EuroConSegno(r.minusvalenze()), "Solo le righe in perdita", r.minusvalenze()));
         boolean daRichiedere = AggiungiSchedeValore();
+        AggiungiSchedeCapitale(r);
         schede.add(Scheda("Movimenti", Integer.toString(r.movimenti()), "Righe del registro, comprese le generate", null));
         schede.add(Scheda("Wallet", Integer.toString(r.wallet()), "Exchange e wallet distinti", null));
         schede.add(Scheda("Documenti", Integer.toString(r.documenti()), "Documenti di origine e di supporto", null));
@@ -479,6 +513,30 @@ final class GUI_Dashboard extends JPanel {
                     avvisoPrezzi != null));
         }
         return false;
+    }
+
+    /**
+     * Le tre schede del capitale: investito e cashout dell'anno (o del totale storico) e capitale ancora a rischio a fine anno, cumulato
+     * dal primo anno. Se il cashout supera l'investito il rischio è zero e la scheda dice di quanto. I depositi e prelievi non classificati
+     * non sono nel conto: la scheda del rischio li dichiara in rosso, perché potrebbero cambiarlo.
+     */
+    private void AggiungiSchedeCapitale(Principale_Dashboard.RigaAnno r) {
+        Principale_Dashboard.Capitale c = r.capitale();
+        schede.add(Scheda("Capitale investito", Principale_Dashboard.Euro(c.investito()),
+                "Depositi FIAT e acquisti diretti, non i giroconti", null));
+        schede.add(Scheda("Cashout e spese", Principale_Dashboard.Euro(c.cashout()),
+                "Prelievi FIAT, cashout e carte, senza commissioni", null));
+        Principale_Dashboard.NonInclusi esclusi = Principale_Dashboard.NonInclusiFinoAnno(riepilogo, annoScelto);
+        String periodo = annoScelto == 0 ? "dal primo anno a oggi" : "dal primo anno al " + annoScelto;
+        String nota = c.oltreInvestito().signum() > 0
+                ? "Nessun rischio: recuperati " + Principale_Dashboard.Euro(c.oltreInvestito()) + " oltre l'investito"
+                : "Investito meno cashout " + periodo;
+        String avviso = esclusi.Testo();
+        JPanel s = Scheda("Capitale a rischio", Principale_Dashboard.Euro(c.aRischio()),
+                avviso == null ? nota : "<html>" + nota + "<br>" + avviso + "</html>", null, avviso != null);
+        s.setToolTipText("<html>Euro entrati dall'esterno meno euro usciti o spesi, cumulati " + periodo + ".<br>"
+                + "Le commissioni non sono nel conto. Non è un dato fiscale.</html>");
+        schede.add(s);
     }
 
     private JPanel SchedaErrori(Principale_Dashboard.RigaAnno r) {

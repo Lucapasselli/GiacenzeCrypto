@@ -229,6 +229,22 @@ class Principale_DashboardTest {
         assertEquals(1, soloInizio.senzaPrezzo(), "solo ETH: la fine non si guarda");
     }
 
+    @Test
+    void unWalletApertoNellAnnoNonEntraNelValoreDiInizioAnno() {
+        // Il 1° gennaio alle 00:00 quel wallet non c'era: l'inizio dell'anno deve essere la fine dell'anno prima
+        String[] apertura = rigaGiacenza("USDT", "10", "15", "");
+        apertura[12] = Calcoli_RW_Giacenze.CAUSALE_APERTURA_WALLET + "Fine Anno";
+        String[] apertoSenzaPrezzo = rigaGiacenza("SOL", null, "12", "");
+        apertoSenzaPrezzo[12] = Calcoli_RW_Giacenze.CAUSALE_APERTURA_WALLET + "Fine Anno";
+        Map<String, List<String[]>> righe = new java.util.TreeMap<>();
+        righe.put("Wallet 1", List.<String[]>of(rigaGiacenza("BTC", "100", "120", "")));
+        righe.put("Wallet 2", List.<String[]>of(apertura, apertoSenzaPrezzo));
+        Principale_Dashboard.ValoreAnno v = Principale_Dashboard.ValoreDaRighe(righe, true, "2024-12-31");
+        assertEquals(0, bd("100").compareTo(v.inizio()), "solo il wallet già esistente");
+        assertEquals(0, bd("147").compareTo(v.fine()), "la fine comprende tutto: 120 + 15 + 12");
+        assertEquals(0, v.senzaPrezzo(), "il prezzo iniziale mancante di un rigo di apertura non è un prezzo mancante");
+    }
+
     private static String[] rigaGiacenza(String moneta, String inizio, String fine, String errore) {
         String[] r = new String[17];
         Arrays.fill(r, "");
@@ -248,6 +264,121 @@ class Principale_DashboardTest {
         assertNull(Principale_Dashboard.FineValutazione(2027, oggi), "un anno futuro non si valuta");
         assertNull(Principale_Dashboard.FineValutazione(2026, LocalDate.of(2026, 1, 1)), "il 1° gennaio non c'è ancora un ieri dell'anno");
         assertTrue(Principale_Dashboard.FineValutazione(2026, LocalDate.of(2026, 1, 2)).equals("2026-01-01"));
+    }
+
+    /** Un movimento del capitale: data, categoria (ultimo segmento dell'ID), campo 5, campo 18 e valore in euro ({@code v[15]}). */
+    private static String[] mov(String data, String categoria, String campo5, String campo18, String valore) {
+        String[] v = new String[Importazioni.ColonneTabella];
+        Arrays.fill(v, "");
+        v[0] = data.replace("-", "") + "000000_Exchange_Principale_1_" + categoria;
+        v[1] = data;
+        v[3] = "Exchange";
+        v[4] = "Principale";
+        v[5] = campo5;
+        v[8] = "USDC";
+        v[10] = "-1";
+        v[11] = "USDC";
+        v[13] = "1";
+        v[15] = valore;
+        v[18] = campo18;
+        v[33] = "";
+        return v;
+    }
+
+    private static Principale_Dashboard.Flusso flusso(String categoria, String campo5, String campo18, String valore) {
+        return Principale_Dashboard.Flusso(mov("2024-01-01 10:00", categoria, campo5, campo18, valore));
+    }
+
+    @Test
+    void ilCapitaleContaGliEuroEntratiDallEsternoEQuelliUsciti() {
+        assertEquals(0, bd("100").compareTo(flusso("DF", "DEPOSITO FIAT", "", "100").investito()));
+        assertEquals(0, bd("80").compareTo(flusso("DC", "ACQUISTO CRYPTO", "DAC - Acquisto Crypto", "80").investito()));
+        assertEquals(0, bd("30").compareTo(flusso("PF", "PRELIEVO FIAT", "", "30").cashout()));
+        assertEquals(0, bd("20").compareTo(flusso("PF", "SPESA CON CARTA", "", "20").cashout()));
+        assertEquals(0, bd("15").compareTo(flusso("PC", "SPESA CON CARTA", "PCO - SPESA CON CARTA", "15").cashout()));
+        assertEquals(0, bd("5").compareTo(flusso("PC", "CASHOUT O SIMILARE", "PCO - CASHOUT O SIMILARE", "5").cashout()));
+    }
+
+    @Test
+    void iRimborsiCartaTolgonoDalCashoutEnonSonoInvestimenti() {
+        Principale_Dashboard.Flusso rimborso = flusso("DF", "RIMBORSO SU CARTA", "", "4");
+        assertEquals(0, bd("-4").compareTo(rimborso.cashout()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(rimborso.investito()));
+        Principale_Dashboard.Flusso annullo = flusso("DC", "ANNULLO SPESA CARTA", "DAC - Annullo spesa carta", "1");
+        assertEquals(0, bd("-1").compareTo(annullo.cashout()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(annullo.investito()));
+    }
+
+    @Test
+    void leCommissioniNonEntranoNelCapitaleNemmenoSeSonoClassificateComeCashout() {
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("PC", "COMMISSIONI", "PCO - Cashout, acquisti con crypto", "3"));
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("PC", "COMMISSIONE", "PCO - Commissione", "3"));
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("CM", "COMMISSIONI", "", "3"));
+    }
+
+    @Test
+    void gliGirocontiGliAcquistiGiaPagatiELeVenditeNonSonoFlussiDiCapitale() {
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("PF", "TRASFERIMENTO TRA WALLET", "PTW - Trasferimento tra Wallet di proprieta", "50"));
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("DF", "TRASFERIMENTO TRA WALLET", "DTW - Trasferimento tra Wallet di proprieta", "50"));
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("AC", "ACQUISTO CRYPTO", "", "50"), "pagato con euro già depositato");
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("VC", "VENDITA CRYPTO", "", "50"), "se l'euro esce c'è il prelievo FIAT");
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("DC", "DEPOSITO CRYPTO", "", "50"), "costo di provenienza ignoto");
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("RW", "EARN", "", "50"), "una reward non è capitale investito");
+    }
+
+    private static List<String[]> registroCapitale() {
+        List<String[]> r = new ArrayList<>();
+        r.add(mov("2023-02-01 10:00", "DF", "DEPOSITO FIAT", "", "1000"));
+        r.add(mov("2023-03-01 10:00", "PF", "PRELIEVO FIAT", "", "100"));
+        r.add(mov("2024-02-01 10:00", "DF", "DEPOSITO FIAT", "", "500"));
+        r.add(mov("2024-04-01 10:00", "PC", "SPESA CON CARTA", "PCO - SPESA CON CARTA", "200"));
+        r.add(mov("2025-05-01 10:00", "PF", "PRELIEVO FIAT", "", "2000"));
+        // Non classificati: né investito né cashout, ma dichiarati
+        r.add(mov("2024-06-01 10:00", "PC", "PRELIEVO CRYPTO", "", "300"));
+        r.add(mov("2025-06-01 10:00", "DC", "DEPOSITO CRYPTO", "", "40"));
+        return r;
+    }
+
+    @Test
+    void ilCapitaleARischioECumulatoDalPrimoAnnoENonScendeSottoZero() {
+        Principale_Dashboard.Riepilogo r = Principale_Dashboard.Calcola(registroCapitale(), Map.of());
+        Principale_Dashboard.Capitale c2023 = r.anno(2023).capitale();
+        assertEquals(0, bd("1000").compareTo(c2023.investito()));
+        assertEquals(0, bd("100").compareTo(c2023.cashout()));
+        assertEquals(0, bd("900").compareTo(c2023.aRischio()));
+        Principale_Dashboard.Capitale c2024 = r.anno(2024).capitale();
+        assertEquals(0, bd("1500").compareTo(c2024.investitoCumulato()));
+        assertEquals(0, bd("300").compareTo(c2024.cashoutCumulato()));
+        assertEquals(0, bd("1200").compareTo(c2024.aRischio()));
+        assertEquals(0, bd("300").compareTo(c2024.nettoAnno()), "500 - 200");
+        Principale_Dashboard.Capitale c2025 = r.anno(2025).capitale();
+        assertEquals(0, BigDecimal.ZERO.compareTo(c2025.aRischio()), "più cashout che investito: nessun rischio");
+        assertEquals(0, bd("800").compareTo(c2025.oltreInvestito()), "2300 usciti contro 1500 entrati");
+    }
+
+    @Test
+    void ilTotaleStoricoDelCapitaleEQuelloDelleRigheAnnuali() {
+        Principale_Dashboard.Riepilogo r = Principale_Dashboard.Calcola(registroCapitale(), Map.of());
+        BigDecimal investito = r.anni().stream().map(a -> a.capitale().investito()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal cashout = r.anni().stream().map(a -> a.capitale().cashout()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, investito.compareTo(r.totale().capitale().investito()));
+        assertEquals(0, cashout.compareTo(r.totale().capitale().cashout()));
+        assertEquals(0, r.totale().capitale().investitoCumulato().compareTo(investito));
+        assertEquals(0, r.anno(2025).capitale().cashoutCumulato().compareTo(cashout), "l'ultimo anno cumula tutto");
+    }
+
+    @Test
+    void iNonClassificatiSiDichiaranoEnonEntranoNelConto() {
+        Principale_Dashboard.Riepilogo r = Principale_Dashboard.Calcola(registroCapitale(), Map.of());
+        Principale_Dashboard.NonInclusi fino2024 = Principale_Dashboard.NonInclusiFinoAnno(r, 2024);
+        assertEquals(1, fino2024.prelievi());
+        assertEquals(0, bd("300").compareTo(fino2024.valorePrelievi()));
+        assertEquals(0, fino2024.depositi(), "il deposito è del 2025");
+        Principale_Dashboard.NonInclusi tutti = Principale_Dashboard.NonInclusiFinoAnno(r, 0);
+        assertEquals(1, tutti.depositi());
+        assertEquals(2, tutti.totale());
+        assertNull(Principale_Dashboard.NonInclusiFinoAnno(Principale_Dashboard.Calcola(List.of(), Map.of()), 0).Testo());
+        assertTrue(tutti.Testo().contains("1 prelievo") && tutti.Testo().contains("1 deposito"), tutti.Testo());
     }
 
     private static Dichiarazioni.Dichiarazione dich(Dichiarazioni.Famiglia fam, String anno, boolean definitiva) {

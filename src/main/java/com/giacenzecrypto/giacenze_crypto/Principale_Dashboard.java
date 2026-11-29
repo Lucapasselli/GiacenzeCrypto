@@ -24,6 +24,9 @@ import java.util.TreeSet;
  * cripto ({@code v[19]}). La colonna è la stessa regola del quadro RT ({@link Principale_RT_Derivati#Calcola}).</li>
  * <li>Plusvalenze e minusvalenze sono la parte positiva e quella negativa di {@code v[19]} <b>riga per riga</b>, non il
  * segno del totale: un anno con più cessioni in guadagno e altre in perdita mostra entrambe.</li>
+ * <li><b>Capitale investito e capitale a rischio</b> ({@link Capitale}): euro entrati dall'esterno (depositi FIAT e acquisti diretti con
+ * carta o contanti) contro euro usciti o spesi (prelievi FIAT, cashout e spese con carta), <b>commissioni escluse</b>. Informativo, mai nel
+ * motore né nel golden master. Regola di riga in {@link #Flusso}.</li>
  * <li>L'anno è quello di {@code v[1]}: i movimenti senza data leggibile non entrano in nessun anno e sono contati a parte
  * ({@link Riepilogo#senzaData}), perché la somma delle righe annuali deve restare quella del totale.</li>
  * </ul>
@@ -47,9 +50,11 @@ final class Principale_Dashboard {
      * @param derivati risultato dei derivati dell'anno (c-quater), {@code null} se l'anno non ne ha
      * @param dichiarazioni le dichiarazioni archiviate per l'anno, già scritte per l'utente (vuoto se non ce ne sono)
      * @param errori gli errori dell'anno che si riconoscono dalle righe (gli altri sono solo globali, vedi {@link ErroriAnno})
+     * @param capitale il capitale investito e i cashout dell'anno e fino a fine anno (vedi {@link Capitale})
      */
     record RigaAnno(int anno, int movimenti, int wallet, int documenti, BigDecimal costi, BigDecimal corrispettivi,
-            BigDecimal plusvalenze, BigDecimal minusvalenze, BigDecimal derivati, String dichiarazioni, ErroriAnno errori) {
+            BigDecimal plusvalenze, BigDecimal minusvalenze, BigDecimal derivati, String dichiarazioni, ErroriAnno errori,
+            Capitale capitale) {
 
         /** La plusvalenza netta cripto: è la somma di {@code v[19]}, la stessa del riquadro della tabella. */
         BigDecimal netto() {
@@ -69,6 +74,75 @@ final class Principale_Dashboard {
         }
     }
 
+    /**
+     * Quanto capitale è entrato e quanto è uscito, in euro, <b>commissioni escluse</b>.
+     *
+     * @param investito euro entrati nell'anno: depositi FIAT e acquisti diretti ({@code DAC}), esclusi i giroconti fra propri wallet
+     * @param cashout euro usciti o spesi nell'anno: prelievi FIAT e {@code PCO} (cashout, spese con carta), meno i rimborsi carta
+     * @param investitoCumulato investito dall'inizio del registro a fine anno (per il totale storico è il totale)
+     * @param cashoutCumulato cashout dall'inizio del registro a fine anno
+     * @param prelieviNonClassificati prelievi cripto senza classificazione dell'anno, <b>non inclusi</b>: potrebbero essere spese
+     * @param valorePrelieviNonClassificati il loro valore in euro
+     * @param depositiNonClassificati depositi cripto senza classificazione dell'anno, <b>non inclusi</b>: potrebbero essere acquisti
+     * @param valoreDepositiNonClassificati il loro valore in euro
+     */
+    record Capitale(BigDecimal investito, BigDecimal cashout, BigDecimal investitoCumulato, BigDecimal cashoutCumulato,
+            int prelieviNonClassificati, BigDecimal valorePrelieviNonClassificati,
+            int depositiNonClassificati, BigDecimal valoreDepositiNonClassificati) {
+
+        /** Investito meno cashout dell'anno: negativo se è uscito più di quanto è entrato. */
+        BigDecimal nettoAnno() {
+            return investito.subtract(cashout);
+        }
+
+        /** Il capitale ancora a rischio a fine anno: investito meno cashout dall'inizio, mai sotto zero. */
+        BigDecimal aRischio() {
+            return investitoCumulato.subtract(cashoutCumulato).max(BigDecimal.ZERO);
+        }
+
+        /** Quanto si è già recuperato oltre l'investito (zero finché il capitale non è rientrato del tutto). */
+        BigDecimal oltreInvestito() {
+            return cashoutCumulato.subtract(investitoCumulato).max(BigDecimal.ZERO);
+        }
+
+        int nonClassificati() {
+            return prelieviNonClassificati + depositiNonClassificati;
+        }
+    }
+
+    /** I depositi e prelievi cripto non classificati che il capitale non ha potuto contare. */
+    record NonInclusi(int prelievi, BigDecimal valorePrelievi, int depositi, BigDecimal valoreDepositi) {
+        int totale() {
+            return prelievi + depositi;
+        }
+
+        /** @return il testo per la scheda ({@code null} se non c'è niente da dire) */
+        String Testo() {
+            if (totale() == 0) return null;
+            StringBuilder sb = new StringBuilder("Non inclusi, da classificare: ");
+            if (prelievi > 0) sb.append(prelievi).append(prelievi == 1 ? " prelievo " : " prelievi ").append(Euro(valorePrelievi));
+            if (prelievi > 0 && depositi > 0) sb.append(" · ");
+            if (depositi > 0) sb.append(depositi).append(depositi == 1 ? " deposito " : " depositi ").append(Euro(valoreDepositi));
+            return sb.toString();
+        }
+    }
+
+    /** I non classificati dal primo anno fino a {@code anno} compreso, gli stessi anni del capitale cumulato (0 = tutti). */
+    static NonInclusi NonInclusiFinoAnno(Riepilogo riepilogo, int anno) {
+        int prelievi = 0;
+        int depositi = 0;
+        BigDecimal valorePrelievi = BigDecimal.ZERO;
+        BigDecimal valoreDepositi = BigDecimal.ZERO;
+        for (RigaAnno r : riepilogo.anni()) {
+            if (anno != 0 && r.anno() > anno) continue;
+            prelievi += r.capitale().prelieviNonClassificati();
+            valorePrelievi = valorePrelievi.add(r.capitale().valorePrelieviNonClassificati());
+            depositi += r.capitale().depositiNonClassificati();
+            valoreDepositi = valoreDepositi.add(r.capitale().valoreDepositiNonClassificati());
+        }
+        return new NonInclusi(prelievi, valorePrelievi, depositi, valoreDepositi);
+    }
+
     /** Le righe annuali (dall'anno più vecchio al più recente), il totale storico e le righe senza data. */
     record Riepilogo(List<RigaAnno> anni, RigaAnno totale, int senzaData) {
         RigaAnno anno(int anno) {
@@ -86,6 +160,12 @@ final class Principale_Dashboard {
         BigDecimal corrispettivi = BigDecimal.ZERO;
         BigDecimal plus = BigDecimal.ZERO;
         BigDecimal minus = BigDecimal.ZERO;
+        BigDecimal investito = BigDecimal.ZERO;
+        BigDecimal cashout = BigDecimal.ZERO;
+        int prelieviNC;
+        BigDecimal valorePrelieviNC = BigDecimal.ZERO;
+        int depositiNC;
+        BigDecimal valoreDepositiNC = BigDecimal.ZERO;
         final Set<String> wallet = new HashSet<>();
         final Set<Integer> documenti = new HashSet<>();
         final List<String[]> righe = new ArrayList<>();
@@ -111,22 +191,68 @@ final class Principale_Dashboard {
             Aggiungi(storico, v);
         }
         List<RigaAnno> righe = new ArrayList<>();
+        BigDecimal investitoFinora = BigDecimal.ZERO;
+        BigDecimal cashoutFinora = BigDecimal.ZERO;
         for (Map.Entry<Integer, Accumulo> e : perAnno.entrySet()) {
             Accumulo a = e.getValue();
             Principale_RT_Derivati.Esito der = Principale_RT_Derivati.Calcola(Integer.toString(e.getKey()), a.righe);
             BigDecimal derivati = der.presente() ? der.risultatoCentesimi() : null;
-            righe.add(Riga(e.getKey(), a, derivati, dichiarazioniPerAnno.getOrDefault(e.getKey(), "")));
+            investitoFinora = investitoFinora.add(a.investito);
+            cashoutFinora = cashoutFinora.add(a.cashout);
+            righe.add(Riga(e.getKey(), a, derivati, dichiarazioniPerAnno.getOrDefault(e.getKey(), ""), investitoFinora, cashoutFinora));
         }
         BigDecimal derivatiTotali = null;
         for (RigaAnno r : righe) {
             if (r.derivati() != null) derivatiTotali = (derivatiTotali == null ? BigDecimal.ZERO : derivatiTotali).add(r.derivati());
         }
-        return new Riepilogo(List.copyOf(righe), Riga(0, storico, derivatiTotali, ""), senzaData);
+        return new Riepilogo(List.copyOf(righe), Riga(0, storico, derivatiTotali, "", storico.investito, storico.cashout), senzaData);
     }
 
-    private static RigaAnno Riga(int anno, Accumulo a, BigDecimal derivati, String dichiarazioni) {
+    private static RigaAnno Riga(int anno, Accumulo a, BigDecimal derivati, String dichiarazioni, BigDecimal investitoCumulato,
+            BigDecimal cashoutCumulato) {
         return new RigaAnno(anno, a.movimenti, a.wallet.size(), a.documenti.size(), a.costi, a.corrispettivi, a.plus, a.minus,
-                derivati, dichiarazioni, new ErroriAnno(a.nonClassificati, a.senzaPrezzo, a.lifoMancante));
+                derivati, dichiarazioni, new ErroriAnno(a.nonClassificati, a.senzaPrezzo, a.lifoMancante),
+                new Capitale(a.investito, a.cashout, investitoCumulato, cashoutCumulato, a.prelieviNC, a.valorePrelieviNC,
+                        a.depositiNC, a.valoreDepositiNC));
+    }
+
+    /** Un movimento visto dal capitale: euro entrati dall'esterno e euro usciti (il cashout può essere negativo per un rimborso carta). */
+    record Flusso(BigDecimal investito, BigDecimal cashout) {
+        static final Flusso NESSUNO = new Flusso(BigDecimal.ZERO, BigDecimal.ZERO);
+    }
+
+    /**
+     * La regola di riga del capitale investito, scritta una volta sola. Il valore in euro è sempre {@code v[15]}.
+     * <ul>
+     * <li><b>Investito</b>: {@code DF} (deposito FIAT) e {@code DC} con campo 18 {@code DAC} (acquisto con carta o contanti, senza gamba
+     * FIAT nel registro). Gli {@code AC} non contano: sono pagati con euro già depositato e raddoppierebbero.</li>
+     * <li><b>Cashout</b>: {@code PF} (prelievo FIAT, spesa con carta in FIAT) e {@code PC} con campo 18 {@code PCO} (cashout, spese con
+     * carta). I rimborsi carta ({@code DF} «RIMBORSO SU CARTA», {@code DAC - Annullo spesa carta}) tolgono dal cashout.</li>
+     * <li><b>Fuori</b>: i giroconti fra propri wallet ({@code PTW}/{@code DTW}), le <b>commissioni</b> (anche se classificate {@code PCO}
+     * per la plusvalenza), le vendite ({@code VC}: se l'euro esce c'è il {@code PF}), tutto il resto.</li>
+     * </ul>
+     */
+    static Flusso Flusso(String[] v) {
+        if (v == null || v.length <= 19 || v[0] == null) return Flusso.NESSUNO;
+        String categoria = v[0].substring(v[0].lastIndexOf('_') + 1).trim().toUpperCase();
+        String campo5 = v[5] == null ? "" : v[5].trim().toUpperCase();
+        String campo18 = v[18] == null ? "" : v[18].trim().toUpperCase();
+        if (campo18.startsWith("PTW") || campo18.startsWith("DTW")) return Flusso.NESSUNO;
+        BigDecimal valore = NumeroOZero(v[15]).abs();
+        switch (categoria) {
+            case "DF":
+                return campo5.equals("RIMBORSO SU CARTA") ? new Flusso(BigDecimal.ZERO, valore.negate()) : new Flusso(valore, BigDecimal.ZERO);
+            case "DC":
+                if (!campo18.startsWith("DAC")) return Flusso.NESSUNO;
+                return campo18.contains("ANNULLO") ? new Flusso(BigDecimal.ZERO, valore.negate()) : new Flusso(valore, BigDecimal.ZERO);
+            case "PF":
+                return new Flusso(BigDecimal.ZERO, valore);
+            case "PC":
+                if (!campo18.startsWith("PCO") || campo5.contains("COMMISSION") || campo18.contains("COMMISSION")) return Flusso.NESSUNO;
+                return new Flusso(BigDecimal.ZERO, valore);
+            default:
+                return Flusso.NESSUNO;
+        }
     }
 
     /** Le stesse regole di somma di {@link Principale_PlusvalenzeAliquote#Totali}, divise in parte positiva e negativa. */
@@ -140,6 +266,21 @@ final class Principale_Dashboard {
             BigDecimal p = new BigDecimal(v[19]);
             if (p.signum() > 0) a.plus = a.plus.add(p);
             else a.minus = a.minus.add(p);
+        }
+        Flusso f = Flusso(v);
+        a.investito = a.investito.add(f.investito());
+        a.cashout = a.cashout.add(f.cashout());
+        if (Principale_Errori.NonClassificato(v)) {
+            // Un deposito o prelievo cripto che nessuno ha classificato non entra nel capitale: si conta a parte, per dirlo
+            String categoria = v[0].substring(v[0].lastIndexOf('_') + 1).trim().toUpperCase();
+            BigDecimal valore = NumeroOZero(v[15]).abs();
+            if (categoria.equals("PC")) {
+                a.prelieviNC++;
+                a.valorePrelieviNC = a.valorePrelieviNC.add(valore);
+            } else if (categoria.equals("DC")) {
+                a.depositiNC++;
+                a.valoreDepositiNC = a.valoreDepositiNC.add(valore);
+            }
         }
         if ("S".equals(v[33])) {
             a.corrispettivi = a.corrispettivi.add(NumeroOZero(v[15]));
@@ -205,6 +346,9 @@ final class Principale_Dashboard {
      * Somma le righe di {@code Calcoli_RW_Giacenze} (colonna 5 valore iniziale, 10 valore finale). È la sola logica della Dashboard sul
      * patrimonio: la fotografia delle giacenze resta quella del quadro RW, qui non se ne fa una seconda.
      *
+     * <p>Il valore a inizio anno è quello del 1° gennaio alle 00:00, cioè lo stesso di fine dell'anno prima: i righi di apertura di un
+     * wallet nato durante l'anno ({@code Apertura Wallet/…} in colonna 12) non vi entrano.</p>
+     *
      * <p>Un prezzo {@code null} non è zero: la moneta è contata fra quelle senza prezzo e il suo valore manca dalla somma. {@code 0.0000}
      * ({@code Calcoli_RW_Giacenze.VALORE_ZERO}) è una giacenza nulla o negativa, non un prezzo mancante.</p>
      */
@@ -220,9 +364,13 @@ final class Principale_Dashboard {
                 //Un token SCAM non e' un prezzo da cercare: come per i contatori degli errori, non si segnala
                 boolean scam = Funzioni.isSCAM(moneta);
                 if (Calcoli_RW_Giacenze.ERRORE_GIACENZA_NEGATIVA.equals(r[15]) && !scam) negative.add(moneta);
-                BigDecimal i = Importo(r[5]);
+                //Un wallet aperto durante l'anno ha un rigo di "Apertura Wallet": il quadro RW lo parte dal valore del suo primo
+                //movimento, ma il 1° gennaio alle 00:00 quel wallet non esisteva. Il valore a inizio anno deve coincidere con quello
+                //di fine dell'anno prima, quindi il valore iniziale di quel rigo non si somma (e un suo prezzo mancante non conta)
+                boolean apertoNellAnno = r[12] != null && r[12].startsWith(Calcoli_RW_Giacenze.CAUSALE_APERTURA_WALLET);
+                BigDecimal i = apertoNellAnno ? null : Importo(r[5]);
                 if (i == null) {
-                    if (!scam) senzaPrezzo.add(moneta);
+                    if (!scam && !apertoNellAnno) senzaPrezzo.add(moneta);
                 } else {
                     inizio = inizio.add(i);
                 }

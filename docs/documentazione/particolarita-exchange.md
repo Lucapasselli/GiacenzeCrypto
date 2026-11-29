@@ -102,7 +102,7 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   Ricompense Binance doppie*.
 - **I futures** (conti *USD-M Futures* e *COIN-M Futures*): profitto o perdita realizzati, funding
   (sommato per giorno), commissioni e rimborsi delle commissioni da referral diventano depositi e
-  prelievi già classificati come derivati, con il loro risultato nella colonna *Risultato derivati*
+  prelievi già classificati come derivati, con il loro risultato nella colonna *PnL Derivati in Euro*
   della tabella dei movimenti e non fra le plusvalenze delle cripto-attività. Dalla versione 1.0.67 i
   movimenti dei conti futures stanno sul sotto-wallet **Derivati** e i giroconti fra Spot e futures
   diventano trasferimenti interni, come spiegato in [Il conto derivati](calcolo-plusvalenze-opzioni.html#conto-derivati).
@@ -433,7 +433,7 @@ La guida di Bybit all'esportazione è
   chiusura è il profitto o la perdita prima della commissione, più la commissione. Chi ha importato uno
   di questi file con una versione precedente e lo reimporta trova profitti e perdite due volte, sommati
   per giorno e riga per riga. Dalla versione 1.0.67 i movimenti nuovi nascono già classificati come derivati, con
-  il loro risultato nella colonna *Risultato derivati* della tabella dei movimenti, separato dalle
+  il loro risultato nella colonna *PnL Derivati in Euro* della tabella dei movimenti, separato dalle
   plusvalenze delle cripto-attività, e va nel quadro T/RT. Ogni apertura e chiusura diventa anche il token
   del contratto (`DERIV.BTC-USDT-BYBIT.LONG`, sul sotto-wallet *Derivati*), come per OKX: il risultato di una
   chiusura è calcolato in LIFO quando i prezzi del file ricostruiscono il profitto di Bybit, altrimenti resta

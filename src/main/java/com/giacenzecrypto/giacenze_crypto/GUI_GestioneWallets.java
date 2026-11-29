@@ -449,7 +449,9 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 //Alcune reti (MiniPay su Celo) salvano movimenti e gruppo con l'indirizzo in minuscolo: la chiave scritta
                 //come l'ha digitata l'utente non la trova e, con ritornaWallet1seNull, cadrebbe su Wallet 99
                 String gruppoW=DatabaseH2.Pers_GruppoWallet_Leggi(w,false);
-                String wMinuscolo=w.toLowerCase();
+                //Solo l'indirizzo va in minuscolo: la rete resta com'è ("... (CELO)"), come la scrivono i movimenti e il gruppo.
+                //Mettere in minuscolo tutta la chiave dava "... (celo)", che non esiste, e il wallet restava in Wallet 99
+                String wMinuscolo=splittata[0].toLowerCase()+" ("+splittata[1]+")";
                 //"Wallet 99" puo' essere stato scritto da una lettura precedente di questa stessa chiave: vale la minuscola
                 if ((gruppoW==null || "Wallet 99".equals(gruppoW)) && !wMinuscolo.equals(w)) {
                     String gruppoMinuscolo=DatabaseH2.Pers_GruppoWallet_Leggi(wMinuscolo,false);

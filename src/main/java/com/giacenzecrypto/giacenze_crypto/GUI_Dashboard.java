@@ -148,36 +148,43 @@ final class GUI_Dashboard extends JPanel {
     private void Costruisci() {
         JPanel contenuto = new JPanel();
         contenuto.setLayout(new BoxLayout(contenuto, BoxLayout.Y_AXIS));
-        contenuto.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
+        contenuto.setBorder(BorderFactory.createEmptyBorder(8, 14, 10, 14));
 
-        // Testata: titolo, spiegazione, pulsante
-        JPanel testata = new JPanel(new BorderLayout(12, 4));
+        // Testata su una riga: titolo e pulsanti di caricamento a sinistra, Personalizza e Aggiorna a destra; sotto una riga di
+        // spiegazione e l'avviso, che occupa spazio solo quando c'è
         JLabel titolo = new JLabel("Dashboard");
-        titolo.setFont(titolo.getFont().deriveFont(Font.BOLD, titolo.getFont().getSize2D() * 1.7f));
-        JTextArea spiegazione = TestoACapo("Riepilogo per anno dei risultati che il programma ha già calcolato sulle righe del registro.\n"
-                + "È un quadro informativo: il quadro RT ha la sua elaborazione (soglia fino al 2022, compensazioni, derivati).\n"
-                + "I redditi da derivati sono a parte e non si sommano alla plusvalenza cripto.");
-        JPanel sinistra = new JPanel(new BorderLayout(0, 4));
-        sinistra.add(titolo, BorderLayout.NORTH);
-        sinistra.add(spiegazione, BorderLayout.CENTER);
-        sinistra.add(avviso, BorderLayout.SOUTH);
-        avviso.setForeground(Tabelle.rosso);
+        titolo.setFont(titolo.getFont().deriveFont(Font.BOLD, titolo.getFont().getSize2D() * 1.4f));
+        titolo.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 16));
         JButton bottoneAggiorna = new JButton("Aggiorna", Icona("24_Aggiorna.png"));
         bottoneAggiorna.setToolTipText("Rilegge il registro e ricompone il riepilogo");
         bottoneAggiorna.addActionListener(e -> aggiorna.run());
         JButton bottonePersonalizza = new JButton("Personalizza", Icona("24_Modifica.png"));
         bottonePersonalizza.setToolTipText("Sceglie quali riquadri e grafici mostrare e in che ordine");
         bottonePersonalizza.addActionListener(e -> Personalizza());
-        JPanel destra = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        destra.add(bottonePersonalizza);
-        destra.add(bottoneAggiorna);
-        testata.add(sinistra, BorderLayout.CENTER);
-        testata.add(destra, BorderLayout.EAST);
-        azioni.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-        testata.add(azioni, BorderLayout.SOUTH);
+        //GridBagLayout: i due pulsanti al centro dell'altezza della riga, come i pulsanti di caricamento
+        JPanel destra = new JPanel(new java.awt.GridBagLayout());
+        java.awt.GridBagConstraints posto = new java.awt.GridBagConstraints();
+        posto.insets = new java.awt.Insets(0, 8, 0, 0);
+        destra.add(bottonePersonalizza, posto);
+        destra.add(bottoneAggiorna, posto);
+        JPanel riga = new JPanel(new BorderLayout(0, 0));
+        riga.add(titolo, BorderLayout.WEST);
+        riga.add(azioni, BorderLayout.CENTER);
+        riga.add(destra, BorderLayout.EAST);
+        JTextArea spiegazione = TestoACapo("Quadro informativo dei risultati già calcolati: i quadri RT e W/RW hanno la loro elaborazione.");
+        spiegazione.setForeground(UIManager.getColor("Label.disabledForeground"));
+        avviso.setForeground(Tabelle.rosso);
+        avviso.setVisible(false);
+        JPanel sotto = new JPanel(new BorderLayout(0, 2));
+        sotto.add(spiegazione, BorderLayout.NORTH);
+        sotto.add(avviso, BorderLayout.SOUTH);
+        sotto.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        JPanel testata = new JPanel(new BorderLayout(0, 0));
+        testata.add(riga, BorderLayout.NORTH);
+        testata.add(sotto, BorderLayout.CENTER);
         testata.setAlignmentX(Component.LEFT_ALIGNMENT);
         contenuto.add(testata);
-        contenuto.add(Box.createVerticalStrut(14));
+        contenuto.add(Box.createVerticalStrut(8));
 
         // Le schede dell'anno scelto
         titoloAnno.setFont(titoloAnno.getFont().deriveFont(Font.BOLD, titoloAnno.getFont().getSize2D() * 1.25f));
@@ -201,17 +208,19 @@ final class GUI_Dashboard extends JPanel {
         bottoneCostiNetti.addActionListener(e -> apriCostiNetti.accept(DataCostiNetti(annoScelto, LocalDate.now()).toString()));
         bottoneCostiNetti.setToolTipText("<html>Costo medio netto, spese, vendite e profitti/perdite di ogni token, con tutti i wallet insieme<br>"
                 + "(informativo, non fiscale). È lo stesso dialogo del pulsante <i>Costi netti</i> di <i>Giacenze a data</i>.</html>");
-        JPanel destraAnno = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        destraAnno.add(bottoneCostiNetti);
-        destraAnno.add(bottoneTransazioni);
+        JPanel destraAnno = new JPanel(new java.awt.GridBagLayout());
+        java.awt.GridBagConstraints postoAnno = new java.awt.GridBagConstraints();
+        postoAnno.insets = new java.awt.Insets(0, 8, 0, 0);
+        destraAnno.add(bottoneCostiNetti, postoAnno);
+        destraAnno.add(bottoneTransazioni, postoAnno);
         intestazioneAnno.add(destraAnno, BorderLayout.EAST);
         intestazioneAnno.setAlignmentX(Component.LEFT_ALIGNMENT);
         intestazioneAnno.setMaximumSize(new Dimension(Integer.MAX_VALUE, intestazioneAnno.getPreferredSize().height + 6));
         contenuto.add(intestazioneAnno);
-        contenuto.add(Box.createVerticalStrut(8));
+        contenuto.add(Box.createVerticalStrut(6));
         schede.setAlignmentX(Component.LEFT_ALIGNMENT);
         contenuto.add(schede);
-        contenuto.add(Box.createVerticalStrut(18));
+        contenuto.add(Box.createVerticalStrut(12));
 
         // Sotto i riquadri: la tabella di tutti gli anni e i grafici, nell'ordine scelto (DisponiParteBassa)
         nessunRiquadro.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -266,7 +275,7 @@ final class GUI_Dashboard extends JPanel {
             riga.setPreferredSize(new Dimension(900, altezza));
             riga.setMaximumSize(new Dimension(Integer.MAX_VALUE, altezza + 40));
             riga.setAlignmentX(Component.LEFT_ALIGNMENT);
-            if (parteBassa.getComponentCount() > 0) parteBassa.add(Box.createVerticalStrut(18));
+            if (parteBassa.getComponentCount() > 0) parteBassa.add(Box.createVerticalStrut(12));
             parteBassa.add(riga);
         }
         nessunRiquadro.setVisible(visibili.isEmpty() && Principale_DashboardLayout.Visibili(sceltaRiquadri).isEmpty());
@@ -383,7 +392,7 @@ final class GUI_Dashboard extends JPanel {
      */
     private static final class GrigliaSchede extends JPanel {
         GrigliaSchede() {
-            super(new GridLayout(0, 4, 12, 12));
+            super(new GridLayout(0, 4, 8, 8));
         }
 
         @Override
@@ -504,6 +513,7 @@ final class GUI_Dashboard extends JPanel {
         rimandati.clear();
         richiesti.clear();
         avviso.setText(" ");
+        avviso.setVisible(false);
         modello.setRowCount(0);
         List<Principale_Dashboard.RigaAnno> anni = nuovo.anni();
         for (int i = anni.size() - 1; i >= 0; i--) {
@@ -529,6 +539,7 @@ final class GUI_Dashboard extends JPanel {
     /** Il riepilogo è fermo mentre il registro si sta ricalcolando: si dice e si lascia quello che c'è. */
     void MostraAvviso(String testo) {
         avviso.setText(testo == null || testo.isBlank() ? " " : testo);
+        avviso.setVisible(testo != null && !testo.isBlank());
     }
 
     /**
@@ -804,7 +815,7 @@ final class GUI_Dashboard extends JPanel {
         Color accento = UIManager.getColor("Component.focusColor");
         javax.swing.border.Border evidenziato = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(accento == null ? Tabelle.verdeScuro : accento, 1),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12));
+                BorderFactory.createEmptyBorder(7, 10, 7, 10));
         MouseAdapter gestore = new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -850,12 +861,12 @@ final class GUI_Dashboard extends JPanel {
 
     /** Una scheda: titolo piccolo, valore grande (colorato se è un risultato), nota (in rosso se è un avviso). */
     private static JPanel Scheda(String titolo, String valore, String nota, BigDecimal risultato, boolean avviso) {
-        JPanel p = new JPanel(new BorderLayout(0, 3));
+        JPanel p = new JPanel(new BorderLayout(0, 1));
         Color fondo = UIManager.getColor("TextField.background");
         p.setBackground(fondo == null ? Color.WHITE : fondo);
         Color bordo = UIManager.getColor("Component.borderColor");
         p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(bordo == null ? Color.LIGHT_GRAY : bordo),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+                BorderFactory.createEmptyBorder(7, 10, 7, 10)));
         JLabel t = new JLabel(titolo);
         t.setForeground(UIManager.getColor("Label.disabledForeground"));
         JLabel v = new JLabel("<html>" + valore.replace("&", "&amp;").replace("<", "&lt;") + "</html>");

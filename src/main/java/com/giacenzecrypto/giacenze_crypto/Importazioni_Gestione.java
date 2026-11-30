@@ -91,6 +91,9 @@ public class Importazioni_Gestione extends javax.swing.JDialog {
     //"OKX CSV", prefisso "[JSON]") e ogni rinomina rischiava di rompere silenziosamente un ramo.
     static final String NAT_CDC_APP        = "CDC_APP";
     static final String NAT_CDC_EXCHANGE   = "CDC_EXCHANGE";
+    /** Fiat Wallet e carta Crypto.com: non creano movimenti, vanno negli stessi file dei pulsanti della scheda Crypto.com */
+    static final String NAT_CDC_FIAT_WALLET = "CDC_FIAT_WALLET";
+    static final String NAT_CDC_CARTA       = "CDC_CARTA";
     static final String NAT_BINANCE_OLD    = "BINANCE_OLD";
     static final String NAT_BINANCE_REPORT = "BINANCE_REPORT";
     static final String NAT_BINANCE_DUAL_INVESTMENT = "BINANCE_DUAL_INVESTMENT";
@@ -380,6 +383,16 @@ static java.util.Map<String, java.util.List<VoceImport>> RaccogliEstrazioni() {
 
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Crypto.com",   "App CSV",          NAT_CDC_APP,        null));
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Crypto.com",   "Exchange CSV",     NAT_CDC_EXCHANGE,   null));
+    aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Crypto.com",   "Fiat Wallet CSV",  NAT_CDC_FIAT_WALLET, null,
+            "<html><div style='width:380px'>Crypto.com &ndash; export <b>Fiat Wallet</b> dell'app. Non aggiunge movimenti:"
+            + " le righe vanno nella scheda <b>Crypto.com</b>, sotto-scheda <b>Fiat Wallet</b>, come con il pulsante"
+            + " <i>Carica Dati Fiat Wallet</i>, e servono anche alla parte FIAT del quadro W/RW. Le righe gi&agrave;"
+            + " caricate non si duplicano.</div></html>"));
+    aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Crypto.com",   "Carta CSV",        NAT_CDC_CARTA,      null,
+            "<html><div style='width:380px'>Crypto.com &ndash; export della <b>carta</b> dell'app. Non aggiunge movimenti:"
+            + " le righe vanno nella scheda <b>Crypto.com</b>, sotto-scheda <b>Carta</b>, come con il pulsante"
+            + " <i>Carica Dati Carta</i>, e compaiono anche nella scheda <b>Carte</b>. Le righe gi&agrave; caricate"
+            + " non si duplicano.</div></html>"));
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Binance",      "Formato storico",  NAT_BINANCE_OLD,    null));
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Binance",      "Financial Report", NAT_BINANCE_REPORT, null));
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Binance",      "Dettaglio Dual Investment", NAT_BINANCE_DUAL_INVESTMENT, null));
@@ -998,32 +1011,42 @@ private VoceImport voceSelezionata() {
     }
 
     /**
-     * Controlla i file scelti per "Crypto.com - App CSV" prima di importarli: per ognuno che sembra il Fiat
-     * Wallet, la carta o nemmeno un export dell'app, dice dove va caricato e lascia scegliere se saltarlo o
-     * importarlo comunque (il riconoscimento puo' sbagliare, quindi non blocca mai).
+     * Controlla i file scelti per una delle voci dell'app Crypto.com (App CSV, Fiat Wallet CSV, Carta CSV) prima di
+     * importarli: i tre export hanno la stessa intestazione, quindi per ognuno che sembra un altro dei tre, o nemmeno
+     * un export dell'app, dice con quale voce va caricato e lascia scegliere se saltarlo o importarlo comunque (il
+     * riconoscimento puo' sbagliare, quindi non blocca mai).
      * @param files i file scelti
+     * @param atteso il tipo di file della voce scelta
      * @return i file da importare, oppure {@code null} se non ne resta nessuno
      */
-    private File[] FileCDCAppDaImportare(File[] files) {
+    private File[] FileCDCDaImportare(File[] files, CDC_FiatECardWallet.TipoFileCDC atteso) {
         java.util.List<File> daImportare = new ArrayList<>();
         for (File file : files) {
             CDC_FiatECardWallet.TipoFileCDC tipo = CDC_FiatECardWallet.RiconosciFile(file);
-            String messaggio = switch (tipo) {
-                case FIAT_WALLET -> "Il file \"" + file.getName() + "\" sembra l'estratto del Fiat Wallet di Crypto.com,\n"
-                        + "non quello delle transazioni crypto dell'App.\n\n"
-                        + "Il Fiat Wallet va caricato dalla scheda \"Fiat Wallet Crypto.com\",\n"
-                        + "con il pulsante \"Carica Dati Fiat Wallet\".\n"
-                        + "Importato qui, i suoi movimenti risulterebbero sconosciuti.";
-                case CARD_WALLET -> "Il file \"" + file.getName() + "\" sembra l'estratto della Carta Crypto.com,\n"
-                        + "non quello delle transazioni crypto dell'App.\n\n"
-                        + "La carta va caricata dalla scheda \"Carta Crypto.com\",\n"
-                        + "con il pulsante \"Carica Dati Carta\".\n"
-                        + "Importato qui, i suoi movimenti risulterebbero sconosciuti.";
-                case SCONOSCIUTO -> "Il file \"" + file.getName() + "\" non sembra un export dell'App Crypto.com:\n"
+            String messaggio;
+            if (tipo == atteso) {
+                messaggio = null;
+            } else if (tipo == CDC_FiatECardWallet.TipoFileCDC.SCONOSCIUTO) {
+                messaggio = "Il file \"" + file.getName() + "\" non sembra un export dell'App Crypto.com:\n"
                         + "manca l'intestazione \"Timestamp (UTC),Transaction Description,...\".\n\n"
                         + "Controllare di aver scelto il file giusto, o il tipo di importazione giusto.";
-                default -> null;
-            };
+            } else {
+                String scheda = switch (tipo) {
+                    case FIAT_WALLET -> ",\noppure dalla scheda \"Crypto.com\", sotto-scheda \"Fiat Wallet\"";
+                    case CARD_WALLET -> ",\noppure dalla scheda \"Crypto.com\", sotto-scheda \"Carta\"";
+                    default -> "";
+                };
+                String effetto = switch (atteso) {
+                    case FIAT_WALLET -> "Caricato qui, le sue righe finirebbero fra quelle del Fiat Wallet,\n"
+                            + "da cui si calcola anche la parte FIAT del quadro W/RW.";
+                    case CARD_WALLET -> "Caricato qui, le sue righe finirebbero fra quelle della carta.";
+                    default -> "Importato qui, i suoi movimenti risulterebbero sconosciuti.";
+                };
+                messaggio = "Il file \"" + file.getName() + "\" sembra " + DescrizioneFileCDC(tipo) + " di Crypto.com,\n"
+                        + "non " + DescrizioneFileCDC(atteso) + ".\n\n"
+                        + "Va caricato con la voce \"Crypto.com - " + VoceFileCDC(tipo) + "\" di questa finestra" + scheda + ".\n"
+                        + effetto;
+            }
             if (messaggio == null) {
                 daImportare.add(file);
                 continue;
@@ -1036,6 +1059,64 @@ private VoceImport voceSelezionata() {
             }
         }
         return daImportare.isEmpty() ? null : daImportare.toArray(new File[0]);
+    }
+
+    /** @return come si chiama nei messaggi un export dell'app Crypto.com */
+    private static String DescrizioneFileCDC(CDC_FiatECardWallet.TipoFileCDC tipo) {
+        return switch (tipo) {
+            case FIAT_WALLET -> "l'estratto del Fiat Wallet";
+            case CARD_WALLET -> "l'estratto della carta";
+            default -> "l'export delle transazioni crypto dell'App";
+        };
+    }
+
+    /** @return la voce della seconda combo che importa quell'export dell'app Crypto.com */
+    private static String VoceFileCDC(CDC_FiatECardWallet.TipoFileCDC tipo) {
+        return switch (tipo) {
+            case FIAT_WALLET -> "Fiat Wallet CSV";
+            case CARD_WALLET -> "Carta CSV";
+            default -> "App CSV";
+        };
+    }
+
+    /**
+     * Carica i CSV del Fiat Wallet o della carta Crypto.com dove li caricano i pulsanti della scheda <i>Crypto.com</i>
+     * ({@link Principale#CDC_CaricaCsvDaImportazione}), poi dice quante righe sono entrate e dove si vedono, visto che
+     * fra i movimenti non compaiono. Niente documento di origine e niente ricalcolo: i movimenti non cambiano.
+     * @param files i file scelti, gia' controllati
+     * @param fiatWallet {@code true} per il Fiat Wallet, {@code false} per la carta
+     */
+    private void CaricaFiatWalletOCartaCDC(File[] files, boolean fiatWallet) {
+        String titolo = fiatWallet ? "Fiat Wallet Crypto.com" : "Carta Crypto.com";
+        java.util.List<String> percorsi = new ArrayList<>();
+        for (File f : files) {
+            percorsi.add(f.getAbsolutePath());
+        }
+        int[] esito;
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            esito = Principale.CDC_CaricaCsvDaImportazione(percorsi, fiatWallet);
+        } finally {
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        }
+        if (esito == null) {
+            Messaggi.WarningMessage(titolo, "La finestra principale non &egrave; aperta: nessun file &egrave; stato caricato.", this);
+            return;
+        }
+        String righe;
+        if (esito[0] == 0) {
+            righe = "Nessuna riga nuova: " + (files.length == 1 ? "il file era gi&agrave; caricato" : "i file erano gi&agrave; caricati")
+                    + " (" + esito[1] + " righe in tutto).";
+        } else {
+            righe = (esito[0] == 1 ? "1 riga nuova caricata" : esito[0] + " righe nuove caricate")
+                    + (files.length > 1 ? " da " + files.length + " file" : "") + " (" + esito[1] + " righe in tutto).";
+        }
+        String dove = fiatWallet
+                ? "nella scheda <b>Crypto.com</b>, sotto-scheda <b>Fiat Wallet</b>.<br>Le stesse righe servono alla parte FIAT del quadro W/RW."
+                : "nella scheda <b>Crypto.com</b>, sotto-scheda <b>Carta</b>, e nella scheda <b>Carte</b> insieme alle altre carte.";
+        Messaggi.SuccessMessage(titolo, righe + "<br><br>Queste righe non sono movimenti e non compaiono fra le Transazioni Crypto.<br>"
+                + "I risultati si trovano " + dove, this);
+        dispose();
     }
 
     /** L'importazione di un singolo file: restituisce quello che restituisce {@link DocumentiFonte#EseguiImportDaFile}. */
@@ -1918,13 +1999,24 @@ if (voce.isJson()) {
             if (files != null) {
                 //Controllo preventivo: Fiat Wallet e carta hanno la stessa intestazione dell'App, e caricati
                 //qui finiscono tutti fra le causali sconosciute
-                files = FileCDCAppDaImportare(files);
+                files = FileCDCDaImportare(files, CDC_FiatECardWallet.TipoFileCDC.APP);
             }
             if (files != null) {
                 boolean SovrascriEsistenti = this.CheckBox_Sovrascrivi.isSelected();
                 ImportaFileInSequenza(files, false, (file, progressb) -> DocumentiFonte.EseguiImportDaFile(
                         file, DocumentiFonte.TIPO_CSV, "Crypto.com App CSV", progressb,
                         () -> Importazioni.Ex_CDCAPP_Importa(file.getAbsolutePath(), SovrascriEsistenti, progressb)));
+            }
+        } else if (voce.isNativo(NAT_CDC_FIAT_WALLET) || voce.isNativo(NAT_CDC_CARTA)) {
+            //Non sono movimenti: vanno negli stessi file dei pulsanti della scheda Crypto.com
+            boolean fiatWallet = voce.isNativo(NAT_CDC_FIAT_WALLET);
+            File[] files = ScegliFileDaImportare(true);
+            if (files != null) {
+                files = FileCDCDaImportare(files, fiatWallet
+                        ? CDC_FiatECardWallet.TipoFileCDC.FIAT_WALLET : CDC_FiatECardWallet.TipoFileCDC.CARD_WALLET);
+            }
+            if (files != null) {
+                CaricaFiatWalletOCartaCDC(files, fiatWallet);
             }
         } else if (voce.isNativo(NAT_CDC_EXCHANGE)) {
             File[] files = ScegliFileDaImportare(true);

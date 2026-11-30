@@ -156,6 +156,12 @@ scambio e del trasferimento sul wallet di destinazione. Scambio e trasferimento 
 del movimento di deposito, e sarà quello il momento in cui il costo di carico passerà dal token di
 origine a quello di destinazione.
 
+La finestra propone i movimenti entro i giorni indicati in *Escursione Massima per scambi differiti*, sia dopo
+sia prima del movimento che si classifica. Quando il deposito viene prima del prelievo la riga lo dice accanto
+al tipo: *(prima)* se si sta classificando il prelievo e il deposito è anteriore, *(dopo)* se si sta classificando
+il deposito e il prelievo viene dopo. Questi movimenti pesano meno nella scelta dei più probabili, perché di
+solito il deposito segue il prelievo.
+
 Se il deposito è anteriore al prelievo (per esempio uno scambio OTC in cui la controparte paga per primo
 e le cripto vengono spedite dopo), lo scambio resta alla data del deposito, cioè al momento in cui si
 incassa e si realizza la plusvalenza. Fra le due date la moneta ceduta è però ancora nel wallet, e il
@@ -172,14 +178,24 @@ uguale al valore, quindi plusvalenza latente zero, e il suo valore entra comunqu
 la moneta di cui è la copia. Nel quadro W/RW resta in vista dal deposito al prelievo (Rilevanza A con la giacenza,
 metodi B, C e D con un lotto che si apre al deposito e si chiude al prelievo), così il quadro non perde la moneta
 ancora nel wallet. Se mancano gli ETH al momento del deposito e li si compra dopo, il saldo negativo compare
-sugli ETH, non sul token. La forma con il token vale solo per due monete cripto: con una gamba in euro, con una
-moneta SCAM, con i derivati o con piattaforme particolari come *Dual Savings* resta la piattaforma di scambio
-creata dal programma, con l'ingresso alla data del deposito. Lo stesso vale se deposito e prelievo cadono nello
+sugli ETH, non sul token. La forma con il token vale quando si cede una moneta cripto e si riceve una cripto
+oppure euro: la vendita OTC con il bonifico del compratore prima della consegna è il caso più comune. Con gli
+euro lo scambio è una vendita alla data del bonifico, e gli euro che la vendita fa entrare sul wallet del prelievo
+ne escono nello stesso istante, quindi lì non restano nemmeno un giorno: risultano sul conto dove è arrivato il
+bonifico. Quando invece si pagano in euro delle cripto già ricevute, con una moneta SCAM, con i derivati o con
+piattaforme particolari come *Dual Savings* resta la piattaforma di scambio creata dal programma, con l'ingresso
+alla data del deposito. Lo stesso vale se deposito e prelievo cadono nello
 stesso giorno e al momento del deposito la moneta ceduta è già nel wallet, per esempio i pochi secondi di scarto
 di certe conversioni: il token non serve e non compare nessuna riga in più nel quadro W/RW. Se invece la moneta
 ceduta arriva dopo il deposito, anche nello stesso giorno, si usa il token, così il saldo negativo si vede sulla
 moneta. Annullando la classificazione il prelievo torna alla
 sua moneta.
+
+*Trasla Orario* sposta i movimenti di uno scambio differito insieme al prelievo o al deposito che si trasla, ma
+non accetta uno spostamento che invertirebbe l'ordine fra deposito e prelievo: con l'ordine invertito lo scambio
+ha un'altra forma. In quel caso il programma lo dice e lascia fermo il movimento: si annulla la classificazione,
+si trasla l'orario e si classifica di nuovo. Selezionando insieme prelievo e deposito e spostandoli dello stesso
+tempo l'ordine non cambia e lo spostamento si fa.
 
 Un'altra casistica in cui è opportuno usare questa opzione è l'utilizzo di **bridge** per passare da una
 rete a un'altra, dando ad esempio ETH per ricevere BNB.

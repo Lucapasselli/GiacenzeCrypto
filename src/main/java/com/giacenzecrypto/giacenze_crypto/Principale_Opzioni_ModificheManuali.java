@@ -101,7 +101,7 @@ public class Principale_Opzioni_ModificheManuali {
         "Data fine trasferimento", "Movimento valorizzato", "Genera plusvalenza", "Rete",
         "Prezzo transazione originale", "Address provenienza", "Address destinazione", "Segnalazione errori",
         "Fonte dati", "Fonte prezzi", "Documento di origine", "Lignaggio", "Chiave commissioni collegate",
-        "Marcatore derivato", "Chiave operazione", "Risultato derivati", "Dati del contratto"
+        "Marcatore derivato", "Chiave operazione", "PnL Derivati in Euro", "Dati del contratto"
     };
 
     private static final String[] INTESTAZIONE_FISSA = {"Tipo", "Chiave", "Passo", "Data", "Millis", "Operazione",
@@ -170,7 +170,11 @@ public class Principale_Opzioni_ModificheManuali {
     static List<Integer> CampiCambiati(String[] iniziale, String[] finale) {
         List<Integer> campi = new ArrayList<>();
         for (int i = 0; i < Importazioni.ColonneTabella; i++) {
-            if (!CAMPI_NON_CONFRONTATI.contains(i) && !Campo(iniziale, i).equals(Campo(finale, i))) {
+            if (CAMPI_NON_CONFRONTATI.contains(i)) continue;
+            //La descrizione si confronta come la scrive la versione attuale: una migrazione (COMMISSIONE -> COMMISSIONI) non è una modifica
+            boolean diverso = i == 5 ? !MovimentiCrypto.Campo5Attuale(iniziale).equals(MovimentiCrypto.Campo5Attuale(finale))
+                    : !Campo(iniziale, i).equals(Campo(finale, i));
+            if (diverso) {
                 campi.add(i);
             }
         }

@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * carta, spesa o bancomat) e l'evento fiscale è avvenuto a monte, quindi <b>non</b> è nei movimenti e le sue spese <b>non</b>
  * entrano nel «Cashout e spese» della Dashboard. Le altre carte (Binance, ether.fi, MiniPay, OKX e quelle classificate a mano)
  * spendono cripto: le righe vengono dai movimenti {@code SPESA CON CARTA}, già nel registro.</li>
- * <li><b>Il CSV Crypto.com si legge come lo legge la scheda <i>Carta Crypto.com</i></b> ({@link CDC_FiatECardWallet#LeggiRigheCarta},
+ * <li><b>Il CSV Crypto.com si legge come lo legge la scheda <i>Crypto.com - Carta</i></b> ({@link CDC_FiatECardWallet#LeggiRigheCarta},
  * {@link CDC_FiatECardWallet#ColonnaEuro}): un parser nuovo farebbe divergere i totali. Una riga senza colonna in euro non si
  * scarta in silenzio, si conta ({@link Esito#righeSenzaEuro}) come fa la scheda.</li>
  * <li><b>Si classifica prima per descrizione, poi per segno</b>: un {@code Refund reversal} è negativo ma è un rimborso annullato,
@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  * <li><b>Le ricariche si abbinano solo dalla carta al Fiat Wallet</b>, per giorno e importo esatto, ciascun {@code Top Up Card}
  * una volta sola. L'inverso segnalerebbe come orfane le ricariche della vecchia carta. Il Fiat Wallet caricato può non coprire
  * tutto il periodo: l'assenza di un abbinamento è un fatto, non una diagnosi.</li>
- * <li>Gli orari del CSV Crypto.com sono UTC e si usano com'è, come fa la scheda <i>Carta Crypto.com</i>.</li>
+ * <li>Gli orari del CSV Crypto.com sono UTC e si usano com'è, come fa la scheda <i>Crypto.com - Carta</i>.</li>
  * </ul>
  * Solo logica: nessun Swing, quello che serve arriva dai parametri. Il pannello è {@link GUI_Carte}.
  */

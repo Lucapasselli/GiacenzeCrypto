@@ -901,7 +901,7 @@ L’IVAFE della liquidità **non** entra nel totale **IC Dovuta Totale** delle c
 riportare è indicato nelle note di compilazione della stampa.
 
 **Crypto.com App.** Per l’app di Crypto.com la liquidità in euro non viene ricavata dai movimenti cripto ma
-dal **Fiat Wallet** (la scheda *Fiat Wallet Crypto.com*): il saldo del quadro è quindi quello verificabile in
+dal **Fiat Wallet** (la scheda *Crypto.com*, sotto-scheda *Fiat Wallet*): il saldo del quadro è quindi quello verificabile in
 quella scheda, ed è completo solo se il file del Fiat Wallet copre tutta la storia.
 
 ## Contratti derivati (codice 9) {#contratti-derivati-codice-9}

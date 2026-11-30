@@ -214,6 +214,24 @@ public final class SplashAvvio {
     }
 
     /**
+     * Un testo nella barra <b>prima</b> della prima fase, senza dichiararne una: oggi l'attesa della chiusura della sessione
+     * precedente dopo un riavvio ({@link RiavvioProgramma}). Non muove la barra e non entra nei tempi delle fasi, quindi
+     * l'attesa non falsa i pesi del prossimo avvio. Dopo la prima {@link #fase} non fa più niente.
+     * @param nuovo il testo, corto: la barra è larga {@value #BARRA_L} pixel
+     */
+    public static void messaggio(String nuovo) {
+        if (!attivo || faseCorrente != null || nuovo == null) {
+            return;
+        }
+        try {
+            testo = nuovo;
+            disegnaEMostra();
+        } catch (Exception | Error ex) {
+            System.err.println("Splash: messaggio non aggiornato: " + ex);
+        }
+    }
+
+    /**
      * Avanzamento <i>dentro</i> la fase corrente, per le fasi che scorrono tutti i movimenti e che
      * altrimenti lascerebbero la barra ferma per secondi.
      * <p>È pensato per essere chiamato dentro un ciclo: il disegno avviene solo quando il riempimento
@@ -536,21 +554,23 @@ public final class SplashAvvio {
         int larghezzaPixel = (int) Math.ceil(LARGHEZZA * scala);
         int altezzaPixel = (int) Math.ceil(ALTEZZA * scala);
 
-        //Lo sfondo (pannello + logo + barra vuota) viene disegnato una volta sola: a ogni avanzamento
-        //si ricopia questa immagine e si ridisegna la sola barra.
+        //Lo sfondo (pannello + logo + barra vuota, SENZA testo) viene disegnato una volta sola: a ogni avanzamento
+        //si ricopia questa immagine e si ridisegna la sola barra. Con il testo dentro, la barra semitrasparente di
+        //ogni fotogramma lo lasciava intravedere sotto quello nuovo ("Caricamento in corso..." dietro a ogni fase)
         sfondo = new BufferedImage(larghezzaPixel, altezzaPixel, BufferedImage.TYPE_INT_ARGB);
         Graphics2D gs = sfondo.createGraphics();
         try {
             gs.scale(scala, scala);
-            disegnaContenuto(gs, logo, 0, testo);
+            disegnaContenuto(gs, logo, 0, "");
         } finally {
             gs.dispose();
         }
+        //Il primo fotogramma e' invece il contenuto completo, uguale all'immagine dello splash nativo (GeneraSplash)
         fotogramma = new BufferedImage(larghezzaPixel, altezzaPixel, BufferedImage.TYPE_INT_ARGB);
         Graphics2D gf = fotogramma.createGraphics();
         try {
-            gf.setComposite(AlphaComposite.Src);
-            gf.drawImage(sfondo, 0, 0, null);
+            gf.scale(scala, scala);
+            disegnaContenuto(gf, logo, 0, testo);
         } finally {
             gf.dispose();
         }

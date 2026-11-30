@@ -564,9 +564,9 @@ public static String[] calcolaSaldiEMedia(
     public enum TipoFileCDC {
         /** Transazioni crypto dell'app: si importa da "Import da File", Crypto.com - App CSV */
         APP,
-        /** Fiat Wallet: si carica dalla scheda "Fiat Wallet Crypto.com" */
+        /** Fiat Wallet: si carica con Crypto.com - Fiat Wallet CSV, o dalla scheda "Crypto.com", sotto-scheda "Fiat Wallet" */
         FIAT_WALLET,
-        /** Card Wallet: si carica dalla scheda "Carta Crypto.com" */
+        /** Card Wallet: si carica con Crypto.com - Carta CSV, o dalla scheda "Crypto.com", sotto-scheda "Carta" */
         CARD_WALLET,
         /** Non ha l'intestazione degli export dell'app Crypto.com */
         SCONOSCIUTO
@@ -576,8 +576,9 @@ public static String[] calcolaSaldiEMedia(
     private static final String INTESTAZIONE_CDC = "timestamp (utc),transaction description";
 
     /**
-     * Riconosce quale export dell'app Crypto.com e' il file, per avvisare chi carica il Fiat Wallet o la
-     * carta al posto delle transazioni crypto (l'import dell'App li prenderebbe come causali sconosciute).
+     * Riconosce quale export dell'app Crypto.com e' il file, per avvisare chi sceglie con una voce dell'app
+     * (App CSV, Fiat Wallet CSV, Carta CSV) il file di un'altra (l'import dell'App prenderebbe il Fiat Wallet e la
+     * carta come causali sconosciute, il Fiat Wallet e la carta mescolerebbero righe che non sono le loro).
      * <p>I tre export hanno la stessa intestazione, quindi decidono prima il nome che gli da' Crypto.com
      * ({@code crypto_}, {@code fiat_}, {@code card_transactions_record_...}) e poi, se il file e' stato
      * rinominato, il contenuto della colonna "Transaction Kind" ({@code [9]}):

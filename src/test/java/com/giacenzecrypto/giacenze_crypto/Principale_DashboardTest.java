@@ -381,6 +381,140 @@ class Principale_DashboardTest {
         assertTrue(tutti.Testo().contains("1 prelievo") && tutti.Testo().contains("1 deposito"), tutti.Testo());
     }
 
+    /** Il numero che la scheda di una voce mostra per una riga del riepilogo. */
+    private static BigDecimal numeroScheda(Principale_Dashboard.Voce voce, Principale_Dashboard.RigaAnno r) {
+        return switch (voce) {
+            case COSTI -> r.costi();
+            case CORRISPETTIVI -> r.corrispettivi();
+            case NETTO -> r.netto();
+            case PLUSVALENZE -> r.plusvalenze();
+            case MINUSVALENZE -> r.minusvalenze();
+            case INVESTITO -> r.capitale().investito();
+            case CASHOUT -> r.capitale().cashout();
+            case CAPITALE_NETTO -> r.capitale().nettoAnno();
+            case DERIVATI -> r.derivati() == null ? BigDecimal.ZERO : r.derivati();
+        };
+    }
+
+    /** Un movimento con il solo risultato dei derivati ({@code [46]}). */
+    private static String[] derivato(String data, String risultato) {
+        String[] v = riga(data, "OKX", "Derivati", "", "", "", "");
+        v[Derivati.CAMPO_RISULTATO] = risultato;
+        return v;
+    }
+
+    @Test
+    void lElencoDeiDerivatiTornaAlCentesimoConLaRegolaDelQuadroRT() {
+        Principale_Dashboard.Riepilogo ri = Principale_Dashboard.Calcola(registroCompleto(), Map.of());
+        List<Principale_Dashboard.Contributo> d2024 = ri.Righe(Principale_Dashboard.Voce.DERIVATI, 2024);
+        assertEquals(3, d2024.size());
+        assertEquals(0, bd("0.006").compareTo(Principale_Dashboard.Totale(d2024)), "somma semplice delle righe");
+        assertEquals(0, bd("0.01").compareTo(ri.anno(2024).derivati()), "0,01 di positivi meno 0,00 di negativi");
+        assertEquals(0, bd("0.01").compareTo(Principale_Dashboard.Totale(Principale_Dashboard.Voce.DERIVATI, d2024)));
+        assertEquals(1, ri.Righe(Principale_Dashboard.Voce.DERIVATI, 2025).size(), "la riga a zero non c'è");
+        assertTrue(ri.Righe(Principale_Dashboard.Voce.DERIVATI, 2023).isEmpty());
+        assertNull(ri.anno(2023).derivati());
+        assertEquals(0, ri.totale().derivati().compareTo(
+                Principale_Dashboard.Totale(Principale_Dashboard.Voce.DERIVATI, ri.Righe(Principale_Dashboard.Voce.DERIVATI, 0))));
+    }
+
+    private static List<String[]> registroCompleto() {
+        List<String[]> r = new ArrayList<>(registro());
+        r.addAll(registroCapitale());
+        r.add(mov("2024-07-01 10:00", "DF", "RIMBORSO SU CARTA", "", "4"));
+        r.add(mov("2024-07-02 10:00", "PC", "COMMISSIONI", "PCO - Commissione", "3"));
+        //Derivati con più di due decimali: il quadro RT arrotonda positivi e negativi dell'anno separatamente
+        r.add(derivato("2024-09-01 10:00", "0.005"));
+        r.add(derivato("2024-09-02 10:00", "0.005"));
+        r.add(derivato("2024-09-03 10:00", "-0.004"));
+        r.add(derivato("2025-02-01 10:00", "-12.345"));
+        r.add(derivato("2025-02-02 10:00", "0"));
+        String[] senzaData = riga("2024-08-01 10:00", "Binance", "Principale", "10", "5", "5", "S");
+        senzaData[1] = "";
+        r.add(senzaData);
+        return r;
+    }
+
+    @Test
+    void lElencoDiOgniSchedaSommaAlNumeroDellaScheda() {
+        Principale_Dashboard.Riepilogo ri = Principale_Dashboard.Calcola(registroCompleto(), Map.of());
+        for (Principale_Dashboard.Voce voce : Principale_Dashboard.Voce.values()) {
+            for (Principale_Dashboard.RigaAnno a : ri.anni()) {
+                BigDecimal elenco = Principale_Dashboard.Totale(voce, ri.Righe(voce, a.anno()));
+                assertEquals(0, numeroScheda(voce, a).compareTo(elenco), voce + " " + a.anno());
+            }
+            BigDecimal storico = Principale_Dashboard.Totale(voce, ri.Righe(voce, 0));
+            assertEquals(0, numeroScheda(voce, ri.totale()).compareTo(storico), voce + " totale storico");
+        }
+    }
+
+    @Test
+    void lElencoContieneSoloLeRigheCheMuovonoLaScheda() {
+        Principale_Dashboard.Riepilogo ri = Principale_Dashboard.Calcola(registroCompleto(), Map.of());
+        assertEquals(1, ri.Righe(Principale_Dashboard.Voce.PLUSVALENZE, 2024).stream().filter(c -> c.importo().signum() > 0)
+                .filter(c -> "Ledger".equals(c.v()[3])).count(), "la reward ha una plusvalenza e sta fra le plusvalenze");
+        assertEquals(2, ri.Righe(Principale_Dashboard.Voce.PLUSVALENZE, 2024).size());
+        assertEquals(1, ri.Righe(Principale_Dashboard.Voce.MINUSVALENZE, 2024).size());
+        assertEquals(3, ri.Righe(Principale_Dashboard.Voce.NETTO, 2024).size(), "le righe a plusvalenza zero non ci sono");
+        assertEquals(2, ri.Righe(Principale_Dashboard.Voce.COSTI, 2024).size(), "solo le righe con effetto sul riepilogo");
+        List<Principale_Dashboard.Contributo> cashout = ri.Righe(Principale_Dashboard.Voce.CASHOUT, 2024);
+        assertEquals(2, cashout.size(), "spesa con carta e rimborso, non la commissione");
+        assertTrue(cashout.stream().anyMatch(c -> c.importo().signum() < 0), "il rimborso toglie dal cashout");
+        assertTrue(ri.Righe(Principale_Dashboard.Voce.INVESTITO, 2024).stream().noneMatch(c -> "RIMBORSO SU CARTA".equals(c.v()[5])));
+        assertEquals(3, ri.Righe(Principale_Dashboard.Voce.COSTI, 0).size(), "la riga senza data non è nel totale storico");
+        List<Principale_Dashboard.Contributo> netto = ri.Righe(Principale_Dashboard.Voce.NETTO, 0);
+        for (int i = 1; i < netto.size(); i++) {
+            assertTrue(netto.get(i - 1).v()[0].compareTo(netto.get(i).v()[0]) <= 0, "in ordine di ID");
+        }
+    }
+
+    @Test
+    void iMesiDiUnAnnoSommanoAlleSchedeDellAnnoENonSaltanoIMesiVuoti() {
+        Principale_Dashboard.Riepilogo ri = Principale_Dashboard.Calcola(registroCompleto(), Map.of());
+        List<Principale_Dashboard.Mese> mesi = ri.mesi();
+        assertEquals(java.time.YearMonth.of(2023, 2), mesi.get(0).mese(), "dal primo movimento datato");
+        assertEquals(java.time.YearMonth.of(2025, 6), mesi.get(mesi.size() - 1).mese(), "all'ultimo");
+        assertEquals(29, mesi.size(), "da febbraio 2023 a giugno 2025, anche i mesi senza movimenti");
+        for (Principale_Dashboard.RigaAnno a : ri.anni()) {
+            List<Principale_Dashboard.Mese> anno = Principale_Dashboard.MesiDellAnno(mesi, a.anno());
+            assertEquals(12, anno.size());
+            assertEquals(0, a.netto().compareTo(anno.stream().map(Principale_Dashboard.Mese::netto).reduce(BigDecimal.ZERO, BigDecimal::add)));
+            assertEquals(0, a.capitale().investito().compareTo(
+                    anno.stream().map(Principale_Dashboard.Mese::investito).reduce(BigDecimal.ZERO, BigDecimal::add)));
+            assertEquals(0, a.capitale().cashout().compareTo(
+                    anno.stream().map(Principale_Dashboard.Mese::cashout).reduce(BigDecimal.ZERO, BigDecimal::add)));
+        }
+    }
+
+    @Test
+    void ilCapitaleNelTempoADicembreEQuelloDellaSchedaDellAnno() {
+        Principale_Dashboard.Riepilogo ri = Principale_Dashboard.Calcola(registroCompleto(), Map.of());
+        List<Principale_Dashboard.PuntoCapitale> punti = Principale_Dashboard.CapitaleNelTempo(ri.mesi());
+        for (Principale_Dashboard.RigaAnno a : ri.anni()) {
+            //Dicembre, o l'ultimo mese del registro se l'anno finisce prima
+            Principale_Dashboard.PuntoCapitale fine = punti.stream().filter(p -> p.mese().getYear() == a.anno())
+                    .reduce((x, y) -> y).orElseThrow();
+            assertEquals(0, a.capitale().investitoCumulato().compareTo(fine.investito()), "investito " + a.anno());
+            assertEquals(0, a.capitale().cashoutCumulato().compareTo(fine.cashout()), "cashout " + a.anno());
+            assertEquals(0, a.capitale().aRischio().compareTo(fine.aRischio()), "a rischio " + a.anno());
+        }
+    }
+
+    @Test
+    void lElencoDiUnMeseEQuelloDelGrafico() {
+        Principale_Dashboard.Riepilogo ri = Principale_Dashboard.Calcola(registroCompleto(), Map.of());
+        for (Principale_Dashboard.Mese m : ri.mesi()) {
+            assertEquals(0, m.netto().compareTo(Principale_Dashboard.Totale(ri.Righe(Principale_Dashboard.Voce.NETTO, m.mese()))), m.mese() + "");
+            assertEquals(0, m.investito().subtract(m.cashout()).compareTo(
+                    Principale_Dashboard.Totale(ri.Righe(Principale_Dashboard.Voce.CAPITALE_NETTO, m.mese()))), m.mese() + "");
+        }
+        List<Principale_Dashboard.Contributo> luglio = ri.Righe(Principale_Dashboard.Voce.CAPITALE_NETTO, java.time.YearMonth.of(2024, 7));
+        assertEquals(1, luglio.size(), "il rimborso su carta, non la commissione");
+        assertEquals(0, bd("4").compareTo(luglio.get(0).importo()), "il rimborso toglie dal cashout, quindi conta in più");
+        assertNull(Principale_Dashboard.MeseDi(""));
+        assertTrue(Principale_Dashboard.Mesi(List.of()).isEmpty());
+    }
+
     private static Dichiarazioni.Dichiarazione dich(Dichiarazioni.Famiglia fam, String anno, boolean definitiva) {
         Dichiarazioni.Dichiarazione d = new Dichiarazioni.Dichiarazione();
         d.Fam = fam;

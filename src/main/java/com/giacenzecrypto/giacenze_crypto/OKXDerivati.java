@@ -348,6 +348,9 @@ public final class OKXDerivati {
                 numero, 1, null, null, "A", billId, "TRASFERIMENTO INTERNO", identificazione);
         if (r == null) return null;
         Derivati.Marca(r, Derivati.MARGINE);
+        //Versamento o rientro del margine, non un generico trasferimento interno (la categoria resta TI)
+        String campo5 = Derivati.Campo5Margine(r);
+        if (campo5 != null) r[5] = campo5;
         r[Derivati.CAMPO_DATI] = testoDati;
         return r;
     }

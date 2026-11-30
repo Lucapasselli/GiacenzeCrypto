@@ -34,9 +34,11 @@ public class Giacenze_Crypto {
     public static void main(String[] args) {
 
         System.out.println("user.dir : " + System.getProperty("user.dir"));
-        //Dopo un riavvio chiesto dall'utente (cambio di tema) il processo precedente sta ancora chiudendo i database:
-        //si aspetta la sua fine prima di toccare qualunque file (vedi RiavvioProgramma)
-        VarStatiche.ArgomentiAvvio = RiavvioProgramma.AttendiChiusuraPrecedente(args);
+        //Dopo un riavvio chiesto dall'utente (cambio di tema) il processo precedente sta ancora chiudendo i database: si
+        //aspetta la sua fine prima di toccare la directory di lavoro (vedi RiavvioProgramma), ma dopo aver mostrato lo splash,
+        //che legge solo font e logo dalle risorse. Senza, la chiusura può durare decine di secondi senza niente a video
+        RiavvioProgramma.Avvio avvio = RiavvioProgramma.Leggi(args);
+        VarStatiche.ArgomentiAvvio = avvio.puliti();
         VarStatiche.setPathRisorse(getJarPath() + "/");
 
         //Prima passata: solo gli argomenti che servono a localizzare il logo. Tutto il resto (--debug,
@@ -60,6 +62,11 @@ public class Giacenze_Crypto {
         //Prima operazione visibile del programma: da qui in poi l'utente ha qualcosa a video mentre
         //proseguono l'apertura del database e la costruzione della finestra principale.
         SplashAvvio.mostra();
+        if (avvio.pid() > 0) {
+            //Il testo deve stare nella barra (220 px): "Riavvio in corso... 120 s" ci sta, le frasi più lunghe no
+            RiavvioProgramma.Attendi(avvio.pid(), RiavvioProgramma.ATTESA_MASSIMA_SECONDI,
+                    s -> SplashAvvio.messaggio(s == 0 ? "Riavvio in corso..." : "Riavvio in corso... " + s + " s"));
+        }
 
         float fontSize = DEFAULT_FONT_SIZE;
         String fontFamily = DEFAULT_FONT_FAMILY;

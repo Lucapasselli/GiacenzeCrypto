@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
-import java.util.Locale;
 import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -35,6 +34,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -47,7 +47,9 @@ import javax.swing.table.TableCellRenderer;
  *
  * <p>È costruita a codice (niente {@code .form}) e aggiunta a {@code Principale.CDC} dopo {@code initComponents()}, come
  * {@link GUI_RT_Derivati}. Non legge né calcola nulla da sé: riceve un {@link Principale_Dashboard.Riepilogo} e i
- * contatori degli errori da {@code Principale}, e riporta indietro solo i due clic (<i>Aggiorna</i> e <i>Apri errori</i>).
+ * contatori degli errori da {@code Principale}, e riporta indietro solo i due clic (<i>Aggiorna</i> e <i>Apri errori</i>). Le schede di
+ * {@link Principale_Dashboard.Voce} si aprono con un clic nell'elenco dei movimenti che le compongono ({@link GUI_DashboardMovimenti}),
+ * ricavato dai movimenti del riepilogo mostrato.
  * I colori vengono da {@code UIManager} e da {@link Tabelle}, quindi seguono qualunque tema senza confronti sul nome.</p>
  *
  * <p>I valori sono <b>informativi</b>: il quadro RT ha la sua elaborazione. Il testo in testa alla scheda lo dice.</p>
@@ -88,12 +90,26 @@ final class GUI_Dashboard extends JPanel {
     private final RichiestaValore richiediValore;
     private final BiConsumer<String, String> apriTransazioni;
     private final JButton bottoneTransazioni = new JButton();
+    private final java.util.function.Consumer<String> apriCostiNetti;
+    private final JButton bottoneCostiNetti = new JButton();
     private final Map<Integer, Principale_Dashboard.ValoreAnno> valori = new HashMap<>();
     private final Map<Integer, String> rimandati = new HashMap<>();
     private final Set<Integer> richiesti = new HashSet<>();
     private int epoca;
     private final JLabel avviso = new JLabel(" ");
+    /** I pulsanti di Transazioni Crypto per caricare i dati (CSV, wallet, API), aggiunti da {@link #AggiungiAzioni}. */
+    private final JPanel azioni = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final JLabel titoloAnno = new JLabel();
+    private final javax.swing.JComboBox<String> sceltaAnno = new javax.swing.JComboBox<>();
+    /** Cosa si vede e in che ordine, scelto con <i>Personalizza</i> ({@link Principale_DashboardLayout}). */
+    private List<Principale_DashboardLayout.Voce<Principale_DashboardLayout.Riquadro>> sceltaRiquadri =
+            Principale_DashboardLayout.LeggiRiquadri();
+    private List<Principale_DashboardLayout.Voce<Principale_DashboardLayout.Grafico>> sceltaGrafici =
+            Principale_DashboardLayout.LeggiGrafici();
+    private final JPanel riquadroTabella = new JPanel(new BorderLayout(0, 8));
+    private final JPanel riquadroBarre = new JPanel(new BorderLayout(0, 4));
+    private final JPanel parteBassa = new JPanel();
+    private final JLabel nessunRiquadro = new JLabel("Tutti i riquadri e i grafici sono nascosti: si scelgono con Personalizza, in alto.");
     private final JPanel schede = new GrigliaSchede();
     private final DefaultTableModel modello = new DefaultTableModel(INTESTAZIONI, 0) {
         @Override
@@ -103,6 +119,7 @@ final class GUI_Dashboard extends JPanel {
     };
     private final JTable tabella = new JTable(modello);
     private final Grafico grafico = new Grafico(this::SelezionaAnno, this::ApriTransazioni);
+    private final GUI_DashboardAndamento andamento = new GUI_DashboardAndamento();
 
     private Principale_Dashboard.Riepilogo riepilogo;
     private Principale_Errori.Contatori errori;
@@ -114,13 +131,17 @@ final class GUI_Dashboard extends JPanel {
      * @param apriErrori eseguita dal pulsante <i>Apri gli errori</i> (apre il dialogo degli errori del programma)
      * @param richiediValore chiede il valore di un anno (vedi {@link RichiestaValore})
      * @param apriTransazioni imposta il periodo (prima e ultima data, {@code yyyy-MM-dd}) e apre <i>Transazioni Crypto</i>
+     * @param apriCostiNetti apre il dialogo dei costi netti (lo stesso di <i>Giacenze a data</i>, tutti i wallet) alla data
+     *     {@code yyyy-MM-dd}
      */
-    GUI_Dashboard(Runnable aggiorna, Runnable apriErrori, RichiestaValore richiediValore, BiConsumer<String, String> apriTransazioni) {
+    GUI_Dashboard(Runnable aggiorna, Runnable apriErrori, RichiestaValore richiediValore, BiConsumer<String, String> apriTransazioni,
+            java.util.function.Consumer<String> apriCostiNetti) {
         super(new BorderLayout());
         this.aggiorna = aggiorna;
         this.apriErrori = apriErrori;
         this.richiediValore = richiediValore;
         this.apriTransazioni = apriTransazioni;
+        this.apriCostiNetti = apriCostiNetti;
         Costruisci();
     }
 
@@ -133,33 +154,55 @@ final class GUI_Dashboard extends JPanel {
         JPanel testata = new JPanel(new BorderLayout(12, 4));
         JLabel titolo = new JLabel("Dashboard");
         titolo.setFont(titolo.getFont().deriveFont(Font.BOLD, titolo.getFont().getSize2D() * 1.7f));
-        JLabel spiegazione = new JLabel("<html><body style='width:700px'>Riepilogo per anno dei risultati che il programma ha già calcolato sulle righe del registro. "
-                + "È un quadro informativo: il quadro RT ha la sua elaborazione (soglia fino al 2022, compensazioni, derivati). "
-                + "I redditi da derivati sono a parte e non si sommano alla plusvalenza cripto.</body></html>");
+        JTextArea spiegazione = TestoACapo("Riepilogo per anno dei risultati che il programma ha già calcolato sulle righe del registro.\n"
+                + "È un quadro informativo: il quadro RT ha la sua elaborazione (soglia fino al 2022, compensazioni, derivati).\n"
+                + "I redditi da derivati sono a parte e non si sommano alla plusvalenza cripto.");
         JPanel sinistra = new JPanel(new BorderLayout(0, 4));
         sinistra.add(titolo, BorderLayout.NORTH);
         sinistra.add(spiegazione, BorderLayout.CENTER);
         sinistra.add(avviso, BorderLayout.SOUTH);
         avviso.setForeground(Tabelle.rosso);
-        JButton bottoneAggiorna = new JButton("Aggiorna");
+        JButton bottoneAggiorna = new JButton("Aggiorna", Icona("24_Aggiorna.png"));
         bottoneAggiorna.setToolTipText("Rilegge il registro e ricompone il riepilogo");
         bottoneAggiorna.addActionListener(e -> aggiorna.run());
-        JPanel destra = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        JButton bottonePersonalizza = new JButton("Personalizza", Icona("24_Modifica.png"));
+        bottonePersonalizza.setToolTipText("Sceglie quali riquadri e grafici mostrare e in che ordine");
+        bottonePersonalizza.addActionListener(e -> Personalizza());
+        JPanel destra = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        destra.add(bottonePersonalizza);
         destra.add(bottoneAggiorna);
         testata.add(sinistra, BorderLayout.CENTER);
         testata.add(destra, BorderLayout.EAST);
+        azioni.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        testata.add(azioni, BorderLayout.SOUTH);
         testata.setAlignmentX(Component.LEFT_ALIGNMENT);
         contenuto.add(testata);
         contenuto.add(Box.createVerticalStrut(14));
 
         // Le schede dell'anno scelto
         titoloAnno.setFont(titoloAnno.getFont().deriveFont(Font.BOLD, titoloAnno.getFont().getSize2D() * 1.25f));
+        bottoneTransazioni.setIcon(Icona("24_Tabella.png"));
         bottoneTransazioni.addActionListener(e -> ApriTransazioni(annoScelto));
         bottoneTransazioni.setToolTipText("<html>Apre <i>Transazioni Crypto</i> con il periodo impostato su questo anno.<br>"
                 + "<i>Azzera filtri</i> rimette il periodo di prima.<br>Vale anche il doppio clic su una riga o su una barra.</html>");
         JPanel intestazioneAnno = new JPanel(new BorderLayout(12, 0));
-        intestazioneAnno.add(titoloAnno, BorderLayout.WEST);
-        JPanel destraAnno = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        //La scelta dell'anno non dipende dalla tabella e dal grafico per anno, che si possono nascondere
+        sceltaAnno.setToolTipText("L'anno dei riquadri e dei grafici mese per mese");
+        sceltaAnno.addActionListener(e -> {
+            if (sincronizzando || riepilogo == null || sceltaAnno.getSelectedIndex() < 0) return;
+            SelezionaAnno(AnnoDaVoce(sceltaAnno.getSelectedItem()));
+        });
+        JPanel sinistraAnno = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        sinistraAnno.add(titoloAnno);
+        sinistraAnno.add(Box.createHorizontalStrut(12));
+        sinistraAnno.add(sceltaAnno);
+        intestazioneAnno.add(sinistraAnno, BorderLayout.WEST);
+        bottoneCostiNetti.setIcon(Icona("24_CostiNetti.png"));
+        bottoneCostiNetti.addActionListener(e -> apriCostiNetti.accept(DataCostiNetti(annoScelto, LocalDate.now()).toString()));
+        bottoneCostiNetti.setToolTipText("<html>Costo medio netto, spese, vendite e profitti/perdite di ogni token, con tutti i wallet insieme<br>"
+                + "(informativo, non fiscale). È lo stesso dialogo del pulsante <i>Costi netti</i> di <i>Giacenze a data</i>.</html>");
+        JPanel destraAnno = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        destraAnno.add(bottoneCostiNetti);
         destraAnno.add(bottoneTransazioni);
         intestazioneAnno.add(destraAnno, BorderLayout.EAST);
         intestazioneAnno.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -170,26 +213,24 @@ final class GUI_Dashboard extends JPanel {
         contenuto.add(schede);
         contenuto.add(Box.createVerticalStrut(18));
 
-        // Tabella di tutti gli anni, con a fianco il grafico
+        // Sotto i riquadri: la tabella di tutti gli anni e i grafici, nell'ordine scelto (DisponiParteBassa)
+        nessunRiquadro.setAlignmentX(Component.LEFT_ALIGNMENT);
+        nessunRiquadro.setForeground(UIManager.getColor("Label.disabledForeground"));
+        contenuto.add(nessunRiquadro);
         JLabel titoloTabella = new JLabel("Tutti gli anni");
         titoloTabella.setFont(titoloTabella.getFont().deriveFont(Font.BOLD, titoloTabella.getFont().getSize2D() * 1.25f));
-        titoloTabella.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contenuto.add(titoloTabella);
-        contenuto.add(Box.createVerticalStrut(8));
         PreparaTabella();
-        JScrollPane scorri = new JScrollPane(tabella);
-        JPanel grafica = new JPanel(new BorderLayout(0, 4));
-        grafica.add(new JLabel("<html>Plusvalenze (verde) e minusvalenze (rosso) di ogni anno. Il rombo è il risultato netto.</html>"),
+        riquadroTabella.add(titoloTabella, BorderLayout.NORTH);
+        riquadroTabella.add(new JScrollPane(tabella), BorderLayout.CENTER);
+        riquadroTabella.setPreferredSize(new Dimension(470, 290));
+        riquadroBarre.add(TestoACapo("Plusvalenze (verde) e minusvalenze (rosso) di ogni anno.\nIl rombo è il risultato netto."),
                 BorderLayout.NORTH);
-        grafica.add(grafico, BorderLayout.CENTER);
-        grafica.setPreferredSize(new Dimension(430, 250));
-        JPanel riga = new JPanel(new BorderLayout(14, 0));
-        riga.add(scorri, BorderLayout.CENTER);
-        riga.add(grafica, BorderLayout.EAST);
-        riga.setPreferredSize(new Dimension(900, 260));
-        riga.setMaximumSize(new Dimension(Integer.MAX_VALUE, 300));
-        riga.setAlignmentX(Component.LEFT_ALIGNMENT);
-        contenuto.add(riga);
+        riquadroBarre.add(grafico, BorderLayout.CENTER);
+        riquadroBarre.setPreferredSize(new Dimension(430, 250));
+        parteBassa.setLayout(new BoxLayout(parteBassa, BoxLayout.Y_AXIS));
+        parteBassa.setAlignmentX(Component.LEFT_ALIGNMENT);
+        contenuto.add(parteBassa);
+        DisponiParteBassa();
 
         JPanel base = new Pagina();
         base.add(contenuto, BorderLayout.NORTH);
@@ -197,6 +238,142 @@ final class GUI_Dashboard extends JPanel {
         pagina.setBorder(BorderFactory.createEmptyBorder());
         pagina.getVerticalScrollBar().setUnitIncrement(24);
         add(pagina, BorderLayout.CENTER);
+    }
+
+    /**
+     * Mette nella parte bassa la tabella e i grafici visibili, nell'ordine scelto, due per riga ({@link Principale_DashboardLayout#Righe}).
+     * In una riga con la tabella la tabella prende lo spazio e l'altro elemento resta alla sua larghezza, due grafici si dividono la riga.
+     * I componenti sono sempre gli stessi: si spostano, non si ricreano.
+     */
+    private void DisponiParteBassa() {
+        parteBassa.removeAll();
+        List<Principale_DashboardLayout.Grafico> visibili = Principale_DashboardLayout.Visibili(sceltaGrafici);
+        for (List<Principale_DashboardLayout.Grafico> elementi : Principale_DashboardLayout.Righe(visibili)) {
+            JPanel riga;
+            int conTabella = elementi.indexOf(Principale_DashboardLayout.Grafico.TABELLA_ANNI);
+            if (elementi.size() == 2 && conTabella >= 0) {
+                riga = new JPanel(new BorderLayout(14, 0));
+                //Aggiunti nell'ordine in cui si vedono, da sinistra
+                if (conTabella == 1) riga.add(Componente(elementi.get(0)), BorderLayout.WEST);
+                riga.add(Componente(Principale_DashboardLayout.Grafico.TABELLA_ANNI), BorderLayout.CENTER);
+                if (conTabella == 0) riga.add(Componente(elementi.get(1)), BorderLayout.EAST);
+            } else {
+                riga = new JPanel(new java.awt.GridLayout(1, elementi.size(), 14, 0));
+                for (Principale_DashboardLayout.Grafico g : elementi) riga.add(Componente(g));
+            }
+            int altezza = 0;
+            for (Component c : riga.getComponents()) altezza = Math.max(altezza, c.getPreferredSize().height);
+            riga.setPreferredSize(new Dimension(900, altezza));
+            riga.setMaximumSize(new Dimension(Integer.MAX_VALUE, altezza + 40));
+            riga.setAlignmentX(Component.LEFT_ALIGNMENT);
+            if (parteBassa.getComponentCount() > 0) parteBassa.add(Box.createVerticalStrut(18));
+            parteBassa.add(riga);
+        }
+        nessunRiquadro.setVisible(visibili.isEmpty() && Principale_DashboardLayout.Visibili(sceltaRiquadri).isEmpty());
+        parteBassa.revalidate();
+        parteBassa.repaint();
+    }
+
+    private JPanel Componente(Principale_DashboardLayout.Grafico g) {
+        return switch (g) {
+            case TABELLA_ANNI -> riquadroTabella;
+            case BARRE_ANNI -> riquadroBarre;
+            case CAPITALE_MESI -> andamento.RiquadroCapitale();
+            case PLUSVALENZA_MESI -> andamento.RiquadroPlusvalenza();
+        };
+    }
+
+    /** Il dialogo di <i>Personalizza</i>: alla conferma salva la scelta in {@code personale.mv.db} e ridispone la Dashboard. */
+    private void Personalizza() {
+        GUI_DashboardPersonalizza d = new GUI_DashboardPersonalizza(javax.swing.SwingUtilities.getWindowAncestor(this), sceltaRiquadri,
+                sceltaGrafici);
+        d.setVisible(true);
+        if (d.Riquadri() == null) return;
+        sceltaRiquadri = d.Riquadri();
+        sceltaGrafici = d.Grafici();
+        Principale_DashboardLayout.Salva(sceltaRiquadri, sceltaGrafici);
+        DisponiParteBassa();
+        if (riepilogo != null) AggiornaSchede();
+    }
+
+    private static int AnnoDaVoce(Object voce) {
+        try {
+            return Integer.parseInt(String.valueOf(voce));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Un'icona di {@code /Images/} ricolorata per il tema (la Dashboard è costruita a codice, dopo il giro di {@code AdattaIconeAlTema}). */
+    static javax.swing.Icon Icona(String nome) {
+        return Icone.Adatta(new javax.swing.ImageIcon(GUI_Dashboard.class.getResource("/Images/" + nome)));
+    }
+
+    /**
+     * Mette in testata una copia di ciascun pulsante: il clic lo preme ({@code doClick}), quindi la logica resta una sola, e testo,
+     * icona, suggerimento, abilitazione e visibilità seguono quelli dell'originale (la versione dello Store nasconde le API, il
+     * tema cambia le icone).
+     */
+    void AggiungiAzioni(javax.swing.AbstractButton... originali) {
+        for (javax.swing.AbstractButton originale : originali) {
+            JButton copia = new JButton(originale.getText(), Icone.Adatta(originale.getIcon()));
+            copia.setToolTipText(originale.getToolTipText());
+            copia.setPreferredSize(originale.getPreferredSize());
+            copia.setEnabled(originale.isEnabled());
+            copia.setVisible(originale.isVisible());
+            copia.addActionListener(e -> originale.doClick());
+            originale.addPropertyChangeListener(e -> {
+                switch (e.getPropertyName()) {
+                    case "enabled" -> copia.setEnabled(originale.isEnabled());
+                    case "icon" -> copia.setIcon(Icone.Adatta(originale.getIcon()));
+                    case "text" -> copia.setText(originale.getText());
+                    case "ToolTipText" -> copia.setToolTipText(originale.getToolTipText());
+                    default -> {
+                    }
+                }
+            });
+            originale.addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override
+                public void componentShown(java.awt.event.ComponentEvent e) {
+                    copia.setVisible(true);
+                }
+
+                @Override
+                public void componentHidden(java.awt.event.ComponentEvent e) {
+                    copia.setVisible(false);
+                }
+            });
+            if (azioni.getComponentCount() > 0) azioni.add(Box.createHorizontalStrut(8));
+            azioni.add(copia);
+        }
+        azioni.revalidate();
+    }
+
+    /**
+     * Un testo descrittivo che va a capo alla larghezza che il contenitore gli dà, non a una larghezza fissa: una {@code JLabel} HTML con
+     * {@code width} fissa restava di quella larghezza anche su una finestra stretta, e senza {@code width} calcolava l'altezza di una riga
+     * sola. Il {@code \n} chiude una frase su una riga sua. Con lo stesso carattere e colore delle etichette, non selezionabile.
+     */
+    static JTextArea TestoACapo(String testo) {
+        JTextArea area = new JTextArea(testo) {
+            /** Va a capo, quindi può stringersi: il minimo di una JTextArea è la sua riga più lunga, e dentro uno scorrimento
+             *  (SchedeAdattabili) farebbe comparire la barra orizzontale anche su un monitor grande. */
+            @Override
+            public Dimension getMinimumSize() {
+                return new Dimension(120, super.getMinimumSize().height);
+            }
+        };
+        area.setEditable(false);
+        area.setFocusable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setOpaque(false);
+        area.setBorder(BorderFactory.createEmptyBorder());
+        area.setFont(UIManager.getFont("Label.font"));
+        area.setForeground(UIManager.getColor("Label.foreground"));
+        //Il cursore non deve seguire il testo: a ogni setText farebbe scorrere la pagina fino a questa riga
+        if (area.getCaret() instanceof javax.swing.text.DefaultCaret cursore) cursore.setUpdatePolicy(javax.swing.text.DefaultCaret.NEVER_UPDATE);
+        return area;
     }
 
     /**
@@ -333,9 +510,18 @@ final class GUI_Dashboard extends JPanel {
             modello.addRow(Celle(anni.get(i)));
         }
         modello.addRow(Celle(nuovo.totale()));
+        sincronizzando = true;
+        try {
+            sceltaAnno.removeAllItems();
+            sceltaAnno.addItem("Totale storico");
+            for (int i = anni.size() - 1; i >= 0; i--) sceltaAnno.addItem(Integer.toString(anni.get(i).anno()));
+        } finally {
+            sincronizzando = false;
+        }
         if (annoPreferito == 0 || nuovo.anno(annoPreferito) != null) annoScelto = annoPreferito;
         else annoScelto = anni.isEmpty() ? 0 : anni.get(anni.size() - 1).anno();
         grafico.Imposta(anni, annoScelto);
+        andamento.Imposta(nuovo, annoScelto);
         SelezionaRigaTabella();
         AggiornaSchede();
     }
@@ -385,6 +571,14 @@ final class GUI_Dashboard extends JPanel {
         apriTransazioni.accept(primo + "-01-01", ultimo + "-12-31");
     }
 
+    /**
+     * La data dei costi netti per l'anno scelto: il 31 dicembre di un anno chiuso, oggi per l'anno in corso (o uno futuro) e per il
+     * totale storico ({@code anno} = 0).
+     */
+    static LocalDate DataCostiNetti(int anno, LocalDate oggi) {
+        return anno == 0 || anno >= oggi.getYear() ? oggi : LocalDate.of(anno, 12, 31);
+    }
+
     /** @return l'anno scelto (0 = totale storico) */
     int AnnoScelto() {
         return annoScelto;
@@ -395,6 +589,7 @@ final class GUI_Dashboard extends JPanel {
         annoScelto = anno;
         rimandati.remove(anno);
         grafico.Imposta(riepilogo.anni(), annoScelto);
+        andamento.Imposta(riepilogo, annoScelto);
         SelezionaRigaTabella();
         AggiornaSchede();
     }
@@ -413,6 +608,7 @@ final class GUI_Dashboard extends JPanel {
                 tabella.setRowSelectionInterval(riga, riga);
                 tabella.scrollRectToVisible(tabella.getCellRect(riga, 0, true));
             }
+            sceltaAnno.setSelectedItem(annoScelto == 0 ? "Totale storico" : Integer.toString(annoScelto));
         } finally {
             sincronizzando = false;
         }
@@ -442,34 +638,55 @@ final class GUI_Dashboard extends JPanel {
     /** @param richiedi {@code false} per solo ridisegnare (scheda non a video): il calcolo del valore parte quando la scheda si mostra */
     private void AggiornaSchede(boolean richiedi) {
         schede.removeAll();
+        nessunRiquadro.setVisible(Principale_DashboardLayout.Visibili(sceltaRiquadri).isEmpty()
+                && Principale_DashboardLayout.Visibili(sceltaGrafici).isEmpty());
         Principale_Dashboard.RigaAnno r = annoScelto == 0 ? riepilogo.totale() : riepilogo.anno(annoScelto);
         titoloAnno.setText(annoScelto == 0 ? "Totale storico" : "Anno " + annoScelto);
         bottoneTransazioni.setText(annoScelto == 0 ? "Apri tutte le transazioni" : "Apri le transazioni del " + annoScelto);
         bottoneTransazioni.setEnabled(r != null && !riepilogo.anni().isEmpty());
+        LocalDate oggi = LocalDate.now();
+        LocalDate dataCosti = DataCostiNetti(annoScelto, oggi);
+        bottoneCostiNetti.setText(dataCosti.equals(oggi) ? "Costi netti a oggi" : "Costi netti al " + dataCosti.format(FORMATO_DATA));
+        bottoneCostiNetti.setEnabled(r != null && !riepilogo.anni().isEmpty());
         if (r == null) {
             schede.revalidate();
             schede.repaint();
             return;
         }
-        schede.add(Scheda("Costi di carico", Principale_Dashboard.Euro(r.costi()), "Righe con effetto sul riepilogo", null));
-        schede.add(Scheda("Corrispettivi", Principale_Dashboard.Euro(r.corrispettivi()), "Righe con effetto sul riepilogo", null));
-        schede.add(Scheda("Plusvalenza netta cripto", Principale_Dashboard.EuroConSegno(r.netto()), "Plusvalenze meno minusvalenze", r.netto()));
-        schede.add(Scheda("Redditi da derivati", r.derivati() == null ? "-" : Principale_Dashboard.EuroConSegno(r.derivati()),
-                r.derivati() == null ? "Nessun derivato" : "A parte, non è nella plusvalenza", r.derivati()));
-        schede.add(Scheda("Plusvalenze", Principale_Dashboard.EuroConSegno(r.plusvalenze()), "Solo le righe in guadagno", r.plusvalenze()));
-        schede.add(Scheda("Minusvalenze", Principale_Dashboard.EuroConSegno(r.minusvalenze()), "Solo le righe in perdita", r.minusvalenze()));
-        boolean daRichiedere = AggiungiSchedeValore();
-        AggiungiSchedeCapitale(r);
-        schede.add(Scheda("Movimenti", Integer.toString(r.movimenti()), "Righe del registro, comprese le generate", null));
-        schede.add(Scheda("Wallet", Integer.toString(r.wallet()), "Exchange e wallet distinti", null));
-        schede.add(Scheda("Documenti", Integer.toString(r.documenti()), "Documenti di origine e di supporto", null));
-        schede.add(Scheda("Dichiarazioni archiviate", r.dichiarazioni().isEmpty() ? "nessuna" : r.dichiarazioni(),
+        java.util.Map<Principale_DashboardLayout.Riquadro, JPanel> fatte = new java.util.EnumMap<>(Principale_DashboardLayout.Riquadro.class);
+        fatte.put(Principale_DashboardLayout.Riquadro.COSTI, Elenco(Scheda("Costi di carico", Principale_Dashboard.Euro(r.costi()), "Righe con effetto sul riepilogo", null),
+                Principale_Dashboard.Voce.COSTI));
+        fatte.put(Principale_DashboardLayout.Riquadro.CORRISPETTIVI, Elenco(Scheda("Corrispettivi", Principale_Dashboard.Euro(r.corrispettivi()), "Righe con effetto sul riepilogo", null),
+                Principale_Dashboard.Voce.CORRISPETTIVI));
+        fatte.put(Principale_DashboardLayout.Riquadro.NETTO, Elenco(Scheda("Plusvalenza netta cripto", Principale_Dashboard.EuroConSegno(r.netto()), "Plusvalenze meno minusvalenze",
+                r.netto()), Principale_Dashboard.Voce.NETTO));
+        JPanel derivati = Scheda("Redditi da derivati", r.derivati() == null ? "-" : Principale_Dashboard.EuroConSegno(r.derivati()),
+                r.derivati() == null ? "Nessun derivato" : "A parte, non è nella plusvalenza", r.derivati());
+        fatte.put(Principale_DashboardLayout.Riquadro.DERIVATI, r.derivati() == null ? derivati : Elenco(derivati, Principale_Dashboard.Voce.DERIVATI));
+        fatte.put(Principale_DashboardLayout.Riquadro.PLUSVALENZE, Elenco(Scheda("Plusvalenze", Principale_Dashboard.EuroConSegno(r.plusvalenze()), "Solo le righe in guadagno",
+                r.plusvalenze()), Principale_Dashboard.Voce.PLUSVALENZE));
+        fatte.put(Principale_DashboardLayout.Riquadro.MINUSVALENZE, Elenco(Scheda("Minusvalenze", Principale_Dashboard.EuroConSegno(r.minusvalenze()), "Solo le righe in perdita",
+                r.minusvalenze()), Principale_Dashboard.Voce.MINUSVALENZE));
+        boolean daRichiedere = AggiungiSchedeValore(fatte);
+        AggiungiSchedeCapitale(r, fatte);
+        fatte.put(Principale_DashboardLayout.Riquadro.MOVIMENTI, Cliccabile(Scheda("Movimenti", Integer.toString(r.movimenti()), "Righe del registro, comprese le generate", null),
+                annoScelto == 0 ? "Clic per aprire tutte le transazioni" : "Clic per aprire le transazioni del " + annoScelto,
+                () -> ApriTransazioni(annoScelto)));
+        fatte.put(Principale_DashboardLayout.Riquadro.WALLET, Scheda("Wallet", Integer.toString(r.wallet()), "Exchange e wallet distinti", null));
+        fatte.put(Principale_DashboardLayout.Riquadro.DOCUMENTI, Scheda("Documenti", Integer.toString(r.documenti()), "Documenti di origine e di supporto", null));
+        fatte.put(Principale_DashboardLayout.Riquadro.DICHIARAZIONI, Scheda("Dichiarazioni archiviate", r.dichiarazioni().isEmpty() ? "nessuna" : r.dichiarazioni(),
                 annoScelto == 0 ? "In tutti gli anni" : "Dall'archivio delle dichiarazioni", null));
-        schede.add(SchedaErrori(r));
+        fatte.put(Principale_DashboardLayout.Riquadro.ERRORI, SchedaErrori(r));
         int senzaData = riepilogo.senzaData();
-        schede.add(Scheda("Anni nel registro", riepilogo.anni().isEmpty() ? "-"
+        fatte.put(Principale_DashboardLayout.Riquadro.ANNI, Scheda("Anni nel registro", riepilogo.anni().isEmpty() ? "-"
                 : riepilogo.anni().get(0).anno() + " - " + riepilogo.anni().get(riepilogo.anni().size() - 1).anno(),
                 senzaData > 0 ? senzaData + " movimenti senza data, fuori dagli anni" : "Dal primo all'ultimo movimento", null));
+        //Nell'ordine scelto, solo i visibili
+        List<Principale_DashboardLayout.Riquadro> visibili = Principale_DashboardLayout.Visibili(sceltaRiquadri);
+        for (Principale_DashboardLayout.Riquadro q : visibili) schede.add(fatte.get(q));
+        schede.setVisible(!visibili.isEmpty());
+        //Il valore di inizio e fine anno (prezzi da cercare) si chiede solo se almeno uno dei due riquadri si vede
+        daRichiedere = daRichiedere && (visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_INIZIO) || visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_FINE));
         schede.revalidate();
         schede.repaint();
         //La richiesta parte per ultima: se risponde subito (anno rimandato) la scheda e' gia' completa
@@ -484,11 +701,11 @@ final class GUI_Dashboard extends JPanel {
      *
      * @return {@code true} se il valore dell'anno scelto va ancora chiesto
      */
-    private boolean AggiungiSchedeValore() {
+    private boolean AggiungiSchedeValore(java.util.Map<Principale_DashboardLayout.Riquadro, JPanel> fatte) {
         final String nota = "A prezzi di mercato o personalizzati";
         if (annoScelto == 0) {
-            schede.add(Scheda("Valore a inizio anno", "-", "Scegli un anno", null));
-            schede.add(Scheda("Valore a fine anno", "-", "Scegli un anno", null));
+            fatte.put(Principale_DashboardLayout.Riquadro.VALORE_INIZIO, Scheda("Valore a inizio anno", "-", "Scegli un anno", null));
+            fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", "-", "Scegli un anno", null));
             return false;
         }
         Principale_Dashboard.ValoreAnno v = valori.get(annoScelto);
@@ -496,20 +713,20 @@ final class GUI_Dashboard extends JPanel {
             String motivo = rimandati.get(annoScelto);
             String simbolo = motivo != null ? "-" : "...";
             String sotto = motivo != null ? motivo : "Calcolo in corso, la scheda resta utilizzabile";
-            schede.add(Scheda("Valore a inizio anno", simbolo, sotto, null, motivo != null));
-            schede.add(Scheda("Valore a fine anno", simbolo, motivo != null ? "Premi Aggiorna o riseleziona l'anno" : "Cerco i prezzi", null));
+            fatte.put(Principale_DashboardLayout.Riquadro.VALORE_INIZIO, Scheda("Valore a inizio anno", simbolo, sotto, null, motivo != null));
+            fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", simbolo, motivo != null ? "Premi Aggiorna o riseleziona l'anno" : "Cerco i prezzi", null));
             return motivo == null && !richiesti.contains(annoScelto);
         }
         String avvisoPrezzi = v.senzaPrezzo() > 0 ? "Prezzo non trovato per " + v.senzaPrezzo()
                 + " asset, valore parziale" : null;
-        schede.add(Scheda("Valore a inizio anno", Principale_Dashboard.Euro(v.inizio()), avvisoPrezzi != null ? avvisoPrezzi : nota, null,
+        fatte.put(Principale_DashboardLayout.Riquadro.VALORE_INIZIO, Scheda("Valore a inizio anno", Principale_Dashboard.Euro(v.inizio()), avvisoPrezzi != null ? avvisoPrezzi : nota, null,
                 avvisoPrezzi != null));
         if (v.fine() == null) {
-            schede.add(Scheda("Valore a fine anno", "-", "Anno appena iniziato", null));
+            fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", "-", "Anno appena iniziato", null));
         } else {
             boolean parziale = !v.fineAl().endsWith("-12-31");
             String data = parziale ? "Al " + LocalDate.parse(v.fineAl()).format(FORMATO_DATA) + ", anno in corso" : nota;
-            schede.add(Scheda("Valore a fine anno", Principale_Dashboard.Euro(v.fine()), avvisoPrezzi != null ? avvisoPrezzi : data, null,
+            fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", Principale_Dashboard.Euro(v.fine()), avvisoPrezzi != null ? avvisoPrezzi : data, null,
                     avvisoPrezzi != null));
         }
         return false;
@@ -520,12 +737,12 @@ final class GUI_Dashboard extends JPanel {
      * dal primo anno. Se il cashout supera l'investito il rischio è zero e la scheda dice di quanto. I depositi e prelievi non classificati
      * non sono nel conto: la scheda del rischio li dichiara in rosso, perché potrebbero cambiarlo.
      */
-    private void AggiungiSchedeCapitale(Principale_Dashboard.RigaAnno r) {
+    private void AggiungiSchedeCapitale(Principale_Dashboard.RigaAnno r, java.util.Map<Principale_DashboardLayout.Riquadro, JPanel> fatte) {
         Principale_Dashboard.Capitale c = r.capitale();
-        schede.add(Scheda("Capitale investito", Principale_Dashboard.Euro(c.investito()),
-                "Depositi FIAT e acquisti diretti, non i giroconti", null));
-        schede.add(Scheda("Cashout e spese", Principale_Dashboard.Euro(c.cashout()),
-                "Prelievi FIAT, cashout e carte, senza commissioni", null));
+        fatte.put(Principale_DashboardLayout.Riquadro.INVESTITO, Elenco(Scheda("Capitale investito", Principale_Dashboard.Euro(c.investito()),
+                "Depositi FIAT e acquisti diretti, non i giroconti", null), Principale_Dashboard.Voce.INVESTITO));
+        fatte.put(Principale_DashboardLayout.Riquadro.CASHOUT, Elenco(Scheda("Cashout e spese", Principale_Dashboard.Euro(c.cashout()),
+                "Prelievi FIAT, cashout e carte, senza commissioni", null), Principale_Dashboard.Voce.CASHOUT));
         Principale_Dashboard.NonInclusi esclusi = Principale_Dashboard.NonInclusiFinoAnno(riepilogo, annoScelto);
         String periodo = annoScelto == 0 ? "dal primo anno a oggi" : "dal primo anno al " + annoScelto;
         String nota = c.oltreInvestito().signum() > 0
@@ -536,7 +753,7 @@ final class GUI_Dashboard extends JPanel {
                 avviso == null ? nota : "<html>" + nota + "<br>" + avviso + "</html>", null, avviso != null);
         s.setToolTipText("<html>Euro entrati dall'esterno meno euro usciti o spesi, cumulati " + periodo + ".<br>"
                 + "Le commissioni non sono nel conto. Non è un dato fiscale.</html>");
-        schede.add(s);
+        fatte.put(Principale_DashboardLayout.Riquadro.RISCHIO, s);
     }
 
     private JPanel SchedaErrori(Principale_Dashboard.RigaAnno r) {
@@ -556,7 +773,7 @@ final class GUI_Dashboard extends JPanel {
         }
         JPanel s = Scheda("Errori del registro", Integer.toString(n), nota, null, n > 0);
         if (globali > 0) {
-            JButton apri = new JButton("Apri gli errori");
+            JButton apri = new JButton("Apri gli errori", Icona("24_Attenzione.png"));
             apri.setToolTipText("Apre l'elenco degli errori di tutto il registro, non solo di questo anno");
             apri.addActionListener(e -> apriErrori.run());
             JPanel sotto = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
@@ -565,6 +782,60 @@ final class GUI_Dashboard extends JPanel {
             s.add(sotto, BorderLayout.EAST);
         }
         return s;
+    }
+
+    /** Una scheda che con un clic apre l'elenco dei movimenti che la compongono, per l'anno scelto. */
+    private JPanel Elenco(JPanel scheda, Principale_Dashboard.Voce voce) {
+        return Cliccabile(scheda, "Clic per vedere i movimenti che compongono questo numero", () -> ApriElenco(voce));
+    }
+
+    private void ApriElenco(Principale_Dashboard.Voce voce) {
+        if (riepilogo == null) return;
+        GUI_DashboardMovimenti.Mostra(javax.swing.SwingUtilities.getWindowAncestor(this), voce,
+                annoScelto == 0 ? "totale storico" : "anno " + annoScelto, riepilogo.Righe(voce, annoScelto));
+    }
+
+    /**
+     * Rende cliccabile una scheda: mano come cursore, bordo evidenziato al passaggio, suggerimento. Il gestore va anche sui figli, perché
+     * un'etichetta con un suggerimento proprio terrebbe per sé i clic.
+     */
+    private static JPanel Cliccabile(JPanel scheda, String suggerimento, Runnable azione) {
+        javax.swing.border.Border normale = scheda.getBorder();
+        Color accento = UIManager.getColor("Component.focusColor");
+        javax.swing.border.Border evidenziato = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(accento == null ? Tabelle.verdeScuro : accento, 1),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        MouseAdapter gestore = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (javax.swing.SwingUtilities.isLeftMouseButton(e)) azione.run();
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                scheda.setBorder(evidenziato);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                //Uscire dalla scheda verso un suo figlio genera anche questo: il bordo torna normale solo fuori dalla scheda
+                java.awt.Point p = javax.swing.SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), scheda);
+                if (!scheda.contains(p)) scheda.setBorder(normale);
+            }
+        };
+        String testo = scheda.getToolTipText() == null ? suggerimento
+                : scheda.getToolTipText().replace("</html>", "<br>" + suggerimento + "</html>");
+        Aggancia(scheda, gestore, testo);
+        return scheda;
+    }
+
+    private static void Aggancia(Component c, MouseAdapter gestore, String suggerimento) {
+        c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        c.addMouseListener(gestore);
+        if (c instanceof javax.swing.JComponent j) j.setToolTipText(suggerimento);
+        if (c instanceof java.awt.Container contenitore) {
+            for (Component figlio : contenitore.getComponents()) Aggancia(figlio, gestore, suggerimento);
+        }
     }
 
     private static void Aggiungi(StringBuilder sb, int quanti, String testo) {
@@ -733,17 +1004,9 @@ final class GUI_Dashboard extends JPanel {
         }
 
         private static void Etichetta(Graphics2D g2, FontMetrics fm, double valore, int y) {
-            String s = Compatto(valore);
+            String s = GUI_DashboardAndamento.Compatto(valore);
             g2.drawString(s, MARGINE_SX - 6 - fm.stringWidth(s), y + fm.getAscent() / 2 - 1);
         }
 
-        /** 1.234 diventa 1,2k, 1.234.567 diventa 1,2M: le etichette dell'asse devono stare in poco spazio. */
-        static String Compatto(double v) {
-            double a = Math.abs(v);
-            String segno = v < 0 ? "-" : "";
-            if (a >= 1_000_000) return segno + String.format(Locale.ITALY, "%.1fM", a / 1_000_000);
-            if (a >= 1_000) return segno + String.format(Locale.ITALY, "%.1fk", a / 1_000);
-            return segno + String.format(Locale.ITALY, "%.0f", a);
-        }
     }
 }

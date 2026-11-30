@@ -174,6 +174,19 @@ public class Tabelle {
     public static Map<JTable, Map<Integer, String>> SommaColonne = new HashMap<>();
     private static final Set<JTable> tabelleConFiltroColonne = new HashSet<>();
 
+    /**
+     * Dimentica una tabella che non serve più (quella di un dialogo chiuso): filtri, somme, contatore delle somme e listener
+     * stanno in mappe statiche con riferimenti forti, e senza questo ogni dialogo aperto e chiuso resterebbe in memoria con
+     * tutte le sue righe. Da chiamare sull'EDT alla chiusura della finestra.
+     */
+    public static void Tabelle_Rilascia(JTable table) {
+        tableFilters.remove(table);
+        tableFiltersListener.remove(table);
+        SommaColonne.remove(table);
+        versioniSomma.remove(table);
+        tabelleConFiltroColonne.remove(table);
+    }
+
 
     
     

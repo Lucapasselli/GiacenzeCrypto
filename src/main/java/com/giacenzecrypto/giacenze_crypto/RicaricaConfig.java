@@ -53,6 +53,7 @@ final class RicaricaConfig {
             "varie/" + Trans_EtherFi.NOME,
             "varie/" + Trans_MiniPay.NOME,
             "varie/" + TokenTruffa.NOME,
+            "varie/" + Principale_CarteCategorie.NOME,
             "importmappe/" + MappeCausali.BINANCE_OLD,
             "importmappe/" + MappeCausali.BINANCE_FINANCIAL_REPORT,
             "importmappe/" + MappeCausali.OKX,

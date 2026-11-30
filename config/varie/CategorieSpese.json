@@ -1,0 +1,65 @@
+{
+  "descrizione": "Categorie delle spese con carta per la scheda Carte (Principale_CarteCategorie.java). Informative: non entrano in nessun calcolo fiscale. Ogni categoria ha codici MCC (il codice del tipo di esercente, che alcune carte scrivono nelle note) e parole chiave cercate nel nome dell'esercente. Vale la prima categoria che corrisponde, nell'ordine del file: le piu' specifiche vanno prima (Prime Video prima di Amazon). Una parola chiave vale come parola intera, con l'asterisco finale vale come inizio di parola (farmac* trova Farmacia e Parafarmacia no, perche' e' a meta' parola). Piu' parole separate da spazi valgono come frase. La scelta fatta dall'utente su un esercente prevale sempre e sta in personale.mv.db. Solo marchi nazionali e codici standard: gli esercenti locali li classifica l'utente.",
+  "categorie": [
+    {
+      "nome": "Abbonamenti e servizi digitali",
+      "mcc": ["4816", "5815", "5816", "5817", "5818", "7372"],
+      "parole": ["netflix", "spotify", "prime video", "amazon prime", "disney", "dazn", "now tv", "apple com", "itunes", "icloud", "google", "youtube", "microsoft", "xbox", "playstation", "steam", "openai", "chatgpt", "anthropic", "aruba", "register it", "github", "dropbox", "adobe", "canva"]
+    },
+    {
+      "nome": "Telefonia e utenze",
+      "mcc": ["4812", "4814", "4899", "4900"],
+      "parole": ["tim", "vodafone", "iliad", "windtre", "wind tre", "very mobile", "ho mobile", "kena", "fastweb", "postemobile", "enel", "a2a", "hera", "iren", "edison", "acea", "sorgenia", "plenitude"]
+    },
+    {
+      "nome": "Supermercati e alimentari",
+      "mcc": ["5411", "5422", "5441", "5451", "5462", "5499"],
+      "parole": ["conad", "coop", "esselunga", "carrefour", "lidl", "eurospin", "despar", "interspar", "eurospar", "pam", "penny", "aldi", "famila", "bennet", "naturasi", "crai", "sigma", "todis", "iper", "ipermercat*", "supermercat*", "alimentar*", "panifici*", "macelleri*"]
+    },
+    {
+      "nome": "Ristoranti, bar e consegne",
+      "mcc": ["5811", "5812", "5813", "5814"],
+      "parole": ["ristorant*", "pizzer*", "trattori*", "osteri*", "bar", "caffe*", "gelater*", "pasticceri*", "sushi", "mcdonald*", "burger king", "old wild west", "roadhouse", "autogrill", "starbucks", "glovo", "just eat", "deliveroo", "uber eats"]
+    },
+    {
+      "nome": "Trasporti e carburante",
+      "mcc": ["4111", "4112", "4121", "4131", "4511", "4582", "4784", "4789", "5172", "5541", "5542", "7523"],
+      "parole": ["eni", "enilive", "q8", "ip", "esso", "tamoil", "agip", "shell", "autostrad*", "telepass", "trenitalia", "italo", "flixbus", "ryanair", "easyjet", "wizz", "ita airways", "taxi", "free now", "uber", "parcheggi*", "sosta", "easypark", "mycicero"]
+    },
+    {
+      "nome": "Viaggi e alloggi",
+      "mcc": ["4722", "7011", "7012"],
+      "parole": ["booking", "airbnb", "expedia", "trivago", "hotel*", "albergo"]
+    },
+    {
+      "nome": "Salute e farmacia",
+      "mcc": ["5122", "5912", "8011", "8021", "8031", "8042", "8043", "8062", "8071", "8099"],
+      "parole": ["farmac*", "parafarmac*", "sanitari*", "ospedal*", "dentist*", "ottica", "ottico", "poliambulatori*"]
+    },
+    {
+      "nome": "Acquisti online",
+      "mcc": ["5964", "5965"],
+      "parole": ["amazon", "amzn", "ebay", "aliexpress", "temu*", "shein", "zalando", "etsy", "vinted"]
+    },
+    {
+      "nome": "Casa, abbigliamento ed elettronica",
+      "mcc": ["5200", "5211", "5251", "5311", "5331", "5651", "5661", "5691", "5732", "5734", "5999"],
+      "parole": ["ikea", "leroy merlin", "brico*", "obi", "decathlon", "zara", "h&m", "primark", "ovs", "upim", "mediaworld", "unieuro", "euronics", "trony", "maisons du monde", "tigota", "acqua e sapone"]
+    },
+    {
+      "nome": "Svago, sport e cultura",
+      "mcc": ["5942", "5945", "7832", "7922", "7929", "7991", "7997"],
+      "parole": ["cinema*", "the space", "uci", "teatro", "museo", "ticketone", "vivaticket", "palestra", "mcfit", "virgin active", "feltrinelli", "mondadori", "giunti"]
+    },
+    {
+      "nome": "Pubblica amministrazione e tasse",
+      "mcc": ["9222", "9311", "9399"],
+      "parole": ["pagopa", "pago pa", "agenzia entrate", "inps", "motorizzazione", "comune"]
+    },
+    {
+      "nome": "Investimenti e conti",
+      "mcc": ["6012", "6051", "6211"],
+      "parole": ["etoro", "degiro", "directa", "fineco", "trade republic", "scalable"]
+    }
+  ]
+}

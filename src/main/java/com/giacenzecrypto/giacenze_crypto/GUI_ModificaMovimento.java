@@ -1617,7 +1617,8 @@ private static final long serialVersionUID = 9L;
                             }*/
 
                             if (splitID[4].equalsIgnoreCase("TI")) {
-                                TipoTransazione = "TRASFERIMENTO INTERNO";
+                                //Il giroconto del margine dei derivati tiene la sua descrizione (versamento o rientro)
+                                TipoTransazione = Derivati.IsCampo5Margine(MovimentoRiportato[5]) ? MovimentoRiportato[5] : "TRASFERIMENTO INTERNO";
                             }
 
                             // ── Garanzia univocità ID ─────────────────────────────────────────────────

@@ -86,7 +86,7 @@ class Principale_CarteTest {
         // La somma dei sei tipi con i loro segni e' il flusso: nessuna riga in due tipi, nessuna in nessuno
         BigDecimal dai_tipi = t.ricariche().add(t.rimborsi()).add(t.altro()).subtract(t.spese()).subtract(t.contanti()).subtract(t.commissioni());
         assertEquals(0, dai_tipi.compareTo(t.flusso()));
-        // E' la stessa somma di quello che farebbe il saldo della scheda Carta Crypto.com: tutte le colonne in euro
+        // E' la stessa somma di quello che farebbe il saldo della scheda Crypto.com - Carta: tutte le colonne in euro
         BigDecimal dalFile = BigDecimal.ZERO;
         for (String r : List.of(RICARICA_1, SPESA_1, SPESA_2, RIMBORSO, RIMBORSO_ANNULLATO, BANCOMAT, COMMISSIONE, PASSAGGIO)) {
             dalFile = dalFile.add(new BigDecimal(r.split(",")[3]));

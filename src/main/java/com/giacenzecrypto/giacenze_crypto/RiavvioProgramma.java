@@ -54,6 +54,10 @@ public final class RiavvioProgramma {
         System.out.println("Riavvio: " + String.join(" ", comando));
         ProcessBuilder pb = new ProcessBuilder(comando);
         pb.directory(Path.of(System.getProperty("user.dir")).toFile());
+        //Il lanciatore jpackage di Linux imposta _JPACKAGE_LAUNCHER nel proprio processo e il figlio la erediterebbe: un
+        //lanciatore che la trova salta il suo .cfg ed esce stampando l'uso di java (bug M14, come ScriptLinux
+        //dell'aggiornamento). Con l'uscita scartata il programma si chiuderebbe e non tornerebbe più
+        pb.environment().remove("_JPACKAGE_LAUNCHER");
         //Staccato dal programma che si chiude: niente output da leggere, e non deve riempire un buffer
         pb.redirectErrorStream(true);
         pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
@@ -114,11 +118,29 @@ public final class RiavvioProgramma {
     }
 
     /**
-     * Da chiamare per prima in {@code main}: se il programma è stato avviato da un riavvio aspetta la fine del processo
-     * precedente, poi restituisce gli argomenti <b>senza</b> {@value #ARGOMENTO_ATTESA}, perché un secondo riavvio non
-     * erediti il pid del primo.
+     * Gli argomenti di avvio divisi: quelli del programma, <b>senza</b> {@value #ARGOMENTO_ATTESA} (un secondo riavvio non
+     * deve ereditare il pid del primo), e il pid da aspettare.
+     *
+     * @param puliti gli argomenti senza {@value #ARGOMENTO_ATTESA} e il suo valore
+     * @param pid il processo da aspettare, {@code -1} se il programma non viene da un riavvio
+     */
+    public record Avvio(String[] puliti, long pid) {}
+
+    /**
+     * Se il programma è stato avviato da un riavvio aspetta la fine del processo precedente, poi restituisce gli argomenti
+     * senza {@value #ARGOMENTO_ATTESA}. {@code Giacenze_Crypto.main} usa invece {@link #Leggi} e {@link #Attendi(long, long,
+     * java.util.function.LongConsumer)}, per mostrare lo splash durante l'attesa.
      */
     public static String[] AttendiChiusuraPrecedente(String[] Argomenti) {
+        Avvio avvio = Leggi(Argomenti);
+        if (avvio.pid() > 0) {
+            Attendi(avvio.pid(), ATTESA_MASSIMA_SECONDI);
+        }
+        return avvio.puliti();
+    }
+
+    /** Divide gli argomenti di avvio, senza aspettare niente (funzione pura). */
+    public static Avvio Leggi(String[] Argomenti) {
         List<String> puliti = new ArrayList<>();
         long pid = -1;
         for (int i = 0; i < Argomenti.length; i++) {
@@ -135,26 +157,43 @@ public final class RiavvioProgramma {
             }
             puliti.add(Argomenti[i]);
         }
-        if (pid > 0) {
-            Attendi(pid, ATTESA_MASSIMA_SECONDI);
-        }
-        return puliti.toArray(new String[0]);
+        return new Avvio(puliti.toArray(new String[0]), pid > 0 ? pid : -1);
     }
 
     /** @return {@code true} se il processo è finito (o non esiste più), {@code false} se è scaduto il tempo */
     static boolean Attendi(long Pid, long Secondi) {
+        return Attendi(Pid, Secondi, null);
+    }
+
+    /**
+     * Aspetta la fine del processo un secondo alla volta, così chi chiama può dire a video da quanto si aspetta.
+     *
+     * @param OgniSecondo chiamato con i secondi già passati a ogni secondo di attesa (non alla fine), {@code null} se non serve
+     * @return {@code true} se il processo è finito (o non esiste più), {@code false} se è scaduto il tempo
+     */
+    public static boolean Attendi(long Pid, long Secondi, java.util.function.LongConsumer OgniSecondo) {
         try {
             var processo = ProcessHandle.of(Pid);
             if (processo.isEmpty() || !processo.get().isAlive()) return true;
-            processo.get().onExit().get(Secondi, TimeUnit.SECONDS);
-            return true;
+            var fine = processo.get().onExit();
+            for (long s = 0; s < Secondi; s++) {
+                if (OgniSecondo != null) OgniSecondo.accept(s);
+                try {
+                    fine.get(1, TimeUnit.SECONDS);
+                    return true;
+                } catch (java.util.concurrent.TimeoutException ancora) {
+                    //non ancora finito: un altro secondo
+                }
+            }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             return false;
         } catch (Exception ex) {
-            //Scaduto il tempo: si prosegue comunque, se il database è ancora bloccato lo dirà l'apertura
-            System.err.println("Riavvio: il processo precedente non è finito entro " + Secondi + " secondi");
+            System.err.println("Riavvio: attesa del processo precedente interrotta: " + ex);
             return false;
         }
+        //Scaduto il tempo: si prosegue comunque, se il database è ancora bloccato lo dirà l'apertura
+        System.err.println("Riavvio: il processo precedente non è finito entro " + Secondi + " secondi");
+        return false;
     }
 }

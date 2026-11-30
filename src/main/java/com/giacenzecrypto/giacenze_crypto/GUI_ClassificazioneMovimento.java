@@ -1708,7 +1708,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                     MovimentoCommissione[0] = IDCommissione;
                     MovimentoCommissione[1] = MovimentoPrelievo[1];
                     MovimentoCommissione[2] = "1 di 1";
-                    MovimentoCommissione[5] = "COMMISSIONE";
+                    MovimentoCommissione[5] = MovimentiCrypto.CAMPO5_COMMISSIONI;
                     MovimentoCommissione[6] = MovimentoPrelievo[6];   // [6] copiato verbatim dal prelievo
                     MovimentoCommissione[15] = ValoreCommissione;     // verbatim: evito .abs().setScale(2)
                     MovimentoCommissione[20] = IDPrelievo + "," + IDDeposito;
@@ -2664,7 +2664,9 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             MT1[27]=MovimentoPrelievo[25];
             MS[26]=MovimentoPrelievo[26];//Esce
             MS[25]=MovimentoPrelievo[25];
-            MS[29]=MovimentoPrelievo[29];
+            //MS[29] resta quello del deposito (scritto sopra): lo scambio sta alla data del deposito, e fino al 2026-11-29 qui
+            //lo si sovrascriveva con il timestamp del prelievo (campo solo informativo)
+            if (MovimentoDeposito.length<=29) MS[29]=MovimentoPrelievo[29];
             //Con il deposito anteriore MT1 ha l'istante del deposito: [29] (timestamp, solo informativo) lo segue
             MT1[29]=IstanteDepositoPrecedente(IDPrelievo, IDDeposito)&&MovimentoDeposito.length>29?MovimentoDeposito[29]:MovimentoPrelievo[29];  
         //    System.out.println(MovimentoPrelievo[25]+" - "+MovimentoPrelievo[26]);
@@ -2738,8 +2740,8 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
 
     /**
      * Se lo scambio differito va fatto nella forma con il token di possesso {@code X.DA_CONSEGNARE}: il deposito è
-     * strettamente anteriore al prelievo (OTC visto da chi incassa prima di spedire), entrambe le gambe sono
-     * cripto, la moneta ceduta non è SCAM né già un DA_CONSEGNARE, i movimenti stanno sul wallet normale (non sul conto
+     * strettamente anteriore al prelievo (OTC visto da chi incassa prima di spedire), il prelievo è cripto e il
+     * deposito cripto o euro (vendita differita, dal 2026-11-29), la moneta ceduta non è SCAM né già un DA_CONSEGNARE, i movimenti stanno sul wallet normale (non sul conto
      * derivati, che ha pila propria con P2, né marcati come derivati) e lo scambio ha la piattaforma predefinita
      * (non "Dual Savings"). Negli altri casi resta la forma con la piattaforma fittizia, e lo stesso vale per uno scarto
      * nello stesso giorno con la moneta ceduta già nel wallet al deposito ({@link #MonetaPresenteAlDeposito}).
@@ -2753,7 +2755,13 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     static boolean UsaTokenDaConsegnare(String[] Prelievo, String[] Deposito, String WalletPiattaforma) {
         if (!MovimentiCollegati.WALLET_PIATTAFORMA_PREDEFINITO.equals(WalletPiattaforma)) return false;
         if (!IstanteDepositoPrecedente(Prelievo[0], Deposito[0])) return false;
-        if (!Prelievo[0].split("_")[4].equalsIgnoreCase("PC") || !Deposito[0].split("_")[4].equalsIgnoreCase("DC")) return false;
+        //La moneta ceduta deve essere una cripto (PC). Quella ricevuta puo' essere cripto (DC) o euro (DF): la vendita OTC con il
+        //bonifico prima della consegna e' il caso piu' comune di chi incassa prima di spedire. Lo scambio (VC) e l'uscita tecnica
+        //degli euro (PF) stanno allo stesso istante sul wallet del prelievo, quindi gli euro non vi restano nemmeno un giorno.
+        //Un prelievo in euro (acquisto pagato dopo aver ricevuto la cripto) resta nella forma con la piattaforma: un
+        //EUR.DA_CONSEGNARE non avrebbe senso
+        String TipoDeposito = Deposito[0].split("_")[4];
+        if (!Prelievo[0].split("_")[4].equalsIgnoreCase("PC") || !(TipoDeposito.equalsIgnoreCase("DC") || TipoDeposito.equalsIgnoreCase("DF"))) return false;
         String Moneta=Prelievo[25].isBlank()?Prelievo[8]:Prelievo[25];
         if (Moneta.isBlank()||Funzioni.isSCAM(Moneta)||TokenDaConsegnare.Is(Moneta)||Funzioni.isSCAM(Prelievo[8])||TokenDaConsegnare.Is(Prelievo[8])) return false;
         if (Funzioni.isSCAM(Deposito[11])||TokenDaConsegnare.Is(Deposito[11])) return false;
@@ -3184,20 +3192,46 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
 
     /**
      * Intervallo in cui deve cadere la data di un movimento candidato come controparte di uno scambio
-     * differito: il deposito segue il prelievo, quindi con un prelievo attuale si cerca da 24 ore prima fino a
-     * {@code giorniMs} dopo, con un deposito attuale da {@code giorniMs} prima fino a 24 ore dopo. Prima del
+     * differito: {@code giorniMs} da entrambe le parti, con almeno 24 ore. Di solito il deposito segue il
+     * prelievo (chi paga spedisce e poi riceve), ma dal 2026-11-29 anche il verso opposto ha l'escursione scelta
+     * dall'utente: l'OTC visto da chi incassa prima di spedire (BTC o euro ricevuti, ETH spediti giorni dopo) si
+     * classifica con il token {@code X.DA_CONSEGNARE} ({@link #UsaTokenDaConsegnare}), e con le sole 24 ore di
+     * prima non compariva mai fra i candidati. La parte "inversa" pesa comunque di più nell'ordine dei candidati
+     * ({@link #PENALITA_ORDINE_TEMPORALE}) e la tabella la dichiara ({@link #NOTA_DEPOSITO_PRIMA}). Prima del
      * 2026-10-11 la data del candidato veniva spostata di {@code giorniMs} e poi confrontata con un intervallo
-     * già spostato: il risultato era [attuale, attuale + giorni + 24 ore] (o il suo speculare), cioè i
-     * candidati nelle 24 ore "dalla parte sbagliata" mancavano e quelli oltre il limite dei giorni comparivano.
-     * @param prelievoAttuale vero se il movimento che si sta classificando è un prelievo
+     * già spostato: il risultato era [attuale, attuale + giorni + 24 ore] (o il suo speculare).
+     * @param prelievoAttuale vero se il movimento che si sta classificando è un prelievo (oggi non cambia l'intervallo)
      * @param dataOraAttuale data del movimento attuale in millisecondi
      * @param giorniMs escursione massima scelta dall'utente, in millisecondi
      * @return {minimo, massimo} della data del candidato, estremi inclusi
      */
     static long[] FinestraScambioDifferito(boolean prelievoAttuale, long dataOraAttuale, long giorniMs) {
         final long Giorno = 86400000L;
-        if (prelievoAttuale) return new long[]{dataOraAttuale - Giorno, dataOraAttuale + giorniMs};
-        return new long[]{dataOraAttuale - giorniMs, dataOraAttuale + Giorno};
+        long Inverso = Math.max(giorniMs, Giorno);
+        if (prelievoAttuale) return new long[]{dataOraAttuale - Inverso, dataOraAttuale + giorniMs};
+        return new long[]{dataOraAttuale - giorniMs, dataOraAttuale + Inverso};
+    }
+
+    /**
+     * Aggiunte alla descrizione di un candidato dello scambio differito il cui deposito precede il prelievo, rispetto al movimento
+     * che si classifica: un deposito che viene prima del prelievo, o un prelievo che viene dopo il deposito. Corte perché la
+     * colonna del tipo è stretta (circa 200 pixel: «DEPOSITO CRYPTO (prima)» ci sta, una frase intera veniva troncata).
+     */
+    static final String NOTA_DEPOSITO_PRIMA = " (prima)";
+    static final String NOTA_PRELIEVO_DOPO = " (dopo)";
+
+    /** La nota per un candidato, vuota se l'abbinamento ha l'ordine normale (deposito dopo il prelievo). */
+    static String NotaOrdineInverso(String IDAttuale, String IDCandidato) {
+        if (!CandidatoConDepositoPrima(IDAttuale, IDCandidato)) return "";
+        return isPrelievo(IDAttuale) ? NOTA_DEPOSITO_PRIMA : NOTA_PRELIEVO_DOPO;
+    }
+
+    /**
+     * Vero se, abbinando il movimento attuale al candidato in uno scambio differito, il deposito verrebbe prima del
+     * prelievo (stessa regola di {@link #IstanteDepositoPrecedente}, sui due ID).
+     */
+    static boolean CandidatoConDepositoPrima(String IDAttuale, String IDCandidato) {
+        return isPrelievo(IDAttuale) ? IstanteDepositoPrecedente(IDAttuale, IDCandidato) : IstanteDepositoPrecedente(IDCandidato, IDAttuale);
     }
 
     /** Scarto massimo in percentuale fra il valore in euro del candidato e quello del movimento, per evidenziarlo nello scambio differito. */
@@ -3515,7 +3549,8 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
                         riga[0] = v[0];
                         riga[1] = FunzioniDate.DataOraAlSecondo(v);
                         riga[2] = v[3];
-                        riga[3] = v[5];
+                        //L'abbinamento con il deposito prima del prelievo crea una forma diversa (token X.DA_CONSEGNARE): si dice
+                        riga[3] = v[5] + NotaOrdineInverso(attuale[0], v[0]);
                         riga[4] = Moneta;
                         riga[5] = QtanoABS.stripTrailingZeros().toPlainString();
                         riga[6] = v[18];

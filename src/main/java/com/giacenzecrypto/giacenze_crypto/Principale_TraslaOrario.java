@@ -175,10 +175,19 @@ public class Principale_TraslaOrario {
 
         owner.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         Map<String, String> Traslati;
+        List<String> Rifiutati = new ArrayList<>();
         try {
-            Traslati = EseguiTraslazioneConMappa(Traslabili, DeltaSolare, DeltaLegale);
+            Traslati = EseguiTraslazioneConMappa(Traslabili, DeltaSolare, DeltaLegale, Rifiutati);
         } finally {
             owner.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        }
+        if (!Rifiutati.isEmpty()) {
+            Messaggi.WarningMessage("Scambio differito non spostato",
+                    (Rifiutati.size() == 1 ? "Un movimento selezionato non è stato spostato" : Rifiutati.size() + " movimenti selezionati non sono stati spostati")
+                    + ": fa parte di uno scambio differito e lo spostamento invertirebbe l'ordine fra deposito e prelievo.<br><br>"
+                    + "Con l'ordine invertito lo scambio ha una forma diversa, quindi i suoi movimenti non si possono solo spostare: "
+                    + "si annulla la classificazione dello scambio differito, si trasla l'orario e lo si classifica di nuovo."
+                    + (Traslati.isEmpty() ? "" : "<br><br>Gli altri movimenti selezionati sono stati spostati."), owner);
         }
 
         if (Traslati.isEmpty()) return false;
@@ -482,12 +491,107 @@ public class Principale_TraslaOrario {
      * @return mappa vecchio ID → nuovo ID dei soli movimenti capofila effettivamente traslati
      */
     private static Map<String, String> EseguiTraslazioneConMappa(List<String> IDs, long DeltaSolare, long DeltaLegale) {
+        return EseguiTraslazioneConMappa(IDs, DeltaSolare, DeltaLegale, new ArrayList<>());
+    }
+
+    /**
+     * @param Rifiutati riceve i capofila lasciati fermi perché lo spostamento renderebbe incoerente uno scambio differito
+     *                  ({@link #ScambiDifferitiIncoerenti})
+     */
+    private static Map<String, String> EseguiTraslazioneConMappa(List<String> IDs, long DeltaSolare, long DeltaLegale, List<String> Rifiutati) {
+        //Il controllo si fa una volta, sull'intera selezione e prima di toccare qualunque cosa: con prelievo e deposito
+        //selezionati insieme conta dove arrivano tutti e due, non lo stato a metà dopo il primo
+        Set<String> Incoerenti = ScambiDifferitiIncoerenti(IDs, DeltaSolare, DeltaLegale);
+        Rifiutati.addAll(Incoerenti);
         Map<String, String> VecchioANuovoCapofila = new LinkedHashMap<>();
         for (String ID : IDs) {
+            if (Incoerenti.contains(ID)) {
+                LoggerGC.logInfo("Trasla Orario: " + ID + " non traslato, invertirebbe l'ordine di uno scambio differito");
+                continue;
+            }
             String NuovoID = TraslaGruppo(ID, DeltaSolare, DeltaLegale);
             if (NuovoID != null) VecchioANuovoCapofila.put(ID, NuovoID);
         }
         return VecchioANuovoCapofila;
+    }
+
+    /** {@code [18]} del prelievo di uno scambio differito ({@code GUI_ClassificazioneMovimento.CreaMovimentiScambioCryptoDifferito}). */
+    private static final String CAMPO18_PRELIEVO_DIFFERITO = "PTW - Scambio Differito";
+
+    /**
+     * I capofila della selezione che non si possono traslare perché, a spostamento fatto, uno scambio differito del loro
+     * gruppo diventerebbe incoerente. I cinque movimenti sono prelievo ({@code _00}), entrata della moneta ceduta
+     * ({@code MT1}, {@code _01}), scambio ({@code MS}, {@code _02}), uscita ({@code _03}) e deposito ({@code _04}): il
+     * prelievo trascina con sé {@code MT1} se hanno lo stesso istante (forma normale), il deposito trascina scambio, uscita
+     * e, quando il deposito viene prima, anche {@code MT1}. Restano due regole:
+     * <ul>
+     * <li>{@code MT1} non dopo lo scambio: lo scambio venderebbe una moneta non ancora entrata (saldo negativo della
+     * piattaforma), come quando nella forma normale si sposta il deposito prima del prelievo;</li>
+     * <li>con il token {@code X.DA_CONSEGNARE} il prelievo strettamente dopo {@code MT1}: altrimenti il token esce prima di
+     * entrare (a parità di istante il prelievo {@code _00} si ordina prima di {@code _01}).</li>
+     * </ul>
+     * In entrambi i casi la forma giusta è un'altra: si annulla la classificazione, si trasla e si riclassifica. Rifiutare è
+     * meglio che lasciare un saldo negativo che il programma non spiega. Non modifica la mappa.
+     */
+    static Set<String> ScambiDifferitiIncoerenti(List<String> IDs, long DeltaSolare, long DeltaLegale) {
+        //Dove arriva ogni movimento che la selezione sposta (capofila e membri posseduti, stessa regola di TraslaGruppo)
+        Map<String, Long> NuovoIstante = new java.util.HashMap<>();
+        for (String ID : IDs) {
+            String Capofila[] = MappaCryptoWallet.get(ID);
+            if (Capofila == null || NonTraslabile(Capofila)) continue;
+            String Ts = ID.split("_")[0];
+            long Delta = isOraLegale(Ts) ? DeltaLegale : DeltaSolare;
+            if (Delta == 0) continue;
+            for (String Membro : GruppoDi(ID, Capofila)) {
+                String Riga[] = MappaCryptoWallet.get(Membro);
+                if (Riga == null) continue;
+                boolean Posseduto = Membro.equals(ID) || (Riga.length > 22 && "AU".equalsIgnoreCase(Riga[22])
+                        && Membro.split("_")[0].equals(Ts));
+                if (Posseduto) NuovoIstante.putIfAbsent(Membro, FunzioniDate.ConvertiDataIDinLong(Membro.split("_")[0]) + Delta);
+            }
+        }
+        Set<String> Incoerenti = new LinkedHashSet<>();
+        for (String ID : IDs) {
+            if (!NuovoIstante.containsKey(ID)) continue;
+            String Prelievo = null;
+            for (String Membro : GruppoDi(ID, MappaCryptoWallet.get(ID))) {
+                String Riga[] = MappaCryptoWallet.get(Membro);
+                if (Riga != null && Riga.length > 18 && Riga[18] != null && Riga[18].trim().equalsIgnoreCase(CAMPO18_PRELIEVO_DIFFERITO)) {
+                    Prelievo = Membro;
+                    break;
+                }
+            }
+            if (Prelievo == null) continue;
+            String P[] = MappaCryptoWallet.get(Prelievo);
+            //[20] del prelievo: MT1, scambio, uscita, deposito, nell'ordine in cui li scrive la classificazione
+            String Altri[] = P[20] == null ? new String[0] : P[20].split(",");
+            if (Altri.length != 4 || !MappaCryptoWallet.containsKey(Altri[0]) || !MappaCryptoWallet.containsKey(Altri[1])) continue;
+            long IstantePrelievo = Istante(Prelievo, NuovoIstante);
+            long IstanteMT1 = Istante(Altri[0], NuovoIstante);
+            long IstanteScambio = Istante(Altri[1], NuovoIstante);
+            boolean Coerente = IstanteMT1 <= IstanteScambio
+                    && (!TokenDaConsegnare.Is(P[8]) || IstanteMT1 < IstantePrelievo);
+            if (!Coerente) Incoerenti.add(ID);
+        }
+        return Incoerenti;
+    }
+
+    /** Il movimento e gli ID citati nel suo {@code [20]}. */
+    private static Set<String> GruppoDi(String ID, String Riga[]) {
+        Set<String> Gruppo = new LinkedHashSet<>();
+        Gruppo.add(ID);
+        if (Riga != null && Riga.length > 20 && Riga[20] != null && !Riga[20].isBlank()) {
+            for (String Membro : Riga[20].split(",")) {
+                if (!Membro.isBlank()) Gruppo.add(Membro);
+            }
+        }
+        return Gruppo;
+    }
+
+    /** L'istante (al secondo) di un movimento dopo lo spostamento: quello nuovo se si sposta, altrimenti quello dell'ID. */
+    private static long Istante(String ID, Map<String, Long> NuovoIstante) {
+        Long Nuovo = NuovoIstante.get(ID);
+        return Nuovo != null ? Nuovo : FunzioniDate.ConvertiDataIDinLong(ID.split("_")[0]);
     }
 
     /**

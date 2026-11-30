@@ -219,6 +219,52 @@ public final class Derivati {
     /** Campo 5 dei movimenti classificati come derivati. */
     public static final String CAMPO5_ACCREDITO = "ACCREDITO DERIVATI";
     public static final String CAMPO5_ADDEBITO = "ADDEBITO DERIVATI";
+    /** Campo 5 delle due gambe del giroconto del margine ({@link #MARGINE}) dallo spot al conto derivati. */
+    public static final String CAMPO5_MARGINE_VERSATO = "VERSAMENTO MARGINE DERIVATI";
+    /** Campo 5 delle due gambe del giroconto del margine dal conto derivati allo spot. */
+    public static final String CAMPO5_MARGINE_RIENTRATO = "RIENTRO MARGINE DERIVATI";
+    /** Il campo 5 che l'import OKX scriveva sui giroconti del margine fino al 29/11/2026: si migra al caricamento. */
+    static final String CAMPO5_MARGINE_PRECEDENTE = "TRASFERIMENTO INTERNO";
+
+    /**
+     * Il verso di una gamba del giroconto del margine: {@code TRUE} versato (entra nel sotto-wallet {@code Derivati} o esce dallo spot),
+     * {@code FALSE} rientrato, {@code null} se la riga non è una gamba sola (entrata e uscita insieme, o nessuna delle due). Unica copia
+     * della regola: la usano {@link #Natura} e {@link #Campo5Margine}.
+     */
+    static Boolean MargineVersato(String[] v) {
+        boolean entrata = v.length > 11 && v[11] != null && !v[11].isBlank();
+        boolean uscita = v.length > 8 && v[8] != null && !v[8].isBlank();
+        if (entrata == uscita) return null;
+        boolean sulConto = v.length > 4 && v[4] != null && OKXDerivati.SOTTOWALLET.equals(v[4]);
+        return entrata == sulConto;
+    }
+
+    /** @return il campo 5 di una gamba del giroconto del margine (versamento o rientro), {@code null} se il verso non si legge */
+    static String Campo5Margine(String[] v) {
+        Boolean versato = MargineVersato(v);
+        return versato == null ? null : versato ? CAMPO5_MARGINE_VERSATO : CAMPO5_MARGINE_RIENTRATO;
+    }
+
+    /** @return {@code true} se il testo è una delle due descrizioni del giroconto del margine */
+    static boolean IsCampo5Margine(String campo5) {
+        return CAMPO5_MARGINE_VERSATO.equals(campo5) || CAMPO5_MARGINE_RIENTRATO.equals(campo5);
+    }
+
+    /**
+     * Dà la descrizione del giroconto del margine alle gambe {@code TI} marcate {@link #MARGINE} che hanno ancora quella generica dell'import
+     * OKX fino al 29/11/2026 ("TRASFERIMENTO INTERNO"). Solo descrizione: il campo 5 non entra in nessun calcolo. Le righe marcate da un CSV
+     * che hanno la causale del file non si toccano.
+     *
+     * @return {@code true} se ha cambiato qualcosa
+     */
+    public static boolean NormalizzaCampo5Margine(String[] v) {
+        if (v == null || v.length <= CAMPO || v[0] == null || !v[0].endsWith("_TI") || !MARGINE.equals(Tipo(v))
+                || !CAMPO5_MARGINE_PRECEDENTE.equals(v[5])) return false;
+        String c = Campo5Margine(v);
+        if (c == null) return false;
+        v[5] = c;
+        return true;
+    }
 
     /** @return {@code true} se il campo 18 porta uno dei due marcatori dei derivati */
     public static boolean HaMarcatore(String[] v) {
@@ -290,9 +336,9 @@ public final class Derivati {
         boolean uscita = v.length > 8 && v[8] != null && !v[8].isBlank();
         String c18 = v.length > 18 && v[18] != null ? v[18] : "";
         if (tipo.equals(MARGINE)) {
-            if (entrata == uscita) return NATURA_PREFISSO + "margine";
-            boolean sulConto = v.length > 4 && v[4] != null && OKXDerivati.SOTTOWALLET.equals(v[4]);
-            return NATURA_PREFISSO + (entrata == sulConto ? "margine versato" : "margine rientrato");
+            Boolean versato = MargineVersato(v);
+            if (versato == null) return NATURA_PREFISSO + "margine";
+            return NATURA_PREFISSO + (versato ? "margine versato" : "margine rientrato");
         }
         if (tipo.equals(CONTRATTO)) {
             if (c18.contains("DCZ")) return NATURA_PREFISSO + "apertura contratto";

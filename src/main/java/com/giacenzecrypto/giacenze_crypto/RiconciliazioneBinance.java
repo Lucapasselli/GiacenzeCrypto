@@ -287,7 +287,8 @@ final class RiconciliazioneBinance {
     }
 
     private static boolean eCommissione(String[] v) {
-        return "COMMISSIONI".equalsIgnoreCase(campo(v, 5).trim());
+        //Anche al singolare: le righe dell'archivio importate prima del 16/03/2026 (prima del caricamento che le migra)
+        return MovimentiCrypto.IsCampo5Commissione(campo(v, 5));
     }
 
     /** Famiglia di un premio Earn dalla causale originale (campo 7), {@code null} se non è nota. */

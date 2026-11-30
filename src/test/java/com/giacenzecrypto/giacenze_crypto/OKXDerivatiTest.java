@@ -210,7 +210,10 @@ class OKXDerivatiTest {
         assertEquals("-13", esce[10]);
         assertEquals(Derivati.MARGINE, Derivati.Tipo(esce));
 
+        assertEquals(Derivati.CAMPO5_MARGINE_VERSATO, esce[5], "un versamento del margine, non un generico trasferimento interno");
+
         assertTrue(entra[0].endsWith("_TI"));
+        assertEquals(Derivati.CAMPO5_MARGINE_VERSATO, entra[5]);
         assertEquals(OKXDerivati.SOTTOWALLET, entra[4]);
         assertEquals("USDC", entra[11]);
         assertEquals("13", entra[13]);
@@ -241,11 +244,39 @@ class OKXDerivatiTest {
         assertEquals("-6.5", m.get(0)[10]);
         assertEquals("Principale", m.get(1)[4]);
         assertEquals("6.5", m.get(1)[13]);
+        assertEquals(Derivati.CAMPO5_MARGINE_RIENTRATO, m.get(0)[5]);
+        assertEquals(Derivati.CAMPO5_MARGINE_RIENTRATO, m.get(1)[5]);
         String[] token = m.get(2);
         assertTrue(token[0].endsWith("_PC"));
         assertEquals(TOKEN_LONG, token[8]);
         assertEquals("-1", token[10]);
         assertEquals(OKXDerivati.CAMPO18_CHIUSURA, token[18]);
+    }
+
+    @Test
+    void iGirocontiDelMarginePrecedentiPrendonoLaDescrizioneAlCaricamento() {
+        List<String[]> apre = OKXDerivati.CreaMovimenti(portatrice(apertura()));
+        List<String[]> chiude = OKXDerivati.CreaMovimenti(portatrice(chiusuraParziale()));
+        //Come li scriveva l'import fino al 29/11/2026
+        for (String[] r : List.of(apre.get(0), apre.get(1), chiude.get(0), chiude.get(1))) r[5] = "TRASFERIMENTO INTERNO";
+        assertTrue(Derivati.NormalizzaCampo5Margine(apre.get(0)));
+        assertTrue(Derivati.NormalizzaCampo5Margine(apre.get(1)));
+        assertTrue(Derivati.NormalizzaCampo5Margine(chiude.get(0)));
+        assertTrue(Derivati.NormalizzaCampo5Margine(chiude.get(1)));
+        assertEquals(Derivati.CAMPO5_MARGINE_VERSATO, apre.get(0)[5]);
+        assertEquals(Derivati.CAMPO5_MARGINE_VERSATO, apre.get(1)[5]);
+        assertEquals(Derivati.CAMPO5_MARGINE_RIENTRATO, chiude.get(0)[5]);
+        assertEquals(Derivati.CAMPO5_MARGINE_RIENTRATO, chiude.get(1)[5]);
+        assertFalse(Derivati.NormalizzaCampo5Margine(apre.get(0)), "una volta sola");
+        //Un giroconto marcato da un CSV con la sua causale, e un TI qualunque, restano come sono
+        String[] csv = apre.get(1).clone();
+        csv[5] = "TRANSFER";
+        assertFalse(Derivati.NormalizzaCampo5Margine(csv));
+        String[] qualunque = apre.get(0).clone();
+        qualunque[5] = "TRASFERIMENTO INTERNO";
+        qualunque[Derivati.CAMPO] = "";
+        assertFalse(Derivati.NormalizzaCampo5Margine(qualunque));
+        assertEquals("TRASFERIMENTO INTERNO", qualunque[5]);
     }
 
     @Test

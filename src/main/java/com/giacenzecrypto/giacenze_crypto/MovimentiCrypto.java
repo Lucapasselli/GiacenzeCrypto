@@ -67,6 +67,42 @@ public class MovimentiCrypto {
         rt[18] = CAMPO18_SPESA_CON_CARTA;
     }
 
+    /** La descrizione (campo 5) delle commissioni: la stessa che la mappa delle tipologie dà a "COMMISSIONE" e "COMMISSIONI". */
+    public static final String CAMPO5_COMMISSIONI = "COMMISSIONI";
+    /** La forma al singolare, scritta dagli import prima del 16/03/2026 e dalla classificazione fino al 29/11/2026: si migra al caricamento. */
+    static final String CAMPO5_COMMISSIONE_PRECEDENTE = "COMMISSIONE";
+
+    /** @return {@code true} se il campo 5 descrive una commissione, al singolare (righe precedenti) o al plurale */
+    public static boolean IsCampo5Commissione(String campo5) {
+        if (campo5 == null) return false;
+        String c = campo5.trim();
+        return CAMPO5_COMMISSIONI.equalsIgnoreCase(c) || CAMPO5_COMMISSIONE_PRECEDENTE.equalsIgnoreCase(c);
+    }
+
+    /**
+     * Porta a "COMMISSIONI" il campo 5 scritto "COMMISSIONE". Solo descrizione: il motore riconosce le commissioni dalla categoria e
+     * da {@code contains("COMMISSION")}, le chiavi di deduplica non usano il campo 5.
+     *
+     * @return {@code true} se ha cambiato qualcosa
+     */
+    public static boolean NormalizzaCampo5Commissione(String[] v) {
+        if (v == null || v.length <= 5 || !CAMPO5_COMMISSIONE_PRECEDENTE.equals(v[5])) return false;
+        v[5] = CAMPO5_COMMISSIONI;
+        return true;
+    }
+
+    /**
+     * Il campo 5 come lo scriverebbe la versione attuale (commissioni al plurale, giroconti del margine dei derivati con il loro nome),
+     * senza toccare la riga: per confrontare una riga dello storico con quella di adesso senza vedere come modifica una migrazione.
+     */
+    public static String Campo5Attuale(String[] v) {
+        if (v == null || v.length <= 5) return "";
+        String[] c = v.clone();
+        NormalizzaCampo5Commissione(c);
+        Derivati.NormalizzaCampo5Margine(c);
+        return c[5] == null ? "" : c[5];
+    }
+
     //Questa mappa contiene gli abbinamenti che servono per assegnare correttamente tipo e nome della transazioni
 static final Map<String, String[]> TipologieMovimento = Collections.unmodifiableMap(creaMappaTipologie());
 

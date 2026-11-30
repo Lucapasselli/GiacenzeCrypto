@@ -393,15 +393,57 @@ class ScambioDifferitoDaConsegnareTest {
     }
 
     @Test
-    void guardie_gambaFiat() throws Exception {
-        //Il prelievo cripto contro un deposito in euro (vendita differita): niente token
+    void venditaDifferita_euroIncassatiPrima_usaIlTokenEGliEuroNonRestanoSulWalletDelPrelievo() throws Exception {
+        //OTC: il compratore fa il bonifico il 28/12 (deposito in euro su un altro wallet), gli ETH si spediscono il 2/1
         riga("2024-06-01 10:00", "AC", "WalletA", "ACQUISTO", "EUR", "FIAT", "-20000", "ETH", "Crypto", "10", "20000");
-        String[] dep = riga("2024-12-28 12:00", "DF", "WalletA", "DEPOSITO FIAT", "", "", "", "EUR", "FIAT", "30000", "30000");
+        String[] dep = riga("2024-12-28 12:00", "DF", "WalletB", "DEPOSITO FIAT", "", "", "", "EUR", "FIAT", "30000", "30000");
         String[] pre = riga("2025-01-02 12:00", "PC", "WalletA", "PRELIEVO CRYPTO", "ETH", "Crypto", "-10", "", "", "", "31000");
         Scenario s = new Scenario(); s.deposito = dep; s.prelievo = pre;
         seedPrezzi(DATE_PREZZI);
         classifica(s);
-        assertForma_piattaforma(s);
+        String[] p = MappaCryptoWallet.get(s.prelievo[0]);
+        String[] mt1 = MappaCryptoWallet.get(s.mt1), ms = MappaCryptoWallet.get(s.ms), mt2 = MappaCryptoWallet.get(s.mt2);
+        //Forma con il token: ETH.DA_CONSEGNARE entra al deposito ed esce al prelievo, scambio = vendita alla data del deposito
+        assertEquals("ETH.DA_CONSEGNARE", p[8]);
+        assertEquals("ETH.DA_CONSEGNARE", mt1[11]);
+        assertTrue(mt1[0].startsWith("20241228120000_01") && mt1[0].endsWith("_DC"), mt1[0]);
+        assertTrue(ms[0].startsWith("20241228120000_02") && ms[0].endsWith("_VC"), ms[0]);
+        assertTrue(mt2[0].startsWith("20241228120000_03") && mt2[0].endsWith("_PF"), mt2[0]);
+        assertEquals("VENDITA CRYPTO", ms[5]);
+        assertEquals("EUR", ms[11]);
+        assertEquals(p[4], ms[4]);
+        assertEquals(0, new BigDecimal("30000").compareTo(new BigDecimal(mt1[15])), "valore degli ETH ceduti al deposito: " + mt1[15]);
+        //Gli euro dello scambio escono nello stesso istante dal wallet del prelievo: il suo saldo in euro non cambia
+        assertEquals(0, quantitaAl("Wallet 01", "EUR", "20241228115959").compareTo(quantitaAl("Wallet 01", "EUR", "20241228120059")));
+        assertEquals(0, quantitaAl("Wallet 02", "EUR", "20241228120059").compareTo(new BigDecimal("30000")));
+        //Il token vive dal deposito al prelievo
+        assertEquals(0, quantitaAl("Wallet 01", "ETH.DA_CONSEGNARE", "20241231235959").compareTo(BigDecimal.TEN));
+        assertEquals(0, quantitaAl("Wallet 01", "ETH.DA_CONSEGNARE", "20250102120059").signum());
+        //La vendita realizza al deposito: 30.000 meno il costo di 20.000
+        Calcoli_PlusvalenzeNew.InvalidaStatoIncrementale();
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        assertEquals(0, new BigDecimal("10000").compareTo(new BigDecimal(MappaCryptoWallet.get(s.ms)[19])), MappaCryptoWallet.get(s.ms)[19]);
+        assertFalse(Funzioni.ControllaSaldiNegativi().stream().anyMatch(x -> x.toString().contains("ETH")), "nessun saldo negativo di ETH o del token");
+    }
+
+    @Test
+    void guardie_prelievoInEuro_restaLaFormaConLaPiattaforma() throws Exception {
+        //Cripto ricevute il 28/12 e pagate in euro il 2/1 (acquisto differito): un EUR.DA_CONSEGNARE non avrebbe senso
+        riga("2024-06-01 10:00", "DF", "WalletA", "DEPOSITO FIAT", "", "", "", "EUR", "FIAT", "50000", "50000");
+        String[] dep = riga("2024-12-28 12:00", "DC", "WalletA", "DEPOSITO CRYPTO", "", "", "", "ETH", "Crypto", "10", "30000");
+        String[] pre = riga("2025-01-02 12:00", "PF", "WalletA", "PRELIEVO FIAT", "EUR", "FIAT", "-30000", "", "", "", "30000");
+        Scenario s = new Scenario(); s.deposito = dep; s.prelievo = pre;
+        seedPrezzi(DATE_PREZZI);
+        classifica(s);
+        assertEquals("EUR", MappaCryptoWallet.get(s.prelievo[0])[8]);
+        assertEquals("Piattaforma di scambio", MappaCryptoWallet.get(s.mt1)[4]);
+    }
+
+    @Test
+    void loScambioHaIlTimestampDelDeposito() throws Exception {
+        Scenario s = scenarioDaConsegnare();
+        assertEquals(s.deposito[29], MappaCryptoWallet.get(s.ms)[29], "MS sta alla data del deposito, anche nel timestamp");
+        assertEquals(s.deposito[29], MappaCryptoWallet.get(s.mt2)[29]);
     }
 
     @Test
@@ -534,6 +576,24 @@ class ScambioDifferitoDaConsegnareTest {
     }
 
     @Test
+    void annullamento_venditaInEuroConIlToken_ripristinaLeRigheOriginali() throws Exception {
+        riga("2024-06-01 10:00", "AC", "WalletA", "ACQUISTO", "EUR", "FIAT", "-20000", "ETH", "Crypto", "10", "20000");
+        String[] dep = riga("2024-12-28 12:00", "DF", "WalletB", "DEPOSITO FIAT", "", "", "", "EUR", "FIAT", "30000", "30000");
+        String[] pre = riga("2025-01-02 12:00", "PC", "WalletA", "PRELIEVO CRYPTO", "ETH", "Crypto", "-10", "", "", "", "31000");
+        seedPrezzi(DATE_PREZZI);
+        Map<String, String> prima = fotografia();
+        Scenario s = new Scenario(); s.deposito = dep; s.prelievo = pre;
+        classifica(s);
+        assertEquals("ETH.DA_CONSEGNARE", MappaCryptoWallet.get(s.prelievo[0])[8]);
+        String[] parti = (s.prelievo[0] + "," + s.prelievo[20]).split(",");
+        GUI_ClassificazioneMovimento.RiportaTransazioniASituazioneIniziale(parti, s.prelievo[0]);
+        assertEquals(prima, fotografia(), "prelievo di nuovo in ETH, deposito in euro com'era, i tre movimenti generati spariti");
+        //E si riabbina con lo stesso risultato
+        assertTrue(GUI_ClassificazioneMovimento.CreaMovimentiScambioCryptoDifferito(pre[0], dep[0]));
+        assertEquals("ETH.DA_CONSEGNARE", MappaCryptoWallet.get(pre[0])[8]);
+    }
+
+    @Test
     void riabbinamentoDopoAnnullamento_stessoRisultato() throws Exception {
         Scenario s = scenarioDaConsegnare();
         Map<String, String> primo = fotografia();
@@ -579,6 +639,40 @@ class ScambioDifferitoDaConsegnareTest {
             if (v[20].isBlank()) continue;
             for (String id : v[20].split(",")) assertNotNull(MappaCryptoWallet.get(id), "ID citato e inesistente: " + id);
         }
+    }
+
+    private static final long SEI_GIORNI = 6L * 86_400_000L;
+
+    @Test
+    void traslaOrario_rifiutaLoSpostamentoCheInverteDepositoEPrelievo_conIlToken() throws Exception {
+        Scenario s = scenarioDaConsegnare();
+        Map<String, String> prima = fotografia();
+        //Deposito dopo il prelievo (3/1): il token uscirebbe il 2/1 prima di entrare
+        assertEquals(0, Principale_TraslaOrario.EseguiTraslazione(List.of(s.deposito[0]), SEI_GIORNI));
+        //Prelievo prima del deposito (27/12): stesso problema dall'altra parte
+        assertEquals(0, Principale_TraslaOrario.EseguiTraslazione(List.of(s.prelievo[0]), -SEI_GIORNI));
+        assertEquals(prima, fotografia(), "niente si è mosso, nemmeno lo storico dei campi");
+        //Spostati insieme dello stesso tempo l'ordine resta: si traslano
+        assertEquals(2, Principale_TraslaOrario.EseguiTraslazione(List.of(s.deposito[0], s.prelievo[0]), SEI_GIORNI));
+        assertEquals(1, MappaCryptoWallet.keySet().stream().filter(k -> k.startsWith("20250103120000_01")).count(), "MT1 segue il deposito");
+        assertEquals(1, MappaCryptoWallet.keySet().stream().filter(k -> k.startsWith("20250108120000_00")).count(), "il prelievo si sposta");
+    }
+
+    @Test
+    void traslaOrario_rifiutaIlDepositoPrimaDelPrelievo_nellaFormaNormale() throws Exception {
+        riga("2024-06-01 10:00", "AC", "WalletA", "ACQUISTO", "EUR", "FIAT", "-20000", "ETH", "Crypto", "10", "20000");
+        String[] pre = riga("2024-12-28 12:00", "PC", "WalletA", "PRELIEVO CRYPTO", "ETH", "Crypto", "-10", "", "", "", "30000");
+        String[] dep = riga("2025-01-02 12:00", "DC", "WalletA", "DEPOSITO CRYPTO", "", "", "", "BTC", "Crypto", "0.5", "30000");
+        Scenario s = new Scenario(); s.deposito = dep; s.prelievo = pre;
+        seedPrezzi(DATE_PREZZI);
+        classifica(s);
+        assertEquals("Piattaforma di scambio", MappaCryptoWallet.get(s.mt1)[4]);
+        Map<String, String> prima = fotografia();
+        //Deposito al 27/12: lo scambio venderebbe gli ETH prima che entrino sulla piattaforma (MT1 resta al 28/12 con il prelievo)
+        assertEquals(0, Principale_TraslaOrario.EseguiTraslazione(List.of(s.deposito[0]), -SEI_GIORNI));
+        assertEquals(prima, fotografia());
+        //Un'ora indietro non cambia l'ordine
+        assertEquals(1, Principale_TraslaOrario.EseguiTraslazione(List.of(s.deposito[0]), -3_600_000L));
     }
 
     private static Calcoli_RT.AnalisiPlus calcolaRT() throws Exception {

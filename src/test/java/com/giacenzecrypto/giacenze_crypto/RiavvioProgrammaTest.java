@@ -70,6 +70,39 @@ class RiavvioProgrammaTest {
     }
 
     @Test
+    void leggiDivideGliArgomentiSenzaAspettare() {
+        // Il pid di questo processo, vivo: Leggi non deve aspettarlo (lo splash va mostrato prima dell'attesa)
+        long t = System.nanoTime();
+        RiavvioProgramma.Avvio a = RiavvioProgramma.Leggi(
+                new String[] {"--debug", "--attendiPid", Long.toString(ProcessHandle.current().pid())});
+        assertTrue((System.nanoTime() - t) < 1_000_000_000L, "Leggi non deve aspettare il processo");
+        assertArrayEquals(new String[] {"--debug"}, a.puliti());
+        assertEquals(ProcessHandle.current().pid(), a.pid());
+        assertEquals(-1, RiavvioProgramma.Leggi(ARGOMENTI).pid());
+        assertEquals(-1, RiavvioProgramma.Leggi(new String[] {"--attendiPid", "xyz"}).pid());
+    }
+
+    @Test
+    void durataLAttesaSiContanoISecondiPerLoSplash(@org.junit.jupiter.api.io.TempDir Path cartella) throws Exception {
+        // Un processo figlio che resta vivo più dell'attesa (onExit sul processo stesso non è permesso dal JDK)
+        Path sorgente = cartella.resolve("Dormi.java");
+        java.nio.file.Files.writeString(sorgente, "class Dormi { public static void main(String[] a) throws Exception { Thread.sleep(30000); } }");
+        Process figlio = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), sorgente.toString())
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        java.util.List<Long> secondi = new java.util.ArrayList<>();
+        try {
+            assertFalse(RiavvioProgramma.Attendi(figlio.pid(), 2, secondi::add));
+        } finally {
+            figlio.destroyForcibly();
+        }
+        assertEquals(java.util.List.of(0L, 1L), secondi);
+        // Un processo già finito non chiama nemmeno una volta
+        secondi.clear();
+        assertTrue(RiavvioProgramma.Attendi(deadPid(), 30, secondi::add));
+        assertTrue(secondi.isEmpty());
+    }
+
+    @Test
     void unProcessoGiaFinitoNonSiAspetta() throws Exception {
         long t = System.nanoTime();
         assertTrue(RiavvioProgramma.Attendi(deadPid(), 30));

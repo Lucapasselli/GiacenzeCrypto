@@ -1524,6 +1524,8 @@ public class Importazioni {
         }
         //Un file o un ripristino delle versioni beta porta ancora "Crypto" sul token di un contratto
         Derivati.NormalizzaTipologia(Valore);
+        Derivati.NormalizzaCampo5Margine(Valore);
+        MovimentiCrypto.NormalizzaCampo5Commissione(Valore);
         MappaCryptoWallet.put(Chiave, Valore);
         return ClassificabileComeDerivato;
     }

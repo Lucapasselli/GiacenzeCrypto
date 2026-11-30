@@ -590,7 +590,7 @@ public final class Principale_Dichiarazioni {
     }
 
     /** Intestazioni del foglio dei redditi da derivati dell'Excel T/RT. */
-    static final String[] COLONNE_DERIVATI = {"Data", "ID movimento", "Exchange", "Tipo", "Contratto", "Risultato derivati (euro)", "Colonna RT11/T11"};
+    static final String[] COLONNE_DERIVATI = {"Data", "ID movimento", "Exchange", "Tipo", "Contratto", "PnL Derivati in Euro", "Colonna RT11/T11"};
 
     /**
      * Il foglio dei redditi da derivati: un movimento per riga con il suo risultato e la colonna in cui va, poi i totali. La somma

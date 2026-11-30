@@ -600,6 +600,8 @@ importa il file qui. Come scaricare il file è spiegato nel
 |---|---|
 | **App CSV** | L'export *Crypto Wallet* dell'app Crypto.com |
 | **Exchange CSV** | Il file delle transazioni o gli estratti mensili di Crypto.com Exchange |
+| **Fiat Wallet CSV** | L'export *Fiat Wallet* dell'app: non crea movimenti, va nella scheda *Crypto.com*, sotto-scheda *Fiat Wallet* |
+| **Carta CSV** | L'export della *carta* dell'app: non crea movimenti, va nella scheda *Crypto.com*, sotto-scheda *Carta* |
 
 Come scaricare i file è spiegato nel [manuale con le schermate](export-import-csv.html#cryptocom-app).
 
@@ -609,11 +611,16 @@ L'app esporta tre file con la stessa intestazione: *Crypto Wallet*, *Fiat Wallet
 voce *App CSV* si importa **solo il Crypto Wallet**, che si esporta dall'app scegliendo *Crypto
 Wallet* e un periodo di al massimo **3 anni** per volta (i passaggi sono nel manuale con le
 schermate). Lo storico anteriore al novembre 2022 può non essere scaricabile da sé: in quel caso va
-chiesto all'assistenza di Crypto.com. Gli altri due non contengono movimenti di cripto:
-si caricano dalle schede *Fiat Wallet Crypto.com* e *Carta Crypto.com*, con i pulsanti *Carica Dati Fiat
-Wallet* e *Carica Dati Carta*, e servono a seguire i saldi in euro e la loro giacenza media. Se un file
-del Fiat Wallet o della carta viene scelto con la voce *App CSV*, il programma lo riconosce e avvisa,
-con la possibilità di saltarlo o di importarlo comunque (i suoi movimenti risulterebbero sconosciuti).
+chiesto all'assistenza di Crypto.com. Gli altri due non contengono movimenti di cripto e servono a
+seguire i saldi in euro e la loro giacenza media. Si caricano con le voci *Fiat Wallet CSV* e *Carta CSV*
+di questa stessa finestra, anche più file insieme, oppure dalla scheda *Crypto.com*, sotto-schede *Fiat
+Wallet* e *Carta*, con i pulsanti *Carica Dati Fiat Wallet* e *Carica Dati Carta*: le due strade scrivono
+negli stessi archivi, e le righe già caricate non si duplicano. Alla fine dell'importazione un avviso dice
+quante righe sono entrate e dove si vedono, perché fra le *Transazioni Crypto* non compaiono: il Fiat Wallet
+nella sotto-scheda *Fiat Wallet* (e nella parte FIAT del quadro W/RW), la carta nella sotto-scheda *Carta* e
+nella scheda *Carte*. I tre file hanno la stessa intestazione: se un file viene scelto con la voce
+sbagliata il programma lo riconosce e avvisa, con la possibilità di saltarlo o di importarlo comunque
+(con *App CSV* i movimenti del Fiat Wallet o della carta risulterebbero sconosciuti).
 
 - **Crypto Earn, staking, Supercharger e lockup dei CRO** diventano in genere trasferimenti interni dal Crypto
   Wallet ai sotto-wallet dell'app (*Earn*, *Staking*, *Supercharger*, *Fondi Bloccati*) e ritorno: non

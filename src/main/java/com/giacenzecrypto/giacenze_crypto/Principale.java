@@ -519,21 +519,25 @@ private static final long serialVersionUID = 3L;
         RT_Pannello_GraficoTipologia.setLayout(new java.awt.BorderLayout());
         RT_Pannello_GraficoTipologia.add(RT_GraficoTipologia, java.awt.BorderLayout.CENTER);
         //Scheda "Dashboard" (senza .form): riepilogo per anno dei risultati del registro. Sta in prima posizione, ma gli indici
-        //delle altre schede di CDC non si usano più (setSelectedComponent): chi ne aggiunge una non deve contare le posizioni
+        //delle altre schede di CDC non si usano più (SchedeAdattabili.Seleziona): chi ne aggiunge una non deve contare le posizioni
         Dashboard = new GUI_Dashboard(() -> Dashboard_Aggiorna(true), () -> Bottone_Errori.doClick(), this::Dashboard_RichiediValore,
-                this::Dashboard_ApriTransazioni);
+                this::Dashboard_ApriTransazioni,
+                //I costi netti alla data dell'anno scelto, con la stessa casella "Nascondi Token Scam" di Giacenze a data
+                data -> MostraCostiNetti(data, GiacenzeaData_CheckBox_NascondiScam.isSelected()));
         CDC.insertTab("Dashboard", null, Dashboard, null, 0);
+        //I tre pulsanti per caricare i dati, gli stessi di Transazioni Crypto: la Dashboard è la scheda di partenza
+        Dashboard.AggiungiAzioni(TransazioniCrypto_Bottone_Importa, TransazioniCrypto_Bottone_InserisciWallet, TransazioniCrypto_Bottone_ExchangeAPI);
         CDC.addChangeListener(e -> {
-            if (CDC.getSelectedComponent() == Dashboard) {
+            if (SchedeAdattabili.Selezionata(CDC) == Dashboard) {
                 Dashboard_Aggiorna(false);
                 Dashboard.AlMostrarsi();
             }
         });
-        //Scheda "Carte" (senza .form), prima della "Carta Crypto.com" di cui legge i dati: la posizione si ricava dal componente
+        //Scheda "Carte" (senza .form), prima della "Crypto.com" che contiene la carta di cui legge i dati: la posizione si ricava dal componente
         Carte = new GUI_Carte(this::Carte_Aggiorna);
-        CDC.insertTab("Carte", null, Carte, null, CDC.indexOfComponent(CDC_CardWallet_Pannello));
+        CDC.insertTab("Carte", null, Carte, null, SchedeAdattabili.Indice(CDC, CryptoCom));
         CDC.addChangeListener(e -> {
-            if (CDC.getSelectedComponent() == Carte) Carte_Aggiorna();
+            if (SchedeAdattabili.Selezionata(CDC) == Carte) Carte_Aggiorna();
         });
         //Scheda "Redditi da derivati" del quadro RT (senza .form): si riempie alla scelta dell'anno in RT_CompilaTabellaDettagli
         RT_Derivati = new GUI_RT_Derivati();
@@ -553,7 +557,7 @@ private static final long serialVersionUID = 3L;
             if (GiacenzeaData_Tabella.getRowCount() > 0) GiacenzeaData_Label_Aggiornare.setVisible(true);
         });
         AnalisiCrypto.insertTab("Fallimenti piattaforme", null, AnalisiCrypto_Fallimenti_Pannello, null,
-                AnalisiCrypto.indexOfComponent(GiacenzeaData) + 1);
+                SchedeAdattabili.Indice(AnalisiCrypto, GiacenzeaData) + 1);
         //Scheda "Grafico" del dettaglio di Giacenze a data: il clic su un marcatore mostra il movimento nella tabella
         GiacenzeaData_Grafico = new GiacenzeaData_Grafico();
         GiacenzeaData_Grafico.setAlClicMovimento(this::GiacenzeaData_MostraMovimentoInTabella);
@@ -742,9 +746,9 @@ private static final long serialVersionUID = 3L;
                         .showDialog();
 
                 if (result.isAction("open-config")) {
-                    CDC.setSelectedComponent(Opzioni);
-                    Opzioni_TabbedPane.setSelectedComponent(Opzioni_Emoney_Pannello);
-                    AnalisiCrypto.setSelectedComponent(DepositiPrelievi);
+                    SchedeAdattabili.Seleziona(CDC, Opzioni);
+                    SchedeAdattabili.Seleziona(Opzioni_TabbedPane, Opzioni_Emoney_Pannello);
+                    SchedeAdattabili.Seleziona(AnalisiCrypto, DepositiPrelievi);
                 }
             });    
             
@@ -763,8 +767,17 @@ private static final long serialVersionUID = 3L;
         
         TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaFile();
         CDC_AggiornaGui();
+        //Dopo tutte le schede aggiunte a codice (Dashboard, Carte, Fallimenti, Redditi da derivati). Da qui il componente di una
+        //scheda può essere lo scorrimento che avvolge la pagina: si seleziona e si confronta solo con SchedeAdattabili
+        MinimoPiccoloSchede(CDC);
+        SchedeAdattabili.Avvolgi(CDC);
         SplashAvvio.fase(SplashAvvio.Fase.FINE);
         FineCaricamentoDati=true;
+        //All'apertura si parte dalla Dashboard, ora che i movimenti sono caricati. Se era già la scheda scelta il cambio non scatta,
+        //quindi si compila esplicitamente
+        SchedeAdattabili.Seleziona(CDC, Dashboard);
+        Dashboard_Aggiorna(false);
+        Dashboard.AlMostrarsi();
         //Solo ora che il programma è ripartito per intero, e dopo aver letto per intero i file, la copia fatta prima
         //dell'ultima compattazione non serve più (in background: la lettura di prezzi dura qualche secondo)
         RecuperoDatabase.VerificaEEliminaCopieInBackground();
@@ -987,6 +1000,8 @@ private static final long serialVersionUID = 3L;
         GestioneTokenScam_ScrollPaneMovimenti = new javax.swing.JScrollPane();
         GestioneTokenScam_TabellaMovimenti = new javax.swing.JTable();
         GestioneDocumentale = new javax.swing.JPanel();
+        CryptoCom = new javax.swing.JPanel();
+        CryptoCom_TabbedPane = new javax.swing.JTabbedPane();
         CDC_CardWallet_Pannello = new javax.swing.JPanel();
         CDC_CardWallet_Bottone_CaricaCSV = new javax.swing.JButton();
         CDC_CardWallet_Label_PrimaData = new javax.swing.JLabel();
@@ -3559,6 +3574,8 @@ private static final long serialVersionUID = 3L;
 
         CDC.addTab("Analisi Crypto", Analisi_Crypto);
 
+        CryptoCom_TabbedPane.setTabPlacement(javax.swing.JTabbedPane.LEFT);
+
         CDC_CardWallet_Bottone_CaricaCSV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
         CDC_CardWallet_Bottone_CaricaCSV.setText("Carica Dati Carta");
         CDC_CardWallet_Bottone_CaricaCSV.addActionListener(new java.awt.event.ActionListener() {
@@ -3847,7 +3864,7 @@ private static final long serialVersionUID = 3L;
                 .addContainerGap())
         );
 
-        CDC.addTab("Carta Crypto.com", CDC_CardWallet_Pannello);
+        CryptoCom_TabbedPane.addTab("Carta", CDC_CardWallet_Pannello);
 
         CDC_FiatWallet_Bottone_CaricaCSV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
         CDC_FiatWallet_Bottone_CaricaCSV.setText("Carica Dati Fiat Wallet");
@@ -4185,7 +4202,25 @@ private static final long serialVersionUID = 3L;
                 .addGap(6, 6, 6))
         );
 
-        CDC.addTab("Fiat Wallet Crypto.com", CDC_FiatWallet_Pannello);
+        CryptoCom_TabbedPane.addTab("Fiat Wallet", CDC_FiatWallet_Pannello);
+
+        javax.swing.GroupLayout CryptoComLayout = new javax.swing.GroupLayout(CryptoCom);
+        CryptoCom.setLayout(CryptoComLayout);
+        CryptoComLayout.setHorizontalGroup(
+            CryptoComLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(CryptoComLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(CryptoCom_TabbedPane)
+                .addContainerGap())
+        );
+        CryptoComLayout.setVerticalGroup(
+            CryptoComLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, CryptoComLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(CryptoCom_TabbedPane))
+        );
+
+        CDC.addTab("Crypto.com", CryptoCom);
 
         Dichiarazioni.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -7179,9 +7214,9 @@ private static final long serialVersionUID = 3L;
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(CDC)
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(Bottone_Titolo, javax.swing.GroupLayout.PREFERRED_SIZE, 553, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(Bottone_Titolo, 250, 553, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 249, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jLabel1, 0, 249, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(43, 43, 43)
                         .addComponent(jLabel2)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -7964,10 +7999,49 @@ private void SettaIcone(){
         //La lettura (chiave di deduplica compresa) sta in CDC_FiatECardWallet, vicino a quella del Fiat Wallet
         CDC_CardWallet_Mappa.putAll(CDC_FiatECardWallet.LeggiRigheCarta(cardwallet));
         
-        CDC_CardWallet_ListaSaldi=CDC_CardWallet_Funzione_CalcolaListaSaldi();  
- 
-        
-   } 
+        CDC_CardWallet_ListaSaldi=CDC_CardWallet_Funzione_CalcolaListaSaldi();
+
+
+   }
+
+    /**
+     * Carica uno o piu' CSV del Fiat Wallet o della carta Crypto.com: e' quello che fanno i pulsanti <i>Carica Dati
+     * Fiat Wallet</i> e <i>Carica Dati Carta</i> e le voci <i>Crypto.com - Fiat Wallet CSV</i> e <i>Carta CSV</i>
+     * della finestra di importazione, quindi i dati finiscono negli stessi file interni qualunque sia la strada.
+     * Le righe gia' presenti non si duplicano (stessa chiave), il file interno si riscrive e la sotto-scheda si
+     * aggiorna una volta sola alla fine. Non tocca i movimenti.
+     * @param percorsi i CSV da caricare, nell'ordine
+     * @param fiatWallet {@code true} per il Fiat Wallet, {@code false} per la carta
+     * @return righe nuove entrate e righe totali dopo il caricamento
+     */
+    int[] CDC_CaricaCsv(java.util.List<String> percorsi, boolean fiatWallet) {
+        Map<String, String> mappa = fiatWallet ? CDC_FiatWallet_Mappa : CDC_CardWallet_Mappa;
+        int prima = mappa.size();
+        for (String percorso : percorsi) {
+            if (fiatWallet) {
+                CDC_FiatWallet_Funzione_ImportaWallet(percorso);
+            } else {
+                CDC_CardWallet_Funzione_ImportaWallet(percorso);
+            }
+        }
+        if (fiatWallet) {
+            CDC_FiatWallet_Funzione_Scrivi();
+            CDC_FiatWallet_AggiornaDatisuGUI();
+        } else {
+            CDC_CardWallet_Funzione_Scrivi();
+            CDC_CardWallet_AggiornaDatisuGUI();
+        }
+        return new int[]{mappa.size() - prima, mappa.size()};
+    }
+
+    /**
+     * {@link #CDC_CaricaCsv} sulla finestra principale aperta, per la finestra di importazione.
+     * @return come {@link #CDC_CaricaCsv}, oppure {@code null} se la finestra principale non e' aperta
+     */
+    static int[] CDC_CaricaCsvDaImportazione(java.util.List<String> percorsi, boolean fiatWallet) {
+        Principale P = Istanza();
+        return P == null ? null : P.CDC_CaricaCsv(percorsi, fiatWallet);
+    }
     
     
     
@@ -8638,12 +8712,7 @@ private void SettaIcone(){
         int returnVal = fc.showOpenDialog(CDC_FiatWallet_Pannello);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
 
-            String fiatwallet=fc.getSelectedFile().getAbsolutePath();
-            CDC_FiatWallet_Funzione_ImportaWallet(fiatwallet);
-
-            //ImportaFiatWallet("C:\\Users\\luca.passelli\\Desktop\\fiat_transactions_record_20220110_144004.csv");
-            CDC_FiatWallet_Funzione_Scrivi();
-            CDC_FiatWallet_AggiornaDatisuGUI();
+            CDC_CaricaCsv(java.util.List.of(fc.getSelectedFile().getAbsolutePath()), true);
 
             //   TextFiatWallet.setText(fc.getSelectedFile().getAbsolutePath());
 
@@ -8693,12 +8762,7 @@ private void SettaIcone(){
         int returnVal = fc.showOpenDialog(CDC_CardWallet_Pannello);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
 
-            String cardwallet=fc.getSelectedFile().getAbsolutePath();
-            CDC_CardWallet_Funzione_ImportaWallet(cardwallet);
-
-            //DA INSERIRE LE 2 RIGHE SOTTO
-            CDC_CardWallet_Funzione_Scrivi();
-            CDC_CardWallet_AggiornaDatisuGUI();
+            CDC_CaricaCsv(java.util.List.of(fc.getSelectedFile().getAbsolutePath()), false);
 
             //   TextFiatWallet.setText(fc.getSelectedFile().getAbsolutePath());
 
@@ -9202,7 +9266,7 @@ private void SettaIcone(){
      * ({@link PrezziGiornalieri}). Il lavoro si abbandona se nel frattempo il dettaglio e' stato ricostruito.
      */
     private void GiacenzeaData_AggiornaGrafico() {
-        if (GiacenzeaData_Grafico == null || GiacenzeaData_TabbedDettaglio.getSelectedComponent() != GiacenzeaData_Pannello_Grafico) {
+        if (GiacenzeaData_Grafico == null || SchedeAdattabili.Selezionata(GiacenzeaData_TabbedDettaglio) != GiacenzeaData_Pannello_Grafico) {
             return;
         }
         final int Generazione = GiacenzeaData_GenerazioneVariazioni;
@@ -9250,7 +9314,7 @@ private void SettaIcone(){
             if (!ID.equals(String.valueOf(Modello.getValueAt(r, 8)))) continue;
             int Vista = GiacenzeaData_TabellaDettaglioMovimenti.convertRowIndexToView(r);
             if (Vista < 0) return;
-            GiacenzeaData_TabbedDettaglio.setSelectedComponent(GiacenzeaData_ScrollPaneDettaglioMovimenti);
+            SchedeAdattabili.Seleziona(GiacenzeaData_TabbedDettaglio, GiacenzeaData_ScrollPaneDettaglioMovimenti);
             GiacenzeaData_TabellaDettaglioMovimenti.setRowSelectionInterval(Vista, Vista);
             GiacenzeaData_TabellaDettaglioMovimenti.scrollRectToVisible(GiacenzeaData_TabellaDettaglioMovimenti.getCellRect(Vista, 0, true));
             GiacenzeaData_Bottone_RettificaQta.setEnabled(true);
@@ -9970,7 +10034,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
         tempoOperazione=(System.currentTimeMillis()-tempoOperazione);
         System.out.println("Tempo calcolo plusvalenza : "+tempoOperazione+" millisec.");
         this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-        
+        //Un'importazione lanciata dalla Dashboard la lascia selezionata: senza questo mostrerebbe i numeri di prima fino al prossimo cambio scheda
+        if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
         
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         //DepositiPrelievi_Caricatabella();
@@ -10616,10 +10681,10 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private void Analisi_CryptoComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_Analisi_CryptoComponentShown
         //componentShown del tab interno NON scatta quando si torna sul tab "Analisi Crypto" e quello interno
         //era già quello selezionato : senza questo inoltro il contenuto resterebbe fermo a com'era.
-        if (AnalisiCrypto.getSelectedComponent() == GestioneTokenScam) {
+        if (SchedeAdattabili.Selezionata(AnalisiCrypto) == GestioneTokenScam) {
             GestioneTokenScamComponentShown(evt);
         }
-        if (AnalisiCrypto.getSelectedComponent() == GestioneDocumentale) {
+        if (SchedeAdattabili.Selezionata(AnalisiCrypto) == GestioneDocumentale) {
             GestioneDocumentaleComponentShown(evt);
         }
     }//GEN-LAST:event_Analisi_CryptoComponentShown
@@ -10627,11 +10692,11 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private void DichiarazioniComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_DichiarazioniComponentShown
         //Stesso motivo di Analisi_CryptoComponentShown: componentShown del tab interno (qui quelli con un
         //pannello creato pigramente) non scatta tornando su "Dichiarazioni" se era già quello selezionato.
-        if (Dichiarazioni_TabbedPane.getSelectedComponent() == Normativa) {
+        if (SchedeAdattabili.Selezionata(Dichiarazioni_TabbedPane) == Normativa) {
             NormativaComponentShown(evt);
-        } else if (Dichiarazioni_TabbedPane.getSelectedComponent() == ArchivioDichiarazioni) {
+        } else if (SchedeAdattabili.Selezionata(Dichiarazioni_TabbedPane) == ArchivioDichiarazioni) {
             ArchivioDichiarazioniComponentShown(evt);
-        } else if (Dichiarazioni_TabbedPane.getSelectedComponent() == ISEE) {
+        } else if (SchedeAdattabili.Selezionata(Dichiarazioni_TabbedPane) == ISEE) {
             ISEEComponentShown(evt);
         }
     }//GEN-LAST:event_DichiarazioniComponentShown
@@ -13069,8 +13134,8 @@ if (result.isAction("delete-all")) {
                     //Punto 2a
                     //RW ora vive nel tab "Dichiarazioni", GiacenzeaData nel tab "Analisi Crypto": serve
                     //anche lo switch a livello CDC, non solo quello interno ad AnalisiCrypto.
-                    CDC.setSelectedComponent(Analisi_Crypto);
-                    AnalisiCrypto.setSelectedComponent(GiacenzeaData);
+                    SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                    SchedeAdattabili.Seleziona(AnalisiCrypto, GiacenzeaData);
                     //Punto 2b
                     String DataFineRW=RW_Anno_ComboBox.getSelectedItem().toString()+"-12-31";
                     SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
@@ -13176,8 +13241,8 @@ if (result.isAction("delete-all")) {
             //Punto 2a
             //RW ora vive nel tab "Dichiarazioni", GiacenzeaData nel tab "Analisi Crypto": serve
             //anche lo switch a livello CDC, non solo quello interno ad AnalisiCrypto.
-            CDC.setSelectedComponent(Analisi_Crypto);
-            AnalisiCrypto.setSelectedComponent(GiacenzeaData);
+            SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+            SchedeAdattabili.Seleziona(AnalisiCrypto, GiacenzeaData);
             //Punto 2b
             String DataFineRW=RW_Anno_ComboBox.getSelectedItem().toString()+"-12-31";
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
@@ -15635,6 +15700,20 @@ if (result.isAction("delete-all")) {
         thread.start();
     }
     /**
+     * Dà un minimo piccolo a {@code CDC} e a ogni {@code JTabbedPane} annidato. Il minimo di un JTabbedPane è il più grande fra quelli
+     * delle sue schede, e quelle del .form ne hanno di grandi: con la finestra piccola il layout dava al pannello quel minimo e la
+     * parte di sotto o di destra di tutte le schede sorelle finiva oltre il bordo, compresa la barra di scorrimento della Dashboard,
+     * che così non arrivava mai in fondo. Con il minimo piccolo ogni scheda riceve lo spazio della finestra e si restringe fin dove
+     * il suo layout lo permette.
+     */
+    private static void MinimoPiccoloSchede(java.awt.Component c) {
+        if (c instanceof javax.swing.JTabbedPane schede) schede.setMinimumSize(new java.awt.Dimension(200, 150));
+        if (c instanceof java.awt.Container contenitore) {
+            for (java.awt.Component figlio : contenitore.getComponents()) MinimoPiccoloSchede(figlio);
+        }
+    }
+
+    /**
      * Compila la scheda Dashboard. Si rifà solo se i movimenti sono cambiati ({@link #VersioneMovimenti}) o se {@code forza}:
      * aprire la scheda più volte di fila non ricalcola niente. Con le plusvalenze da ricalcolare (calcolo manuale) o la tabella
      * in aggiornamento mostra quello che c'è e lo dice, senza segnare la versione come letta, così il prossimo accesso riprova.
@@ -15648,18 +15727,23 @@ if (result.isAction("delete-all")) {
             java.util.List<String[]> movimenti = new java.util.ArrayList<>(MappaCryptoWallet.values());
             Principale_Dashboard.Riepilogo riepilogo = Principale_Dashboard.Calcola(movimenti,
                     Principale_Dashboard.DichiarazioniPerAnno(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Elenco()));
-            int preferito = dashboardVersione < 0 ? Principale_Dashboard.Anno(CDC_DataIniziale) : Dashboard.AnnoScelto();
+            //Alla prima compilazione si parte da tutti gli anni (totale storico): dopo resta l'anno scelto
+            int preferito = dashboardVersione == -1 ? 0 : Dashboard.AnnoScelto();
             Dashboard.Imposta(riepilogo, preferito, ContatoriErrori());
             dashboardVersione = VersioneMovimenti;
             if (ricalcoloAttesa) {
                 Dashboard.MostraAvviso("Le plusvalenze sono da ricalcolare: i valori mostrati potrebbero non essere aggiornati.");
+                //"Ricalcola Plusvalenze" non cambia VersioneMovimenti: senza questo il prossimo accesso ritornerebbe subito e
+                //mostrerebbe ancora i valori di prima del ricalcolo, con l'avviso
+                dashboardVersione = -2;
             } else if (inAggiornamento) {
                 Dashboard.MostraAvviso("Il registro si sta aggiornando: premi Aggiorna fra qualche istante.");
                 dashboardVersione = -2;
             }
         } catch (java.util.ConcurrentModificationException ex) {
             Dashboard.MostraAvviso("Il registro si sta aggiornando: premi Aggiorna fra qualche istante.");
-            dashboardVersione = -2;
+            //Se era la prima compilazione resta -1: la prossima riprova e parte ancora dal totale storico
+            if (dashboardVersione != -1) dashboardVersione = -2;
         }
     }
 
@@ -15746,7 +15830,7 @@ if (result.isAction("delete-all")) {
     private void Dashboard_ApriTransazioni(String iniziale, String finale) {
         //Prima la scheda, poi il periodo: con la tabella a video il ricaricamento ne costruisce subito le righe.
         //CDC_ImpostaPeriodo non ricarica niente da sola (lo fa chi la chiama, come il dialogo dei filtri)
-        CDC.setSelectedComponent(TransazioniCrypto);
+        SchedeAdattabili.Seleziona(CDC, TransazioniCrypto);
         FiltriMovimenti_ImpostaPeriodo(iniziale, finale);
         FiltriMovimenti_AggiornaPulsante();
         TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
@@ -15767,8 +15851,8 @@ if (erroreScelto != null) {
                                         + "Dalla versione 1.29, ai fini del calcolo della plusvalenza, tutti i movimenti di deposito non classificati verranno considerati <br>"
                                         + "come un deposito a costo Zero mentre tutti i prelievi non classificati verranno considerati alla stregua di un cashout.";
                                 Messaggi.InfoMessage("Movimenti non classificati", t, this);
-                             CDC.setSelectedComponent(Analisi_Crypto);
-                             AnalisiCrypto.setSelectedComponent(DepositiPrelievi);
+                             SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                             SchedeAdattabili.Seleziona(AnalisiCrypto, DepositiPrelievi);
                              DepositiPrelievi.requestFocus();
                                 
                             }
@@ -15791,7 +15875,7 @@ if (erroreScelto != null) {
                                         true, FiltriCorrenti.SoloLifoMancante());
                                 FiltriMovimenti_AggiornaPulsante();
                                 this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-                                CDC.setSelectedComponent(TransazioniCrypto);
+                                SchedeAdattabili.Seleziona(CDC, TransazioniCrypto);
                              
                             }
                             else if (Principale_Errori.ID_LIFO_MANCANTE.equals(erroreScelto)) {
@@ -15808,14 +15892,14 @@ if (erroreScelto != null) {
                                             FiltriCorrenti.SoloSenzaPrezzo(), true);
                                     FiltriMovimenti_AggiornaPulsante();
                                     this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-                                    CDC.setSelectedComponent(TransazioniCrypto);
+                                    SchedeAdattabili.Seleziona(CDC, TransazioniCrypto);
                                 } else if (scelta == Principale_LifoMancante.Scelta.CLASSIFICA) {
-                                    CDC.setSelectedComponent(Analisi_Crypto);
-                                    AnalisiCrypto.setSelectedComponent(DepositiPrelievi);
+                                    SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                                    SchedeAdattabili.Seleziona(AnalisiCrypto, DepositiPrelievi);
                                     DepositiPrelievi.requestFocus();
                                 } else if (scelta == Principale_LifoMancante.Scelta.SALDI_NEGATIVI) {
-                                    CDC.setSelectedComponent(Analisi_Crypto);
-                                    AnalisiCrypto.setSelectedComponent(SaldiNegativi);
+                                    SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                                    SchedeAdattabili.Seleziona(AnalisiCrypto, SaldiNegativi);
                                     SaldiNegativi.requestFocus();
                                 }
 
@@ -15833,8 +15917,8 @@ if (erroreScelto != null) {
                                         + "(Earn, Dual Investment e simili) non ancora registrato come reward.<br><br>"
                                         + "Si verrà ora reindirizzati alla funzione <b>'Verifica Saldi Negativi'</b>.<br><br>";
                                 Messaggi.InfoMessage("Giacenze negative", t, this);
-                                CDC.setSelectedComponent(Analisi_Crypto);
-                                AnalisiCrypto.setSelectedComponent(SaldiNegativi);
+                                SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                                SchedeAdattabili.Seleziona(AnalisiCrypto, SaldiNegativi);
                                 SaldiNegativi.requestFocus();
 
                             }
@@ -15844,8 +15928,8 @@ if (erroreScelto != null) {
                                 if (Principale_TrasferimentiSenzaCollegamento.Gestisci(this)) {
                                     Funzioni_AggiornaTutto();
                                     TabellaCryptodaAggiornare = false;
-                                    CDC.setSelectedComponent(Analisi_Crypto);
-                                    AnalisiCrypto.setSelectedComponent(DepositiPrelievi);
+                                    SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                                    SchedeAdattabili.Seleziona(AnalisiCrypto, DepositiPrelievi);
                                     DepositiPrelievi.requestFocus();
                                 }
                             }
@@ -15908,8 +15992,8 @@ if (erroreScelto != null) {
                     //Punto 2a
                     //RT ora vive nel tab "Dichiarazioni", GiacenzeaData nel tab "Analisi Crypto": serve
                     //anche lo switch a livello CDC, non solo quello interno ad AnalisiCrypto.
-                    CDC.setSelectedComponent(Analisi_Crypto);
-                    AnalisiCrypto.setSelectedComponent(GiacenzeaData);
+                    SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                    SchedeAdattabili.Seleziona(AnalisiCrypto, GiacenzeaData);
                     //Punto 2b
                     int rigaselezionataDettaglio=Tabelle.Funzioni_getRigaSelezionata(RT_Tabella_DettaglioMonete);
                     int rigaselezionataPrincipale=Tabelle.Funzioni_getRigaSelezionata(RT_Tabella_Principale);
@@ -19105,7 +19189,7 @@ if (erroreScelto != null) {
 
     /** Porta in primo piano la scheda dell'archivio delle dichiarazioni. */
     private void Dichiarazioni_ApriArchivio() {
-        Dichiarazioni_TabbedPane.setSelectedComponent(ArchivioDichiarazioni);
+        SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, ArchivioDichiarazioni);
     }
 
     /**
@@ -20067,7 +20151,7 @@ try {
                             }
                             else if (IDTS[4].equals("PC")||IDTS[4].equals("PF")||(IDTS[4].equals("RW")&&movimento[13].isBlank())) {
                                 
-                                if(movimento[5].equalsIgnoreCase("COMMISSIONI")){
+                                if(MovimentiCrypto.IsCampo5Commissione(movimento[5])){
                                 String TipoCommissione="EXCHANGE_FEE";
                                 if (Rete!=null)TipoCommissione="BLOCKCHAIN_FEE";
                                 String Stringa="";
@@ -20180,10 +20264,16 @@ try {
             return;
         }
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
-        final String DataTesto = f.format(GiacenzeaData_Data_DataChooser.getDate());
+        MostraCostiNetti(f.format(GiacenzeaData_Data_DataChooser.getDate()), GiacenzeaData_CheckBox_NascondiScam.isSelected());
+    }
+
+    /**
+     * Calcola e apre il dialogo dei costi netti alla data {@code DataTesto} ({@code yyyy-MM-dd}), con tutti i wallet. Lo usano il
+     * pulsante di "Giacenze a data" e quello della Dashboard (con la data dell'anno scelto).
+     */
+    private void MostraCostiNetti(final String DataTesto, final boolean NascondiScam) {
         //Stessa data di riferimento della tabella: la mezzanotte del giorno dopo, limitata ad adesso
         final long DataRiferimento = Math.min(FunzioniDate.ConvertiDatainLong(DataTesto) + 86400000, System.currentTimeMillis());
-        final boolean NascondiScam = GiacenzeaData_CheckBox_NascondiScam.isSelected();
         final String Gruppo = Funzioni.getGruppoWalletXPrezzi("Tutti");
         final Download progress = new Download();
         progress.setLocationRelativeTo(this);
@@ -21214,6 +21304,8 @@ try {
                     long BytesLetti = 0;
                     long RigheLette = 0;
                     int TipologieContrattiMigrate = 0;
+                    int MarginiRinominati = 0;
+                    int CommissioniRinominate = 0;
 
                     try (FileReader fire = new FileReader(fileDaImportare); BufferedReader bure = new BufferedReader(fire);) {
                         while ((riga = bure.readLine()) != null) {
@@ -21245,6 +21337,10 @@ try {
                             GruppoOperazione.MigraAllaFormaAttuale(splittata);
                             //Dal 27/11/2026 il token di un contratto ha la tipologia Derivato: le beta con i derivati la scrivevano Crypto
                             if (Derivati.NormalizzaTipologia(splittata)) TipologieContrattiMigrate++;
+                            //Dal 29/11/2026 il giroconto del margine dei derivati si chiama versamento o rientro, non trasferimento interno
+                            if (Derivati.NormalizzaCampo5Margine(splittata)) MarginiRinominati++;
+                            //Dal 29/11/2026 le commissioni hanno una descrizione sola, al plurale come nella mappa delle tipologie
+                            if (MovimentiCrypto.NormalizzaCampo5Commissione(splittata)) CommissioniRinominate++;
                             
                             
                             
@@ -21317,6 +21413,12 @@ try {
                     }
                     //Fuori dal ciclo: VersioneCambiata dentro accenderebbe le altre conversioni anche sulle righe dopo. Con almeno un
                     //token migrato il file si riscrive (con la copia di sicurezza) e il caricamento dopo non ha più nulla da fare
+                    if (CommissioniRinominate > 0) {
+                        System.out.println("Commissioni: descrizione COMMISSIONI su " + CommissioniRinominate + " movimenti (prima COMMISSIONE)");
+                    }
+                    if (MarginiRinominati > 0) {
+                        System.out.println("Giroconti del margine dei derivati: descrizione versamento/rientro su " + MarginiRinominati + " movimenti");
+                    }
                     if (TipologieContrattiMigrate > 0) {
                         System.out.println("Contratti derivati: tipologia Derivato su " + TipologieContrattiMigrate + " movimenti (prima Crypto)");
                         VersioneCambiata = true;
@@ -21797,7 +21899,7 @@ try {
                 + " Il bidone toglie il filtro; per una colonna toglie tutti i valori scelti su quella colonna.");
         //Gli imbuti dei dettagli si decidono al disegno: dopo un cambio di filtro vanno ridisegnati
         TransazioniCrypto_Tabella_Dettagli.repaint();
-        int indice = TransazioniCrypto_TabbedPane.indexOfComponent(TransazioniCrypto_Pannello_Filtri);
+        int indice = SchedeAdattabili.Indice(TransazioniCrypto_TabbedPane, TransazioniCrypto_Pannello_Filtri);
         if (indice >= 0) {
             //Con filtri attivi la linguetta si colora come il pulsante "Filtri" e la banda sotto la tabella
             //(ambra, testo bianco, grassetto): sta fuori vista quando si guardano i dettagli, e un contatore in
@@ -22566,6 +22668,8 @@ try {
     private javax.swing.JButton CDC_Opzioni_Bottone_CancellaFiatWallet;
     private javax.swing.JButton CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet;
     private javax.swing.JTextField CDC_Text_Giorni;
+    private javax.swing.JPanel CryptoCom;
+    private javax.swing.JTabbedPane CryptoCom_TabbedPane;
     private javax.swing.JPanel DepositiPrelievi;
     private javax.swing.JButton DepositiPrelievi_Bottone_AssegnazioneAutomatica;
     private javax.swing.JButton DepositiPrelievi_Bottone_AssegnazioneManuale;

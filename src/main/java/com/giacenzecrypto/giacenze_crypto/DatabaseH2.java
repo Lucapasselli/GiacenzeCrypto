@@ -438,6 +438,10 @@ public class DatabaseH2 {
 
             createTableSQL = "CREATE TABLE IF NOT EXISTS OPZIONI (Opzione VARCHAR(255) PRIMARY KEY, Valore VARCHAR(255))";
             EseguiDDL(connectionPersonale, createTableSQL);
+
+            //Categorie delle spese con carta scelte dall'utente (scheda Carte, Principale_CarteCategorie): esercente o "movimento:<ID>" -> categoria.
+            //Informative: nessun calcolo le legge
+            EseguiDDL(connectionPersonale, "CREATE TABLE IF NOT EXISTS CARTE_CATEGORIE (Chiave VARCHAR(1000) PRIMARY KEY, Categoria VARCHAR(255))");
             aggiornaDimensioneColonnaValoreH2Opzioni(connectionPersonale);
 
             //Procedure di fallimento delle piattaforme e loro tranche (2026-10-28, FallimentiPiattaforme)
@@ -886,6 +890,42 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         Principale.Mappa_EMoney_CaseSensitive.put(Moneta, cs);
     }
         
+    /** @return le categorie delle spese con carta scelte dall'utente, chiave → categoria (vuota se il database non risponde) */
+    public static Map<String, String> Pers_CarteCategorie_LeggiTutte() {
+        Map<String, String> m = new java.util.HashMap<>();
+        if (connectionPersonale == null) return m;
+        try (PreparedStatement st = connectionPersonale.prepareStatement("SELECT Chiave, Categoria FROM CARTE_CATEGORIE");
+             ResultSet rs = st.executeQuery()) {
+            while (rs.next()) m.put(rs.getString("Chiave"), rs.getString("Categoria"));
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return m;
+    }
+
+    /** Salva (o sostituisce) la categoria scelta per un esercente o un movimento. */
+    public static void Pers_CarteCategorie_Scrivi(String Chiave, String Categoria) {
+        if (connectionPersonale == null || Chiave == null || Chiave.isBlank()) return;
+        try (PreparedStatement st = connectionPersonale.prepareStatement("MERGE INTO CARTE_CATEGORIE (Chiave, Categoria) KEY (Chiave) VALUES (?, ?)")) {
+            st.setString(1, Chiave);
+            st.setString(2, Categoria);
+            st.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /** Toglie la scelta: l'esercente torna alla categoria delle regole. */
+    public static void Pers_CarteCategorie_Cancella(String Chiave) {
+        if (connectionPersonale == null || Chiave == null) return;
+        try (PreparedStatement st = connectionPersonale.prepareStatement("DELETE FROM CARTE_CATEGORIE WHERE Chiave = ?")) {
+            st.setString(1, Chiave);
+            st.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
         /**
          * Cancella la moneta dall'elenco delle Emoney.
         * @param Moneta

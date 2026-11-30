@@ -1,6 +1,7 @@
 package com.giacenzecrypto.giacenze_crypto;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -143,11 +144,249 @@ final class Principale_Dashboard {
         return new NonInclusi(prelievi, valorePrelievi, depositi, valoreDepositi);
     }
 
-    /** Le righe annuali (dall'anno più vecchio al più recente), il totale storico e le righe senza data. */
-    record Riepilogo(List<RigaAnno> anni, RigaAnno totale, int senzaData) {
+    /**
+     * Le righe annuali (dall'anno più vecchio al più recente), il totale storico, le righe senza data e i movimenti da cui è stato
+     * calcolato: l'elenco di una scheda ({@link #Righe}) si ricava da quelli, quindi somma sempre al numero della scheda.
+     */
+    record Riepilogo(List<RigaAnno> anni, RigaAnno totale, int senzaData, List<String[]> movimenti, List<Mese> mesi) {
         RigaAnno anno(int anno) {
             return anni.stream().filter(r -> r.anno() == anno).findFirst().orElse(null);
         }
+
+        /** Le righe che compongono una scheda in un anno (0 = tutti gli anni), vedi {@link Principale_Dashboard#Righe}. */
+        List<Contributo> Righe(Voce voce, int anno) {
+            return Principale_Dashboard.Righe(movimenti, anno, voce);
+        }
+
+        /** Le righe che compongono una voce in un mese. */
+        List<Contributo> Righe(Voce voce, YearMonth mese) {
+            return Principale_Dashboard.Righe(movimenti, mese, voce);
+        }
+    }
+
+    /**
+     * I totali di un mese, con la stessa regola di riga delle schede ({@link #Contributo}): il grafico dell'andamento li legge, e la somma
+     * dei mesi di un anno è il numero della scheda di quell'anno.
+     *
+     * @param investito euro entrati nel mese (scheda <i>Capitale investito</i>)
+     * @param cashout euro usciti o spesi nel mese (scheda <i>Cashout e spese</i>)
+     * @param netto plusvalenza netta cripto del mese
+     */
+    record Mese(YearMonth mese, BigDecimal investito, BigDecimal cashout, BigDecimal netto) {
+        static Mese Vuoto(YearMonth mese) {
+            return new Mese(mese, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+    }
+
+    /** Il capitale cumulato dal primo mese del registro alla fine di un mese: i punti del grafico del capitale. */
+    record PuntoCapitale(YearMonth mese, BigDecimal investito, BigDecimal cashout) {
+        /** Investito meno cashout, mai sotto zero: la stessa regola della scheda <i>Capitale a rischio</i>. */
+        BigDecimal aRischio() {
+            return investito.subtract(cashout).max(BigDecimal.ZERO);
+        }
+    }
+
+    /**
+     * Un mese per ogni mese dal primo all'ultimo movimento con una data leggibile, compresi i mesi senza movimenti (a zero): il grafico
+     * non salta i mesi vuoti.
+     */
+    static List<Mese> Mesi(Collection<String[]> movimenti) {
+        TreeMap<YearMonth, BigDecimal[]> somme = new TreeMap<>();
+        for (String[] v : movimenti) {
+            if (v == null || v.length <= 33) continue;
+            YearMonth m = MeseDi(v[1]);
+            if (m == null) continue;
+            BigDecimal[] s = somme.computeIfAbsent(m, k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
+            s[0] = s[0].add(ContributoOZero(Voce.INVESTITO, v));
+            s[1] = s[1].add(ContributoOZero(Voce.CASHOUT, v));
+            s[2] = s[2].add(ContributoOZero(Voce.NETTO, v));
+        }
+        List<Mese> mesi = new ArrayList<>();
+        if (somme.isEmpty()) return mesi;
+        for (YearMonth m = somme.firstKey(); !m.isAfter(somme.lastKey()); m = m.plusMonths(1)) {
+            BigDecimal[] s = somme.get(m);
+            mesi.add(s == null ? Mese.Vuoto(m) : new Mese(m, s[0], s[1], s[2]));
+        }
+        return mesi;
+    }
+
+    /** Il capitale investito, il cashout e il capitale a rischio cumulati, mese per mese. */
+    static List<PuntoCapitale> CapitaleNelTempo(List<Mese> mesi) {
+        List<PuntoCapitale> punti = new ArrayList<>();
+        BigDecimal investito = BigDecimal.ZERO;
+        BigDecimal cashout = BigDecimal.ZERO;
+        for (Mese m : mesi) {
+            investito = investito.add(m.investito());
+            cashout = cashout.add(m.cashout());
+            punti.add(new PuntoCapitale(m.mese(), investito, cashout));
+        }
+        return punti;
+    }
+
+    /**
+     * I dodici mesi di un anno, da gennaio a dicembre anche dove il registro non arriva (a zero); per {@code anno} = 0 tutti i mesi del
+     * registro.
+     */
+    static List<Mese> MesiDellAnno(List<Mese> mesi, int anno) {
+        if (anno == 0) return mesi;
+        java.util.Map<YearMonth, Mese> perMese = new java.util.HashMap<>();
+        for (Mese m : mesi) perMese.put(m.mese(), m);
+        List<Mese> anno12 = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            YearMonth m = YearMonth.of(anno, i);
+            anno12.add(perMese.getOrDefault(m, Mese.Vuoto(m)));
+        }
+        return anno12;
+    }
+
+    /** @return il mese di una data {@code yyyy-MM-dd...}, {@code null} se non è leggibile (come {@link #Anno}) */
+    static YearMonth MeseDi(String data) {
+        if (Anno(data) <= 0) return null;
+        try {
+            return YearMonth.of(Integer.parseInt(data.substring(0, 4)), Integer.parseInt(data.substring(5, 7)));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Le schede che si aprono nell'elenco dei movimenti che le compongono. Il numero della scheda è la somma dei {@link #Contributo} delle
+     * righe dell'anno, e i totali di {@link #Calcola} passano dalla stessa funzione: la regola è scritta una volta sola.
+     */
+    enum Voce {
+        COSTI("Costi di carico", "Le righe con effetto sul riepilogo (le cessioni).\nL'importo è il costo di carico della riga."),
+        CORRISPETTIVI("Corrispettivi", "Le righe con effetto sul riepilogo (le cessioni).\nL'importo è il corrispettivo della riga."),
+        NETTO("Plusvalenza netta cripto", "Le righe con una plusvalenza o una minusvalenza.\nL'importo è il risultato della riga, "
+                + "con il segno."),
+        PLUSVALENZE("Plusvalenze", "Le righe in guadagno.\nL'importo è la plusvalenza della riga."),
+        MINUSVALENZE("Minusvalenze", "Le righe in perdita.\nL'importo è la minusvalenza della riga, con il segno."),
+        INVESTITO("Capitale investito", "Depositi FIAT e acquisti diretti con carta o contanti, senza i giroconti fra propri wallet.\n"
+                + "L'importo è il valore in euro della riga.\nNon è un dato fiscale."),
+        CASHOUT("Cashout e spese", "Prelievi FIAT, cashout e spese con carta, senza le commissioni.\nUn rimborso su carta ha l'importo "
+                + "negativo perché toglie dal totale.\nNon è un dato fiscale."),
+        CAPITALE_NETTO("Capitale entrato e uscito", "Gli euro entrati dall'esterno (importo positivo: depositi FIAT e acquisti diretti) "
+                + "e quelli usciti o spesi (importo negativo: prelievi FIAT, cashout e spese con carta).\nCommissioni e giroconti fra propri "
+                + "wallet esclusi.\nIl totale è investito meno cashout.\nNon è un dato fiscale."),
+        DERIVATI("Redditi da derivati", "Le righe con un risultato dei derivati, che non entra mai nella plusvalenza cripto.\nL'importo è il "
+                + "risultato della riga, con il segno.\nCome nel quadro RT, il totale arrotonda ai centesimi i positivi e i negativi di ogni "
+                + "anno, quindi può differire di un centesimo dalla somma delle righe.");
+
+        final String titolo;
+        final String spiegazione;
+
+        Voce(String titolo, String spiegazione) {
+            this.titolo = titolo;
+            this.spiegazione = spiegazione;
+        }
+    }
+
+    /** Una riga dell'elenco di una scheda: il movimento e quanto pesa sul numero della scheda. */
+    record Contributo(String[] v, BigDecimal importo) {
+    }
+
+    /**
+     * Quanto una riga pesa su una scheda: {@code null} se la riga non ne fa parte. È la regola dei totali (vedi {@link #Aggiungi}):
+     * <ul>
+     * <li>costi e corrispettivi: le righe con {@code v[33]} = S, anche con importo zero ({@code v[16]} e {@code v[15]});</li>
+     * <li>plusvalenze, minusvalenze, netto: la parte positiva, quella negativa, o tutto {@code v[19]} se diverso da zero;</li>
+     * <li>capitale investito e cashout: la regola di {@link #Flusso}, solo le righe che muovono il totale.</li>
+     * </ul>
+     */
+    static BigDecimal Contributo(Voce voce, String[] v) {
+        if (v == null || v.length <= 33) return null;
+        switch (voce) {
+            case COSTI:
+                return "S".equals(v[33]) ? NumeroOZero(v[16]) : null;
+            case CORRISPETTIVI:
+                return "S".equals(v[33]) ? NumeroOZero(v[15]) : null;
+            case NETTO:
+            case PLUSVALENZE:
+            case MINUSVALENZE: {
+                if (!Funzioni.isNumeric(v[19], false)) return null;
+                BigDecimal p = new BigDecimal(v[19]);
+                if (p.signum() == 0) return null;
+                if (voce == Voce.PLUSVALENZE) return p.signum() > 0 ? p : null;
+                if (voce == Voce.MINUSVALENZE) return p.signum() < 0 ? p : null;
+                return p;
+            }
+            case INVESTITO: {
+                BigDecimal i = Flusso(v).investito();
+                return i.signum() != 0 ? i : null;
+            }
+            case CASHOUT: {
+                BigDecimal c = Flusso(v).cashout();
+                return c.signum() != 0 ? c : null;
+            }
+            case DERIVATI: {
+                //La stessa condizione di Principale_RT_Derivati.Calcola, che fa il numero della scheda
+                BigDecimal r = Derivati.Risultato(v);
+                return r != null && r.signum() != 0 ? r : null;
+            }
+            case CAPITALE_NETTO: {
+                Flusso f = Flusso(v);
+                BigDecimal n = f.investito().subtract(f.cashout());
+                return f.investito().signum() != 0 || f.cashout().signum() != 0 ? n : null;
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static BigDecimal ContributoOZero(Voce voce, String[] v) {
+        BigDecimal c = Contributo(voce, v);
+        return c == null ? BigDecimal.ZERO : c;
+    }
+
+    /**
+     * Le righe che compongono una scheda, in ordine di ID (cioè di data). Le righe senza data leggibile non sono in nessun anno, nemmeno
+     * nel totale storico, come nei totali.
+     *
+     * @param anno l'anno, 0 per tutti gli anni
+     */
+    static List<Contributo> Righe(Collection<String[]> movimenti, int anno, Voce voce) {
+        return Righe(movimenti, voce, v -> {
+            int a = Anno(v[1]);
+            return a > 0 && (anno == 0 || a == anno);
+        });
+    }
+
+    /** Le righe che compongono una voce in un mese, in ordine di ID. */
+    static List<Contributo> Righe(Collection<String[]> movimenti, YearMonth mese, Voce voce) {
+        return Righe(movimenti, voce, v -> mese.equals(MeseDi(v[1])));
+    }
+
+    private static List<Contributo> Righe(Collection<String[]> movimenti, Voce voce, java.util.function.Predicate<String[]> periodo) {
+        List<Contributo> righe = new ArrayList<>();
+        for (String[] v : movimenti) {
+            if (v == null || v.length <= 33 || !periodo.test(v)) continue;
+            BigDecimal c = Contributo(voce, v);
+            if (c != null) righe.add(new Contributo(v, c));
+        }
+        righe.sort(java.util.Comparator.comparing(c -> c.v()[0] == null ? "" : c.v()[0]));
+        return righe;
+    }
+
+    /** @return la somma degli importi di un elenco: è il numero della scheda (per i derivati vedi {@link #Totale(Voce, List)}) */
+    static BigDecimal Totale(List<Contributo> righe) {
+        BigDecimal t = BigDecimal.ZERO;
+        for (Contributo c : righe) t = t.add(c.importo());
+        return t;
+    }
+
+    /**
+     * Il numero della scheda di una voce dalle sue righe. Per i derivati è la regola del quadro RT ({@link Principale_RT_Derivati#Calcola}),
+     * anno per anno: positivi e negativi arrotondati ai centesimi separatamente, poi sottratti. Così l'elenco del totale storico torna
+     * al centesimo con la scheda, che è la somma dei risultati annuali.
+     */
+    static BigDecimal Totale(Voce voce, List<Contributo> righe) {
+        if (voce != Voce.DERIVATI) return Totale(righe);
+        Map<Integer, List<String[]>> perAnno = new TreeMap<>();
+        for (Contributo c : righe) perAnno.computeIfAbsent(Anno(c.v()[1]), k -> new ArrayList<>()).add(c.v());
+        BigDecimal t = BigDecimal.ZERO;
+        for (Map.Entry<Integer, List<String[]>> e : perAnno.entrySet()) {
+            t = t.add(Principale_RT_Derivati.Calcola(Integer.toString(e.getKey()), e.getValue()).risultatoCentesimi());
+        }
+        return t;
     }
 
     /** Raccoglie le righe di un anno. */
@@ -205,7 +444,8 @@ final class Principale_Dashboard {
         for (RigaAnno r : righe) {
             if (r.derivati() != null) derivatiTotali = (derivatiTotali == null ? BigDecimal.ZERO : derivatiTotali).add(r.derivati());
         }
-        return new Riepilogo(List.copyOf(righe), Riga(0, storico, derivatiTotali, "", storico.investito, storico.cashout), senzaData);
+        return new Riepilogo(List.copyOf(righe), Riga(0, storico, derivatiTotali, "", storico.investito, storico.cashout), senzaData,
+                java.util.Collections.unmodifiableList(new ArrayList<>(movimenti)), List.copyOf(Mesi(movimenti)));
     }
 
     private static RigaAnno Riga(int anno, Accumulo a, BigDecimal derivati, String dichiarazioni, BigDecimal investitoCumulato,
@@ -262,14 +502,11 @@ final class Principale_Dashboard {
         if (Principale_Errori.NonClassificato(v)) a.nonClassificati++;
         if (Principale_Errori.SenzaPrezzo(v)) a.senzaPrezzo++;
         if (Principale_Errori.LifoMancante(v)) a.lifoMancante++;
-        if (Funzioni.isNumeric(v[19], false)) {
-            BigDecimal p = new BigDecimal(v[19]);
-            if (p.signum() > 0) a.plus = a.plus.add(p);
-            else a.minus = a.minus.add(p);
-        }
-        Flusso f = Flusso(v);
-        a.investito = a.investito.add(f.investito());
-        a.cashout = a.cashout.add(f.cashout());
+        //Le schede che si aprono in un elenco passano tutte da Contributo: l'elenco somma sempre al numero mostrato
+        a.plus = a.plus.add(ContributoOZero(Voce.PLUSVALENZE, v));
+        a.minus = a.minus.add(ContributoOZero(Voce.MINUSVALENZE, v));
+        a.investito = a.investito.add(ContributoOZero(Voce.INVESTITO, v));
+        a.cashout = a.cashout.add(ContributoOZero(Voce.CASHOUT, v));
         if (Principale_Errori.NonClassificato(v)) {
             // Un deposito o prelievo cripto che nessuno ha classificato non entra nel capitale: si conta a parte, per dirlo
             String categoria = v[0].substring(v[0].lastIndexOf('_') + 1).trim().toUpperCase();
@@ -282,10 +519,8 @@ final class Principale_Dashboard {
                 a.valoreDepositiNC = a.valoreDepositiNC.add(valore);
             }
         }
-        if ("S".equals(v[33])) {
-            a.corrispettivi = a.corrispettivi.add(NumeroOZero(v[15]));
-            a.costi = a.costi.add(NumeroOZero(v[16]));
-        }
+        a.corrispettivi = a.corrispettivi.add(ContributoOZero(Voce.CORRISPETTIVI, v));
+        a.costi = a.costi.add(ContributoOZero(Voce.COSTI, v));
         String exchange = v[3] == null ? "" : v[3].trim();
         String wallet = v.length > 4 && v[4] != null ? v[4].trim() : "";
         if (!(exchange + wallet).isEmpty()) a.wallet.add(exchange + " / " + wallet);

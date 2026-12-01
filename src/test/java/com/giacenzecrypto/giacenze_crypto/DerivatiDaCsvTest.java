@@ -151,6 +151,24 @@ class DerivatiDaCsvTest {
         assertImporto("59.70", totaleDerivati().toPlainString(), "totale = netto dell'exchange, commissioni comprese");
     }
 
+    /**
+     * I token dei contratti creati dai CSV di Bybit compaiono in Contratti aperti (Giacenze a data) come quelli di OKX: una posizione
+     * con 3 contratti aperti e 1 chiuso ne ha 2 aperti, dal lotto del 1° marzo. Il margine è zero perché il file non lo riporta.
+     */
+    @Test
+    void contrattiAperti_vedeAncheITokenDeiCsvBybit() throws Exception {
+        List<String[]> righe = esempioContratti().subList(1, 4);
+        importa(righe, contratti());
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        List<Principale_ContrattiAperti.Riga> aperti = Principale_ContrattiAperti.Calcola(Long.MAX_VALUE, MappaCryptoWallet.values());
+        assertEquals(1, aperti.size(), "la posizione Bybit ancora aperta");
+        Principale_ContrattiAperti.Riga r = aperti.get(0);
+        assertTrue(r.lungo);
+        assertEquals(0, new BigDecimal("2").compareTo(r.contratti), "3 aperti meno 1 chiuso: " + r.contratti);
+        assertTrue(r.apertaDal.startsWith("2025-03-01"), r.apertaDal);
+        assertEquals(0, r.margine.signum(), "il file di Bybit non riporta il margine della posizione");
+    }
+
     /** Con il conto derivati come derivato (P2) il LIFO delle chiusure e' lo stesso: il token sta sul conto ma non ha valore. */
     @Test
     void contoDerivatiConP2_stessoLifo() throws Exception {

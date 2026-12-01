@@ -263,6 +263,9 @@ public class DatabaseH2 {
             
             createTableSQL = "CREATE TABLE IF NOT EXISTS WALLETS (Wallet_Rete VARCHAR(255) PRIMARY KEY, Wallet VARCHAR(255), Rete VARCHAR(255))";
             EseguiDDL(connectionPersonale, createTableSQL);
+            //Colonna aggiunta dopo: "SI" = il wallet non si scarica con "Scarica nuovi movimenti da tutti" (Gestione Portafogli),
+            //solo selezionandolo. Il MERGE di Pers_Wallets_Scrivi non la nomina, quindi la lascia com'è
+            EseguiDDL(connectionPersonale, "ALTER TABLE WALLETS ADD COLUMN IF NOT EXISTS EsclusoDaTutti VARCHAR(3) DEFAULT 'NO'");
 
             //Indirizzi dei wallet BTC multi-indirizzo: il wallet sta in WALLETS con un nome al posto
             //dell'indirizzo, qui ci sono gli indirizzi che lo compongono (vedi WalletBtcMultiIndirizzo)
@@ -1065,6 +1068,41 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
                 checkStatement.executeUpdate();
             }
 
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /**
+     * I wallet esclusi da "Scarica nuovi movimenti da tutti" di Gestione Portafogli: si scaricano solo selezionandoli.
+     *
+     * @return le chiavi {@code Wallet_Rete}, maiuscole e minuscole indifferenti come in {@link #Pers_Wallets_LeggiTabella}
+     */
+    public static java.util.Set<String> Pers_Wallets_LeggiEsclusi() {
+        java.util.Set<String> esclusi = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        if (connectionPersonale == null) return esclusi;
+        try (PreparedStatement ps = connectionPersonale.prepareStatement(
+                "SELECT Wallet_Rete FROM WALLETS WHERE EsclusoDaTutti = 'SI'");
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) esclusi.add(rs.getString(1));
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return esclusi;
+    }
+
+    /**
+     * Esclude un wallet da "Scarica nuovi movimenti da tutti", o lo rimette. Scrive subito.
+     *
+     * @param IDWallet chiave del wallet nel formato "{@code Wallet}_{@code Rete}"
+     */
+    public static void Pers_Wallets_ScriviEscluso(String IDWallet, boolean escluso) {
+        if (connectionPersonale == null) return;
+        try (PreparedStatement ps = connectionPersonale.prepareStatement(
+                "UPDATE WALLETS SET EsclusoDaTutti = ? WHERE Wallet_Rete = ?")) {
+            ps.setString(1, escluso ? "SI" : "NO");
+            ps.setString(2, IDWallet);
+            ps.executeUpdate();
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
         }

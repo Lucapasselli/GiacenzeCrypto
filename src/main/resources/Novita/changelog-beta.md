@@ -5,6 +5,50 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.10
+
+Questa versione apre il programma sulla Dashboard, con l'elenco dei movimenti dietro ogni scheda e la disposizione personalizzabile, ridisegna la gestione dei wallet e riunisce le schede di Crypto.com. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Dashboard**: con un clic su una scheda (costi di carico, corrispettivi, plusvalenza netta, plusvalenze, minusvalenze, redditi da derivati, capitale investito, cashout e spese) si apre l'elenco dei movimenti che la compongono, con la somma delle righe visibili, il filtro per colonna e la ricerca. Sotto la tabella degli anni c'è l'andamento mese per mese del capitale e della plusvalenza.
+
+- **La Dashboard all'apertura**: il programma si apre sulla Dashboard, sul totale di tutti gli anni, con in alto i pulsanti per caricare i dati e accanto all'anno il pulsante *Costi netti*. Con *Personalizza* si sceglie quali riquadri e grafici mostrare e in che ordine. La pagina è più compatta.
+
+- **Finestra principale più piccola**: con la finestra bassa o stretta le schede restano dentro la finestra e, quando lo spazio non basta, compaiono le barre di scorrimento invece del taglio. Le descrizioni vanno a capo alla larghezza della finestra.
+
+- **Gestione Portafogli**: il pulsante *Inserisci Wallet* si chiama ora *Gestione Portafogli* e la sua finestra è ridisegnata. Un dialogo nuovo aggiunge un wallet scegliendo la rete da una griglia di loghi e controlla l'indirizzo mentre lo si scrive. La casella *Escludi* toglie un wallet non più usato da *Scarica nuovi movimenti da tutti*.
+
+- **Carte**: ogni spesa ha una categoria (supermercati, ristoranti, trasporti e altre), riconosciuta dal nome dell'esercente oppure scelta con il tasto destro, e la tabella in alto si può raggruppare per categoria. Il pulsante *Da classificare* elenca gli esercenti senza categoria. Le categorie sono informative.
+
+- **Scheda Crypto.com**: *Carta Crypto.com* e *Fiat Wallet Crypto.com* sono ora due sotto-schede della scheda *Crypto.com*. Il contenuto non cambia.
+
+- **Fiat Wallet e carta Crypto.com dalla finestra di importazione**: in *Carica CSV*, fra le voci di Crypto.com, ci sono *Fiat Wallet CSV* e *Carta CSV*. Le righe vanno negli stessi archivi dei pulsanti della scheda, senza doppioni, e non diventano movimenti.
+
+- **Commissioni con una descrizione sola**: tutte le commissioni si chiamano ora *COMMISSIONI*, anche quelle già importate come *COMMISSIONE*. Il filtro della colonna le mostra sotto una voce sola.
+
+- **Giroconti del margine dei derivati con il loro nome**: gli spostamenti del margine verso il sotto-wallet *Derivati* e da esso si chiamano ora *VERSAMENTO MARGINE DERIVATI* e *RIENTRO MARGINE DERIVATI*, anche quelli già importati. Cambia solo la descrizione.
+
+- **Contratti derivati aperti**: l'elenco dice ora che comprende anche i perpetui e i futures dei file di Bybit, con il margine a zero perché i file non lo riportano.
+
+- **Manuale dei derivati**: nuovo manuale *I derivati nel programma*, con tutto quello che il programma fa sui derivati in un posto solo. Le parti sui derivati degli altri manuali sono state riordinate, senza cambiare il contenuto.
+
+**Correzione di bug**
+
+- **Menu del tasto destro anche nelle altre finestre**: negli elenchi aperti dalla Dashboard, e negli altri dialoghi che bloccano la finestra principale, una voce del menu dei movimenti scelta con il mouse chiudeva il menu senza fare nulla. Con la tastiera funzionava.
+
+- **Scambio differito con il deposito prima del prelievo**: nella finestra di classificazione i movimenti proposti arrivano ora fino ai giorni indicati anche prima del movimento (prima solo 24 ore), con *(prima)* o *(dopo)* accanto al tipo. Senza questo uno scambio OTC di qualche giorno non si poteva abbinare. *Trasla Orario* non sposta un movimento se lo spostamento invertirebbe deposito e prelievo.
+
+- **Tema Blu**: con i pacchetti Linux il riavvio dopo il cambio di tema poteva chiudere il programma senza riaprirlo. Ora durante il riavvio la finestra di avvio compare subito e mostra l'attesa della chiusura del programma precedente.
+
+- **Finestra di avvio, scritta sovrapposta**: durante il caricamento la scritta «Caricamento in corso...» si intravedeva sotto il messaggio di ogni fase.
+
+- **Colonne dei PnL nella tabella dei movimenti**: chi toglieva la colonna *PnL Derivati in Euro* dalla sua prima disposizione delle colonne la ritrovava al riavvio. Anche l'esportazione delle modifiche manuali e il foglio dei derivati dell'Excel del quadro T/RT usano ora il nome nuovo.
+
+- **Dashboard**: dopo *Ricalcola Plusvalenze* la Dashboard poteva restare sui valori di prima, e dopo un aggiornamento l'anno scelto tornava a quello del periodo in alto.
+
+- **Carte**: con una colonna spostata, la somma delle righe visibili poteva leggere un'altra colonna.
+
 ## Versione 1.0.66.09
 
 Questa versione aggiunge la scheda Carte, completa la Dashboard con il capitale investito e cambia i nomi di alcune colonne della tabella dei movimenti. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

@@ -611,9 +611,12 @@ public class Funzioni {
             Principale.PopUp_Component=c;
             //System.out.println(CDC_Grafica.PopUp_Component);
             Component C_chiamante=e.getComponent();
-            //C_chiamante
+            //Il menu si aggancia al pannello radice della finestra, non alla finestra: con FlatLaf un menu agganciato
+            //a un dialogo modale si chiudeva al clic del mouse senza eseguire la voce (da tastiera funzionava).
+            //PopUp_Component resta la finestra, proprietaria dei dialoghi delle voci
+            Component Invocante=PopUp_Invocante(c);
             Point Coordinata = MouseInfo.getPointerInfo().getLocation();
-            SwingUtilities.convertPointFromScreen(Coordinata, c);
+            SwingUtilities.convertPointFromScreen(Coordinata, Invocante);
             //Se non passo l'id della transazione ingrigisco il tasto dettaglio movimento
             if (ID==null)
             {
@@ -757,7 +760,7 @@ public class Funzioni {
                 else PopUp_disabilitaMenuDatesto(pop,POPUP_VOCE_SELEZIONA_VISIBILI);
                 Principale.PopUp_Tabella=table;
                 PopUp_SistemaCategorieESeparatori(pop);
-                pop.show(c, Coordinata.x, Coordinata.y);
+                pop.show(Invocante, Coordinata.x, Coordinata.y);
             }
             else if (C_chiamante instanceof JTextField)
             {
@@ -766,14 +769,24 @@ public class Funzioni {
                 PopUp_mostraMenuDaTesto(pop,"Esporta Tabella in Excel",false);
                 PopUp_mostraMenuDaTesto(pop,POPUP_VOCE_SELEZIONA_VISIBILI,false);
                 PopUp_SistemaCategorieESeparatori(pop);
-                pop.show(c, Coordinata.x, Coordinata.y);
+                pop.show(Invocante, Coordinata.x, Coordinata.y);
                 Principale.PopUp_Tabella=null;
             }
             //Se è un campo di testo in quest'altro
-            
-            
-            
+
+
+
         }
+    }
+
+    /**
+     * Il componente a cui agganciare un menu contestuale aperto "su una finestra": il suo pannello radice. Con FlatLaf
+     * un {@link JPopupMenu} mostrato con la finestra stessa come invocante, se la finestra è un dialogo modale, si chiude
+     * al clic del mouse su una voce senza eseguirla (la tastiera invece funziona). Un componente che non è una finestra
+     * resta quello che è.
+     */
+    static Component PopUp_Invocante(Component c) {
+        return c instanceof javax.swing.RootPaneContainer r && r.getRootPane() != null ? r.getRootPane() : c;
     }
     
     

@@ -77,7 +77,7 @@ avvertenze sul corretto utilizzo del programma.
 
 - I **derivati** (perpetui e futures) sono ancora in **versione bozza**: il calcolo dei loro redditi, il conto
   derivati, i righi con il codice 9 del quadro W/RW e le schermate dedicate possono cambiare con le prossime
-  versioni, anche nei valori calcolati. Vedi
+  versioni, anche nei valori calcolati. Vedi [I derivati nel programma](derivati.html) e
   [Derivati: come vengono calcolati](calcolo-plusvalenze-opzioni.html#derivati).
 
 - Le **opzioni** (call e put) non sono ancora gestite, da nessun exchange: il loro risultato nel programma può

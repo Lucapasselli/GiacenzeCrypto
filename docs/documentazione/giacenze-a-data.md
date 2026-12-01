@@ -364,15 +364,22 @@ Come si calcolano, come trattano ogni tipo di movimento e come si leggono le not
 > **Funzione in bozza.** La gestione dei derivati è ancora in versione di prova e può cambiare con le prossime
 > versioni, anche nei valori calcolati.
 
+Come il programma tratta i derivati nel loro insieme è spiegato in [I derivati nel programma](derivati.html).
+
 Il pulsante **Contratti aperti**, accanto a *Costi netti*, elenca le posizioni su derivati ancora aperte alla fine della
 data scelta, con tutti i wallet: exchange, contratto, verso (long o short), contratti aperti, data del lotto aperto più
 vecchio, prezzo medio dei lotti ancora aperti, margine ancora parcheggiato nel sotto-wallet *Derivati* e moneta di
 regolamento. Con un doppio clic su una riga, o con *Riepilogo del contratto*, si apre il riepilogo della posizione.
 
-Sono dati di consultazione, non valori fiscali: i token dei contratti non entrano nel quadro W/RW. Compaiono solo le
-posizioni con il token del contratto, cioè i perpetui e i futures di OKX scaricati dalle API dalla versione 1.0.67. Non
-compaiono le posizioni aperte con la versione 1.0.66 né quelle importate da file CSV (Bybit, Binance), che non hanno il
-token.
+Sono dati di consultazione, non valori fiscali: i token dei contratti non entrano nel quadro W/RW.
+
+Compaiono solo le posizioni con il token del contratto, dalla versione 1.0.67:
+
+- i perpetui e i futures di OKX scaricati dalle API,
+- i perpetui e i futures dei file di Bybit (conto Derivati e Unified Trading Account). Il margine è zero, perché i file di
+  Bybit non riportano quanto margine impegna ogni posizione.
+
+Non compaiono le posizioni aperte con la versione 1.0.66 né quelle di Binance, che non hanno il token.
 
 ## Domande frequenti {#domande}
 

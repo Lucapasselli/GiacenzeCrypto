@@ -264,7 +264,7 @@ final class OKX_WalletCarta {
                 + "È il wallet a cui vanno i trasferimenti \"Transfer from exchange to smart wallet\".\n"
                 + "È stato aggiunto ai wallet DeFi, nello stesso gruppo wallet di OKX:\n"
                 + "i suoi movimenti (pagamenti con la carta, cashback, interessi) si aggiornano\n"
-                + "da soli a ogni scaricamento OKX, oppure da Inserisci Wallet con Aggiorna.";
+                + "da soli a ogni scaricamento OKX, oppure da Gestione Portafogli con Scarica.";
     }
 
     /** Opzione (personale.mv.db): l'ultimo indirizzo registrato fra i wallet DeFi, perche' lo si registri una volta sola. */

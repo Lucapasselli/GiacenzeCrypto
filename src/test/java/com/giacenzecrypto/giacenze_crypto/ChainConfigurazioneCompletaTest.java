@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,9 +46,7 @@ import org.junit.jupiter.api.Test;
 public class ChainConfigurazioneCompletaTest {
 
     private static final Path SORGENTE_COMBO =
-            Path.of("src/main/java/com/giacenzecrypto/giacenze_crypto/GUI_GestioneWallets.java");
-    private static final Path FORM_COMBO =
-            Path.of("src/main/java/com/giacenzecrypto/giacenze_crypto/GUI_GestioneWallets.form");
+            Path.of("src/main/java/com/giacenzecrypto/giacenze_crypto/GUI_AggiungiWallet.java");
 
     @BeforeAll
     public static void CompilaLeMappe() {
@@ -137,16 +136,22 @@ public class ChainConfigurazioneCompletaTest {
 
     @Test
     public void LaTendinaDelleRetiNascedaRetiJson() throws IOException {
-        //Il .form costruisce la tendina con Reti.EtichetteComboWallet(): se tornasse un elenco scritto a mano, le
-        //reti nuove di Reti.json non comparirebbero nella creazione del wallet
-        String form = Files.readString(FORM_COMBO, StandardCharsets.UTF_8);
-        int inizio = form.indexOf("<Component class=\"javax.swing.JComboBox\" name=\"ComboBox_Rete\">");
-        assertTrue(inizio >= 0, "in GUI_GestioneWallets.form non c'è più il ComboBox_Rete");
-        String blocco = form.substring(inizio, form.indexOf("</Component>", inizio));
-        assertTrue(blocco.contains("Reti.EtichetteComboWallet()"), "la tendina delle reti del .form non legge Reti.json");
-        assertTrue(Files.readString(SORGENTE_COMBO, StandardCharsets.UTF_8)
-                .contains("ComboBox_Rete.setModel(new javax.swing.DefaultComboBoxModel<>(Reti.EtichetteComboWallet()));"),
-                "initComponents() non costruisce la tendina come il .form");
+        //Il dialogo Aggiungi wallet costruisce la griglia delle reti da Reti.EtichetteComboWallet(): se tornasse un
+        //elenco scritto a mano, le reti nuove di Reti.json non comparirebbero nella creazione del wallet
+        assertTrue(Files.readString(SORGENTE_COMBO, StandardCharsets.UTF_8).contains("Reti.EtichetteComboWallet()"),
+                "GUI_AggiungiWallet non legge le reti da Reti.json");
+        List<String> voci = GUI_AggiungiWallet.VociReti();
+        assertFalse(voci.contains(Reti.VOCE_VUOTA_WALLET), "la voce vuota della tendina è finita nella griglia delle reti");
+        for (String etichetta : Reti.EtichetteComboWallet()) {
+            if (!etichetta.equals(Reti.VOCE_VUOTA_WALLET)) {
+                assertTrue(voci.contains(etichetta), "la rete " + etichetta + " manca nella griglia di Aggiungi wallet");
+            }
+        }
+        //Le due voci speciali stanno dopo la loro rete: chi cerca Optimism o Celo le vede accanto
+        int op = voci.indexOf(Reti.Get(Trans_EtherFi.RETE).etichetta());
+        assertEquals(op + 1, voci.indexOf(Trans_EtherFi.ETICHETTA_WALLET), "ether.fi Cash non sta subito dopo Optimism");
+        int celo = voci.indexOf(Reti.Get(Trans_MiniPay.RETE).etichetta());
+        assertEquals(celo + 1, voci.indexOf(Trans_MiniPay.ETICHETTA_WALLET), "MiniPay non sta subito dopo Celo");
     }
 
     @Test

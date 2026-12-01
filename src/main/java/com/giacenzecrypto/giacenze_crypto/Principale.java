@@ -1815,7 +1815,7 @@ private static final long serialVersionUID = 3L;
         });
 
         TransazioniCrypto_Bottone_InserisciWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Wallet.png"))); // NOI18N
-        TransazioniCrypto_Bottone_InserisciWallet.setText("<html><center><b>Inserisci Wallet</b></html>");
+        TransazioniCrypto_Bottone_InserisciWallet.setText("<html><center><b>Gestione Portafogli</b></html>");
         TransazioniCrypto_Bottone_InserisciWallet.setMaximumSize(new java.awt.Dimension(139, 41));
         TransazioniCrypto_Bottone_InserisciWallet.setMinimumSize(new java.awt.Dimension(139, 41));
         TransazioniCrypto_Bottone_InserisciWallet.setPreferredSize(new java.awt.Dimension(139, 41));
@@ -18649,7 +18649,7 @@ if (erroreScelto != null) {
         // TODO add your handling code here:
         GUI_GestioneWallets a =new GUI_GestioneWallets();
         a.setLocationRelativeTo(this);
-        a.setTitle("Gestione dei Wallet Defi");
+        a.setTitle("Gestione Portafogli");
         a.setVisible(true);
         //   System.out.println("cavolo");
     }//GEN-LAST:event_TransazioniCrypto_Bottone_InserisciWalletActionPerformed

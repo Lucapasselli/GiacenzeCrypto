@@ -16,6 +16,7 @@ title: Opzioni di calcolo del Quadro RW
 - [Periodi di detenzione: un rigo per periodo](#periodi-di-detenzione)
 - [Se il bollo è pagato](#opzione--se-bollo-pagato-mostra-solo-le-giacenze-di-inizio-e-fine-anno)
 - [Liquidità presso intermediari esteri](#liquidita-presso-intermediari-esteri)
+- [Contratti derivati (codice 9)](#contratti-derivati-codice-9)
 - [Valori di inizio e fine anno](#valori-di-inizio-e-fine-anno)
 - [Stampa del quadro](#stampa-del-quadro)
 - [Archivio delle dichiarazioni](#archivio-delle-dichiarazioni)
@@ -909,35 +910,85 @@ quella scheda, ed è completo solo se il file del Fiat Wallet copre tutta la sto
 > **Funzione in bozza.** La gestione dei derivati è ancora in versione di prova e può cambiare con le prossime
 > versioni, anche nei valori calcolati.
 
+Come il programma tratta i derivati nel loro insieme (classificazione, conto derivati, quadri T/RT e W/RW) è spiegato in
+[I derivati nel programma](derivati.html). Qui c'è solo il rigo del quadro W/RW.
+
 I contratti derivati presso un exchange estero vanno nel quadro con il **codice 9** ("contratti derivati e altri
-rapporti finanziari stipulati al di fuori del territorio dello Stato") e pagano l'IVAFE: 0,20%, o 0,40% dal 2024 se lo
-Stato dell'intermediario è a fiscalità privilegiata. Il programma produce **un rigo per exchange** (gruppo wallet) e
-per anno: le istruzioni permettono di sommare i prodotti con lo stesso codice e lo stesso Stato, con i giorni come
-media ponderata, e il prospetto dei singoli valori si vede scegliendo il rigo, nella tabella dei dettagli, e nel file
-Excel. Lo Stato estero è quello indicato nei periodi FIAT del gruppo, come per la liquidità.
+rapporti finanziari stipulati al di fuori del territorio dello Stato").
 
-Il rigo con codice 9 non è mai di solo monitoraggio: la colonna 16 si barra solo quando l'intermediario paga
-l'imposta, e un exchange estero non lo fa. Un valore iniziale o finale zero è riportato come **1**, perché il
-software dell'Agenzia delle entrate non accetta lo zero, con i giorni e l'IVAFE (zero) compilati come negli altri
-righi.
+Pagano l'IVAFE:
 
-Il rigo riporta il conto derivati, diviso nei periodi dell'anno in cui ha un saldo: un
-periodo finisce quando il conto si svuota e ne comincia un altro quando torna ad avere un saldo. Per ogni periodo la
-colonna 7 è il valore del conto al 1° gennaio o all'ingresso, la colonna 8 il valore alla fine dell'anno o appena
-prima che il conto si svuoti, e per l'ultimo periodo si aggiunge il risultato non realizzato delle posizioni aperte, con il suo
-segno (guadagno o perdita), senza scendere sotto zero. Si valuta con il **mark price** dell'exchange, cioè il
-prezzo con cui calcola il suo "PnL non realizzato" per quel contratto (letto da OKX e da Bybit, e conservato per ritrovare
-lo stesso numero anche senza rete). Se non si trova, perché manca la rete, il future OKX è già scaduto o l'exchange non è
-OKX né Bybit, si ripiega sul prezzo a pronti della cripto sottostante: il prospetto dice quale dei due è stato usato. Il rigo somma i periodi e prende come giorni la media ponderata sui valori finali, quindi i giorni in cui il
-conto è vuoto non contano. Il conto non compare fra i righi delle cripto-attività.
+- **0,20%** del valore,
+- **0,40%** dal 2024, se lo Stato dell'intermediario è a fiscalità privilegiata.
+
+### Un rigo per exchange {#codice-9-un-rigo-per-exchange}
+
+Il programma produce **un rigo per exchange** (gruppo wallet) e per anno.
+
+Le istruzioni permettono di sommare i prodotti con lo stesso codice e lo stesso Stato, con i giorni come media
+ponderata. Il prospetto dei singoli valori si vede in due posti:
+
+- nella tabella dei dettagli, scegliendo il rigo,
+- nel file Excel.
+
+Lo Stato estero è quello indicato nei periodi FIAT del gruppo, come per la liquidità.
+
+### Mai solo monitoraggio, mai zero {#codice-9-monitoraggio-e-zero}
+
+Il rigo con codice 9 non è mai di solo monitoraggio. La colonna 16 si barra solo quando l'intermediario paga l'imposta,
+e un exchange estero non lo fa.
+
+Un valore iniziale o finale zero è riportato come **1**, perché il software dell'Agenzia delle entrate non accetta lo
+zero. I giorni e l'IVAFE (zero) sono compilati come negli altri righi.
+
+### I periodi del conto derivati {#codice-9-periodi}
+
+Il rigo riporta il conto derivati, diviso nei periodi dell'anno in cui ha un saldo:
+
+- un periodo finisce quando il conto si svuota,
+- un altro comincia quando il conto torna ad avere un saldo.
+
+Per ogni periodo:
+
+- la **colonna 7** è il valore del conto al 1° gennaio, o al suo ingresso nel conto,
+- la **colonna 8** è il valore alla fine dell'anno, o appena prima che il conto si svuoti.
+
+Nell'ultimo periodo la colonna 8 comprende anche il risultato non realizzato delle posizioni ancora aperte, con il suo
+segno (guadagno o perdita), senza scendere sotto zero.
+
+Il rigo somma i periodi. Come giorni prende la media ponderata sui valori finali, quindi i giorni in cui il conto è vuoto
+non contano.
+
+Il conto derivati non compare fra i righi delle cripto-attività.
+
+### Il prezzo delle posizioni aperte {#codice-9-mark-price}
+
+Le posizioni aperte si valutano con il **mark price** dell'exchange, cioè il prezzo con cui l'exchange calcola il suo
+"PnL non realizzato" per quel contratto. Il programma lo legge da OKX e da Bybit e lo conserva, per ritrovare lo stesso
+numero anche senza rete.
+
+Se il mark price non si trova, il programma usa il prezzo a pronti della cripto sottostante. Succede quando:
+
+- manca la rete,
+- il future di OKX è già scaduto,
+- l'exchange non è OKX né Bybit.
+
+Il prospetto dice quale dei due prezzi è stato usato.
+
+### Il passaggio d'anno {#codice-9-passaggio-anno}
 
 Il periodo che comincia il 1° gennaio con delle posizioni ancora aperte dall'anno prima ha in colonna 7 anche il risultato
-non realizzato al 31 dicembre dell'anno prima, calcolato come nella colonna 8 di quell'anno. Il valore
-finale di un anno e il valore iniziale dell'anno dopo coincidono, e il risultato non realizzato non sparisce al
-passaggio d'anno.
+non realizzato al 31 dicembre dell'anno prima, calcolato come nella colonna 8 di quell'anno.
 
-Un esempio con due contratti, uno aperto il 1° marzo e chiuso il 31 marzo, l'altro aperto il 1° luglio e chiuso il
-31 luglio, con il conto vuoto in mezzo:
+Così il valore finale di un anno e il valore iniziale dell'anno dopo coincidono, e il risultato non realizzato non
+sparisce al passaggio d'anno.
+
+### Esempio {#codice-9-esempio}
+
+Due contratti, con il conto vuoto in mezzo:
+
+- il primo aperto il 1° marzo e chiuso il 31 marzo,
+- il secondo aperto il 1° luglio e chiuso il 31 luglio.
 
 | Periodo | Colonna 7 | Colonna 8 | Giorni | IVAFE (0,20%) |
 |---|---|---|---|---|
@@ -945,29 +996,63 @@ Un esempio con due contratti, uno aperto il 1° marzo e chiuso il 31 marzo, l'al
 | Luglio | 2.000 | 1.896 | 31 | 0,32 |
 | **Rigo** | **3.000** | **2.944** | **31** | **0,50** |
 
-Chi apre e chiude molte posizioni svuotando ogni volta il conto ha molti periodi brevi: le colonne 7 e 8 diventano la
+Come si ottiene il rigo:
+
+- colonna 7: 1.000 + 2.000 = **3.000**,
+- colonna 8: 1.048 + 1.896 = **2.944**,
+- IVAFE di marzo: 1.048 × 0,20% × 31 / 365 = 0,18, di luglio: 1.896 × 0,20% × 31 / 365 = 0,32, in tutto **0,50**,
+- giorni, media ponderata sui valori finali: (1.048 × 31 + 1.896 × 31) / 2.944 = **31**.
+
+Chi apre e chiude molte posizioni svuotando ogni volta il conto ha molti periodi brevi. Le colonne 7 e 8 diventano la
 somma di tutti i periodi, mentre i giorni e l'IVAFE restano quelli dei periodi in cui il conto aveva un saldo.
 
-In alternativa, la spunta *Nel rigo con codice 9 il conto derivati è un solo periodo* (in fondo
-alla scheda *Opzioni Calcolo RW/W*, non attiva di default) tratta il conto come un rapporto unico aperto per tutto
-l'anno: un solo periodo dal primo ingresso all'ultimo giorno con un saldo, con il valore del primo ingresso in colonna
-7 e quello di fine anno, o di appena prima dell'ultimo svuotamento, in colonna 8. I giorni in cui il conto è vuoto
-contano come giorni di detenzione. Nell'esempio sopra il rigo diventa colonna 7 1.000, colonna 8 1.896, 153 giorni,
-IVAFE 1,59. La scelta compare fra le opzioni della dichiarazione archiviata negli anni con il conto derivati.
+### Opzione: il conto derivati come un solo periodo {#codice-9-periodo-unico}
 
-**Cosa dice l'Agenzia delle entrate.** La circolare 12/E dell'8 aprile 2016 (paragrafo 14.1) tratta il rapporto con
-l'intermediario come un rapporto finanziario unitario: vanno indicati il valore iniziale e il valore finale di
-detenzione del rapporto nel suo complesso, e le singole variazioni della sua composizione non contano. Il periodo si
-spezza solo con un apporto di capitale, come un versamento di contanti o il conferimento di titoli, che richiede un
-nuovo rigo. La circolare risponde a un quesito sulla sanzione per omessa compilazione e porta l'esempio di un singolo
-titolo, non parla dei contratti derivati. Non dice che il periodo finisce quando il saldo va a zero, e non dice nulla
-sui prelievi. Le due opzioni sono quindi due letture della stessa regola: il periodo unico tratta il conto come il
-rapporto unitario della circolare, mentre un periodo per ogni tratto con un saldo lo divide anche quando il conto si
-svuota, perché i giorni a conto vuoto non sono giorni di detenzione. Il programma non spezza il periodo unico per gli
-apporti successivi al primo.
+In alternativa c'è la spunta *Nel rigo con codice 9 il conto derivati è un solo periodo*, in fondo alla scheda *Opzioni
+Calcolo RW/W*. Non è attiva di default.
 
-L'IVAFE dei righi con codice 9 non entra nell'imposta sulle cripto-attività del report. Nella stampa i righi
-stanno in una pagina a parte, con i valori da riportare colonna per colonna.
+Con la spunta il conto è un rapporto unico, aperto per tutto l'anno:
+
+- c'è un solo periodo, dal primo ingresso all'ultimo giorno con un saldo,
+- in colonna 7 va il valore del primo ingresso,
+- in colonna 8 va il valore di fine anno, o di appena prima dell'ultimo svuotamento,
+- i giorni in cui il conto è vuoto contano come giorni di detenzione.
+
+Nell'esempio sopra il rigo diventa:
+
+- colonna 7: **1.000**,
+- colonna 8: **1.896**,
+- giorni: dal 1° marzo al 31 luglio, **153**,
+- IVAFE: 1.896 × 0,20% × 153 / 365 = **1,59**.
+
+La scelta compare fra le opzioni della dichiarazione archiviata, negli anni con il conto derivati.
+
+### Cosa dice l'Agenzia delle entrate {#codice-9-agenzia-entrate}
+
+La circolare 12/E dell'8 aprile 2016 (paragrafo 14.1) tratta il rapporto con l'intermediario come un rapporto
+finanziario unitario:
+
+- vanno indicati il valore iniziale e il valore finale di detenzione del rapporto nel suo complesso,
+- le singole variazioni della sua composizione non contano,
+- il periodo si spezza solo con un apporto di capitale, come un versamento di contanti o il conferimento di titoli, che
+  richiede un nuovo rigo.
+
+La circolare risponde a un quesito sulla sanzione per omessa compilazione e porta l'esempio di un singolo titolo. Non
+parla dei contratti derivati, non dice che il periodo finisce quando il saldo va a zero e non dice nulla sui prelievi.
+
+Le due possibilità del programma sono quindi due letture della stessa regola:
+
+- il periodo unico tratta il conto come il rapporto unitario della circolare,
+- un periodo per ogni tratto con un saldo divide il conto anche quando si svuota, perché i giorni a conto vuoto non sono
+  giorni di detenzione.
+
+Il programma non spezza il periodo unico per gli apporti successivi al primo.
+
+### IVAFE e stampa {#codice-9-stampa}
+
+L'IVAFE dei righi con codice 9 non entra nell'imposta sulle cripto-attività del report.
+
+Nella stampa i righi con codice 9 stanno in una pagina a parte, con i valori da riportare colonna per colonna.
 
 ## Valori di inizio e fine anno {#valori-di-inizio-e-fine-anno}
 

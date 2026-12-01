@@ -13,9 +13,10 @@ import java.util.Map;
  * per ogni token del contratto ({@code DERIV.<instId>.LONG|SHORT}) i contratti aperti, da quando, a quale prezzo medio (lotti LIFO
  * ancora aperti, {@link DerivatiLifo}) e il margine ancora parcheggiato nel sotto-wallet {@value OKXDerivati#SOTTOWALLET}.
  *
- * <p>Solo consultazione: nessun movimento si modifica e nessun totale fiscale cambia. Vede solo le posizioni con i token del contratto,
- * cioe' i perpetui e i futures di OKX scaricati dalle API dalla 1.0.67: le posizioni aperte con la 1.0.66 e quelle importate da CSV
- * (Bybit, Binance) non ne hanno. Logica senza Swing, il dialogo e' {@code GUI_ContrattiAperti}.
+ * <p>Solo consultazione: nessun movimento si modifica e nessun totale fiscale cambia. Vede solo le posizioni con i token del contratto:
+ * i perpetui e i futures di OKX scaricati dalle API dalla 1.0.67 e quelli dei CSV di Bybit, conto Derivati e UTA ({@link DerivatiDaCsv},
+ * dal 22/11/2026, margine sempre zero perche' i file non lo riportano). Le posizioni aperte con la 1.0.66 e quelle di Binance non ne hanno
+ * ({@code DerivatiDaCsvTest.contrattiAperti_vedeAncheITokenDeiCsvBybit}). Logica senza Swing, il dialogo e' {@code GUI_ContrattiAperti}.
  */
 public final class Principale_ContrattiAperti {
 
@@ -117,7 +118,8 @@ public final class Principale_ContrattiAperti {
                 : quante + " posizioni su derivati aperte") + " alla fine del " + data + ", con tutti i wallet.\n"
                 + "Prezzo medio: media dei prezzi di esecuzione dei lotti ancora aperti, nell'ordine LIFO del calcolo. Margine: quello "
                 + "ancora parcheggiato nel sotto-wallet Derivati, nella moneta di regolamento. Sono dati di consultazione, non valori fiscali.\n"
-                + "Compaiono solo le posizioni con il token del contratto, cioè i perpetui e i futures di OKX scaricati dalle API dalla "
-                + "versione 1.0.67. Non compaiono le posizioni aperte con la versione 1.0.66 né quelle importate da file CSV (Bybit, Binance).";
+                + "Compaiono solo le posizioni con il token del contratto: i perpetui e i futures di OKX scaricati dalle API e quelli dei file "
+                + "di Bybit, dalla versione 1.0.67. Per Bybit il margine è zero, perché i file non lo riportano. Non compaiono le posizioni "
+                + "aperte con la versione 1.0.66 né quelle di Binance.";
     }
 }

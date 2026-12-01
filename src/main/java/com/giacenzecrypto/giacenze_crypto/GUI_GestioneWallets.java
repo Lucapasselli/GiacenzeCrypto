@@ -6,97 +6,507 @@ package com.giacenzecrypto.giacenze_crypto;
 
 import static com.giacenzecrypto.giacenze_crypto.Principale.MappaCryptoWallet;
 import static com.giacenzecrypto.giacenze_crypto.Principale.Mappa_Wallet;
-//import static com.giacenzecrypto.giacenze_crypto.Prezzi.MappaWallets;
+import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.icons.FlatSearchIcon;
+import java.awt.AlphaComposite;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.ImageIcon;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import javax.swing.JTable;
+import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
 
 /**
+ * La finestra <i>Gestione Portafogli</i>: l'elenco dei wallet DeFi con una barra di azioni in alto. Le azioni sulla riga
+ * selezionata (Scarica, Rimuovi, Altro) si accendono solo quando valgono, e le voci di <i>Altro</i> che non valgono per
+ * il wallet scelto dicono perché. Si aggiunge un wallet da {@link GUI_AggiungiWallet}.
+ * <p>Le regole senza Swing stanno in {@link GestioneWallets}. Le colonne 1 (indirizzo), 2 (rete) e 4 (blocco) del
+ * modello le leggono le azioni e {@code Importazioni_Gestione} passa a {@link #AggiornaWallets} lo stesso formato
+ * {@code wallet;blocco;rete}: la tabella le mostra in un altro ordine solo nella vista.
  *
  * @author luca.passelli
  */
-
-/*
-Funzioni da sistemare per aggiungere nuova rete
-
--> Prezzi.RecuperaCoinsCoingecko
--> Funzioni.CompilaMappaChain
--> GestioneWallets
-
-*/
 public class GUI_GestioneWallets extends javax.swing.JDialog {
 
     private static final long serialVersionUID = 1L;
 
-    /**
-     * Creates new form GestioneWallets
-     */
-
-    
     public boolean TabellaDaAggiornare=false;
 
     /** Codice rete (come sta nei dati: {@code ARB}, {@code BTC}, …) → nome del file del logo */
     private Map<String, String> LoghiPerRete = Map.of();
+
+    /** Numero di indirizzi di ogni wallet BTC multi-indirizzo, riletto a ogni {@link #PopolaTabella}. */
+    private Map<String, Integer> IndirizziPerWalletBtc = Map.of();
+
+    private TableRowSorter<TableModel> Ordinatore;
+
+    /** {@link #PopolaTabella} sta riempiendo il modello: le righe aggiunte non sono scelte dell'utente da salvare. */
+    private boolean Popolando;
 
     public GUI_GestioneWallets() {
         ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
         this.setIconImage(icon.getImage());
         initComponents();
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TabellaWallets);
-        AggiungiVoceEtherFi();
-        MostraLoghiRete();
+        PreparaTabella();
+        PreparaBarra();
+        Icone.AdattaIconeAlTema(getContentPane());
+        //Dopo l'adattamento al tema: l'icona del pulsante principale prende il colore del suo testo (bianca sul blu del tema Blu)
+        Color testoPrincipale = UIManager.getColor("Button.default.foreground");
+        if (testoPrincipale != null && Bottone_AggiungiWallet.getIcon() != null) {
+            Bottone_AggiungiWallet.setIcon(IconaColorata(Bottone_AggiungiWallet.getIcon(), testoPrincipale));
+        }
+        //Niente Esc per chiudere: lo stesso tasto chiude il menu di Altro e la finestra si chiudeva insieme al menu
+        setSize(1180, 620);
+        setMinimumSize(new Dimension(820, 420));
+        AggiornaStatoAzioni();
+    }
+
+    /** La stessa icona con ogni pixel non trasparente nel colore dato (le icone del programma sono monocromatiche). */
+    private static Icon IconaColorata(Icon icona, Color colore) {
+        BufferedImage img = new BufferedImage(icona.getIconWidth(), icona.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        icona.paintIcon(null, g, 0, 0);
+        g.setComposite(AlphaComposite.SrcIn);
+        g.setColor(colore);
+        g.fillRect(0, 0, img.getWidth(), img.getHeight());
+        g.dispose();
+        return new ImageIcon(img);
+    }
+
+    /** Il pulsante principale, il campo di ricerca e il riepilogo. */
+    private void PreparaBarra() {
+        //Lo stesso aspetto del pulsante predefinito del tema (blu nel tema Blu), senza esserlo: Invio resta alla tabella
+        Bottone_AggiungiWallet.putClientProperty(FlatClientProperties.STYLE,
+                "background:$Button.default.background;foreground:$Button.default.foreground;"
+                + "borderColor:$Button.default.borderColor;font:bold");
+        TextField_Cerca.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Cerca indirizzo, rete o gruppo");
+        TextField_Cerca.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON, new FlatSearchIcon());
+        TextField_Cerca.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
+        TextField_Cerca.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                ApplicaRicerca();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                ApplicaRicerca();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                ApplicaRicerca();
+            }
+        });
     }
 
     /**
-     * Aggiunge "ether.fi Cash (OP)" all'elenco delle reti, subito dopo Optimism (in fondo se Optimism non c'è). Il wallet si
-     * salva comunque su OP: la voce serve a chi non sa che un conto ether.fi sta su Optimism, e fa verificare l'indirizzo
-     * prima di inserirlo ({@link #InserisciEtherFi}).
+     * Ordine delle colonne nella vista, renderer, selezione per righe, menu col tasto destro.
+     * <p>La vista mostra Escludi, Rete, Indirizzo, Gruppo, Ultimo movimento, Ultimo blocco, Note: il modello resta nell'ordine
+     * di sempre ({@link GestioneWallets#COL_GRUPPO}...), e chi legge i valori passa da {@code getModel()}.
      */
-    private void AggiungiVoceEtherFi() {
-        Reti.Rete op = Reti.Get(Trans_EtherFi.RETE);
-        int dopo = ComboBox_Rete.getItemCount();
-        for (int i = 0; op != null && i < ComboBox_Rete.getItemCount(); i++) {
-            if (op.etichetta().equals(ComboBox_Rete.getItemAt(i))) dopo = i + 1;
+    private void PreparaTabella() {
+        TabellaWallets.setSelectionMode(javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        TabellaWallets.setRowSelectionAllowed(true);
+        TabellaWallets.setColumnSelectionAllowed(false);
+        Ordinatore = new TableRowSorter<>(TabellaWallets.getModel());
+        TabellaWallets.setRowSorter(Ordinatore);
+        //Escludi prima, poi rete, indirizzo e gruppo
+        TabellaWallets.moveColumn(TabellaWallets.convertColumnIndexToView(GestioneWallets.COL_ESCLUSO), 0);
+        TabellaWallets.moveColumn(TabellaWallets.convertColumnIndexToView(GestioneWallets.COL_RETE), 1);
+        TabellaWallets.moveColumn(TabellaWallets.convertColumnIndexToView(GestioneWallets.COL_WALLET), 2);
+        TabellaWallets.getTableHeader().setToolTipText("Escludi: il wallet non si scarica con Scarica nuovi movimenti da tutti,"
+                + " solo selezionandolo e premendo Scarica");
+
+        //I loghi da Reti.json, prima dell'elenco della finestra di import: OP e CELO prendono il logo della rete, non
+        //quello di ether.fi o di MiniPay (MappaLoghiRete tiene la prima voce di ogni codice)
+        LoghiPerRete = LoghiImport.MappaLoghiRete(Reti.EtichetteComboWallet(), Reti.EtichetteImport());
+        //il renderer viaggia con la colonna: se l'utente riordina le colonne resta sulla rete
+        Colonna(GestioneWallets.COL_RETE).setCellRenderer(new LoghiImport.RenderTabellaConLogo(v -> v == null
+                ? null
+                : LoghiPerRete.get(v.toString().trim().toUpperCase())) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getTableCellRendererComponent(JTable tabella, Object valore, boolean selezionato,
+                    boolean conFuoco, int riga, int colonna) {
+                super.getTableCellRendererComponent(tabella, valore, selezionato, conFuoco, riga, colonna);
+                Reti.Rete r = valore == null ? null : Reti.Get(valore.toString());
+                setText(r == null ? String.valueOf(valore) : r.nome());
+                setToolTipText(valore == null ? null : valore.toString());
+                Rifinisci(this, tabella, riga, selezionato);
+                return this;
+            }
+        });
+        Colonna(GestioneWallets.COL_GRUPPO).setCellRenderer(new RenderTesto(GestioneWallets.COL_GRUPPO));
+        Colonna(GestioneWallets.COL_WALLET).setCellRenderer(new RenderTesto(GestioneWallets.COL_WALLET));
+        Colonna(GestioneWallets.COL_DATA).setCellRenderer(new RenderTesto(GestioneWallets.COL_DATA));
+        Colonna(GestioneWallets.COL_BLOCCO).setCellRenderer(new RenderTesto(GestioneWallets.COL_BLOCCO));
+        Colonna(GestioneWallets.COL_NOTE).setCellRenderer(new RenderNota());
+        Colonna(GestioneWallets.COL_ESCLUSO).setCellRenderer(new RenderEscluso());
+        TableColumn escludi = Colonna(GestioneWallets.COL_ESCLUSO);
+        escludi.setPreferredWidth(70);
+        escludi.setMaxWidth(90);
+
+        //La casella Escludi si salva subito, come la scelta di un'opzione
+        TabellaWallets.getModel().addTableModelListener(e -> {
+            if (Popolando || e.getType() != javax.swing.event.TableModelEvent.UPDATE
+                    || e.getColumn() != GestioneWallets.COL_ESCLUSO || e.getFirstRow() < 0) return;
+            for (int r = e.getFirstRow(); r <= e.getLastRow() && r < TabellaWallets.getModel().getRowCount(); r++) {
+                boolean escluso = Boolean.TRUE.equals(TabellaWallets.getModel().getValueAt(r, GestioneWallets.COL_ESCLUSO));
+                DatabaseH2.Pers_Wallets_ScriviEscluso(Valore(r, GestioneWallets.COL_WALLET) + "_" + Valore(r, GestioneWallets.COL_RETE), escluso);
+            }
+            AggiornaRiepilogo();
+            TabellaWallets.repaint();
+        });
+        //Un riordino cambia dove cadono i separatori dei gruppi
+        Ordinatore.addRowSorterListener(e -> TabellaWallets.repaint());
+
+        TabellaWallets.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) AggiornaStatoAzioni();
+        });
+        TabellaWallets.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                MenuSeRichiesto(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                MenuSeRichiesto(e);
+            }
+        });
+    }
+
+    private TableColumn Colonna(int indiceModello) {
+        return TabellaWallets.getColumnModel().getColumn(TabellaWallets.convertColumnIndexToView(indiceModello));
+    }
+
+    /** Copia l'aspetto (sfondo delle righe alternate, selezione) dal renderer predefinito della tabella. */
+    private static void CopiaAspetto(JComponent destinazione, JTable tabella, Object valore, boolean selezionato,
+            boolean conFuoco, int riga, int colonna) {
+        TableCellRenderer predefinito = tabella.getDefaultRenderer(Object.class);
+        if (predefinito == null) return;
+        Component base = predefinito.getTableCellRendererComponent(tabella, valore, selezionato, conFuoco, riga, colonna);
+        destinazione.setOpaque(true);
+        destinazione.setBackground(base.getBackground());
+        destinazione.setForeground(base.getForeground());
+        destinazione.setFont(base.getFont());
+        if (base instanceof JComponent jc) destinazione.setBorder(jc.getBorder());
+    }
+
+    private static boolean TemaScuro() {
+        return Principale.tema != null && Principale.tema.equalsIgnoreCase("Scuro");
+    }
+
+    /** Il gruppo della riga della vista. */
+    private String GruppoVista(JTable tabella, int rigaVista) {
+        Object g = tabella.getModel().getValueAt(tabella.convertRowIndexToModel(rigaVista), GestioneWallets.COL_GRUPPO);
+        return g == null ? "" : g.toString();
+    }
+
+    /**
+     * Le righe stanno a gruppi: nell'ordine di caricamento (per gruppo) o ordinate per la colonna Gruppo. Ordinate per
+     * un'altra colonna i gruppi si mescolano, e separatori e nome una volta sola non avrebbero senso.
+     */
+    private boolean Raggruppato() {
+        List<? extends javax.swing.RowSorter.SortKey> chiavi = Ordinatore.getSortKeys();
+        return chiavi.isEmpty() || chiavi.get(0).getColumn() == GestioneWallets.COL_GRUPPO;
+    }
+
+    /** La riga della vista apre un gruppo diverso da quello della riga sopra. */
+    private boolean InizioGruppo(JTable tabella, int rigaVista) {
+        return rigaVista > 0 && Raggruppato() && !GruppoVista(tabella, rigaVista).equals(GruppoVista(tabella, rigaVista - 1));
+    }
+
+    /** La riga della vista ripete il gruppo della riga sopra (il nome si scrive solo sulla prima). */
+    private boolean StessoGruppoDiSopra(JTable tabella, int rigaVista) {
+        return rigaVista > 0 && Raggruppato() && GruppoVista(tabella, rigaVista).equals(GruppoVista(tabella, rigaVista - 1));
+    }
+
+    private boolean EsclusoVista(JTable tabella, int rigaVista) {
+        return Boolean.TRUE.equals(tabella.getModel().getValueAt(tabella.convertRowIndexToModel(rigaVista), GestioneWallets.COL_ESCLUSO));
+    }
+
+    /** Linea sopra la prima riga di ogni gruppo, testo attenuato per i wallet esclusi da Scarica da tutti. */
+    private void Rifinisci(JComponent cella, JTable tabella, int rigaVista, boolean selezionato) {
+        if (InizioGruppo(tabella, rigaVista)) {
+            Color accento = UIManager.getColor("Component.accentColor");
+            if (accento == null) accento = new Color(0x2667BC);
+            Color linea = new Color(accento.getRed(), accento.getGreen(), accento.getBlue(), 150);
+            cella.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, linea), cella.getBorder()));
         }
-        ComboBox_Rete.insertItemAt(Trans_EtherFi.ETICHETTA_WALLET, dopo);
-        //"MiniPay (CELO)" subito dopo Celo: chi usa MiniPay non deve sapere che sta su Celo. Si salva su CELO come un
-        //wallet qualsiasi, la Safe della carta la trova l'importazione (Trans_MiniPay)
-        Reti.Rete celo = Reti.Get(Trans_MiniPay.RETE);
-        dopo = ComboBox_Rete.getItemCount();
-        for (int i = 0; celo != null && i < ComboBox_Rete.getItemCount(); i++) {
-            if (celo.etichetta().equals(ComboBox_Rete.getItemAt(i))) dopo = i + 1;
+        if (!selezionato && EsclusoVista(tabella, rigaVista)) {
+            Color spento = UIManager.getColor("Label.disabledForeground");
+            if (spento != null) cella.setForeground(spento);
         }
-        ComboBox_Rete.insertItemAt(Trans_MiniPay.ETICHETTA_WALLET, dopo);
+    }
+
+    /** Gruppo (una volta per gruppo), indirizzo accorciato (intero nel tooltip), data e blocco leggibili, "mai importato" al posto di zero. */
+    private final class RenderTesto extends DefaultTableCellRenderer {
+
+        private static final long serialVersionUID = 1L;
+        private final int colonnaModello;
+
+        RenderTesto(int colonnaModello) {
+            this.colonnaModello = colonnaModello;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable tabella, Object valore, boolean selezionato,
+                boolean conFuoco, int riga, int colonna) {
+            super.getTableCellRendererComponent(tabella, valore, selezionato, conFuoco, riga, colonna);
+            CopiaAspetto(this, tabella, valore, selezionato, conFuoco, riga, colonna);
+            String v = valore == null ? "" : valore.toString();
+            setToolTipText(null);
+            setHorizontalAlignment(LEFT);
+            int rigaModello = tabella.convertRowIndexToModel(riga);
+            switch (colonnaModello) {
+                case GestioneWallets.COL_GRUPPO -> {
+                    boolean ripetuto = StessoGruppoDiSopra(tabella, riga);
+                    setText(ripetuto ? "" : v);
+                    setToolTipText(v);
+                    if (!ripetuto) setFont(getFont().deriveFont(Font.BOLD));
+                }
+                case GestioneWallets.COL_WALLET -> {
+                    String rete = String.valueOf(tabella.getModel().getValueAt(rigaModello, GestioneWallets.COL_RETE));
+                    setText(GestioneWallets.Abbrevia(v, GestioneWallets.isWalletBtcMultiIndirizzo(v, rete)));
+                    setToolTipText(v);
+                }
+                case GestioneWallets.COL_DATA -> {
+                    if (GestioneWallets.MaiImportato(v)) {
+                        setText("mai importato");
+                        if (!selezionato) setForeground(TemaScuro() ? new Color(0xF0B060) : new Color(0x9A4A00));
+                    } else {
+                        setText(GestioneWallets.DataLeggibile(v));
+                    }
+                }
+                case GestioneWallets.COL_BLOCCO -> {
+                    setText(GestioneWallets.BloccoLeggibile(v));
+                    setHorizontalAlignment(RIGHT);
+                }
+                default -> setText(v);
+            }
+            Rifinisci(this, tabella, riga, selezionato);
+            return this;
+        }
+    }
+
+    /** La nota della riga dentro una pastiglia arrotondata. */
+    private final class RenderNota extends DefaultTableCellRenderer {
+
+        private static final long serialVersionUID = 1L;
+        private Color pastiglia;
+
+        @Override
+        public Component getTableCellRendererComponent(JTable tabella, Object valore, boolean selezionato,
+                boolean conFuoco, int riga, int colonna) {
+            super.getTableCellRendererComponent(tabella, valore, selezionato, conFuoco, riga, colonna);
+            CopiaAspetto(this, tabella, valore, selezionato, conFuoco, riga, colonna);
+            String v = valore == null ? "" : valore.toString();
+            setText(v.isEmpty() ? "" : "  " + v + "  ");
+            setFont(getFont().deriveFont(getFont().getSize2D() - 1f));
+            boolean scuro = TemaScuro();
+            //Sulla riga selezionata la pastiglia è un velo chiaro sul colore della selezione e il testo resta quello della selezione
+            pastiglia = v.isEmpty() ? null : selezionato ? new Color(255, 255, 255, 70)
+                    : scuro ? new Color(0x2E3F57) : new Color(0xE3ECF8);
+            if (!selezionato && pastiglia != null) setForeground(scuro ? new Color(0xC9D8EE) : new Color(0x1B4F94));
+            Rifinisci(this, tabella, riga, selezionato);
+            return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            //lo sfondo della riga, poi la pastiglia dietro il testo
+            g.setColor(getBackground());
+            g.fillRect(0, 0, getWidth(), getHeight());
+            if (pastiglia != null) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int larghezza = Math.min(getWidth() - 8, getFontMetrics(getFont()).stringWidth(getText()) + 4);
+                int altezza = getFontMetrics(getFont()).getHeight() + 4;
+                int x = getInsets().left;
+                int y = (getHeight() - altezza) / 2 + (getInsets().top - getInsets().bottom) / 2;
+                g2.setColor(pastiglia);
+                g2.fillRoundRect(x, y, larghezza, altezza, altezza, altezza);
+                g2.dispose();
+            }
+            boolean opaco = isOpaque();
+            setOpaque(false);
+            super.paintComponent(g);
+            setOpaque(opaco);
+        }
+    }
+
+    /** La casella Escludi, centrata, con lo sfondo delle righe alternate e il separatore dei gruppi. */
+    private final class RenderEscluso extends JCheckBox implements TableCellRenderer {
+
+        private static final long serialVersionUID = 1L;
+
+        RenderEscluso() {
+            setHorizontalAlignment(CENTER);
+            setBorderPainted(true);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable tabella, Object valore, boolean selezionato,
+                boolean conFuoco, int riga, int colonna) {
+            CopiaAspetto(this, tabella, "", selezionato, conFuoco, riga, colonna);
+            setSelected(Boolean.TRUE.equals(valore));
+            setToolTipText(Boolean.TRUE.equals(valore) ? "Escluso da Scarica nuovi movimenti da tutti"
+                    : "Spuntare per non scaricarlo con Scarica nuovi movimenti da tutti");
+            Rifinisci(this, tabella, riga, selezionato);
+            return this;
+        }
+    }
+
+    /** Filtra le righe sul testo cercato: indirizzo, codice e nome della rete, gruppo e nota. */
+    private void ApplicaRicerca() {
+        String t = TextField_Cerca.getText().trim().toLowerCase(Locale.ROOT);
+        if (t.isEmpty()) {
+            Ordinatore.setRowFilter(null);
+        } else {
+            Ordinatore.setRowFilter(new RowFilter<TableModel, Integer>() {
+                @Override
+                public boolean include(Entry<? extends TableModel, ? extends Integer> e) {
+                    String rete = String.valueOf(e.getValue(GestioneWallets.COL_RETE));
+                    Reti.Rete r = Reti.Get(rete);
+                    String testo = e.getValue(GestioneWallets.COL_WALLET) + " " + rete + " " + (r == null ? "" : r.nome())
+                            + " " + e.getValue(GestioneWallets.COL_GRUPPO) + " " + e.getValue(GestioneWallets.COL_NOTE);
+                    return testo.toLowerCase(Locale.ROOT).contains(t);
+                }
+            });
+        }
+        AggiornaStatoAzioni();
+    }
+
+    /** Le righe selezionate, come indici del modello. */
+    private int[] RigheSelezionate() {
+        int[] viste = TabellaWallets.getSelectedRows();
+        int[] modello = new int[viste.length];
+        for (int i = 0; i < viste.length; i++) modello[i] = TabellaWallets.convertRowIndexToModel(viste[i]);
+        return modello;
+    }
+
+    private String Valore(int rigaModello, int colonna) {
+        Object v = TabellaWallets.getModel().getValueAt(rigaModello, colonna);
+        return v == null ? "" : v.toString();
+    }
+
+    /** Accende i pulsanti della riga selezionata e scrive quante righe sono scelte. */
+    private void AggiornaStatoAzioni() {
+        int n = TabellaWallets.getSelectedRowCount();
+        Label_Selezione.setText(n == 0 ? "Nessuna riga selezionata" : n == 1 ? "Riga selezionata:" : n + " righe selezionate:");
+        Bottone_AggiornaSelezionati.setEnabled(n > 0);
+        Bottone_RimuoviWallet.setEnabled(n == 1);
+        Bottone_Altro.setEnabled(n > 0);
+    }
+
+    /**
+     * Il menu di <i>Altro</i> e del tasto destro, costruito per la selezione di adesso: le voci che non valgono per il
+     * wallet scelto restano spente e dicono perché.
+     */
+    private JPopupMenu MenuAzioni() {
+        JPopupMenu menu = new JPopupMenu();
+        int[] righe = RigheSelezionate();
+        String wallet = righe.length == 1 ? Valore(righe[0], GestioneWallets.COL_WALLET) : "";
+        String rete = righe.length == 1 ? Valore(righe[0], GestioneWallets.COL_RETE) : "";
+        GestioneWallets.Azione unaSola = GestioneWallets.Azione.No("Seleziona un solo wallet");
+
+        GestioneWallets.Azione btc = righe.length == 1 ? GestioneWallets.IndirizziBtc(wallet, rete) : unaSola;
+        menu.add(Voce("Indirizzi del wallet BTC...", "/Images/24_Wallet.png", btc, this::IndirizziBTC));
+        GestioneWallets.Azione token = righe.length == 1
+                ? GestioneWallets.CercaToken(GestioneWallets.LettoDaiNodiPubblici(rete)) : unaSola;
+        menu.add(Voce("Cerca token mai spostati...", "/Images/24_DeFi.png", token, this::CercaToken));
+        menu.addSeparator();
+        GestioneWallets.Azione copia = righe.length == 1 ? GestioneWallets.Azione.SI : unaSola;
+        menu.add(Voce("Copia indirizzo", "/Images/24_Copia.png", copia, () -> {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(wallet), null);
+        }));
+        String url = righe.length == 1 ? Funzioni_WalletDeFi.UrlSituazioneWallet(wallet, rete) : null;
+        GestioneWallets.Azione explorer = righe.length == 1 ? GestioneWallets.Explorer(wallet, rete, url) : unaSola;
+        menu.add(Voce("Apri nell'explorer", "/Images/24_Dettagli.png", explorer, () -> Funzioni.ApriWeb(url)));
+        Icone.AdattaIconeAlTema(menu);
+        return menu;
+    }
+
+    private JMenuItem Voce(String testo, String icona, GestioneWallets.Azione azione, Runnable esegui) {
+        JMenuItem voce;
+        if (azione.attiva()) {
+            voce = new JMenuItem(testo);
+        } else {
+            String grigio = TemaScuro() ? "#9AA8BA" : "#5C6E86";
+            voce = new JMenuItem("<html>" + testo + "<br><span style=\"font-size:90%;color:" + grigio + "\">"
+                    + azione.motivo() + "</span></html>");
+            voce.setEnabled(false);
+        }
+        voce.setIcon(new ImageIcon(getClass().getResource(icona)));
+        voce.addActionListener(e -> esegui.run());
+        return voce;
+    }
+
+    /** Tasto destro: seleziona la riga sotto il mouse se non lo è già, poi apre il menu. */
+    private void MenuSeRichiesto(MouseEvent e) {
+        if (!e.isPopupTrigger()) return;
+        int riga = TabellaWallets.rowAtPoint(e.getPoint());
+        if (riga < 0) return;
+        if (!TabellaWallets.isRowSelected(riga)) TabellaWallets.setRowSelectionInterval(riga, riga);
+        MenuAzioni().show(TabellaWallets, e.getX(), e.getY());
     }
 
     /**
      * Inserisce un conto ether.fi Cash scelto dall'elenco: prima verifica, fuori dal thread grafico, che l'indirizzo sia
      * davvero un Safe ether.fi. Se non lo è non si inserisce nulla. Se i nodi non rispondono si inserisce su Optimism e
-     * il riconoscimento si rifà al primo "Aggiorna". Un wallet OP già in elenco viene solo riconosciuto.
+     * il riconoscimento si rifà al primo scaricamento. Un wallet OP già in elenco viene solo riconosciuto.
+     * @param scarica a verifica finita, e solo se il wallet è stato inserito o riconosciuto, scarica i suoi movimenti
      */
-    private void InserisciEtherFi(String Wallet, boolean giaPresente) {
-        Bottone_InserisciWallet.setEnabled(false);
+    private void InserisciEtherFi(String Wallet, boolean giaPresente, boolean scarica) {
+        Bottone_AggiungiWallet.setEnabled(false);
         setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
         Thread verifica = new Thread(() -> {
             Trans_EtherFi.Strada strada = Trans_EtherFi.Strada(Wallet);
             SwingUtilities.invokeLater(() -> {
                 setCursor(java.awt.Cursor.getDefaultCursor());
-                Bottone_InserisciWallet.setEnabled(true);
+                Bottone_AggiungiWallet.setEnabled(true);
                 if (strada == Trans_EtherFi.Strada.GENERICA) {
                     Messaggi.WarningMessage("Non è un conto ether.fi Cash", "L'indirizzo " + Wallet
                             + " non risulta un conto ether.fi Cash su Optimism.<br>Controllare di aver copiato l'indirizzo"
@@ -111,44 +521,26 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 if (strada == Trans_EtherFi.Strada.NON_VERIFICABILE) {
                     Messaggi.WarningMessage("ether.fi Cash", "Non è stato possibile verificare ora che l'indirizzo sia un conto"
                             + " ether.fi Cash (nodi di Optimism non raggiungibili).<br>Il wallet è stato inserito su Optimism"
-                            + " e verrà riconosciuto al primo \"Aggiorna\".", this);
+                            + " e verrà riconosciuto al primo scaricamento (\"Scarica\").", this);
                 } else {
                     Messaggi.InfoMessage("ether.fi Cash", Trans_EtherFi.TestoRiconosciuto(Wallet)
                             .replace("\n\n", "<br><br>").replace("\n", " "), this);
                 }
+                if (scarica) ScaricaWallet(Wallet, Trans_EtherFi.RETE);
             });
         }, "Riconoscimento ether.fi");
         verifica.setDaemon(true);
         verifica.start();
     }
 
-    /**
-     * Mette il logo della blockchain accanto al nome nella combo della rete e accanto al codice nella
-     * colonna "Rete" della tabella.
-     * <p>La corrispondenza codice → logo si ricava dalle etichette della combo stessa
-     * ({@code "Arbitrum (ARB)"} → {@code arbitrum-arb.png}): i wallet in tabella sono stati inseriti da
-     * lì, quindi aggiungere una rete alla combo basta perché l'icona compaia anche in tabella. Come
-     * secondo elenco vengono le blockchain della finestra di import, che coprono i codici arrivati dalla
-     * migrazione del vecchio {@code Wallets.db} e mai proposti da questa combo (DOGE, ADA, …).
-     * <p>Una rete senza file del logo — oggi Berachain, per cui {@link GeneraLoghi} non ha ancora
-     * prodotto il PNG — riceve un segnaposto trasparente e resta incolonnata con le altre.
-     */
-    private void MostraLoghiRete() {
-        String[] etichetteCombo = new String[ComboBox_Rete.getItemCount()];
-        for (int i = 0; i < etichetteCombo.length; i++) {
-            etichetteCombo[i] = ComboBox_Rete.getItemAt(i);
-        }
-        LoghiPerRete = LoghiImport.MappaLoghiRete(etichetteCombo, Reti.EtichetteImport());
-
-        ComboBox_Rete.setRenderer(new LoghiImport.RenderComboConLogo());
-
-        //il renderer viaggia con la colonna: se l'utente riordina le colonne resta sulla rete
-        TabellaWallets.getColumnModel().getColumn(2).setCellRenderer(
-                new LoghiImport.RenderTabellaConLogo(v -> v == null
-                        ? null
-                        : LoghiPerRete.get(v.toString().trim().toUpperCase())));
+    /** Scarica i movimenti di un solo wallet, dall'ultimo blocco importato (zero per uno appena aggiunto). */
+    private void ScaricaWallet(String Wallet, String Rete) {
+        String blocco = "0";
+        String ultimo = Mappa_Wallet.get(Wallet + " (" + Rete + ")");
+        if (ultimo == null) ultimo = Mappa_Wallet.get(Wallet.toLowerCase() + " (" + Rete + ")");
+        if (ultimo != null && ultimo.split(";").length > 1) blocco = ultimo.split(";")[1];
+        AggiornaWallets(List.of(Wallet + ";" + blocco + ";" + Rete));
     }
-
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -159,20 +551,25 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        Bottone_InserisciWallet = new javax.swing.JButton();
+        Pannello_Barra = new javax.swing.JPanel();
+        Pannello_Azioni = new javax.swing.JPanel();
+        Bottone_AggiungiWallet = new javax.swing.JButton();
+        Bottone_Aggiorna = new javax.swing.JButton();
+        Separatore_Azioni = new javax.swing.JSeparator();
+        Label_Selezione = new javax.swing.JLabel();
+        Bottone_AggiornaSelezionati = new javax.swing.JButton();
         Bottone_RimuoviWallet = new javax.swing.JButton();
+        Bottone_Altro = new javax.swing.JButton();
+        TextField_Cerca = new javax.swing.JTextField();
+        Pannello_Tabella = new javax.swing.JPanel();
         ScrollPaneTabellaWallets = new javax.swing.JScrollPane();
         TabellaWallets = new javax.swing.JTable();
-        Label_IndirizzoWallet = new javax.swing.JLabel();
-        Label_Rete = new javax.swing.JLabel();
-        TextField_IndirizzoWallet = new javax.swing.JTextField();
-        ComboBox_Rete = new javax.swing.JComboBox<>();
-        Bottone_Aggiorna = new javax.swing.JButton();
-        Bottone_AggiornaSelezionati = new javax.swing.JButton();
-        Bottone_IndirizziBTC = new javax.swing.JButton();
-        Bottone_CercaToken = new javax.swing.JButton();
+        Pannello_Stato = new javax.swing.JPanel();
+        Label_Riepilogo = new javax.swing.JLabel();
+        Bottone_Chiudi = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("Gestione Portafogli");
         setModalityType(java.awt.Dialog.ModalityType.APPLICATION_MODAL);
         addWindowFocusListener(new java.awt.event.WindowFocusListener() {
             public void windowGainedFocus(java.awt.event.WindowEvent evt) {
@@ -190,171 +587,159 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
             }
         });
 
-        Bottone_InserisciWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Nuovo.png"))); // NOI18N
-        Bottone_InserisciWallet.setText("Inserisci Wallet");
-        Bottone_InserisciWallet.addActionListener(new java.awt.event.ActionListener() {
+        Pannello_Barra.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 8, 10));
+        Pannello_Barra.setLayout(new java.awt.BorderLayout());
+
+        Pannello_Azioni.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+
+        Bottone_AggiungiWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Nuovo.png"))); // NOI18N
+        Bottone_AggiungiWallet.setText("Aggiungi wallet");
+        Bottone_AggiungiWallet.setToolTipText("Aggiunge un wallet scegliendo la rete e indicando l'indirizzo");
+        Bottone_AggiungiWallet.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_InserisciWalletActionPerformed(evt);
+                Bottone_AggiungiWalletActionPerformed(evt);
             }
         });
-
-        Bottone_RimuoviWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Bottone_RimuoviWallet.setText("Rimuovi Wallet Selezionato");
-        Bottone_RimuoviWallet.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_RimuoviWalletActionPerformed(evt);
-            }
-        });
-
-        TabellaWallets.setAutoCreateRowSorter(true);
-        TabellaWallets.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null, null},
-                {null, null, null, null, null},
-                {null, null, null, null, null},
-                {null, null, null, null, null}
-            },
-            new String [] {
-                "Nome Wallet", "Indirizo Wallet", "Rete", "<html><center>Data Ultimo Movimento<br>Importato</html>", "Ultimo Blocco"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        TabellaWallets.setCellSelectionEnabled(true);
-        ScrollPaneTabellaWallets.setViewportView(TabellaWallets);
-        if (TabellaWallets.getColumnModel().getColumnCount() > 0) {
-            TabellaWallets.getColumnModel().getColumn(0).setPreferredWidth(150);
-            TabellaWallets.getColumnModel().getColumn(0).setMaxWidth(150);
-            TabellaWallets.getColumnModel().getColumn(2).setPreferredWidth(110);
-            TabellaWallets.getColumnModel().getColumn(2).setMaxWidth(110);
-            TabellaWallets.getColumnModel().getColumn(3).setPreferredWidth(200);
-            TabellaWallets.getColumnModel().getColumn(3).setMaxWidth(200);
-            TabellaWallets.getColumnModel().getColumn(4).setPreferredWidth(100);
-            TabellaWallets.getColumnModel().getColumn(4).setMaxWidth(100);
-        }
-        TabellaWallets.getTableHeader().setPreferredSize(new Dimension(TabellaWallets.getColumnModel().getTotalColumnWidth(), 48));
-
-        Label_IndirizzoWallet.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        Label_IndirizzoWallet.setText("Indirizzo Wallet :");
-
-        Label_Rete.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        Label_Rete.setText("Rete :");
-
-        TextField_IndirizzoWallet.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-
-        ComboBox_Rete.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-        ComboBox_Rete.setModel(new javax.swing.DefaultComboBoxModel<>(Reti.EtichetteComboWallet()));
+        Pannello_Azioni.add(Bottone_AggiungiWallet);
 
         Bottone_Aggiorna.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
+        Bottone_Aggiorna.setText("Scarica nuovi movimenti da tutti");
+        Bottone_Aggiorna.setToolTipText("Scarica i movimenti nuovi di tutti i wallet dell'elenco, tranne quelli con Escludi");
         Bottone_Aggiorna.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 Bottone_AggiornaActionPerformed(evt);
             }
         });
+        Pannello_Azioni.add(Bottone_Aggiorna);
 
-        Bottone_AggiornaSelezionati.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Bottone_AggiornaSelezionati.setText("Aggiorna Selezionati");
+        Separatore_Azioni.setOrientation(javax.swing.SwingConstants.VERTICAL);
+        Separatore_Azioni.setPreferredSize(new java.awt.Dimension(8, 28));
+        Pannello_Azioni.add(Separatore_Azioni);
+
+        Label_Selezione.setText("Nessuna riga selezionata");
+        Pannello_Azioni.add(Label_Selezione);
+
+        Bottone_AggiornaSelezionati.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
+        Bottone_AggiornaSelezionati.setText("Scarica");
+        Bottone_AggiornaSelezionati.setToolTipText("Scarica i movimenti nuovi dei wallet selezionati");
         Bottone_AggiornaSelezionati.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 Bottone_AggiornaSelezionatiActionPerformed(evt);
             }
         });
+        Pannello_Azioni.add(Bottone_AggiornaSelezionati);
 
-        Bottone_IndirizziBTC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Wallet.png"))); // NOI18N
-        Bottone_IndirizziBTC.setText("<html>Indirizzi del<br>wallet BTC...</html>");
-        Bottone_IndirizziBTC.setToolTipText("<html>Wallet Bitcoin composto da piu' indirizzi: si crea inserendo un nome (non un indirizzo) con rete Bitcoin,<br>poi qui si indicano gli indirizzi che lo compongono</html>");
-        Bottone_IndirizziBTC.addActionListener(new java.awt.event.ActionListener() {
+        Bottone_RimuoviWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
+        Bottone_RimuoviWallet.setText("Rimuovi");
+        Bottone_RimuoviWallet.setToolTipText("Toglie il wallet selezionato dall'elenco");
+        Bottone_RimuoviWallet.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_IndirizziBTCActionPerformed(evt);
+                Bottone_RimuoviWalletActionPerformed(evt);
             }
         });
+        Pannello_Azioni.add(Bottone_RimuoviWallet);
 
-        Bottone_CercaToken.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_DeFi.png"))); // NOI18N
-        Bottone_CercaToken.setText("<html>Token da<br>cercare...</html>");
-        Bottone_CercaToken.setToolTipText("<html>Wallet letto dai nodi pubblici (BASE): cerca i movimenti di un token ricevuto senza fare nulla<br>e mai spostato, che lo scaricamento normale non vede, indicandone il contratto</html>");
-        Bottone_CercaToken.addActionListener(new java.awt.event.ActionListener() {
+        Bottone_Altro.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
+        Bottone_Altro.setText("Altro");
+        Bottone_Altro.setToolTipText("Le azioni che valgono solo per alcuni wallet");
+        Bottone_Altro.setHorizontalTextPosition(javax.swing.SwingConstants.LEFT);
+        Bottone_Altro.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_CercaTokenActionPerformed(evt);
+                Bottone_AltroActionPerformed(evt);
             }
         });
+        Pannello_Azioni.add(Bottone_Altro);
 
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addComponent(Label_IndirizzoWallet)
-                            .addComponent(Label_Rete, javax.swing.GroupLayout.PREFERRED_SIZE, 89, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                .addComponent(ComboBox_Rete, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(Bottone_InserisciWallet))
-                            .addComponent(TextField_IndirizzoWallet, javax.swing.GroupLayout.PREFERRED_SIZE, 433, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(Bottone_RimuoviWallet, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Bottone_AggiornaSelezionati, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_IndirizziBTC)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_CercaToken)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.DEFAULT_SIZE, 242, Short.MAX_VALUE))
-                    .addComponent(ScrollPaneTabellaWallets))
-                .addContainerGap())
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(ScrollPaneTabellaWallets, javax.swing.GroupLayout.PREFERRED_SIZE, 362, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(TextField_IndirizzoWallet)
-                            .addComponent(Label_IndirizzoWallet)
-                            .addComponent(Bottone_RimuoviWallet, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(7, 7, 7)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(ComboBox_Rete, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(Label_Rete)
-                            .addComponent(Bottone_InserisciWallet, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(Bottone_AggiornaSelezionati, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Bottone_IndirizziBTC, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Bottone_CercaToken, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap())
-        );
+        Pannello_Barra.add(Pannello_Azioni, java.awt.BorderLayout.CENTER);
 
-        Bottone_Aggiorna.setText("<html>Scarica nuovi movimenti<br>da tutti i Wallet della lista</html>");
+        TextField_Cerca.setColumns(18);
+        Pannello_Barra.add(TextField_Cerca, java.awt.BorderLayout.EAST);
+
+        getContentPane().add(Pannello_Barra, java.awt.BorderLayout.NORTH);
+
+        Pannello_Tabella.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        Pannello_Tabella.setLayout(new java.awt.BorderLayout());
+
+        ScrollPaneTabellaWallets.setPreferredSize(new java.awt.Dimension(1060, 440));
+
+        TabellaWallets.setAutoCreateRowSorter(true);
+        TabellaWallets.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Gruppo", "Indirizzo o nome", "Rete", "Ultimo movimento", "Ultimo blocco", "Note", "Escludi"
+            }
+        ) {
+            Class[] types = new Class [] {
+                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Boolean.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, true
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        TabellaWallets.setRowHeight(30);
+        ScrollPaneTabellaWallets.setViewportView(TabellaWallets);
+        if (TabellaWallets.getColumnModel().getColumnCount() > 0) {
+            TabellaWallets.getColumnModel().getColumn(0).setPreferredWidth(110);
+            TabellaWallets.getColumnModel().getColumn(1).setPreferredWidth(260);
+            TabellaWallets.getColumnModel().getColumn(2).setPreferredWidth(170);
+            TabellaWallets.getColumnModel().getColumn(3).setPreferredWidth(150);
+            TabellaWallets.getColumnModel().getColumn(4).setPreferredWidth(120);
+            TabellaWallets.getColumnModel().getColumn(5).setPreferredWidth(140);
+            TabellaWallets.getColumnModel().getColumn(6).setPreferredWidth(70);
+        }
+
+        Pannello_Tabella.add(ScrollPaneTabellaWallets, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(Pannello_Tabella, java.awt.BorderLayout.CENTER);
+
+        Pannello_Stato.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 10, 10, 10));
+        Pannello_Stato.setLayout(new java.awt.BorderLayout());
+
+        Label_Riepilogo.setText(" ");
+        Pannello_Stato.add(Label_Riepilogo, java.awt.BorderLayout.CENTER);
+
+        Bottone_Chiudi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Annulla.png"))); // NOI18N
+        Bottone_Chiudi.setText("Chiudi");
+        Bottone_Chiudi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Bottone_ChiudiActionPerformed(evt);
+            }
+        });
+        Pannello_Stato.add(Bottone_Chiudi, java.awt.BorderLayout.EAST);
+
+        getContentPane().add(Pannello_Stato, java.awt.BorderLayout.SOUTH);
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void Bottone_InserisciWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_InserisciWalletActionPerformed
-        // TODO add your handling code here:
+    private void Bottone_AggiungiWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiungiWalletActionPerformed
+        GUI_AggiungiWallet.Risultato scelta = GUI_AggiungiWallet.Mostra(this,
+                DatabaseH2.Pers_Wallets_LeggiTabella(), DatabaseH2.Pers_WalletBtcIndirizzi_LeggiTutti());
+        if (scelta != null) InserisciWallet(scelta);
+    }//GEN-LAST:event_Bottone_AggiungiWalletActionPerformed
+
+    /**
+     * Inserisce il wallet scelto in {@link GUI_AggiungiWallet}. Rifà i controlli del dialogo con gli stessi messaggi di
+     * prima (il dialogo li ha già fatti, ma i dati possono essere cambiati nel frattempo), ramo per ramo come
+     * l'inserimento di sempre: nome di un wallet BTC multi-indirizzo, indirizzo già parte di uno di questi, indirizzo non
+     * valido, conto ether.fi Cash (verificato sui nodi), doppione, inserimento normale.
+     */
+    private void InserisciWallet(GUI_AggiungiWallet.Risultato scelta) {
         Map<String, String> MappaWallets=DatabaseH2.Pers_Wallets_LeggiTabella();
-        String Wallet=TextField_IndirizzoWallet.getText().trim();
-        String Rete=ComboBox_Rete.getItemAt(ComboBox_Rete.getSelectedIndex());
-        if (Rete.split("\\(").length>1){
-            Rete=Rete.split("\\(")[1].trim().substring(0, Rete.split("\\(")[1].length()-1);
-        } else {
-        }
-        if(ComboBox_Rete.getSelectedIndex()==0){
-            //non è valido la selezione della combobox
+        String Wallet=scelta.wallet().trim();
+        String Rete=scelta.codiceRete();
+        boolean scarica=scelta.scaricaSubito();
+        if (Rete.isEmpty() || Reti.Get(Rete) == null){
             Messaggi.WarningMessage("Rete non valida", "Attenzione! <br>Devi selezionare una rete valida", this);
         }
         else if (Rete.equalsIgnoreCase(WalletBtcMultiIndirizzo.RETE) && !Funzioni_WalletDeFi.isValidAddress(Wallet,Rete)){
@@ -364,17 +749,19 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
             if (Motivo != null) {
                 Messaggi.WarningMessage("Wallet non Valido", "Attenzione! <br>" + Motivo, this);
             } else if (MappaWallets.get(Wallet+"_"+Rete)!=null){
-                Messaggi.WarningMessage("Wallet gia' presente", "Attenzione! <br>Wallet gia' prensente nella lista", this);
+                Messaggi.WarningMessage("Wallet già presente", "Attenzione! <br>Wallet già presente nella lista", this);
             } else {
                 DatabaseH2.Pers_Wallets_Scrivi(Wallet, Rete);
                 PopolaTabella();
                 GUI_WalletBtcIndirizzi.Mostra(Wallet, this);
                 PopolaTabella();
+                SelezionaWallet(Wallet, Rete);
+                if (scarica) ScaricaWallet(Wallet, Rete);
             }
         }
         else if (Rete.equalsIgnoreCase(WalletBtcMultiIndirizzo.RETE)
                 && DatabaseH2.Pers_WalletBtcIndirizzi_LeggiTutti().get(Wallet) != null){
-            Messaggi.WarningMessage("Wallet gia' presente", "Attenzione! <br>L'indirizzo fa gia' parte del wallet \""
+            Messaggi.WarningMessage("Wallet già presente", "Attenzione! <br>L'indirizzo fa già parte del wallet \""
                     + DatabaseH2.Pers_WalletBtcIndirizzi_LeggiTutti().get(Wallet) + "\"", this);
         }
         else if (!Funzioni_WalletDeFi.isValidAddress(Wallet,Rete)
@@ -384,23 +771,21 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 //non è un indirizzo di wallet valido (su Algorand, XRP e Tron isValidAddress accetta anche un token)
             Messaggi.WarningMessage("Wallet non Valido", "Attenzione! <br>Il Wallet specificato non è valido", this);
         }
-        else if (Trans_EtherFi.ETICHETTA_WALLET.equals(ComboBox_Rete.getSelectedItem())) {
+        else if (scelta.etherFi()) {
             //Conto ether.fi scelto dall'elenco: si verifica prima di inserirlo
-            InserisciEtherFi(Wallet, MappaWallets.get(Wallet+"_"+Rete)!=null);
+            InserisciEtherFi(Wallet, MappaWallets.get(Wallet+"_"+Rete)!=null, scarica);
         }
         else{
-            //Se arrivo qui i dati sono corretti adesso devo
             //1 - Controllare se non esiste già un wallet della stessa rete con lo stesso indirizzo
             if (MappaWallets.get(Wallet+"_"+Rete)!=null){
-                Messaggi.WarningMessage("Wallet gia' presente", "Attenzione! <br>Wallet gia' prensente nella lista", this);
+                Messaggi.WarningMessage("Wallet già presente", "Attenzione! <br>Wallet già presente nella lista", this);
             }
             //2 - Inserisco il wallet nella lista
             else{
-               // MappaWallets.put(Wallet+"_"+Rete, Wallet+";"+Rete);
                 DatabaseH2.Pers_Wallets_Scrivi(Wallet, Rete);
                 System.out.println("Scrivo il Wallet nel Database : "+Wallet+"_"+Rete);
-               // ScriviFileWallets();
                 PopolaTabella();
+                SelezionaWallet(Wallet, Rete);
                 //Un conto ether.fi Cash si riconosce subito per dirlo all'utente, fuori dal thread grafico (i nodi possono
                 //rispondere lenti); se non rispondono lo si rifà a "Aggiorna"
                 if (Rete.equalsIgnoreCase(Trans_EtherFi.RETE)) {
@@ -414,17 +799,33 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                     riconoscimento.setDaemon(true);
                     riconoscimento.start();
                 }
+                if (scarica) ScaricaWallet(Wallet, Rete);
             }
         }
-    }//GEN-LAST:event_Bottone_InserisciWalletActionPerformed
+    }
 
-    
+    /** Seleziona e mostra la riga del wallet appena aggiunto. */
+    private void SelezionaWallet(String Wallet, String Rete) {
+        TableModel m = TabellaWallets.getModel();
+        for (int r = 0; r < m.getRowCount(); r++) {
+            if (Wallet.equals(Valore(r, GestioneWallets.COL_WALLET)) && Rete.equalsIgnoreCase(Valore(r, GestioneWallets.COL_RETE))) {
+                int vista = TabellaWallets.convertRowIndexToView(r);
+                if (vista < 0) return;
+                TabellaWallets.setRowSelectionInterval(vista, vista);
+                TabellaWallets.scrollRectToVisible(TabellaWallets.getCellRect(vista, 0, true));
+                return;
+            }
+        }
+    }
+
+
     private void PopolaTabella(){
 
         DefaultTableModel ModelloTabellaWallets = (DefaultTableModel) TabellaWallets.getModel();
+        Popolando = true;
+        try {
         Tabelle.Funzioni_PulisciTabella(ModelloTabellaWallets);
         Tabelle.ColoraTabellaSemplice(TabellaWallets);
-       // Map<String, String> MappaWallets=DatabaseH2.Pers_Wallets_LeggiTabella();
         //prima di fare il tutto dovrei scorrere tutti i miei wallet e vedere se trovo corrispondenze con quelli in tabella
         //se così è allora devo cercare la data dell'ultimo movimento e segnarlo nella tabella
         Mappa_Wallet.clear();
@@ -435,16 +836,25 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                         int bloccoUltimaTransazione=Integer.parseInt(v[23]);
                         if(bloccoUltimaTransazione>bloccoMaggiore){
                             Mappa_Wallet.put(v[3], v[1]+";"+v[23]);
-                        }                   
-                }else Mappa_Wallet.put(v[3], v[1]+";"+v[23]);               
-            }        
-         //   System.out.println("A-"+v[3]);
+                        }
+                }else Mappa_Wallet.put(v[3], v[1]+";"+v[23]);
+            }
         }
+        //Indirizzi di ogni wallet BTC multi-indirizzo, per la nota della riga (registro locale, niente rete)
+        Map<String, Integer> indirizzi = new HashMap<>();
+        for (String nome : DatabaseH2.Pers_WalletBtcIndirizzi_LeggiTutti().values()) indirizzi.merge(nome, 1, Integer::sum);
+        IndirizziPerWalletBtc = indirizzi;
+        Map<String, String> miniPay = Trans_MiniPay.SafeRegistrate();
+        //Il fornitore si legge dalle preferenze: una volta per rete, non per riga
+        Map<String, Boolean> nodiPubblici = new HashMap<>();
+        java.util.Set<String> esclusi = DatabaseH2.Pers_Wallets_LeggiEsclusi();
+        //Le righe si aggiungono ordinate per gruppo (poi rete e indirizzo): la tabella le mostra a gruppi con un separatore
+        List<GestioneWallets.RigaOrdinata> righe = new ArrayList<>();
         //Questa sotto è la mappa dei wallet nella tabella
         for (String riga:DatabaseH2.Pers_Wallets_LeggiTabella().values())
         {
                 String splittata[] = riga.split(";");
-                String rigaTabella[]=new String[5];
+                Object rigaTabella[]=new Object[7];
                 String w=splittata[0]+" ("+splittata[1]+")";
                 //Alcune reti (MiniPay su Celo) salvano movimenti e gruppo con l'indirizzo in minuscolo: la chiave scritta
                 //come l'ha digitata l'utente non la trova e, con ritornaWallet1seNull, cadrebbe su Wallet 99
@@ -458,31 +868,57 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                     if (gruppoMinuscolo!=null) gruppoW=gruppoMinuscolo;
                 }
                 if (gruppoW==null) gruppoW=DatabaseH2.Pers_GruppoWallet_Leggi(w,true);
-                rigaTabella[0]=DatabaseH2.Pers_GruppoAlias_Leggi(gruppoW)[1];
-                rigaTabella[1]=splittata[0];
-                rigaTabella[2]=splittata[1];
-           //     System.out.println(w);
+                rigaTabella[GestioneWallets.COL_GRUPPO]=DatabaseH2.Pers_GruppoAlias_Leggi(gruppoW)[1];
+                rigaTabella[GestioneWallets.COL_WALLET]=splittata[0];
+                rigaTabella[GestioneWallets.COL_RETE]=splittata[1];
                 String ultimoW=Mappa_Wallet.get(w);
                 if (ultimoW==null) ultimoW=Mappa_Wallet.get(wMinuscolo);
                 if (ultimoW==null){
-                    rigaTabella[3]="0";
-                    rigaTabella[4]="0";
+                    rigaTabella[GestioneWallets.COL_DATA]="0";
+                    rigaTabella[GestioneWallets.COL_BLOCCO]="0";
                 }
                 else{
                     if (ultimoW.split(";").length>1)
                     {
-                    rigaTabella[3]=ultimoW.split(";")[0];
-                    rigaTabella[4]=ultimoW.split(";")[1];
+                    rigaTabella[GestioneWallets.COL_DATA]=ultimoW.split(";")[0];
+                    rigaTabella[GestioneWallets.COL_BLOCCO]=ultimoW.split(";")[1];
                     }
                 }
-                    
-                ModelloTabellaWallets.addRow(rigaTabella);            
-            }
+                boolean multiBtc=GestioneWallets.isWalletBtcMultiIndirizzo(splittata[0], splittata[1]);
+                boolean etherFi=splittata[1].equalsIgnoreCase(Trans_EtherFi.RETE) && Trans_EtherFi.isRegistrato(splittata[0]);
+                boolean conMiniPay=splittata[1].equalsIgnoreCase(Trans_MiniPay.RETE) && miniPay.containsKey(splittata[0].toLowerCase());
+                rigaTabella[GestioneWallets.COL_NOTE]=GestioneWallets.Nota(multiBtc,
+                        IndirizziPerWalletBtc.getOrDefault(splittata[0], 0), etherFi, conMiniPay,
+                        nodiPubblici.computeIfAbsent(splittata[1].toUpperCase(), GestioneWallets::LettoDaiNodiPubblici));
+                rigaTabella[GestioneWallets.COL_ESCLUSO]=esclusi.contains(splittata[0]+"_"+splittata[1]);
 
+                righe.add(new GestioneWallets.RigaOrdinata(gruppoW, rigaTabella));
+            }
+        righe.sort(null);
+        for (GestioneWallets.RigaOrdinata r : righe) ModelloTabellaWallets.addRow(r.valori());
+        } finally {
+            Popolando = false;
+        }
+        AggiornaRiepilogo();
+        AggiornaStatoAzioni();
     }
-    
-    
-    
+
+    /** Il testo sotto la tabella: quanti wallet, quanti mai importati, quanti esclusi da Scarica da tutti. */
+    private void AggiornaRiepilogo() {
+        TableModel m = TabellaWallets.getModel();
+        int totale = m.getRowCount();
+        int maiImportati = 0;
+        int esclusi = 0;
+        for (int r = 0; r < totale; r++) {
+            if (GestioneWallets.MaiImportato(Valore(r, GestioneWallets.COL_DATA))) maiImportati++;
+            if (Boolean.TRUE.equals(m.getValueAt(r, GestioneWallets.COL_ESCLUSO))) esclusi++;
+        }
+        Label_Riepilogo.setText(totale == 0 ? "Nessun wallet. Si aggiunge con Aggiungi wallet."
+                : GestioneWallets.Riepilogo(totale, maiImportati, esclusi));
+    }
+
+
+
     /**
      * Scarica in background i nuovi movimenti DeFi per i wallet indicati (o per tutti i wallet
      * gestiti da un explorer supportato, se {@code selezionati} è {@code null}), li aggiunge a
@@ -510,8 +946,11 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 int i = 0;
                 List<String> Portafogli = new ArrayList<>();
                 if (selezionati==null){
+                //"Scarica da tutti" salta i wallet con Escludi: si scaricano solo selezionandoli
+                java.util.Set<String> esclusi = DatabaseH2.Pers_Wallets_LeggiEsclusi();
                 for (String riga : MappaWallets.values()) {
                     String splittata[] = riga.split(";");
+                    if (esclusi.contains(splittata[0] + "_" + splittata[1])) continue;
                     String blocco = Mappa_Wallet.get(splittata[0] + " (" + splittata[1] + ")");
                     if (blocco != null) {
                         blocco = blocco.split(";")[1];
@@ -742,90 +1181,78 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         thread.start();
         progress.setVisible(true);
     }
-    
+
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        // TODO add your handling code here:
         LeggiFileWallets();
         PopolaTabella();
     }//GEN-LAST:event_formWindowOpened
 
+    /**
+     * Rimuove il wallet selezionato con un solo dialogo: la casella, presente solo se il wallet ha movimenti, cancella
+     * anche quelli (stessa regola di prima, {@link Funzioni#CancellaMovimentazioniXWallet}, e diventa definitivo con Salva).
+     */
     private void Bottone_RimuoviWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_RimuoviWalletActionPerformed
-        // TODO add your handling code here:
-        if (TabellaWallets.getSelectedRow() >= 0) {
-            int rigaselezionata = TabellaWallets.getRowSorter().convertRowIndexToModel(TabellaWallets.getSelectedRow());
-
-            String walletAddress = TabellaWallets.getModel().getValueAt(rigaselezionata, 1).toString();
-            String walletRete    = TabellaWallets.getModel().getValueAt(rigaselezionata, 2).toString();
-            // chiave primaria del DB (es. "0x1234..._ETH" oppure "xpub6..._BTC")
-            String walletReteKey = walletAddress + "_" + walletRete;
-            // formato usato nella colonna wallet dei movimenti (es. "0x1234... (ETH)")
-            String walletStringa = walletAddress + " (" + walletRete + ")";
-
-            AppDialog.DialogResult result = AppDialog.builder(this)
-                    .windowTitle("Eliminazione del Wallet selezionato")
-                    .bodyTitle("Eliminazione del Wallet selezionato")
-                    .showTitleInBody(false)
-                    .theme()
-                    .type(AppDialog.DialogType.INFO)
-                    .message("")
-                    .details("Attenzione! <br>Sei sicuro di voler eliminare il wallet?")
-                    .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                            .role(AppDialog.ActionRole.SECONDARY)
-                            .build())
-                    .action(AppDialog.DialogAction.builder("si", "ELIMINA")
-                            .role(AppDialog.ActionRole.DANGER)
-                            .build())
-                    .showDialog();
-
-            if (result != null && result.isAction("si")) {
-                DatabaseH2.Pers_Wallets_Cancella(walletReteKey);
-                if (isWalletBtcMultiIndirizzo(walletAddress, walletRete)) {
-                    DatabaseH2.Pers_WalletBtcIndirizzi_Scrivi(walletAddress, java.util.Set.of());
-                }
-                PopolaTabella();
-
-                result = AppDialog.builder(this)
-                        .windowTitle("Eliminazione delle transazioni")
-                        .bodyTitle("Eliminazione delle transazioni")
-                        .showTitleInBody(false)
-                        .theme()
-                        .type(AppDialog.DialogType.INFO)
-                        .message("")
-                        .details("Il Wallet è stato cancellato.<br>Vuoi cancellare anche tutte le movimentazioni importate finora?")
-                        .action(AppDialog.DialogAction.builder("cancel", "NO")
-                                .role(AppDialog.ActionRole.SECONDARY)
-                                .build())
-                        .action(AppDialog.DialogAction.builder("si", "ELIMINA")
-                                .role(AppDialog.ActionRole.DANGER)
-                                .build())
-                        .showDialog();
-
-                if (result != null && result.isAction("si")) {
-                    int movEliminati = Funzioni.CancellaMovimentazioniXWallet(walletStringa, 0, 0);
-                    if (movEliminati > 0) {
-                        Principale.TabellaCryptodaAggiornare = true;
-                        Messaggi.SuccessMessage("Cancellazione transazioni Crypto terminata",
-                                "Numero movimenti cancellati : " + movEliminati + "<br>Ricordarsi di Salvare per non perdere le modifiche fatte sui movimenti.", this);
-                    }
-                }
-            }
-        }else
-           {
+        int[] righe = RigheSelezionate();
+        if (righe.length != 1) {
             Messaggi.WarningMessage("Nessun Wallet selezionato",
                  "Attenzione! <br>Devi selezionare un Wallet per poterlo eliminare", this);
-           }          
+            return;
+        }
+        String walletAddress = Valore(righe[0], GestioneWallets.COL_WALLET);
+        String walletRete    = Valore(righe[0], GestioneWallets.COL_RETE);
+        // chiave primaria del DB (es. "0x1234..._ETH" oppure "xpub6..._BTC")
+        String walletReteKey = walletAddress + "_" + walletRete;
+        // formato usato nella colonna wallet dei movimenti (es. "0x1234... (ETH)")
+        String walletStringa = walletAddress + " (" + walletRete + ")";
+        int movimenti = GestioneWallets.ContaMovimenti(MappaCryptoWallet.values(), walletStringa);
+        Reti.Rete r = Reti.Get(walletRete);
+
+        AppDialog.Builder dialogo = AppDialog.builder(this)
+                .windowTitle("Rimuovi wallet")
+                .bodyTitle("Rimuovi wallet")
+                .showTitleInBody(false)
+                .theme()
+                .type(AppDialog.DialogType.INFO)
+                .message("")
+                .details("Togliere dall'elenco il wallet <b>" + GestioneWallets.Abbrevia(walletAddress,
+                        GestioneWallets.isWalletBtcMultiIndirizzo(walletAddress, walletRete)) + "</b> su "
+                        + (r == null ? walletRete : r.nome()) + "?");
+        if (movimenti > 0) {
+            dialogo.checkBoxField(movimenti == 1 ? "Elimina anche il movimento importato da questo wallet"
+                    : "Elimina anche i " + movimenti + " movimenti importati da questo wallet");
+        }
+        AppDialog.DialogResult result = dialogo
+                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
+                        .role(AppDialog.ActionRole.SECONDARY)
+                        .build())
+                .action(AppDialog.DialogAction.builder("si", "Rimuovi")
+                        .role(AppDialog.ActionRole.DANGER)
+                        .build())
+                .showDialog();
+
+        if (result != null && result.isAction("si")) {
+            DatabaseH2.Pers_Wallets_Cancella(walletReteKey);
+            if (GestioneWallets.isWalletBtcMultiIndirizzo(walletAddress, walletRete)) {
+                DatabaseH2.Pers_WalletBtcIndirizzi_Scrivi(walletAddress, java.util.Set.of());
+            }
+            PopolaTabella();
+            if (movimenti > 0 && result.isChecked()) {
+                int movEliminati = Funzioni.CancellaMovimentazioniXWallet(walletStringa, 0, 0);
+                if (movEliminati > 0) {
+                    Principale.TabellaCryptodaAggiornare = true;
+                    Messaggi.SuccessMessage("Cancellazione transazioni Crypto terminata",
+                            "Numero movimenti cancellati : " + movEliminati + "<br>Ricordarsi di Salvare per non perdere le modifiche fatte sui movimenti.", this);
+                }
+            }
+        }
     }//GEN-LAST:event_Bottone_RimuoviWalletActionPerformed
 
     private void Bottone_AggiornaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiornaActionPerformed
-        // TODO add your handling code here:
         AggiornaWallets(null);
-        
     }//GEN-LAST:event_Bottone_AggiornaActionPerformed
 
     private void formWindowClosed(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosed
         // TODO add your handling code here:
-       // TransazioniCrypto_Funzioni_AggiornaPlusvalenze();
-        
     }//GEN-LAST:event_formWindowClosed
 
     private void formWindowGainedFocus(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowGainedFocus
@@ -833,65 +1260,49 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
     }//GEN-LAST:event_formWindowGainedFocus
 
     private void Bottone_AggiornaSelezionatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiornaSelezionatiActionPerformed
-        // TODO add your handling code here:
-        int[] selectedRows = TabellaWallets.getSelectedRows();
-        if (selectedRows.length == 0) {
-            //System.out.println("Nessuna riga selezionata.");
-            return;
-            }
-        TableModel model = TabellaWallets.getModel();
-        
+        int[] righe = RigheSelezionate();
+        if (righe.length == 0) return;
         List<String> selezionati = new ArrayList<>();
-        for (int viewRow : selectedRows) {
-            int modelRow = TabellaWallets.convertRowIndexToModel(viewRow);
-
-            String wallet = model.getValueAt(modelRow, 1).toString(); // 1 = seconda colonna
-            String blocco = model.getValueAt(modelRow, 4).toString(); // 1 = seconda colonna
-            String rete = model.getValueAt(modelRow, 2).toString(); // 1 = seconda colonna
+        for (int modelRow : righe) {
+            String wallet = Valore(modelRow, GestioneWallets.COL_WALLET);
+            String blocco = Valore(modelRow, GestioneWallets.COL_BLOCCO);
+            String rete = Valore(modelRow, GestioneWallets.COL_RETE);
             selezionati.add(wallet+";"+blocco+";"+rete);
         }
         AggiornaWallets(selezionati);
     }//GEN-LAST:event_Bottone_AggiornaSelezionatiActionPerformed
 
-    private void Bottone_IndirizziBTCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_IndirizziBTCActionPerformed
-        if (TabellaWallets.getSelectedRow() < 0) {
-            Messaggi.WarningMessage("Nessun Wallet selezionato",
-                    "Seleziona un wallet BTC multi-indirizzo.<br>Per crearne uno si inserisce un nome (non un indirizzo) con rete Bitcoin.", this);
-            return;
-        }
-        int riga = TabellaWallets.convertRowIndexToModel(TabellaWallets.getSelectedRow());
-        String Wallet = TabellaWallets.getModel().getValueAt(riga, 1).toString();
-        String Rete = TabellaWallets.getModel().getValueAt(riga, 2).toString();
-        if (!isWalletBtcMultiIndirizzo(Wallet, Rete)) {
-            Messaggi.WarningMessage("Wallet non multi-indirizzo",
-                    "Il wallet selezionato e' un indirizzo singolo o una chiave estesa.<br>"
-                    + "Per un wallet con piu' indirizzi si inserisce un nome (non un indirizzo) con rete Bitcoin.", this);
-            return;
-        }
+    private void Bottone_AltroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AltroActionPerformed
+        MenuAzioni().show(Bottone_Altro, 0, Bottone_Altro.getHeight());
+    }//GEN-LAST:event_Bottone_AltroActionPerformed
+
+    private void Bottone_ChiudiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ChiudiActionPerformed
+        dispose();
+    }//GEN-LAST:event_Bottone_ChiudiActionPerformed
+
+    /** <i>Indirizzi del wallet BTC</i>: il menu la offre solo per un wallet Bitcoin con un nome al posto dell'indirizzo. */
+    private void IndirizziBTC() {
+        int[] righe = RigheSelezionate();
+        if (righe.length != 1) return;
+        String Wallet = Valore(righe[0], GestioneWallets.COL_WALLET);
+        String Rete = Valore(righe[0], GestioneWallets.COL_RETE);
+        if (!GestioneWallets.IndirizziBtc(Wallet, Rete).attiva()) return;
         GUI_WalletBtcIndirizzi.Mostra(Wallet, this);
         PopolaTabella();
-    }//GEN-LAST:event_Bottone_IndirizziBTCActionPerformed
+        SelezionaWallet(Wallet, Rete);
+    }
 
-    private void Bottone_CercaTokenActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_CercaTokenActionPerformed
-        if (TabellaWallets.getSelectedRow() < 0) {
-            Messaggi.WarningMessage("Nessun Wallet selezionato",
-                    "Seleziona il wallet in cui cercare i token.", this);
-            return;
-        }
-        int riga = TabellaWallets.convertRowIndexToModel(TabellaWallets.getSelectedRow());
-        String Wallet = TabellaWallets.getModel().getValueAt(riga, 1).toString();
-        String Rete = TabellaWallets.getModel().getValueAt(riga, 2).toString();
-        Object Blocco = TabellaWallets.getModel().getValueAt(riga, 4);
-        if (!NodoPubblicoDefi.ReteSupportata(Rete)
-                || !NodoPubblicoDefi.PROVIDER.equals(Importazioni.DeFi_ProviderEffettivo(Rete))) {
-            Messaggi.WarningMessage("Ricerca non necessaria",
-                    "La ricerca serve solo per i wallet letti dai nodi pubblici (Base, e Ethereum senza ApiKey Etherscan).<br>"
-                    + "Gli altri explorer restituiscono gia' tutti i token ricevuti.", this);
-            return;
-        }
+    /** <i>Cerca token mai spostati</i>: il menu la offre solo per i wallet letti dai nodi pubblici. */
+    private void CercaToken() {
+        int[] righe = RigheSelezionate();
+        if (righe.length != 1) return;
+        String Wallet = Valore(righe[0], GestioneWallets.COL_WALLET);
+        String Rete = Valore(righe[0], GestioneWallets.COL_RETE);
+        String Blocco = Valore(righe[0], GestioneWallets.COL_BLOCCO);
+        if (!GestioneWallets.LettoDaiNodiPubblici(Rete)) return;
         long UltimoBlocco = 0;
         try {
-            UltimoBlocco = Long.parseLong(Blocco == null ? "" : Blocco.toString().trim());
+            UltimoBlocco = Long.parseLong(Blocco.trim());
         } catch (NumberFormatException ex) {
             //nessun movimento importato: la ricerca e' tutta scaricamento normale (NodoPubblicoDefi.CercaToken)
         }
@@ -903,16 +1314,8 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         } finally {
             NodoPubblicoDefi.ImpostaRicercaToken(null);
         }
-    }//GEN-LAST:event_Bottone_CercaTokenActionPerformed
-
-    /** Un wallet BTC della lista che ha un nome al posto dell'indirizzo, vedi {@link WalletBtcMultiIndirizzo} */
-    private static boolean isWalletBtcMultiIndirizzo(String Wallet, String Rete) {
-        return Rete.equalsIgnoreCase(WalletBtcMultiIndirizzo.RETE) && !Trans_Bitcoin.isValidBitcoinAddress(Wallet);
     }
 
-    
-
-    
     /**
      * Migra i wallet dal vecchio file {@code Wallets.db} (formato {@code IndirizzoWallet;Rete} per
      * riga) al database, se il file esiste ancora. Passo di compatibilità con versioni precedenti
@@ -957,21 +1360,23 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
 
        
     }
-    
-    
-    
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton Bottone_Aggiorna;
     private javax.swing.JButton Bottone_AggiornaSelezionati;
-    private javax.swing.JButton Bottone_CercaToken;
-    private javax.swing.JButton Bottone_IndirizziBTC;
-    private javax.swing.JButton Bottone_InserisciWallet;
+    private javax.swing.JButton Bottone_AggiungiWallet;
+    private javax.swing.JButton Bottone_Altro;
+    private javax.swing.JButton Bottone_Chiudi;
     private javax.swing.JButton Bottone_RimuoviWallet;
-    private javax.swing.JComboBox<String> ComboBox_Rete;
-    private javax.swing.JLabel Label_IndirizzoWallet;
-    private javax.swing.JLabel Label_Rete;
+    private javax.swing.JLabel Label_Riepilogo;
+    private javax.swing.JLabel Label_Selezione;
+    private javax.swing.JPanel Pannello_Azioni;
+    private javax.swing.JPanel Pannello_Barra;
+    private javax.swing.JPanel Pannello_Stato;
+    private javax.swing.JPanel Pannello_Tabella;
     private javax.swing.JScrollPane ScrollPaneTabellaWallets;
+    private javax.swing.JSeparator Separatore_Azioni;
     private javax.swing.JTable TabellaWallets;
-    private javax.swing.JTextField TextField_IndirizzoWallet;
+    private javax.swing.JTextField TextField_Cerca;
     // End of variables declaration//GEN-END:variables
 }

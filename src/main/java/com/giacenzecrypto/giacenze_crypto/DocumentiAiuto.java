@@ -63,6 +63,12 @@ public class DocumentiAiuto {
      */
     public static final String ISEE = "isee.html";
 
+    /**
+     * Come il programma tratta i derivati (perpetui e futures), funzione in bozza: classificazione, doppio effetto, conto
+     * derivati, token del contratto e LIFO, quadri T/RT e W/RW. Rimanda alle sezioni dei manuali con gli esempi.
+     */
+    public static final String DERIVATI = "derivati.html";
+
     /** Elenco delle novità di ogni versione: pagina sola, non ha una copia in PDF */
     public static final String NOVITA_VERSIONI = "changelog.html";
 
@@ -70,7 +76,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

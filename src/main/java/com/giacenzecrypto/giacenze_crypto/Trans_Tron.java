@@ -707,6 +707,16 @@ final class Trans_Tron {
         ultimaTronGrid = System.currentTimeMillis();
     }
 
+    /**
+     * Blocco della transazione {@code hash}, {@code -1} se TronGrid non la conosce: l'importazione di una transazione
+     * singola ({@link ImportaTransazioneSingola}) riparte da quel blocco.
+     */
+    static long BloccoDiTransazione(String hash, BooleanSupplier interrotto) throws IOException, InterruptedException {
+        String testo = Post(IndirizziServizi.Url(IndirizziServizi.TRONGRID) + "/wallet/gettransactioninfobyid",
+                new JSONObject().put("value", hash), interrotto);
+        return new JSONObject(testo).optLong("blockNumber", -1);
+    }
+
     private static boolean Interrotto(BooleanSupplier interrotto) {
         return interrotto != null && interrotto.getAsBoolean();
     }

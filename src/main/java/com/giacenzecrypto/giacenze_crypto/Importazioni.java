@@ -1526,6 +1526,7 @@ public class Importazioni {
         Derivati.NormalizzaTipologia(Valore);
         Derivati.NormalizzaCampo5Margine(Valore);
         MovimentiCrypto.NormalizzaCampo5Commissione(Valore);
+        MovimentiCrypto.NormalizzaNomiMonete(Valore);
         MappaCryptoWallet.put(Chiave, Valore);
         return ClassificabileComeDerivato;
     }
@@ -3463,7 +3464,7 @@ static String F_buildKeyMovimento(String[] riga) {
     String mu = "";
     String qtaU = "";
     if (F_isNumeroNonZero(riga[10])) {       // Campo 10 != "0"
-        mu = F_safe(riga[8]);                // Campo 8: moneta uscita
+        mu = F_safe(riga[8]).trim();         // Campo 8: moneta uscita (senza spazi ai bordi, come in archivio: NormalizzaNomiMonete)
         qtaU = F_normalizzaQta(riga[10]);    // Campo 10: quantità uscita, come numero
     }
 
@@ -3471,7 +3472,7 @@ static String F_buildKeyMovimento(String[] riga) {
     String me = "";
     String qtaE = "";
     if (F_isNumeroNonZero(riga[13])) {       // Campo 13 != "0"
-        me = F_safe(riga[11]);               // Campo 11: moneta entrata
+        me = F_safe(riga[11]).trim();        // Campo 11: moneta entrata (senza spazi ai bordi, come in archivio)
         qtaE = F_normalizzaQta(riga[13]);    // Campo 13: quantità entrata, come numero
     }
 
@@ -5321,6 +5322,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
             if (urlConQueryString) {
                 //Etherscan v2 multichain o Blockscout PRO API: il dominio contiene già una query string
                 urls=Dominio+"&module=account&action="+Tipo+"&address=" + walletAddress + "&startblock=" + BloccoTemp + "&sort=asc" + "&apikey=" + vespa;
+                if (DeFi_BloccoFinale > 0) urls += "&endblock=" + DeFi_BloccoFinale;
             }
             else if (paginazioneBlockscout) {
                 urls=Dominio+"?module=account&action="+Tipo+"&address=" + walletAddress + "&page="+pagina+"&offset="+offsetPagina+"&sort=asc";
@@ -5332,6 +5334,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                 //deve essere quella inserita dall'utente in Opzioni - ApiKey (non va mai hardcodata),
                 //per le altre chain Blockscout è opzionale
                 urls=Dominio+"?module=account&action="+Tipo+"&address=" + walletAddress + "&startblock=" + BloccoTemp + "&sort=asc";
+                if (DeFi_BloccoFinale > 0) urls += "&endblock=" + DeFi_BloccoFinale;
                 if (offsetEsplicito) urls += "&offset=" + offsetPagina;
                 if (vespa != null && !vespa.isBlank()) urls += "&apikey=" + vespa;
             }
@@ -6186,6 +6189,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 while (continueFetching && !progressb.FineThread()) {
                     contatore++;
                     String url = "https://deep-index.moralis.io/api/v2.2/wallets/" + walletAddress + "/history?chain=" + chain + "&limit=100&from_block=" + Block + "&order=asc";
+                    if (DeFi_BloccoFinale > 0) url += "&to_block=" + DeFi_BloccoFinale;
                     if (cursor != null && !cursor.isEmpty() &&!cursor.equalsIgnoreCase("null")) {
                         url += "&cursor=" + cursor;
                     }
@@ -6457,7 +6461,8 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                                             addressNFT,
                                             addr,
                                             qta,
-                                            "NFT"
+                                            "NFT",
+                                            tokenId
                                     );
                                 }
                             }
@@ -6776,6 +6781,120 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         return hash;
     }
 
+    /** Indirizzo, chiave e strada dell'explorer di una rete per un provider: la regola dell'importazione DeFi. */
+    record EndpointExplorer(String indirizzo, String apiKey, boolean cronoscanLegacy) {
+    }
+
+    /**
+     * Indirizzo e chiave dell'explorer per una rete e un provider ({@link #DeFi_ProviderEffettivo}). Unica copia della regola: la usano
+     * l'importazione ({@link #DeFi_RitornaTransazioni}) e la conversione degli NFT ({@link #DeFi_TrasferimentiNFT}).
+     */
+    static EndpointExplorer DeFi_EndpointExplorer(String Rete, String Provider) {
+        boolean usaCronoscanLegacy = Rete.equalsIgnoreCase("CRO") && !Provider.equals("BLOCKSCOUT");
+        String apiKey;
+        String Indirizzo = Principale.Mappa_ChainExplorer.get(Rete)[0];
+        if (Rete.equalsIgnoreCase("CRO")) {
+            apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Cronos");
+        } else if (Provider.equals("BLOCKSCOUT")) {
+            apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout");
+            Indirizzo = DeFi_ProviderBlockscoutUrl(Rete);
+        } else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) {
+            //Nodi pubblici: nessuna chiave, gli indirizzi stanno in NodoPubblicoDefi.RETI
+            apiKey = "";
+        } else if (Provider.equals(NodeRealDefi.PROVIDER)) {
+            //NodeReal non ha un "dominio explorer": l'endpoint lo compone NodeRealDefi dalla rete
+            //e dalla chiave, che sta in un segmento di percorso e non in un parametro
+            apiKey = DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY);
+        } else {
+            apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan");
+        }
+        return new EndpointExplorer(Indirizzo, apiKey, usaCronoscanLegacy);
+    }
+
+    /** Una lista dell'explorer ({@code txlist}, {@code tokentx}, {@code tokennfttx}, {@code token1155tx}, {@code txlistinternal}) dal provider giusto. */
+    static Object[] DeFi_ScaricaLista(EndpointExplorer e, String Provider, String Rete, String walletAddress, String Tipo, String Blocco,
+            Component ccc, Download progressb) {
+        if (e.cronoscanLegacy()) return DeFi_RitornaTransazioniCronoscan(e.indirizzo(), walletAddress, Tipo, Blocco, e.apiKey(), ccc, progressb);
+        if (Provider.equals(NodeRealDefi.PROVIDER)) return NodeRealDefi.Scarica(e.apiKey(), Rete, walletAddress, Tipo, Blocco, ccc, progressb);
+        if (Provider.equals(NodoPubblicoDefi.PROVIDER)) return NodoPubblicoDefi.Scarica(Rete, walletAddress, Tipo, Blocco, ccc, progressb);
+        return DeFi_RitornaTransazioniEtherscan(e.indirizzo(), walletAddress, Tipo, Blocco, e.apiKey(), ccc, progressb);
+    }
+
+    /** {@code true} se la rete con quel provider si legge da Moralis (BSC, Base, Avalanche fuori da Blockscout, NodeReal e nodi pubblici). */
+    static boolean DeFi_UsaMoralis(String Rete, String Provider) {
+        return (Rete.equalsIgnoreCase("BSC") || Rete.equalsIgnoreCase("BASE") || Rete.equalsIgnoreCase("AVAX"))
+                && !Provider.equals("BLOCKSCOUT") && !Provider.equals(NodeRealDefi.PROVIDER)
+                && !Provider.equals(NodoPubblicoDefi.PROVIDER);
+    }
+
+    /**
+     * I trasferimenti NFT di un contratto per un wallet, riscaricati dall'explorer con la stessa strada dell'importazione: servono alla
+     * conversione di un contratto da per contratto a per id ({@link Principale_ConversioneNFT}), per le righe importate senza l'id.
+     * Nessuna riga viene scritta.
+     *
+     * @param daBlocco primo blocco da leggere (quello della riga più vecchia del contratto)
+     * @return righe {@code {hash, tokenId, quantità con segno per il wallet}}, {@code null} se lo scaricamento non è riuscito
+     */
+    static List<String[]> DeFi_TrasferimentiNFT(String walletAddress, String Rete, String Contratto, long daBlocco, Component ccc, Download progressb) {
+        String Provider = DeFi_ProviderEffettivo(Rete);
+        //I nodi pubblici seguono in avanti gli stati dei token gia' noti: la storia dei trasferimenti NFT di un contratto non la danno
+        //(provato il 02/12/2026 su Base: 3 minuti e nessun trasferimento). Al loro posto Blockscout, o Etherscan con la chiave
+        boolean NodiSostituiti = Provider.equals(NodoPubblicoDefi.PROVIDER);
+        if (NodiSostituiti) {
+            String ChiaveEtherscan = DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan");
+            String Blockscout = DeFi_ProviderBlockscoutUrl(Rete);
+            //Prima Blockscout: senza chiave e con tutta la storia. Etherscan con la chiave gratuita non copre tutte le reti (Base no)
+            if (Blockscout != null && !Blockscout.isBlank()) Provider = "BLOCKSCOUT";
+            else if (ChiaveEtherscan != null && !ChiaveEtherscan.isBlank()) Provider = "ETHERSCAN";
+            else {
+                LoggerGC.ScriviErrore("Numeri dei token NFT su " + Rete + ": con i nodi pubblici non si possono cercare, serve una ApiKey Etherscan o un'istanza Blockscout");
+                return null;
+            }
+        }
+        List<String[]> out = new ArrayList<>();
+        String Blocco = String.valueOf(Math.max(0, daBlocco));
+        //Moralis solo se e' la strada dell'importazione: al posto dei nodi pubblici si usa sempre l'explorer scelto qui sopra
+        if (!NodiSostituiti && DeFi_UsaMoralis(Rete, Provider)) {
+            Map<String, TransazioneDefi> mappa = DeFi_RitornaTransazioniMoralis(walletAddress, Rete, Blocco, ccc, progressb);
+            if (mappa == null) return null;
+            for (TransazioneDefi t : mappa.values()) {
+                t.IdentificaTipoTransazione();
+                for (Map<String, TransazioneDefi.ValoriToken> lato : List.of(t.RitornaMappaTokenEntrata(), t.RitornaMappaTokenUscita())) {
+                    for (TransazioneDefi.ValoriToken v : lato.values()) {
+                        if (v.TokenId != null && Contratto.equalsIgnoreCase(v.MonetaAddress)) out.add(new String[]{t.HashTransazione, v.TokenId, v.Qta});
+                    }
+                }
+            }
+            return out;
+        }
+        EndpointExplorer e = DeFi_EndpointExplorer(Rete, Provider);
+        for (String Tipo : new String[]{"tokennfttx", "token1155tx"}) {
+            Object[] Risposta = DeFi_ScaricaLista(e, Provider, Rete, walletAddress, Tipo, Blocco, ccc, progressb);
+            if (Risposta == null) return null;
+            JSONArray lista = (JSONArray) Risposta[1];
+            if (lista == null) continue;
+            for (int i = 0; i < lista.length(); i++) {
+                JSONObject t = lista.getJSONObject(i);
+                if (!Contratto.equalsIgnoreCase(DeFi_LeggiCampoOpzionale(t, "contractAddress"))) continue;
+                String id = IdentitaNFT.TokenIdNormalizzato(DeFi_LeggiCampoOpzionale(t, "tokenID"));
+                if (id == null) continue;
+                String qta = "1";
+                if (Tipo.equals("token1155tx")) {
+                    qta = DeFi_LeggiCampoOpzionale(t, "tokenValue");
+                    if (qta.isBlank()) qta = DeFi_LeggiCampoOpzionale(t, "value");
+                    if (qta.isBlank()) continue;
+                }
+                String hash = DeFi_LeggiCampoOpzionale(t, "hash");
+                String from = DeFi_LeggiCampoOpzionale(t, "from");
+                String to = DeFi_LeggiCampoOpzionale(t, "to");
+                //Un trasferimento al proprio indirizzo e' un'uscita e un'entrata
+                if (walletAddress.equalsIgnoreCase(from)) out.add(new String[]{hash, id, "-" + qta});
+                if (walletAddress.equalsIgnoreCase(to)) out.add(new String[]{hash, id, qta});
+            }
+        }
+        return out;
+    }
+
     /**
      * Ricava il simbolo di un token dai metadati dell'explorer applicando i fallback previsti quando il
      * contratto non espone {@code symbol()}: prima il {@code tokenID} (che per NFT/ERC1155 identifica il
@@ -6795,6 +6914,21 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         if (simbolo.isBlank()) simbolo = DeFi_LeggiCampoOpzionale(transaction, "tokenID");
         if (simbolo.isBlank()) simbolo = tokenAddress;
         return simbolo;
+    }
+
+    /**
+     * Ultimo blocco da leggere, {@code 0} = fino all'ultimo della catena (il caso di sempre). Lo imposta solo
+     * l'importazione di una transazione singola ({@link ImportaTransazioneSingola}), che legge il solo blocco della
+     * transazione, e lo rimette a {@code 0} in un {@code finally}. È un tetto di velocità, non di correttezza:
+     * i downloader che non lo leggono (Tron, Solana, Bitcoin, Cronos) scaricano fino all'ultimo blocco e
+     * il filtro per hash tiene comunque la sola transazione chiesta.
+     */
+    static volatile long DeFi_BloccoFinale = 0;
+
+    /** {@code min(ultimo, DeFi_BloccoFinale)} quando il tetto è impostato. */
+    static long DeFi_LimitaBlocco(long ultimo) {
+        long tetto = DeFi_BloccoFinale;
+        return tetto > 0 && tetto < ultimo ? tetto : ultimo;
     }
 
     /**
@@ -7050,9 +7184,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 }
 
             } 
-            else if ((Rete.equalsIgnoreCase("BSC")||Rete.equalsIgnoreCase("BASE")||Rete.equalsIgnoreCase("AVAX"))
-                    && !Provider.equals("BLOCKSCOUT") && !Provider.equals(NodeRealDefi.PROVIDER)
-                    && !Provider.equals(NodoPubblicoDefi.PROVIDER)) {
+            else if (DeFi_UsaMoralis(Rete, Provider)) {
 
                     //Se ho dei portafogli non gestiti da etherscan li passo alla funzione che si occupa di cercare i dati su Moralis
             String moralisApiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Moralis");
@@ -7190,24 +7322,11 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 //CRO usa sempre l'ApiKey Cronos (stesso dominio explorer-api.cronos.org, sia con Blockscout che con Cronoscan legacy);
                 //per le altre chain, se Provider è Blockscout uso l'URL Blockscout (verificato o personalizzato) con l'eventuale ApiKey Blockscout opzionale;
                 //altrimenti Etherscan v2 come prima
-                boolean usaCronoscanLegacy = Rete.equalsIgnoreCase("CRO") && !Provider.equals("BLOCKSCOUT");
-                String apiKey;
-                String Indirizzo = Principale.Mappa_ChainExplorer.get(Rete)[0];
-                if (Rete.equalsIgnoreCase("CRO")) {
-                    apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Cronos");
-                } else if (Provider.equals("BLOCKSCOUT")) {
-                    apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout");
-                    Indirizzo = DeFi_ProviderBlockscoutUrl(Rete);
-                } else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) {
-                    //Nodi pubblici: nessuna chiave, gli indirizzi stanno in NodoPubblicoDefi.RETI
-                    apiKey = "";
-                } else if (Provider.equals(NodeRealDefi.PROVIDER)) {
-                    //NodeReal non ha un "dominio explorer": l'endpoint lo compone NodeRealDefi dalla rete
-                    //e dalla chiave, che sta in un segmento di percorso e non in un parametro
-                    apiKey = DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY);
-                } else {
-                    apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan");
-                }
+                //Indirizzo e chiave dell'explorer: una regola sola (DeFi_EndpointExplorer), usata anche dalla conversione degli NFT
+                EndpointExplorer Endpoint = DeFi_EndpointExplorer(Rete, Provider);
+                boolean usaCronoscanLegacy = Endpoint.cronoscanLegacy();
+                String apiKey = Endpoint.apiKey();
+                String Indirizzo = Endpoint.indirizzo();
                 String MonetaRete = Principale.Mappa_ChainExplorer.get(Rete)[2];
                 //String vespa = vespa(apiKey, "paperino");
                 progressb.SetLabel("Scaricamento da " + walletAddress + " ("+Rete+") in corso...");
@@ -7221,10 +7340,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 //PARTE 1 : Recupero la lista delle transazioni
                 progressb.SetMessaggioAvanzamento("Preparazione fase 1 di 5");
                 Object Risposta[];
-                if (usaCronoscanLegacy)Risposta = DeFi_RitornaTransazioniCronoscan(Indirizzo, walletAddress, "txlist", Blocco, apiKey, ccc, progressb);
-                else if (Provider.equals(NodeRealDefi.PROVIDER)) Risposta = NodeRealDefi.Scarica(apiKey, Rete, walletAddress, "txlist", Blocco, ccc, progressb);
-                else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) Risposta = NodoPubblicoDefi.Scarica(Rete, walletAddress, "txlist", Blocco, ccc, progressb);
-                else Risposta = DeFi_RitornaTransazioniEtherscan(Indirizzo, walletAddress, "txlist", Blocco, apiKey, ccc, progressb);
+                Risposta = DeFi_ScaricaLista(Endpoint, Provider, Rete, walletAddress, "txlist", Blocco, ccc, progressb);
                 if (Risposta == null) {
                     return null;//se in errore termino il ciclo
                 }
@@ -7233,10 +7349,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
 
                 //PARTE 2  : Recupero la lista delle transazioni dei token bsc20 
                 progressb.SetMessaggioAvanzamento("Preparazione fase 2 di 5");
-                if (usaCronoscanLegacy)Risposta = DeFi_RitornaTransazioniCronoscan(Indirizzo, walletAddress, "tokentx", Blocco, apiKey, ccc, progressb);
-                else if (Provider.equals(NodeRealDefi.PROVIDER)) Risposta = NodeRealDefi.Scarica(apiKey, Rete, walletAddress, "tokentx", Blocco, ccc, progressb);
-                else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) Risposta = NodoPubblicoDefi.Scarica(Rete, walletAddress, "tokentx", Blocco, ccc, progressb);
-                else Risposta = DeFi_RitornaTransazioniEtherscan(Indirizzo, walletAddress, "tokentx", Blocco, apiKey, ccc, progressb);
+                Risposta = DeFi_ScaricaLista(Endpoint, Provider, Rete, walletAddress, "tokentx", Blocco, ccc, progressb);
                  if (Risposta == null) {
                     return null;//se in errore termino il ciclo
                 }
@@ -7245,10 +7358,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
 
                 //PARTE 3: Recupero la lista delle transazioni dei token erc721 (NFT) 
                 progressb.SetMessaggioAvanzamento("Preparazione fase 3 di 5");
-                if (usaCronoscanLegacy)Risposta = DeFi_RitornaTransazioniCronoscan(Indirizzo, walletAddress, "tokennfttx", Blocco, apiKey, ccc, progressb);
-                else if (Provider.equals(NodeRealDefi.PROVIDER)) Risposta = NodeRealDefi.Scarica(apiKey, Rete, walletAddress, "tokennfttx", Blocco, ccc, progressb);
-                else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) Risposta = NodoPubblicoDefi.Scarica(Rete, walletAddress, "tokennfttx", Blocco, ccc, progressb);
-                else Risposta = DeFi_RitornaTransazioniEtherscan(Indirizzo, walletAddress, "tokennfttx", Blocco, apiKey, ccc, progressb);
+                Risposta = DeFi_ScaricaLista(Endpoint, Provider, Rete, walletAddress, "tokennfttx", Blocco, ccc, progressb);
                 if (Risposta == null) {
                     return null;//se in errore termino il ciclo
                 }
@@ -7257,10 +7367,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 
                 //PARTE 4: Recupero la lista delle transazioni dei token erc1155 
                 progressb.SetMessaggioAvanzamento("Preparazione fase 4 di 5");
-                if (usaCronoscanLegacy)Risposta = DeFi_RitornaTransazioniCronoscan(Indirizzo, walletAddress, "token1155tx", Blocco, apiKey, ccc, progressb);
-                else if (Provider.equals(NodeRealDefi.PROVIDER)) Risposta = NodeRealDefi.Scarica(apiKey, Rete, walletAddress, "token1155tx", Blocco, ccc, progressb);
-                else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) Risposta = NodoPubblicoDefi.Scarica(Rete, walletAddress, "token1155tx", Blocco, ccc, progressb);
-                else Risposta = DeFi_RitornaTransazioniEtherscan(Indirizzo, walletAddress, "token1155tx", Blocco, apiKey, ccc, progressb);
+                Risposta = DeFi_ScaricaLista(Endpoint, Provider, Rete, walletAddress, "token1155tx", Blocco, ccc, progressb);
                 if (Risposta == null) {
                     return null;//se in errore termino il ciclo
                 }
@@ -7269,10 +7376,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
 
                 //PARTE 5: Recupero delle transazioni interne
                 progressb.SetMessaggioAvanzamento("Preparazione fase 5 di 5");
-                if (usaCronoscanLegacy)Risposta = DeFi_RitornaTransazioniCronoscan(Indirizzo, walletAddress, "txlistinternal", Blocco, apiKey, ccc, progressb);
-                else if (Provider.equals(NodeRealDefi.PROVIDER)) Risposta = NodeRealDefi.Scarica(apiKey, Rete, walletAddress, "txlistinternal", Blocco, ccc, progressb);
-                else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) Risposta = NodoPubblicoDefi.Scarica(Rete, walletAddress, "txlistinternal", Blocco, ccc, progressb);
-                else Risposta = DeFi_RitornaTransazioniEtherscan(Indirizzo, walletAddress, "txlistinternal", Blocco, apiKey, ccc, progressb);
+                Risposta = DeFi_ScaricaLista(Endpoint, Provider, Rete, walletAddress, "txlistinternal", Blocco, ccc, progressb);
                 if (Risposta == null) {
                     return null;//se in errore termino il ciclo
                 }
@@ -7488,7 +7592,8 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         qta = value;
                     }
                     progressb.SetMessaggioAvanzamento("Scaricamento Prezzi del " + Data.split(" ")[0] + " in corso");
-                    trans.InserisciMonete(tokenSymbol, tokenName, tokenAddress, AddressNoWallet, qta, "NFT");
+                    //L'id entra nel nome dell'NFT (IdentitaNFT) e tiene separati gli id dello stesso contratto nella stessa transazione
+                    trans.InserisciMonete(tokenSymbol, tokenName, tokenAddress, AddressNoWallet, qta, "NFT", DeFi_LeggiCampoOpzionale(transaction, "tokenID"));
                     // System.out.println(from + " - "+hash+" - B3 - "+trans.QtaCommissioni );
                     ava++;
                     progressb.SetAvanzamento(ava);
@@ -7570,7 +7675,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                                 qta = value;
                             }
                             progressb.SetMessaggioAvanzamento("Scaricamento Prezzi del " + Data.split(" ")[0] + " in corso");
-                            trans.InserisciMonete(tokenSymbol, tokenName, tokenAddress, AddressNoWallet, qta, Tipo);
+                            trans.InserisciMonete(tokenSymbol, tokenName, tokenAddress, AddressNoWallet, qta, Tipo, DeFi_LeggiCampoOpzionale(transaction, "tokenID"));
 
                             // System.out.println(tokenSymbol+" - "+qta);
                             //System.out.println(from + " - "+hash+" - B2 - "+trans.QtaCommissioni );

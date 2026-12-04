@@ -66,8 +66,8 @@ public final class LayoutColonneMovimenti {
     /** Ordine di default delle colonne visibili: coincide con lo storico di NascondiColonneTabellaCrypto(). */
     static final List<Integer> ORDINE_DEFAULT = List.of(1, 3, 4, 5, 6, 8, 10, 11, 13, 15, 17, 19, 44);
 
-    /** Indice di model massimo esistente (0-based): 40 = Fonte Prezzi, 41 = Alias Gruppo Wallet, 42 = Operazione, 43 = Derivato (marcatore v[44]), 44 = PnL Derivati in Euro (v[46]), 45 = PnL Crypto e Derivati (v[19] + v[46], solo vista). */
-    static final int COLONNA_MASSIMA = 45;
+    /** Indice di model massimo esistente (0-based): 40 = Fonte Prezzi, 41 = Alias Gruppo Wallet, 42 = Operazione, 43 = Derivato (marcatore v[44]), 44 = PnL Derivati in Euro (v[46]), 45 = PnL Crypto e Derivati (v[19] + v[46], solo vista), 46 = Corrispettivo fiscale ({@link Prestiti#ColonnaCorrispettivo}, solo vista). */
+    static final int COLONNA_MASSIMA = 46;
 
     /**
      * Ciò che distingue una tabella personalizzabile dall'altra. Gli indici sono sempre quelli del
@@ -415,6 +415,7 @@ public final class LayoutColonneMovimenti {
         preferita(cm, inizio + 42, 150);   // Operazione
         preferita(cm, inizio + 44, 100);   // PnL Derivati in Euro
         preferita(cm, inizio + 45, 110);   // PnL Crypto e Derivati
+        preferita(cm, inizio + 46, 100);   // Corrispettivo fiscale
     }
 
     private static void preferita(TableColumnModel cm, int modelIndex, int pref) {

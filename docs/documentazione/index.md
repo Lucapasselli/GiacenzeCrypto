@@ -14,6 +14,7 @@ scaricarla o stamparla.
 | **[Calcolo delle plusvalenze e opzioni](calcolo-plusvalenze-opzioni.html)** — normativa di riferimento, metodo LIFO con esempi, opzioni di calcolo, funzione *RT & Analisi P&L* | | [PDF](calcolo-plusvalenze-opzioni.pdf) |
 | **[Opzioni di calcolo del Quadro RW](opzioni-calcolo-rw.html)** — come vengono composti i righi del quadro W/RW, casi studio e gestione degli errori | | [PDF](opzioni-calcolo-rw.pdf) |
 | **[Classificazione dei movimenti](classificazioni-movimenti.html)** — come classificare depositi e prelievi, opzione per opzione | | [PDF](classificazioni-movimenti.pdf) |
+| **[Prestiti in cripto](prestiti.html)** — come il programma tratta collaterale, fondi, interessi, restituzione, liquidazione e rinnovo, il giro di AAVE versione 3 e come classificare a mano i prestiti, con esempi completi | | [PDF](prestiti.pdf) |
 | **[Esportazione e importazione da CSV](export-import-csv.html)** — come estrarre i file dalle piattaforme e caricarli nel programma | | [PDF](export-import-csv.pdf) |
 | **[Particolarità degli import per exchange](particolarita-exchange.html)** — exchange per exchange, quali file scaricare, quali file accessori servono e in che ordine importarli | | [PDF](particolarita-exchange.pdf) |
 | **[Giacenze a data](giacenze-a-data.html)** — la scheda che mostra i token posseduti a una data: tabella, costo di carico, prezzi da correggere, dettaglio dei movimenti, grafico, rettifica delle giacenze, token SCAM e confronto con blockchain ed exchange | | [PDF](giacenze-a-data.pdf) |

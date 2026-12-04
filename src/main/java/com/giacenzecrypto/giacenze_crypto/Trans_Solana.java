@@ -506,6 +506,30 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
         return owner;
     }
 
+    /**
+     * Slot della transazione {@code firma} (finalizzata), {@code -1} se Helius non la conosce: l'importazione di una
+     * transazione singola ({@link ImportaTransazioneSingola}) riparte da lì. Senza ApiKey Helius non si legge Solana.
+     */
+    static long SlotDiTransazione(String firma) throws IOException {
+        if (Funzioni.ReteDisabilitataPerTest) throw new IOException("rete disabilitata nei test");
+        String chiave = DatabaseH2.Opzioni_Leggi("ApiKey_Helius");
+        if (chiave == null || chiave.isBlank()) throw new IOException("manca la ApiKey Helius (Opzioni - ApiKey)");
+        String corpo = new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "getTransaction")
+                .put("params", new JSONArray().put(firma).put(new JSONObject().put("encoding", "json")
+                        .put("maxSupportedTransactionVersion", 0).put("commitment", "finalized"))).toString();
+        Request request = new Request.Builder().url(HELIUS_RPC_URL2 + "?api-key=" + chiave)
+                .post(RequestBody.create(corpo, MediaType.get("application/json"))).build();
+        try (Response response = httpClient.newCall(request).execute()) {
+            String testo = response.body() == null ? "" : response.body().string();
+            //Mai l'indirizzo nel messaggio: contiene la chiave
+            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code() + " da Helius");
+            JSONObject j = new JSONObject(testo);
+            if (j.optJSONObject("error") != null) throw new IOException("Helius: " + j.getJSONObject("error").optString("message"));
+            JSONObject ris = j.optJSONObject("result");
+            return ris == null ? -1 : ris.optLong("slot", -1);
+        }
+    }
+
     private static final int MAX_RETRY_GET_ACCOUNT_OWNER = 3;
 
     private static String getAccountOwner(String tokenAccount) throws IOException {

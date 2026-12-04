@@ -10,6 +10,7 @@ title: ISEE, il patrimonio per la DSU
 - [Calcolare i rapporti di un anno](#calcolare)
 - [La tabella dei rapporti](#tabella)
 - [Come nascono i rapporti](#rapporti)
+- [La carta prepagata Crypto.com](#carta-prepagata)
 - [Il dettaglio di un rapporto](#dettaglio)
 - [Scrivere i dati di un rapporto](#modifica)
 - [La giacenza media giornaliera dei rapporti 99](#media)
@@ -22,8 +23,8 @@ title: ISEE, il patrimonio per la DSU
 
 ## A cosa serve {#a-cosa-serve}
 
-Il tab *ISEE* prepara i dati del **Quadro FC2** della DSU, il patrimonio mobiliare, per le cripto-attività e per la
-liquidità tenuta presso gli exchange. Per ogni rapporto mostra quello che il quadro chiede:
+Il tab *ISEE* prepara i dati del **Quadro FC2** della DSU, il patrimonio mobiliare, per le cripto-attività, per la
+liquidità tenuta presso gli exchange e per il saldo della [carta prepagata Crypto.com](#carta-prepagata). Per ogni rapporto mostra quello che il quadro chiede:
 
 - il **tipo di rapporto**: *01* conto corrente oppure *99* altri strumenti,
 - il **codice dell'operatore** e l'**identificativo** del rapporto,
@@ -76,7 +77,7 @@ rapporti 01 e dei rapporti 99. Nell'esempio: *3 rapporti, valore al 31/12: 01 = 
 
 | Colonna | Che cosa mostra |
 |---|---|
-| **Gruppo** | il gruppo wallet del rapporto, con il suo alias |
+| **Gruppo** | il gruppo wallet del rapporto, con il suo alias. Per la carta prepagata il nome della carta |
 | **Tipo rapporto** | *01 Conto corrente* oppure *99 Altri strumenti* |
 | **Codice operatore** | il codice dell'intermediario: *E* seguita dall'identificativo fiscale per un intermediario estero, il codice fiscale per uno italiano, *END* quando non c'è un intermediario o il dato manca |
 | **Identificativo** | l'alias del gruppo seguito da quello scritto con *Modifica dati* (l'IBAN, il numero di conto o l'ID utente), per esempio *Binance - 0123456*, così si capisce di quale operatore si parla. Se non è stato scritto compare il solo nome del gruppo, con un avviso |
@@ -140,6 +141,45 @@ La data di inizio è, nell'ordine:
 La data di fine è la data di chiusura scritta con *Modifica dati*, oppure il giorno prima di un cambio di operatore.
 Le due date compaiono solo se cadono nell'anno. La data di fine **non** si ricava dai movimenti: un conto a saldo zero
 di solito resta aperto. Se il saldo del gruppo è a zero dal giorno di un movimento dell'anno, un avviso lo segnala.
+
+## La carta prepagata Crypto.com {#carta-prepagata}
+
+Le istruzioni della DSU (paragrafi 4.1 e 4.2 del Quadro FC2) dicono come si indicano le carte prepagate:
+
+- una carta prepagata **con IBAN** è assimilata al conto corrente: codice **01**, con il saldo al 31/12 e la giacenza
+  media annua,
+- una carta prepagata **senza IBAN** va indicata con il codice **99**, con il valore al 31/12.
+
+La carta Crypto.com si ricarica dal Fiat Wallet: l'IBAN in euro è quello del Fiat Wallet, la carta non ne ha uno suo.
+Per questo il tab le dà un rapporto **99 a parte**, che compare in tabella con il nome *Carta Crypto.com*, subito dopo i
+rapporti del gruppo di Crypto.com. Il Fiat Wallet resta dov'era, nella liquidità del suo gruppo: una ricarica della carta
+esce dal Fiat Wallet ed entra nella carta, quindi lo stesso denaro non conta due volte.
+
+**Il saldo al 31/12** è la somma delle righe della carta caricate nel tab *Crypto.com*, sotto-scheda *Carta*: ricariche e
+rimborsi in più, spese, prelievi e commissioni in meno, fino alla fine del 31/12. Un esempio: ricarica di 200 euro il
+01/03/2024, spesa di 50 euro il 10/03/2024, spesa di 180 euro e ricarica di 100 euro il 01/07/2024, saldo al 31/12/2024
+200 − 50 − 180 + 100 = 70 euro.
+
+Il file della carta può avere dei buchi, per esempio i mesi di una carta vecchia mai scaricati. Allora il saldo
+ricostruito non è quello vero, e un avviso lo dice quando a fine giornata il saldo scende sotto zero. Dentro la
+giornata no: un pagamento registrato pochi minuti prima della ricarica non è un buco. Per questo, con **Modifica
+dati**, sulla carta si può scrivere anche il **saldo al 31/12** dell'anno calcolato, letto dall'estratto della carta:
+
+- vale **solo per quell'anno**, gli altri campi valgono per tutti,
+- se c'è, è il valore del rapporto. In tabella il valore porta la scritta *(a mano)*, e un avviso dice quanto risulterebbe
+  dalle righe se è diverso,
+- vuoto, il valore torna quello ricostruito dalle righe.
+
+Il codice operatore e l'identificativo della carta non arrivano dai periodi FIAT, perché l'emittente della carta può non
+essere la società dell'app. Finché non li scrivi con *Modifica dati* il codice è *END* e l'identificativo è il nome della
+carta, ciascuno con un avviso. La data di inizio è la prima riga della carta, se cade nell'anno. La data di fine è solo
+quella di chiusura scritta a mano.
+
+La giacenza media della carta, informativa come per gli altri rapporti 99, si calcola con il pulsante *Media giornaliera*:
+è in euro, quindi non servono prezzi.
+
+Le altre carte (Binance, OKX, ether.fi, MiniPay e simili) spendono il saldo del loro gruppo wallet, che è già nel rapporto
+99 del gruppo: non hanno un rapporto a parte.
 
 ## Il dettaglio di un rapporto {#dettaglio}
 
@@ -340,6 +380,8 @@ riscritti su quel rapporto con *Modifica dati*.
 | Identificativo, operatore corretto, apertura, chiusura | il tab ISEE, con *Modifica dati* |
 | Quantità e prezzi di fine anno | i movimenti e la fotografia del quadro W/RW, vedi [Valori di inizio e fine anno](opzioni-calcolo-rw.html#valori-di-inizio-e-fine-anno) |
 | Prezzi di un giorno che mancano | la finestra dei [prezzi mancanti](#prezzi-mancanti) o le altre schede dei prezzi personalizzati |
+| Righe della carta Crypto.com | il tab *Crypto.com*, sotto-scheda *Carta*, oppure *Carica CSV*, voce *Crypto.com - Carta CSV* |
+| Saldo al 31/12 della carta scritto a mano | il tab ISEE, con *Modifica dati* sulla riga della carta |
 
 ## Domande frequenti {#domande}
 
@@ -374,7 +416,8 @@ dopo il programma chiede solo quelli che mancano.
 
 ## Limiti e cose da sapere {#limiti}
 
-- Il tab prepara il solo Quadro FC2 del dichiarante, per cripto-attività e liquidità presso gli exchange. Gli altri
+- Il tab prepara il solo Quadro FC2 del dichiarante, per cripto-attività, liquidità presso gli exchange e carta
+  prepagata Crypto.com. Gli altri
   quadri della DSU e gli altri componenti del nucleo restano fuori.
 - Il programma non conosce IBAN, numeri di conto e date di apertura dei conti: i dati che mancano compaiono come avvisi.
 - Un rapporto è un gruppo wallet. Chi tiene più wallet personali nello stesso gruppo ha un solo rapporto. Per avere

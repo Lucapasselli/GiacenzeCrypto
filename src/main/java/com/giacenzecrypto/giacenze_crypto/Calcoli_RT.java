@@ -306,6 +306,8 @@ public class Calcoli_RT {
             //Se inoltre è un movimento fiscalmente rilevante mi salvo costo di carico, valore transazione e plusvalenza divisa per anno
             //dobbiamo controllare i cashback come vengono gestiti.
             if (v[33].equals("S")) {
+                //Corrispettivo: il valore della riga, salvo restituzioni e liquidazioni dei prestiti al valore del prestito (Prestiti)
+                String Corrispettivo = Prestiti.CorrispettivoFiscale(v);
                 //Un deposito FIAT che realizza (rimborso da fallimento oltre il credito, FallimentiPiattaforme) non ha
                 //una voce per moneta, perche' la PARTE 1 salta i FIAT: gliene do una a giacenza zero, per la plusvalenza
                 if (Monete[Uscita].Moneta.isBlank() && MappaMoneta_PlusXMoneta.get(ChiaveE) == null) {
@@ -321,7 +323,7 @@ public class Calcoli_RT {
                     //Stessa moneta su cui il blocco qui sotto scrive vendite, costi e plusvalenza
                     String MonetaRealizzo=Monete[Uscita].Moneta.isBlank()?Monete[Entrata].Moneta:Monete[Uscita].Moneta;
                     ritorno.AccumulaRealizzatoGruppo(Anno,GruppoReale,MonetaRealizzo,
-                            v[15].isEmpty()?BigDecimal.ZERO:new BigDecimal(v[15]),
+                            Corrispettivo.isEmpty()?BigDecimal.ZERO:new BigDecimal(Corrispettivo),
                             v[16].isEmpty()?BigDecimal.ZERO:new BigDecimal(v[16]),
                             Funzioni_isNumeric(v[19], false)?new BigDecimal(v[19]):BigDecimal.ZERO);
                 }
@@ -383,10 +385,10 @@ public class Calcoli_RT {
                     
                     }
                 }
-                if (!v[15].isEmpty()) {
+                if (!Corrispettivo.isEmpty()) {
                     //System.out.println(Monete[Uscita].Moneta);
-                    Vendite = Vendite.add(new BigDecimal(v[15]));
-                    PlusAnno[2] = PlusAnno[2].add(new BigDecimal(v[15]));
+                    Vendite = Vendite.add(new BigDecimal(Corrispettivo));
+                    PlusAnno[2] = PlusAnno[2].add(new BigDecimal(Corrispettivo));
                     //adesso solo per le moete uscite salvo il valore della vendita per moneta
                     //DA FARE!!!
                     //Il Valore Vendita lo realizzo o vendendo oppure se ho un earn
@@ -399,7 +401,7 @@ public class Calcoli_RT {
                             .get(Anno)
                             .get(GruppoWallet)
                             .get(ChiaveE)
-                            .Get_ValVendite().add(new BigDecimal(v[15]));
+                            .Get_ValVendite().add(new BigDecimal(Corrispettivo));
                         MappaAnno_MappaGrWallet_MappaMoneta_PlusXMoneta
                             .get(Anno)
                             .get(GruppoWallet)
@@ -411,7 +413,7 @@ public class Calcoli_RT {
                             .get(Anno)
                             .get(GruppoWallet)
                             .get(ChiaveU)
-                            .Get_ValVendite().add(new BigDecimal(v[15]));
+                            .Get_ValVendite().add(new BigDecimal(Corrispettivo));
                         MappaAnno_MappaGrWallet_MappaMoneta_PlusXMoneta
                             .get(Anno)
                             .get(GruppoWallet)

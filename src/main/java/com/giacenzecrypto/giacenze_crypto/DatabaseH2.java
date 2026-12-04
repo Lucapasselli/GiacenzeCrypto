@@ -514,6 +514,7 @@ public class DatabaseH2 {
             //riversano qui toccando SOLO le righe Origine=SISTEMA.
             Principale_GruppiWalletRW.Pers_RW_SeminaERiconcilia();
             PrezziPersonalizzati_MigraSymbolMaiuscolo();
+            PrezziPersonalizzati_MigraSymbolSenzaSpazi();
 
             //Dati dei rapporti ISEE scritti dall'utente (2026-11-05, RapportiISEE). L'identificativo ISEE che
             //stava sul periodo FIAT si sposta qui a ogni apertura (anche dopo il ripristino di un backup
@@ -2003,6 +2004,10 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         if (address_chain == null || address_chain.isEmpty()) {
             throw new IllegalArgumentException("address_chain non pu\u00f2 essere nullo o vuoto.");
         }
+        //I nomi delle monete non hanno spazi ai bordi (MovimentiCrypto.NormalizzaNomiMonete): il nuovo nome si scrive sui movimenti
+        //a ogni caricamento della tabella, con uno spazio rimetterebbe il token su un'altra pila
+        if (VecchioNome != null) VecchioNome = VecchioNome.trim();
+        if (NuovoNome != null) NuovoNome = NuovoNome.trim();
         if (VecchioNome == null || VecchioNome.isEmpty()) {
             throw new IllegalArgumentException("VecchioNome non pu\u00f2 essere nullo o vuoto.");
         }
@@ -2040,8 +2045,9 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
                 checkStatement.setString(1, address_chain);
                 try (ResultSet resultSet = checkStatement.executeQuery()) {
                     if (resultSet.next()) {
-                        Risultato[0] = resultSet.getString("VecchioNome");
-                        Risultato[1] = resultSet.getString("NuovoNome");
+                        //Senza spazi ai bordi anche per le righe salvate prima del 02/12/2026 (vedi RinominaToken_Scrivi)
+                        Risultato[0] = SenzaSpaziAiBordi(resultSet.getString("VecchioNome"));
+                        Risultato[1] = SenzaSpaziAiBordi(resultSet.getString("NuovoNome"));
                     }
                 }
             }
@@ -2159,7 +2165,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
             try (PreparedStatement checkStatement = connection.prepareStatement(checkIfExistsSQL);
                  ResultSet resultSet = checkStatement.executeQuery()) {
                 while (resultSet.next()) {
-                    String Nome = resultSet.getString("NuovoNome");
+                    String Nome = SenzaSpaziAiBordi(resultSet.getString("NuovoNome"));
                     String ID = resultSet.getString("address_chain");
                     Mappa_NomiToken.put(ID, Nome);
                 }
@@ -2170,6 +2176,11 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         }
         return Mappa_NomiToken;
         //Con questa query ritorno sia il vecchio che il nuovo nome
+    }
+
+    /** Un nome di token senza spazi all'inizio e alla fine, {@code null} resta {@code null}. */
+    private static String SenzaSpaziAiBordi(String nome) {
+        return nome == null ? null : nome.trim();
     }
         
         
@@ -2975,6 +2986,103 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
         }
+    }
+
+    /**
+     * I nomi delle monete non hanno spazi ai bordi dal 02/12/2026 ({@link MovimentiCrypto#NormalizzaNomiMonete}): un prezzo
+     * personalizzato salvato per nome con uno spazio (un NFT senza simbolo, {@code " (0X…)"}) non verrebbe più riletto. Una volta sola,
+     * come {@link #PrezziPersonalizzati_MigraSymbolMaiuscolo}: il simbolo senza spazi, senza mai sovrascrivere un prezzo che c'è già.
+     */
+    private static void PrezziPersonalizzati_MigraSymbolSenzaSpazi() {
+        final String OPZIONE = "MigrazionePrezziPersonalizzati_SymbolSenzaSpazi";
+        try {
+            if ("SI".equals(Pers_Opzioni_Leggi(OPZIONE))) return;
+            java.util.Map<String, String> rinomine = new java.util.LinkedHashMap<>();
+            try (PreparedStatement ps = connectionPersonale.prepareStatement(
+                    "SELECT DISTINCT symbol FROM PrezziNew WHERE rete = '' AND address = '' AND symbol <> TRIM(symbol)");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) rinomine.put(rs.getString(1), rs.getString(1).trim());
+            }
+            int n = PrezziPersonalizzati_RinominaSimboli(rinomine);
+            if (n > 0) LoggerGC.logInfo("Prezzi personalizzati: tolti gli spazi ai bordi del simbolo su " + n + " prezzi salvati per nome.");
+            Pers_Opzioni_Scrivi(OPZIONE, "SI");
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /**
+     * Sposta i prezzi personalizzati salvati <b>per nome</b> (rete e indirizzo vuoti) da un simbolo a un altro, quando il nome della
+     * moneta cambia (nomi degli NFT, {@link IdentitaNFT#NormalizzaArchivio}). I prezzi per indirizzo e rete non dipendono dal nome e non
+     * si toccano. Un prezzo che c'è già con il simbolo nuovo (stesso istante, fonte e gruppo) resta e quello vecchio si lascia com'è.
+     *
+     * @param rinomine simbolo vecchio → simbolo nuovo (il confronto è sul maiuscolo, come la chiave di {@code PrezziNew})
+     * @return quanti prezzi sono stati spostati
+     */
+    static int PrezziPersonalizzati_RinominaSimboli(java.util.Map<String, String> rinomine) {
+        return PrezziPersonalizzati_RinominaSimboli(rinomine, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    /**
+     * Come {@link #PrezziPersonalizzati_RinominaSimboli(java.util.Map)}, solo per i prezzi con l'istante fra {@code tsMin} e {@code tsMax}:
+     * serve quando un nome vecchio diventa più nomi nuovi (divisione di un NFT per numero del token) e il prezzo va a quello del
+     * movimento del suo istante.
+     */
+    static int PrezziPersonalizzati_RinominaSimboli(java.util.Map<String, String> rinomine, long tsMin, long tsMax) {
+        if (rinomine == null || rinomine.isEmpty() || connectionPersonale == null) return 0;
+        int spostati = 0;
+        String select = "SELECT timestamp, exchange, prezzo, gruppo FROM PrezziNew WHERE rete = '' AND address = '' AND symbol = ?"
+                + " AND timestamp BETWEEN ? AND ?";
+        String esiste = "SELECT COUNT(*) FROM PrezziNew WHERE timestamp = ? AND exchange = ? AND symbol = ? AND rete = '' AND address = '' AND gruppo = ?";
+        String inserisci = "INSERT INTO PrezziNew (timestamp, exchange, symbol, prezzo, rete, address, gruppo) VALUES (?, ?, ?, ?, '', '', ?)";
+        String cancella = "DELETE FROM PrezziNew WHERE timestamp = ? AND exchange = ? AND symbol = ? AND rete = '' AND address = '' AND gruppo = ?";
+        try (PreparedStatement psS = connectionPersonale.prepareStatement(select);
+             PreparedStatement psE = connectionPersonale.prepareStatement(esiste);
+             PreparedStatement psI = connectionPersonale.prepareStatement(inserisci);
+             PreparedStatement psD = connectionPersonale.prepareStatement(cancella)) {
+            for (java.util.Map.Entry<String, String> r : rinomine.entrySet()) {
+                if (r.getKey() == null || r.getValue() == null) continue;
+                String vecchio = r.getKey();
+                String nuovo = r.getValue().trim().toUpperCase(java.util.Locale.ROOT);
+                //Il vecchio si cerca com'è e in maiuscolo: la chiave è maiuscola, ma la migrazione degli spazi passa il valore salvato
+                for (String chiave : new java.util.LinkedHashSet<>(java.util.List.of(vecchio, vecchio.toUpperCase(java.util.Locale.ROOT)))) {
+                    if (chiave.equals(nuovo)) continue;
+                    java.util.List<Object[]> righe = new java.util.ArrayList<>();
+                    psS.setString(1, chiave);
+                    psS.setLong(2, tsMin);
+                    psS.setLong(3, tsMax);
+                    try (ResultSet rs = psS.executeQuery()) {
+                        while (rs.next()) righe.add(new Object[]{rs.getLong(1), rs.getString(2), rs.getDouble(3), rs.getString(4)});
+                    }
+                    for (Object[] x : righe) {
+                        psE.setLong(1, (Long) x[0]);
+                        psE.setString(2, (String) x[1]);
+                        psE.setString(3, nuovo);
+                        psE.setString(4, (String) x[3]);
+                        boolean presente;
+                        try (ResultSet rs = psE.executeQuery()) {
+                            presente = rs.next() && rs.getInt(1) > 0;
+                        }
+                        if (presente) continue;
+                        psI.setLong(1, (Long) x[0]);
+                        psI.setString(2, (String) x[1]);
+                        psI.setString(3, nuovo);
+                        psI.setDouble(4, (Double) x[2]);
+                        psI.setString(5, (String) x[3]);
+                        psI.executeUpdate();
+                        psD.setLong(1, (Long) x[0]);
+                        psD.setString(2, (String) x[1]);
+                        psD.setString(3, chiave);
+                        psD.setString(4, (String) x[3]);
+                        psD.executeUpdate();
+                        spostati++;
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return spostati;
     }
 
     /**

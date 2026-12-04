@@ -214,7 +214,7 @@ public class Principale_RT_Tipologie {
             righe.add(new Object[]{
                 v[1], v[5], v[18], v[3],
                 v[8], v[10], v[11], v[13],
-                numero(v[15]), numero(v[16]), numero(v[19]), v[0]
+                numero(Prestiti.CorrispettivoFiscale(v)), numero(v[16]), numero(v[19]), v[0]
             });
         }
         righe.sort(Comparator.comparing(r -> String.valueOf(r[0])));

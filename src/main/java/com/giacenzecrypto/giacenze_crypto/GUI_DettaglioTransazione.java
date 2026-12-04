@@ -319,6 +319,15 @@ public class GUI_DettaglioTransazione extends javax.swing.JDialog {
             ModelloTabellaCrypto.addRow(Val);      
         }
         
+        //Restituzione o liquidazione di un prestito (Prestiti): il corrispettivo e' il valore del prestito, non quello della transazione
+        if (Prestiti.IsChiusura(Transazione)) {
+            if (Prestiti.CorrispettivoDiverso(Transazione)) {
+                ModelloTabellaCrypto.addRow(new String[]{"Corrispettivo fiscale", "<html><b>€ " + Prestiti.CorrispettivoFiscale(Transazione) + "</b></html>"});
+            }
+            for (String Riga : Prestiti.Spiegazione(IDTransazione)) {
+                ModelloTabellaCrypto.addRow(new String[]{"Prestito", "<html>" + Riga + "</html>"});
+            }
+        }
         Valore=Transazione[19];
         if (!Valore.isBlank()){
             Valore="<html><b>€ "+Valore+"</html>";

@@ -184,6 +184,25 @@ public class Funzioni {
             for (String[] v : Righe) {
                 String ID = v[0];
                 if (Principale.MappaCryptoWallet.get(ID) != v) continue;
+                //Transazione AAVE classificata in automatico (AaveAutomatico) cancellata per intero: le sue righe si tolgono senza
+                //rimettere quelle dell'importazione, che hanno altri ID e resterebbero in archivio. In parte: annullamento come sempre
+                java.util.List<String> GruppoAave = AaveAutomatico.Gruppo(v, Principale.MappaCryptoWallet);
+                if (GruppoAave != null) {
+                    boolean Tutte = true;
+                    for (String g : GruppoAave) {
+                        String[] r = Principale.MappaCryptoWallet.get(g);
+                        if (r == null || !Viste.contains(r)) Tutte = false;
+                    }
+                    if (Tutte) {
+                        for (String g : GruppoAave) {
+                            String Lign = MovimentiStorico.LignaggioDi(g);
+                            Principale.MappaCryptoWallet.remove(g);
+                            MovimentiStorico.AccodaCancellazione(Lign);
+                            Rimossi++;
+                        }
+                        continue;
+                    }
+                }
                 String Lignaggio = MovimentiStorico.LignaggioDi(ID);
                 RimuoviMovimentazioneXID(ID);
                 MovimentiStorico.AccodaCancellazione(Lignaggio);
@@ -442,6 +461,32 @@ public class Funzioni {
     /** Testo della voce di menu che conferma a zero i movimenti senza prezzo (le voci si trovano per testo). */
     public static final String POPUP_VOCE_PREZZO_ZERO = "Conferma che il token non ha prezzo (valorizza a Zero)";
 
+    /**
+     * Testo della voce di menu che marca come SCAM i token dei depositi e prelievi selezionati, con le stesse
+     * regole del pulsante "Identifica come SCAM" di Depositi e Prelievi (le voci si trovano per testo).
+     */
+    public static final String POPUP_VOCE_TOKEN_SCAM = "Identifica il token come SCAM";
+
+    /**
+     * Vero se fra i movimenti selezionati c'è almeno un deposito o prelievo cripto ({@code DC}/{@code PC}) non
+     * ancora classificato: solo quelli possono diventare SCAM. Gira a ogni clic destro, quindi guarda solo la
+     * selezione: gli altri controlli (indirizzo e rete, token già SCAM, valorizzato) li fa la marcatura e
+     * il riepilogo ne spiega l'esito.
+     */
+    public static boolean isTokenMarcabileScam(List<String> IDs) {
+        if (IDs == null) return false;
+        for (String ID : IDs) {
+            String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
+            if (v == null) continue;
+            String[] parti = ID.split("_");
+            if (parti.length < 5) continue;
+            String Tipo = parti[4];
+            String Nome = Tipo.equalsIgnoreCase("PC") ? v[8] : Tipo.equalsIgnoreCase("DC") ? v[11] : null;
+            if (Nome != null && !Nome.isBlank() && (v[18] == null || v[18].isBlank())) return true;
+        }
+        return false;
+    }
+
     /** Testo della voce di menu che rifà la ricerca del prezzo sui movimenti selezionati, token KO compresi. */
     public static final String POPUP_VOCE_RICALCOLA_PREZZI = "Ricalcola Prezzi";
 
@@ -468,7 +513,8 @@ public class Funzioni {
             "Chiedi all'IA",
             "Apri documento di origine",
             "Modifica Prezzo",
-            "Dettagli Movimento");
+            "Dettagli Movimento",
+            Principale_ConversioneNFT.VOCE_MENU);
 
     /**
      * Voci del menu dei movimenti che <b>cambiano</b> i movimenti. I profili ridotti
@@ -491,9 +537,11 @@ public class Funzioni {
             POPUP_VOCE_SCOLLEGA_COMMISSIONI,
             "Modifica Note",
             "Cambia Tipologia Reward",
+            POPUP_VOCE_TOKEN_SCAM,
             Principale_Derivati.VOCE_MENU,
             Principale_DerivatiMarcatura.VOCE_MENU,
             Principale_RientroMargine.VOCE_MENU,
+            Principale_ConversioneNFT.VOCE_MENU,
             "Trasla Orario");
 
     /** Voci del menu dei movimenti che non cambiano niente: restano in tutti i profili. */
@@ -628,6 +676,7 @@ public class Funzioni {
                 PopUp_disabilitaMenuDatesto(pop,"Modifica Prezzo");
                 PopUp_disabilitaMenuDatesto(pop,"Modifica Note");
                 PopUp_disabilitaMenuDatesto(pop,"Cambia Tipologia Reward");
+                PopUp_disabilitaMenuDatesto(pop,POPUP_VOCE_TOKEN_SCAM);
                 PopUp_disabilitaMenuDatesto(pop,Principale_Derivati.VOCE_MENU);
                 PopUp_disabilitaMenuDatesto(pop,Principale_Derivati.VOCE_RIEPILOGO);
                 PopUp_disabilitaMenuDatesto(pop,Principale_GiroMovimento.VOCE_MENU);
@@ -675,6 +724,12 @@ public class Funzioni {
                     PopUp_abilitaMenuDaTesto(pop,"Cambia Tipologia Reward");
                 else PopUp_disabilitaMenuDatesto(pop,"Cambia Tipologia Reward");
 
+                //Token SCAM: agisce sull'intera selezione, serve almeno un deposito o prelievo cripto non classificato
+                List<String> SelezioneScam = Principale.PopUp_IDTransSelezionati.isEmpty()
+                        ? List.of(ID) : Principale.PopUp_IDTransSelezionati;
+                if (isTokenMarcabileScam(SelezioneScam)) PopUp_abilitaMenuDaTesto(pop,POPUP_VOCE_TOKEN_SCAM);
+                else PopUp_disabilitaMenuDatesto(pop,POPUP_VOCE_TOKEN_SCAM);
+
                 //"Classifica come derivato": basta che uno dei movimenti selezionati sia marcato come derivato,
                 //l'anteprima dice poi quali si classificano e quali no
                 boolean ConDerivati = Principale_Derivati.VoceAttiva(Principale.MappaCryptoWallet.get(ID));
@@ -699,6 +754,10 @@ public class Funzioni {
                 //Abbinamento del rientro del margine (posizione aperta con la 1.0.66): solo su un rientro ancora da classificare
                 if (Principale_RientroMargine.VoceAttiva(Principale.MappaCryptoWallet.get(ID))) PopUp_abilitaMenuDaTesto(pop,Principale_RientroMargine.VOCE_MENU);
                 else PopUp_disabilitaMenuDatesto(pop,Principale_RientroMargine.VOCE_MENU);
+
+                //Divisione di un NFT per numero del token: solo su un movimento con un NFT per contratto (IdentitaNFT)
+                if (Principale_ConversioneNFT.VoceAttiva(Principale.MappaCryptoWallet.get(ID))) PopUp_abilitaMenuDaTesto(pop,Principale_ConversioneNFT.VOCE_MENU);
+                else PopUp_disabilitaMenuDatesto(pop,Principale_ConversioneNFT.VOCE_MENU);
 
                 //Separazione: solo su selezione singola di un movimento che coinvolge due monete
                 if (Principale.PopUp_IDTransSelezionati.size()==1
@@ -2632,7 +2691,7 @@ public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo
        * Determina se una reward (staking, airdrop, cashback, earn, reward generico) genera plusvalenza,
        * in base alla sottostringa contenuta nella descrizione del movimento (campo 5) e alla relativa opzione
        * personale ({@code PDD_CashBack}, {@code PDD_Staking}, {@code PDD_Airdrop}, {@code PDD_Earn},
-       * {@code PDD_Reward}, tutte con default {@code "SI"}). Si applica solo ai movimenti classificati come
+       * {@code PDD_Reward}, {@code PDD_Interessi}, tutte con default {@code "SI"}). Si applica solo ai movimenti classificati come
        * reward alla fonte ({@code RW}) o riclassificati come tali ({@code DAI} nel campo 18); per ogni altro
        * movimento (o se il movimento non è trovato o l'ID è malformato) restituisce sempre {@code true} come
        * comportamento prudente di default.
@@ -2656,27 +2715,9 @@ public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo
        if (IDTS[4].equals("RW")||
               TipoTrasf.equals("DAI") ){
            
-           if (Mov[5].toUpperCase().contains("CASHBACK"))
-           {               
-               return DatabaseH2.Pers_Opzioni_Leggi("PDD_CashBack","SI").equalsIgnoreCase("SI");
-           }           
-           else if (Mov[5].toUpperCase().contains("STAKING"))
-           {               
-               return DatabaseH2.Pers_Opzioni_Leggi("PDD_Staking","SI").equalsIgnoreCase("SI");
-           }           
-           else if (Mov[5].toUpperCase().contains("AIRDROP"))
-           {               
-               return DatabaseH2.Pers_Opzioni_Leggi("PDD_Airdrop","SI").equalsIgnoreCase("SI");
-           }           
-           else if (Mov[5].toUpperCase().contains("EARN"))
-           {               
-               return DatabaseH2.Pers_Opzioni_Leggi("PDD_Earn","SI").equalsIgnoreCase("SI");
-           }           
-           else if (Mov[5].toUpperCase().contains("REWARD"))
-           {               
-               return DatabaseH2.Pers_Opzioni_Leggi("PDD_Reward","SI").equalsIgnoreCase("SI");
-           }
-           else return true;
+           String Opzione = OpzioneReward(Mov[5]);
+           if (Opzione != null) return DatabaseH2.Pers_Opzioni_Leggi(Opzione,"SI").equalsIgnoreCase("SI");
+           return true;
 
        }
        //se non soddisfa nessuno dei casi sopra allora metto che è fiscalmente rilevante
@@ -2685,6 +2726,44 @@ public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo
 
    }  
     
+      /**
+       * L'opzione delle {@code Opzioni Rewards} che decide una reward, dalla prima parola trovata nella descrizione (campo 5):
+       * cashback, staking, airdrop, earn, reward, poi interessi. Unica copia dell'ordine, usata da {@link #RewardRilevante} e
+       * dall'archivio delle dichiarazioni. Gli interessi vengono per ultimi, così una reward che contiene un'altra parola resta
+       * com'era: ci ricadono gli interessi degli aToken AAVE ({@code AaveAutomatico.CAMPO5_INTERESSI}) e ogni altro provento
+       * detto interessi, che fino al 04/12/2026 erano sempre proventi.
+       * @param campo5 la descrizione del movimento
+       * @return il nome dell'opzione personale ({@code PDD_...}), {@code null} se la descrizione non ne contiene nessuna
+       */
+      static String OpzioneReward(String campo5) {
+          String d = campo5 == null ? "" : campo5.toUpperCase();
+          if (d.contains("CASHBACK")) return "PDD_CashBack";
+          if (d.contains("STAKING")) return "PDD_Staking";
+          if (d.contains("AIRDROP")) return "PDD_Airdrop";
+          if (d.contains("EARN")) return "PDD_Earn";
+          if (d.contains("REWARD")) return "PDD_Reward";
+          if (d.contains("INTERESS") || d.contains("INTEREST")) return OPZIONE_REWARD_INTERESSI;
+          return null;
+      }
+
+      /** Opzione della casella <i>Interessi</i> di <i>Opzioni Rewards</i> (default {@code "SI"}, provento). */
+      static final String OPZIONE_REWARD_INTERESSI = "PDD_Interessi";
+
+      /**
+       * @return vero se fino all'anno indicato compreso c'è una reward decisa dalla casella <i>Interessi</i>: solo allora
+       *         l'opzione spenta entra nell'archivio delle dichiarazioni (anche le reward degli anni prima cambiano i costi)
+       */
+      static boolean RewardInteressiFinoAllAnno(String Anno) {
+          if (Anno == null) return false;
+          for (String[] v : MappaCryptoWallet.values()) {
+              if (v[1] == null || v[1].length() < 4 || v[1].substring(0, 4).compareTo(Anno) > 0) continue;
+              String[] p = v[0].split("_");
+              boolean Reward = (p.length > 4 && p[4].equals("RW")) || (v[18] != null && v[18].split("-")[0].trim().equals("DAI"));
+              if (Reward && OPZIONE_REWARD_INTERESSI.equals(OpzioneReward(v[5]))) return true;
+          }
+          return false;
+      }
+
       /**
        * Determina se un movimento di cashback (classificato come reward {@code RW} o riclassificato {@code DAI})
        * deve essere trattato fiscalmente come fiat invece che come reward crypto, in base all'opzione personale

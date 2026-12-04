@@ -268,6 +268,8 @@ public class NodeRealDefi {
             }
             boolean StoriaIntera = Da <= 1;
             long Ultimo = StoriaIntera ? 0 : BloccoCorrente(Url);
+            //Transazione singola (ImportaTransazioneSingola): solo fino al suo blocco
+            if (Ultimo > 0) Ultimo = Importazioni.DeFi_LimitaBlocco(Ultimo);
             if (!StoriaIntera && Ultimo <= 0) {
                 //senza il blocco corrente non si puo' chiudere la finestra: meglio la storia intera che
                 //una finestra sbagliata, che scarterebbe in silenzio i movimenti piu' recenti

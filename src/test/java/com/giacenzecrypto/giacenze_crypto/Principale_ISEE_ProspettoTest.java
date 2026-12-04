@@ -335,4 +335,28 @@ class Principale_ISEE_ProspettoTest {
         assertTrue(diff.stream().anyMatch(d -> d[0].startsWith("Rigo Binance - 99") && d[0].endsWith("Valore al 31/12")
                 && d[1].equals("150001") && d[2].equals("151001")), "manca la differenza del rapporto Binance");
     }
+
+    @Test
+    void ilSaldoNegativoDellaCartaEUnErroreComeLeGiacenzeNegative() {
+        Map<java.time.LocalDate, BigDecimal> righe = new java.util.TreeMap<>();
+        righe.put(java.time.LocalDate.of(2025, 1, 10), new BigDecimal("100"));
+        righe.put(java.time.LocalDate.of(2025, 12, 1), new BigDecimal("-130"));
+        Calcoli_ISEE.Carta carta = new Calcoli_ISEE.Carta(Calcoli_ISEE.ID_CARTA_CRYPTOCOM, Calcoli_ISEE.NOME_CARTA_CRYPTOCOM, "", righe, 0);
+        String chiave = Calcoli_ISEE.chiaveCarta(Calcoli_ISEE.ID_CARTA_CRYPTOCOM);
+
+        Calcoli_ISEE.Risultato ris = Calcoli_ISEE.calcola(2025, List.of(), v -> v[3], Map.of(), g -> List.of(),
+                Calcoli_ISEE.SENZA_LIQUIDITA, null, g -> g);
+        Calcoli_ISEE.aggiungiCarte(ris, List.of(carta), null, null);
+        Dichiarazioni.Dichiarazione d = Principale_ISEE_Prospetto.Bozza(ris);
+        assertTrue(d.Errori.contains("giacenze negative contate zero in Carta Crypto.com"), d.Errori);
+        assertEquals("Carta Crypto.com - 99 dal 10/01/2025", d.Righi.get(0).get("Rapporto"));
+
+        // con il saldo scritto a mano non è più un errore, e il saldo entra fra le opzioni
+        ris = Calcoli_ISEE.calcola(2025, List.of(), v -> v[3], Map.of(), g -> List.of(),
+                Calcoli_ISEE.SENZA_LIQUIDITA, null, g -> g);
+        Calcoli_ISEE.aggiungiCarte(ris, List.of(carta), null, Map.of(chiave, new BigDecimal("15")));
+        d = Principale_ISEE_Prospetto.Bozza(ris);
+        assertFalse(d.Errori.contains("giacenze negative"), d.Errori);
+        assertEquals("scritto a mano: 15 EUR", d.Opzioni.get("Saldo al 31/12 della Carta Crypto.com"));
+    }
 }

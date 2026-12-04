@@ -165,6 +165,15 @@ final class GestioneWallets {
         return lettoDaiNodiPubblici ? Azione.SI : Azione.No("Solo per i wallet Base o Ethereum letti dai nodi pubblici");
     }
 
+    /**
+     * <i>Importa una transazione</i> ({@link ImportaTransazioneSingola}) vale per un wallet già importato su una rete che
+     * si importa: per uno mai importato la transazione arriva col primo aggiornamento.
+     */
+    static Azione ImportaTransazione(String rete, boolean maiImportato) {
+        if (!ImportaTransazioneSingola.ReteGestita(rete)) return Azione.No("La rete non permette l'importazione di una transazione singola");
+        return maiImportato ? Azione.No("Il wallet non ha ancora movimenti importati") : Azione.SI;
+    }
+
     /** La pagina del wallet nell'explorer, se la rete ne ha una e il wallet ha un indirizzo. */
     static Azione Explorer(String wallet, String rete, String url) {
         if (isWalletBtcMultiIndirizzo(wallet, rete)) return Azione.No("Un wallet con più indirizzi non ha una pagina sua");

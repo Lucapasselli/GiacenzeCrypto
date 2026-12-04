@@ -78,6 +78,12 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         //In fondo: gli indici delle voci sopra sono scritti a mano nei costruttori
         CB_DC_ANNULLOSPESA
     };
+    /** Dettaglio ({@code [18]}) di un deposito classificato come ricezione dei fondi di un prestito: un acquisto, costo = valore. */
+    static final String CAMPO18_PRESTITO="DAC - Prestito";
+    /** Dettaglio ({@code [18]}) di un prelievo classificato come liquidazione forzata del collaterale: un cashout. */
+    static final String CAMPO18_LIQUIDAZIONE_PRESTITO="PCO - Liquidazione";
+    /** Posizione della voce «Prestito - ricezione fondi» nella combo di un deposito singolo. */
+    static final int NTIPO_PRESTITO = 7;
     /** Posizione della voce «Annullo spesa carta» nella combo di un deposito singolo. */
     static final int NTIPO_ANNULLO_SPESA_CARTA = 9;
     //ComboBox completo per movimento multiplo
@@ -96,6 +102,10 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
     static final String CB_PC_LIQUIDAZIONEPRESTITO="PRESTITO - LIQUIDAZIONE FORZATA";
     static final String CB_PC_COLLATERALE="PRESTITO - MESSA A COLLATERALE";
     static final String CB_PC_SPESACARTA="SPESA CON CARTA (pagamento con carta saldato in cripto, si sceglie il valore in euro della spesa)";
+    static final String CB_PC_RESTITUZIONEPRESTITO="PRESTITO - RESTITUZIONE (rimborso dei fondi presi in prestito, interessi compresi)";
+    /** Descrizione ({@code [5]}) e dettaglio ({@code [18]}) della restituzione di un prestito: un cashout. */
+    static final String CAMPO5_RESTITUZIONE_PRESTITO="RESTITUZIONE PRESTITO";
+    static final String CAMPO18_RESTITUZIONE_PRESTITO="PCO - Restituzione prestito";
     //ComboBox completo per singolo movimento
     static String[] CB_PC_SINGOLO = new String[]{
         CB_NESSUNASELEZIONE,
@@ -107,16 +117,20 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         CB_PC_LIQUIDAZIONEPRESTITO,
         CB_PC_COLLATERALE,
         //In fondo: gli indici delle voci sopra sono scritti a mano nei costruttori
-        CB_PC_SPESACARTA
+        CB_PC_SPESACARTA,
+        CB_PC_RESTITUZIONEPRESTITO
     };
     /** Posizione della voce «Spesa con carta» nella combo di un prelievo singolo. */
     static final int NTIPO_SPESA_CON_CARTA = 8;
+    /** Posizione della voce «Prestito - restituzione» nella combo di un prelievo singolo. */
+    static final int NTIPO_RESTITUZIONE_PRESTITO = 9;
     //ComboBox completo per movimento multiplo
     static String[] CB_PC_MULTIPLO = new String[]{
         CB_NESSUNASELEZIONE,
         CB_PC_CASHOUTCOMMISSIONE,
         CB_PC_DONAZIONEFURTO,
-        CB_PC_LIQUIDAZIONEPRESTITO
+        CB_PC_LIQUIDAZIONEPRESTITO,
+        CB_PC_RESTITUZIONEPRESTITO
     };
 
     //COMBOBOX DEPOSITI/PRELIEVI FIAT
@@ -202,6 +216,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         } else if (tipomov.equalsIgnoreCase("PCO")) {
             ntipo = 1;
             if (riga[6].contains("Liquidazione"))ntipo=6;
+            if (riga[6].contains("Restituzione prestito"))ntipo=NTIPO_RESTITUZIONE_PRESTITO;
             if (riga[6].toUpperCase().contains("SPESA CON CARTA"))ntipo=NTIPO_SPESA_CON_CARTA;
             TransferNO();
         } else if (tipomov.equalsIgnoreCase("PTW")) {
@@ -224,7 +239,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
             TransferNO();
         } else if (tipomov.equalsIgnoreCase("DAC")||tipomov.equalsIgnoreCase("DDO")) {
             ntipo = 4;
-            if (riga[6].contains("Prestito"))ntipo=7;
+            if (riga[6].contains("Prestito"))ntipo=NTIPO_PRESTITO;
             if (riga[6].contains("Annullo spesa carta"))ntipo=NTIPO_ANNULLO_SPESA_CARTA;
             if (ntipo==NTIPO_ANNULLO_SPESA_CARTA) TransferSI(); else TransferNO();
         }
@@ -313,6 +328,9 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                 if (riga[6].contains("Liquidazione")) {
                     ntipo = 6;
                 }
+                if (riga[6].contains("Restituzione prestito")) {
+                    ntipo = NTIPO_RESTITUZIONE_PRESTITO;
+                }
                 TransferNO();
             } else if (tipomov.equalsIgnoreCase("PTW")) {
                 ntipo = 3;
@@ -346,13 +364,15 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                 TransferNO();
             } else if (tipomov.equalsIgnoreCase("DAC")||tipomov.equalsIgnoreCase("DDO")) {
                 ntipo = 4;
+                //Come nel costruttore a ID singolo: un prestito già classificato si riapre sulla sua voce, non su «Acquisto»
+                if (riga[6].contains("Prestito"))ntipo=NTIPO_PRESTITO;
                 if (riga[6].contains("Annullo spesa carta"))ntipo=NTIPO_ANNULLO_SPESA_CARTA;
                 if (ntipo==NTIPO_ANNULLO_SPESA_CARTA) TransferSI(); else TransferNO();
             }
             else {
                 TransferNO();
             }
-            
+
 
             elements.addAll(java.util.Arrays.asList(OpzioniSingolo(ID)));
             //Per i FIAT la combo ha solo "nessuna selezione" e il giroconto
@@ -755,7 +775,20 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
             this.dispose();
             return;
         }
-        
+
+        //Una riga creata dalla classificazione automatica di AAVE (reward, parte divisa, rinnovo) sparisce quando la si annulla:
+        //riclassificarla non si può, si annulla prima e si classificano i movimenti dell'importazione che tornano
+        for (String id : IDsTrans) {
+            if (AaveAutomatico.RigaNuova(MappaCryptoWallet.get(id), MappaCryptoWallet)) {
+                setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                Messaggi.WarningMessage("Movimento creato dalla classificazione di AAVE",
+                        "Questo movimento non c'era all'importazione: l'ha creato la classificazione automatica della transazione AAVE."
+                        + " Per classificarla a mano scegli prima \"" + CB_NESSUNASELEZIONE + "\": tutti i movimenti della transazione"
+                        + " tornano come all'importazione e si possono classificare.", this);
+                return;
+            }
+        }
+
         if (isFiat(IDTrans)) {
             //Giroconto FIAT : unica classificazione prevista
             if (sceltaS.equals(CB_DF_TRASFERIMENTO) || sceltaS.equals(CB_PF_TRASFERIMENTO)) {
@@ -886,10 +919,36 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                 case CB_PC_LIQUIDAZIONEPRESTITO -> {
                     //Può essere un movimento multiplo
                     descrizione = "LIQUIDAZIONE PRESTITO";
-                    dettaglio = "PCO - Liquidazione";
-                    ClassificaMovimenti(IDsTrans,descrizione,dettaglio,Note,"",true);
+                    dettaglio = CAMPO18_LIQUIDAZIONE_PRESTITO;
+                    ClassificaMovimenti(IDsTrans,descrizione,dettaglio,Note,"",false);
+                    //Le cripto messe a collaterale stanno sul sotto-wallet del collaterale: la liquidazione le riprende da lì
+                    int DalCollaterale=0;
+                    //In ordine cronologico (l'ordine della mappa): ciascuna prende quanto le precedenti hanno lasciato
+                    java.util.TreeSet<String> InOrdine = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                    InOrdine.addAll(IDsTrans);
+                    for (String id : InOrdine) {
+                        if (ScaricaLiquidazioneDalCollaterale(id) != null) DalCollaterale++;
+                    }
                     ModificaEffettuata=true;
                     setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    //Debito estinto (Prestiti, decisione D2 del 03/12/2026): con il dato la liquidazione chiude il prestito al suo
+                    //valore, senza resta al valore di mercato. Sempre in ordine: la proposta tiene conto delle precedenti
+                    for (String id : InOrdine) {
+                        ChiediDebitoEstinto(id, this);
+                    }
+                    String Testo = "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)";
+                    if (DalCollaterale > 0) Testo = (DalCollaterale == 1 ? "La liquidazione riprende" : DalCollaterale + " liquidazioni riprendono")
+                            + " le cripto dal collaterale bloccato del wallet, con due movimenti di sblocco nello stesso istante.<br><br>" + Testo;
+                    Messaggi.SuccessMessage("Modifiche effettuate con successo.", Testo, this);
+                    this.dispose();
+                    return;
+                }
+                case CB_PC_RESTITUZIONEPRESTITO -> {
+                    //Può essere un movimento multiplo. Realizza al valore del prestito che chiude, gli interessi al valore di mercato (Prestiti)
+                    ClassificaMovimenti(IDsTrans,CAMPO5_RESTITUZIONE_PRESTITO,CAMPO18_RESTITUZIONE_PRESTITO,Note,"",false);
+                    ModificaEffettuata=true;
+                    setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
                     this.dispose();
                     return;
                 }
@@ -1339,6 +1398,106 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         return new BigDecimal(deposito[13]).abs().compareTo(new BigDecimal(prelievo[10]).abs()) <= 0;
     }
 
+    /** Vero se il valore è un numero maggiore di zero (il valore di un movimento non prezzato è vuoto o zero). */
+    static boolean ValorePositivo(String valore) {
+        if (valore == null || !Principale.Funzioni_isNumeric(valore.trim(), false)) return false;
+        return new BigDecimal(valore.trim()).signum() > 0;
+    }
+
+    /**
+     * Chiede il debito estinto da una liquidazione e lo scrive nel campo dati della riga ({@link Prestiti#ImpostaDebito}). La
+     * proposta viene dal burn del token di debito AAVE o dall'unica moneta con prestiti aperti ({@link Prestiti#PropostaDebito}).
+     * Lasciato vuoto o annullato, la riga resta senza debito (un debito scritto prima si toglie) e la liquidazione vale il suo
+     * valore di mercato.
+     *
+     * @return vero se il campo dati della riga è cambiato
+     */
+    static boolean ChiediDebitoEstinto(String ID, java.awt.Window Owner) {
+        String[] v = Principale.MappaCryptoWallet.get(ID);
+        if (v == null || !Prestiti.IsLiquidazione(v)) return false;
+        //Un debito già scritto (riclassificazione) vale più della proposta
+        java.util.Map<String, String> Dati = Derivati.Dati(v);
+        String[] Proposta = Dati.containsKey(Prestiti.CHIAVE_DEBITO_MONETA)
+                ? new String[]{Dati.get(Prestiti.CHIAVE_DEBITO_MONETA), Dati.getOrDefault(Prestiti.CHIAVE_DEBITO_QTA, "")}
+                : Prestiti.PropostaDebito(ID);
+        String Proposto = Proposta[0].isEmpty() ? "" : (Proposta[1] + " " + Proposta[0]).trim();
+        java.util.Map<String, BigDecimal> Aperti = Prestiti.ApertiPrima(ID);
+        StringBuilder Elenco = new StringBuilder();
+        for (java.util.Map.Entry<String, BigDecimal> e : Aperti.entrySet()) {
+            Elenco.append("<br>&nbsp;&nbsp;").append(e.getValue().stripTrailingZeros().toPlainString()).append(" ").append(e.getKey());
+        }
+        String Messaggio = "Liquidazione del " + v[1] + " (" + v[10] + " " + v[8] + ").<br><br>"
+                + "Indica il debito estinto, quantità e moneta (per esempio 500 USDC).<br>"
+                + "Il corrispettivo della liquidazione sarà il valore dei fondi ricevuti con quel prestito.<br>"
+                + "Lasciando vuoto il corrispettivo è il valore di mercato del movimento.<br><br>"
+                + (Aperti.isEmpty() ? "Nessun prestito aperto nello stesso gruppo wallet." : "Prestiti aperti nello stesso gruppo wallet:" + Elenco);
+        while (true) {
+            AppDialog.DialogResult r = AppDialog.builder(Owner)
+                    .windowTitle("Debito estinto")
+                    .bodyTitle("Debito estinto dalla liquidazione")
+                    .showTitleInBody(true)
+                    .theme()
+                    .type(AppDialog.DialogType.INFO)
+                    .message(Messaggio)
+                    .inputField(Proposto, Proposto)
+                    .inputColumns(24)
+                    .action(AppDialog.DialogAction.builder("cancel", "Senza debito")
+                            .role(AppDialog.ActionRole.SECONDARY)
+                            .build())
+                    .action(AppDialog.DialogAction.builder("confirm", "Conferma")
+                            .role(AppDialog.ActionRole.PRIMARY)
+                            .build())
+                    .showDialog();
+            String Testo = r == null || !"confirm".equals(r.getActionId()) ? null : r.getInputValue();
+            if (Testo == null || Testo.isBlank()) {
+                //Senza debito: uno scritto prima non deve restare, la liquidazione torna al valore di mercato
+                if (!Derivati.Dati(v).containsKey(Prestiti.CHIAVE_DEBITO_MONETA)) return false;
+                MovimentiStorico.AccodaPrimaDiModificare(v, MovimentiStorico.OP_IN_PLACE);
+                Prestiti.ImpostaDebito(v, null, null);
+                return true;
+            }
+            String[] Debito = Prestiti.LeggiDebito(Testo);
+            if (Debito == null) {
+                Messaggi.WarningMessage("Debito non riconosciuto", "Scrivi la quantità e la moneta separate da uno spazio, per esempio 500 USDC.", Owner);
+                Proposto = Testo;
+                continue;
+            }
+            MovimentiStorico.AccodaPrimaDiModificare(v, MovimentiStorico.OP_IN_PLACE);
+            Prestiti.ImpostaDebito(v, Debito[0], Debito[1]);
+            return true;
+        }
+    }
+
+    /**
+     * Chiede un importo in euro. Ritorna il testo con il punto decimale, o {@code null} se l'utente annulla o lascia vuoto.
+     * La validità del numero la controlla il chiamante.
+     */
+    private String ChiediValore(String messaggio, String proposto) {
+        AppDialog.DialogResult inputResult = AppDialog.builder(this)
+                .windowTitle("Valore del movimento")
+                .bodyTitle("Inserimento importo")
+                .showTitleInBody(true)
+                .theme()
+                .type(AppDialog.DialogType.INFO)
+                .message(messaggio)
+                .inputField(proposto, proposto)
+                .inputColumns(18)
+                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
+                        .role(AppDialog.ActionRole.SECONDARY)
+                        .build())
+                .action(AppDialog.DialogAction.builder("confirm", "Conferma")
+                        .role(AppDialog.ActionRole.PRIMARY)
+                        .build())
+                .showDialog();
+        if (inputResult == null) return null;
+        String inputActionId = inputResult.getActionId();
+        if (inputActionId == null || "cancel".equals(inputActionId)) return null;
+        String m = inputResult.getInputValue();
+        if (m == null || m.trim().isBlank()) return null;
+        //sostituisco le virgole con i punti per la separazione corretta dei decimali
+        return m.trim().replace(",", ".").trim();
+    }
+
     private boolean Crea_Acquisto(Set<String> IDsTr, String Note, String Tipologia) {
         boolean ritorno = false;
         for (String id : IDsTr) {
@@ -1354,7 +1513,14 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
 
             if (Tipologia.equals(CB_DC_PRESTITO)) {
                 descrizione = "PRESTITO";
-                dettaglio = "DAC - Prestito";
+                dettaglio = CAMPO18_PRESTITO;
+                //Il valore del movimento diventa il costo di carico senza domande. Se manca o è zero (token non prezzato)
+                //lo si chiede: prima la classificazione falliva con «numero non valido» o caricava i fondi a costo zero
+                if (!ValorePositivo(m)) {
+                    m = ChiediValore("Il movimento non ha un valore in euro.<br>Indica il valore dei fondi ricevuti in prestito:",
+                            m == null ? "" : m);
+                    if (m == null) return ritorno;
+                }
             } else {
                 AppDialog.DialogResult sceltaTipo = AppDialog.builder(this)
                         .windowTitle("Classificazione del movimento")
@@ -1400,41 +1566,10 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                     }
                 }
 
-                AppDialog.DialogResult inputResult = AppDialog.builder(this)
-                        .windowTitle("Valore del movimento")
-                        .bodyTitle("Inserimento importo")
-                        .showTitleInBody(true)
-                        .theme()
-                        .type(AppDialog.DialogType.INFO)
-                        .message(promptValore)
-                        .inputField(attuale[15], attuale[15])
-                        .inputColumns(18)
-                        .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                                .role(AppDialog.ActionRole.SECONDARY)
-                                .build())
-                        .action(AppDialog.DialogAction.builder("confirm", "Conferma")
-                                .role(AppDialog.ActionRole.PRIMARY)
-                                .build())
-                        .showDialog();
-
-                if (inputResult == null) {
+                m = ChiediValore(promptValore, attuale[15]);
+                if (m == null) {
                     return false;
                 }
-
-                String inputActionId = inputResult.getActionId();
-                if (inputActionId == null || "cancel".equals(inputActionId)) {
-                    return false;
-                }
-
-                m = inputResult.getInputValue();
-                if (m == null || m.trim().isBlank()) {
-                    return false;
-                }
-
-                m = m.trim();
-
-// qui prosegue la tua logica attuale
-                m = m.replace(",", ".").trim();//sostituisco le virgole con i punti per la separazione corretta dei decimali
             }
         
             if (Principale.Funzioni_isNumeric(m, false)) {
@@ -1792,6 +1927,146 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 
     }
     
+    /** Sotto-wallet ({@code [4]}) su cui la messa a collaterale sposta le cripto bloccate. */
+    static final String WALLET_COLLATERALE = "Collaterale Bloccato";
+    /** Descrizione ({@code [5]}) delle due gambe che riportano il collaterale bloccato sul wallet della liquidazione. */
+    static final String CAMPO5_SBLOCCO_PER_LIQUIDAZIONE = "SBLOCCO PER LIQUIDAZIONE";
+
+    /**
+     * Quanto di una moneta si può riprendere dal collaterale bloccato di un wallet ({@code [3]} uguale, {@code [4]} =
+     * {@link #WALLET_COLLATERALE}) in un certo punto dell'archivio: la giacenza prima dell'ID indicato, ma non più del
+     * <b>minimo</b> che la giacenza tocca dopo, nell'ordine della mappa. Senza il minimo, due liquidazioni classificate dalla
+     * più recente (o insieme, da un insieme senza ordine) vedevano entrambe tutto il collaterale e lo mandavano sotto zero.
+     */
+    static BigDecimal GiacenzaCollaterale(java.util.NavigableMap<String, String[]> mappa, String wallet, String moneta, String ID) {
+        BigDecimal saldo = BigDecimal.ZERO;
+        for (String[] v : mappa.headMap(ID, false).values()) saldo = saldo.add(QtaSulCollaterale(v, wallet, moneta));
+        BigDecimal minimo = saldo;
+        for (String[] v : mappa.tailMap(ID, false).values()) {
+            BigDecimal q = QtaSulCollaterale(v, wallet, moneta);
+            if (q.signum() == 0) continue;
+            saldo = saldo.add(q);
+            if (saldo.compareTo(minimo) < 0) minimo = saldo;
+        }
+        return minimo.max(BigDecimal.ZERO);
+    }
+
+    /** Variazione della moneta sul collaterale bloccato del wallet portata dal movimento (zero se è altrove). */
+    private static BigDecimal QtaSulCollaterale(String[] v, String wallet, String moneta) {
+        if (!wallet.equals(v[3]) || !WALLET_COLLATERALE.equals(v[4])) return BigDecimal.ZERO;
+        BigDecimal q = BigDecimal.ZERO;
+        if (moneta.equals(v[8]) && Principale.Funzioni_isNumeric(v[10], false)) q = q.add(new BigDecimal(v[10]));
+        if (moneta.equals(v[11]) && Principale.Funzioni_isNumeric(v[13], false)) q = q.add(new BigDecimal(v[13]));
+        return q;
+    }
+
+    /**
+     * ID dell'uscita dal collaterale e dell'entrata sul wallet che riportano il collaterale prima della liquidazione {@code ID}:
+     * stesso secondo, stesso segmento del wallet e stesso quarto segmento, un prefisso davanti al terzo. Deve valere
+     * uscita &lt; entrata &lt; liquidazione nell'ordine della mappa, altrimenti il saldo del wallet scende sotto zero fra la
+     * liquidazione e il rientro. {@code 00}/{@code 01} non bastano quando il terzo segmento comincia con «0» ({@code 001},
+     * {@code 0}: {@code 01001} viene dopo {@code 001}), quindi si prova anche {@code ..}/{@code .0} (il punto davanti al terzo
+     * segmento lo usano già le importazioni) e si prende la prima coppia che ordina davvero.
+     * @return {uscita, entrata}, {@code null} se nessuna coppia sta prima della liquidazione
+     */
+    static String[] IDGambePrimaDi(String ID, java.util.Comparator<? super String> ordine) {
+        java.util.Comparator<? super String> c = ordine != null ? ordine : java.util.Comparator.naturalOrder();
+        String[] s = ID.split("_");
+        if (s.length < 5) return null;
+        for (String[] prefissi : new String[][]{{"00", "01"}, {"..", ".0"}}) {
+            String uscita = s[0] + "_" + s[1] + "_" + prefissi[0] + s[2] + "_" + s[3] + "_PC";
+            String entrata = s[0] + "_" + s[1] + "_" + prefissi[1] + s[2] + "_" + s[3] + "_DC";
+            if (c.compare(uscita, entrata) < 0 && c.compare(entrata, ID) < 0) return new String[]{uscita, entrata};
+        }
+        return null;
+    }
+
+    /**
+     * Liquidazione forzata di cripto messe a collaterale con {@code PRESTITO - MESSA A COLLATERALE}: la messa a collaterale
+     * le ha spostate sul sotto-wallet {@link #WALLET_COLLATERALE}, la liquidazione esce invece dal wallet del movimento. Senza
+     * altro, il wallet andrebbe in giacenza negativa e sul collaterale resterebbe un saldo che non esiste più.
+     * <p>Qui si riporta la quantità liquidata (al più la giacenza del collaterale prima della liquidazione) dal collaterale al
+     * wallet della liquidazione, nello stesso istante e prima di lei: un {@code PTW - Trasferimento Interno} in uscita dal
+     * collaterale e un {@code DTW - Trasferimento da Collaterale} in entrata, entrambi {@code AU}, con valore in proporzione
+     * alla quantità. Stesso gruppo wallet: nessun effetto sul LIFO né sulla plusvalenza della liquidazione. I tre movimenti si
+     * citano a vicenda in {@code [20]}, così l'annullamento della classificazione toglie le due gambe.</p>
+     * @return la quantità riportata dal collaterale, {@code null} se non c'era collaterale di quella moneta o il movimento
+     *         non si presta (già sul collaterale, non cripto, già collegato, ID occupati)
+     */
+    static BigDecimal ScaricaLiquidazioneDalCollaterale(String ID) {
+        String[] liq = MappaCryptoWallet.get(ID);
+        if (liq == null || !ID.split("_")[4].equalsIgnoreCase("PC")) return null;
+        if (WALLET_COLLATERALE.equals(liq[4]) || liq[8].isBlank() || !liq[20].isBlank()) return null;
+        if (!Principale.Funzioni_isNumeric(liq[10], false)) return null;
+        BigDecimal qtaLiquidata = new BigDecimal(liq[10]).abs();
+        if (qtaLiquidata.signum() == 0) return null;
+        BigDecimal bloccata = GiacenzaCollaterale(MappaCryptoWallet, liq[3], liq[8], ID);
+        if (bloccata.signum() <= 0) return null;
+        BigDecimal q = bloccata.min(qtaLiquidata);
+
+        String[] s = ID.split("_");
+        String[] idGambe = IDGambePrimaDi(ID, MappaCryptoWallet.comparator());
+        if (idGambe == null) {
+            LoggerGC.ScriviErrore("Liquidazione " + ID + ": nessun ID delle gambe dal collaterale ordinato prima di lei, collaterale non scaricato");
+            return null;
+        }
+        String idUscita = idGambe[0];
+        String idEntrata = idGambe[1];
+        if (MappaCryptoWallet.containsKey(idUscita) || MappaCryptoWallet.containsKey(idEntrata)) {
+            LoggerGC.ScriviErrore("Liquidazione " + ID + ": ID delle gambe dal collaterale già occupati, collaterale non scaricato");
+            return null;
+        }
+        String valore = Principale.Funzioni_isNumeric(liq[15], false)
+                ? new BigDecimal(liq[15]).abs().multiply(q).divide(qtaLiquidata, 2, RoundingMode.HALF_UP).toPlainString()
+                : liq[15];
+        long istante = FunzioniDate.ConvertiDataIDinLong(s[0]);
+
+        Moneta out = new Moneta();
+        out.Moneta = liq[8];
+        out.Tipo = liq[9];
+        out.Qta = q.negate().stripTrailingZeros().toPlainString();
+        out.NomeEsteso = liq[25];
+        out.MonetaAddress = liq[26];
+        String[] uscita = MovimentiCrypto.creaMovimento(out, null, liq[3], WALLET_COLLATERALE, istante, valore, null,
+                1, 1, null, null, "AU", liq[24], null, null);
+
+        Moneta in = new Moneta();
+        in.Moneta = liq[8];
+        in.Tipo = liq[9];
+        in.Qta = q.stripTrailingZeros().toPlainString();
+        in.NomeEsteso = liq[25];
+        in.MonetaAddress = liq[26];
+        String[] entrata = MovimentiCrypto.creaMovimento(null, in, liq[3], liq[4], istante, valore, null,
+                1, 1, null, null, "AU", liq[24], null, null);
+
+        //Come le gambe speculari del collaterale: campi forzati, prezzo non cercato
+        for (String[] g : new String[][]{uscita, entrata}) {
+            g[1] = liq[1];
+            g[2] = "1 di 1";
+            g[3] = liq[3];  //verbatim: il wallet è la chiave del gruppo e del saldo, creaMovimento lo normalizza
+            g[5] = CAMPO5_SBLOCCO_PER_LIQUIDAZIONE;
+            g[15] = valore;
+            g[22] = "AU";
+            g[23] = liq[23];
+            g[29] = liq[29];
+            g[32] = "";
+            g[40] = "";
+            g[41] = DocumentiFonte.SoloOrigine(liq[41]);
+        }
+        uscita[0] = idUscita;
+        uscita[4] = WALLET_COLLATERALE;
+        entrata[4] = liq[4];
+        uscita[18] = "PTW - Trasferimento Interno";
+        uscita[20] = ID + "," + idEntrata;
+        entrata[0] = idEntrata;
+        entrata[18] = "DTW - Trasferimento da Collaterale";
+        entrata[20] = ID + "," + idUscita;
+        MappaCryptoWallet.put(idUscita, uscita);
+        MappaCryptoWallet.put(idEntrata, entrata);
+        liq[20] = idUscita + "," + idEntrata;
+        return q;
+    }
+
     // Funzione accorpata: gestisce sia il trasferimento A Piattaforma/DeFi sia A Collaterale (Collaterale=true).
     // Prima erano CreaMovimentiTrasferimentoAVault e CreaMovimentiTrasferimentoACollaterale.
     private void CreaMovimentiTrasferimentoA(String ID,String Descrizione,String Dettaglio,boolean Collaterale,String Note){
@@ -2209,7 +2484,15 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             String message = "Sono stati trovati altri " + ListaIDMovimentiUguali.size()
                     + " movimenti analoghi non ancora classificati.";
 
-            String details = """
+            //Il movimento correttivo (reward) nasce solo per il Vault: CreaMovimentoTrasferimentoDa lo salta per il collaterale,
+            //quindi per lo sblocco il dialogo non lo promette
+            String details = Collaterale
+                    ? """
+        Vuoi applicare la stessa classificazione anche agli altri movimenti simili?
+
+        Per lo sblocco del collaterale non viene creato nessun movimento correttivo: se si sblocca più di quanto bloccato, la giacenza del collaterale resta negativa.
+        """
+                    : """
         Vuoi applicare la stessa classificazione anche agli altri movimenti simili?
 
         In caso di giacenza negativa sul %s verrà creato un movimento correttivo per portare la giacenza a zero.
@@ -2977,6 +3260,9 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
         //In ritorno torno gli IDOriginali che nel frattempo potrebbero cambiare
         //if (IDPartiConvolte.length<2) return IDOri;
         String IDRitorno=IDOri;
+        //Classificazione automatica AAVE (AaveAutomatico): le righe originali della transazione tornano tutte com'erano
+        String RipristinoAave=AaveAutomatico.Ripristina(IDPartiConvolte,IDOri,MappaCryptoWallet);
+        if (RipristinoAave!=null) return RipristinoAave;
 
         //1 - Recupero dalla commissione e dalla reward generate la qta e il prezzo che andranno restituiti al movimento
         //di prelievo per far tornare tutto alla situazione originale, poi cancello tutti i movimenti generati
@@ -3058,6 +3344,8 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
                     }
                 }
                 String Old18=attuale[18].trim();
+                //Il debito estinto e i dati del registro dei prestiti (Prestiti) li scrive la classificazione: con lei se ne vanno
+                Prestiti.TogliDatiRegistro(attuale);
                 attuale[18] = "";
                 attuale[19] = "";
                 attuale[20] = "";//Questi sono i movimenti associati che ovvimante vanno annullati

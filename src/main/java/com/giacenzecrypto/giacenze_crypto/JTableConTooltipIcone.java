@@ -46,6 +46,19 @@ public class JTableConTooltipIcone extends JTable {
         //int modelRow = convertRowIndexToModel(viewRow);
         int modelCol = convertColumnIndexToModel(viewCol);
 
+        //Plusvalenza di una restituzione o liquidazione al valore del prestito (Prestiti): l'asterisco messo da Tabelle,
+        //il tooltip spiega da dove viene il corrispettivo. Su tutta la cella, non c'è un'icona
+        if (modelCol == 19 && getModel().getColumnCount() > 38) {
+            String IDp = String.valueOf(getModel().getValueAt(convertRowIndexToModel(viewRow), 0));
+            String[] movp = Principale.MappaCryptoWallet.get(IDp);
+            if (movp != null && (movp[38] == null || movp[38].isBlank()) && Prestiti.CorrispettivoDiverso(movp)) {
+                StringBuilder t = new StringBuilder("<html><b>PLUSVALENZA AL VALORE DEL PRESTITO</b><br><br>");
+                for (String r : Prestiti.Spiegazione(IDp)) t.append(r).append("<br>");
+                t.append("<br>Plusvalenza = corrispettivo fiscale meno costo di carico.</html>");
+                return t.toString();
+            }
+        }
+
         Component comp = prepareRenderer(getCellRenderer(viewRow, viewCol), viewRow, viewCol);
         if (comp instanceof JLabel label) {
             Icon icon = label.getIcon();

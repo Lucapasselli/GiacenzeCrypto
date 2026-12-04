@@ -69,6 +69,8 @@ public final class Derivati {
      * come coppie {@code chiave=valore} separate da {@code |} (vedi {@link #Dati} e {@link #ImpostaDati}). Solo
      * informazione: nessun motore la legge, sta fuori da {@code Impronta} e dal golden master. Scritta dall'import
      * sulle righe di contratto e di margine, si copia tale e quale (come {@code [42]}/{@code [43]}/{@code [45]}).
+     * Dal 2026-12-02 porta anche l'id degli NFT EVM ({@link IdentitaNFT#CHIAVE_ID_USCITA}/{@link IdentitaNFT#CHIAVE_ID_ENTRATA})
+     * su righe che non sono derivati: chi legge i dati di un derivato filtra sempre per tipo ({@link #Tipo}) e per chiave.
      */
     public static final int CAMPO_DATI = 47;
 

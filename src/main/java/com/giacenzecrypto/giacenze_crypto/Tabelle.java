@@ -385,7 +385,12 @@ public class Tabelle {
                     return label;
                     }
                 }
-                
+                //Restituzione o liquidazione di un prestito al valore del prestito (Prestiti): la plusvalenza non e' valore meno costo,
+                //l'asterisco lo segnala e il tooltip della tabella (JTableConTooltipIcone) dice il corrispettivo
+                if (tabMovimenti && table.convertColumnIndexToModel(col) == 19 && c instanceof JLabel l
+                        && Prestiti.CorrispettivoDiverso(Principale.MappaCryptoWallet.get(String.valueOf(table.getModel().getValueAt(modelRow, 0))))) {
+                    l.setText(l.getText() + " *");
+                }
 
                 return c;
             }

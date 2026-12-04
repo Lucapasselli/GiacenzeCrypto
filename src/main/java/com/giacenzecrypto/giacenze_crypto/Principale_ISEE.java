@@ -91,8 +91,11 @@ public final class Principale_ISEE {
         if (r.giacenzaMedia != null) {
             media = euro(r.giacenzaMedia) + (r.mediaIncompleta ? " (incompleta)" : "");
         }
+        if (r.valoreManuale != null) {
+            valore += " (a mano)";
+        }
         return new Object[] {
-            Calcoli_ISEE.aliasDi(r.gruppo),
+            Calcoli_ISEE.nome(r),
             r.contoCorrente() ? "01 Conto corrente" : "99 Altri strumenti",
             r.operatore,
             r.identificativo,
@@ -111,6 +114,18 @@ public final class Principale_ISEE {
     public static List<Object[]> Dettaglio(Calcoli_ISEE.Rapporto r) {
         List<Object[]> out = new ArrayList<>();
         if (r == null) {
+            return out;
+        }
+        if (r.diCarta()) {
+            out.add(new Object[] {"Carta prepagata", r.nomeCarta + ": senza IBAN, quindi codice 99 (istruzioni DSU par. 4.2)"});
+            out.add(new Object[] {"Giorni del rapporto nell'anno", data(r.da) + " - " + data(r.a)});
+            out.add(new Object[] {"Saldo al 31/12 dalle righe della carta (EUR)", euro2(r.valoreCalcolato)});
+            out.add(new Object[] {"Saldo al 31/12 scritto a mano (EUR)", r.valoreManuale == null ? "nessuno" : euro2(r.valoreManuale)});
+            out.add(new Object[] {"Valore al 31/12 (EUR)", euro2(r.valore)});
+            out.add(new Object[] {"Giacenza media giornaliera (EUR, informativa)", r.giacenzaMedia == null
+                    ? "non calcolata: pulsante \"Media giornaliera\"" : euro2(r.giacenzaMedia)});
+            Calcoli_ISEE.DatiUtente d = RapportiISEE.Leggi().get(r.chiave);
+            out.add(new Object[] {"Dati scritti a mano", d == null ? "nessuno" : DescriviDati(d)});
             return out;
         }
         out.add(new Object[] {"Gruppo wallet", Calcoli_ISEE.aliasDi(r.gruppo) + " (" + r.gruppo + ")"});
@@ -155,6 +170,11 @@ public final class Principale_ISEE {
         }
         if (r.contoCorrente()) {
             out.add(new Object[] {"", "", "", "Rapporto 01: il valore è il saldo del conto in valuta, non ci sono monete"});
+            return out;
+        }
+        if (r.diCarta()) {
+            out.add(new Object[] {"Saldo della carta", "", euro2(r.valore),
+                r.valoreManuale != null ? "scritto a mano" : "dalle righe della carta"});
             return out;
         }
         if (!r.copreFineAnno) {
@@ -216,20 +236,27 @@ public final class Principale_ISEE {
      *
      * @return {@code true} se i dati sono cambiati (il chiamante ricalcola)
      */
-    public static boolean ModificaDati(Calcoli_ISEE.Rapporto r, Window owner) {
+    public static boolean ModificaDati(Calcoli_ISEE.Rapporto r, int anno, Window owner) {
         if (r == null) {
             return false;
         }
         Calcoli_ISEE.DatiUtente salvati = RapportiISEE.Leggi().get(r.chiave);
-        String titolo = Calcoli_ISEE.aliasDi(r.gruppo) + ", rapporto "
+        String titolo = Calcoli_ISEE.nome(r) + ", rapporto "
                 + (r.contoCorrente() ? "01 conto corrente" : "99 altri strumenti");
         GUI_ModificaRapportoISEE dlg = new GUI_ModificaRapportoISEE(owner, titolo, salvati,
-                Calcoli_ISEE.aliasDi(r.gruppo), r.operatorePeriodo);
+                Calcoli_ISEE.nome(r), r.operatorePeriodo);
+        if (r.diCarta()) {
+            dlg.PerCarta(anno, r.valoreManuale, r.valoreCalcolato);
+        }
         dlg.setVisible(true);
         if (!dlg.confermato) {
             return false;
         }
-        if (!RapportiISEE.Scrivi(r.chiave, dlg.risultato)) {
+        boolean ok = RapportiISEE.Scrivi(r.chiave, dlg.risultato);
+        if (ok && r.diCarta()) {
+            ok = RapportiISEE.ScriviValoreAnno(r.chiave, anno, dlg.valoreAnno);
+        }
+        if (!ok) {
             Messaggi.WarningMessage("Dati non salvati", "La scrittura nel database non è riuscita: i dettagli sono nel log.", owner);
             return false;
         }
@@ -252,6 +279,9 @@ public final class Principale_ISEE {
 
     /** Descrizione leggibile di una chiave di rapporto: gruppo, tipo e periodo FIAT. */
     public static String DescriviChiave(String chiave) {
+        if (chiave.equals(Calcoli_ISEE.chiaveCarta(Calcoli_ISEE.ID_CARTA_CRYPTOCOM))) {
+            return Calcoli_ISEE.NOME_CARTA_CRYPTOCOM + ", tipo " + Calcoli_ISEE.TIPO_ALTRI_STRUMENTI;
+        }
         String[] p = chiave.split("\\|", -1);
         if (p.length != 3) {
             return chiave;

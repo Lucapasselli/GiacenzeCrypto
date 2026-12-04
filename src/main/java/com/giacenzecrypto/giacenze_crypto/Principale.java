@@ -327,6 +327,8 @@ private static final long serialVersionUID = 3L;
      * secondarie insieme a {@link #NumErroriMovimentiCollegati} e per lo stesso motivo non azzerato a inizio caricamento.
      */
     public int NumErroriTrasferimentiSenzaCollegamento=0;
+    /** Restituzioni e liquidazioni che non chiudono nessun prestito ({@link Prestiti#SenzaPrestito}), dal thread delle tabelle secondarie. */
+    public int NumErroriPrestitiSenzaAbbinamento=0;
 
     /** Operazione di ogni movimento (ID → chiave), calcolata a ogni caricamento della tabella movimenti. */
     private Map<String, String> OperazioneDi = new HashMap<>();
@@ -861,9 +863,11 @@ private static final long serialVersionUID = 3L;
         jSeparator4 = new javax.swing.JPopupMenu.Separator();
         MenuItem_CollegaCommissioni = new javax.swing.JMenuItem();
         MenuItem_ScollegaCommissioni = new javax.swing.JMenuItem();
+        MenuItem_DividiNFT = new javax.swing.JMenuItem();
         MenuItem_AltreModifiche = new javax.swing.JMenu();
         MenuItem_ModificaNote = new javax.swing.JMenuItem();
         MenuItem_ModificaReward = new javax.swing.JMenuItem();
+        MenuItem_TokenScam = new javax.swing.JMenuItem();
         MenuItem_ClassificaDerivato = new javax.swing.JMenuItem();
         MenuItem_AbbinaRientroMargine = new javax.swing.JMenuItem();
         MenuItem_MarcaDerivato = new javax.swing.JMenuItem();
@@ -978,6 +982,7 @@ private static final long serialVersionUID = 3L;
         jSeparator5 = new javax.swing.JSeparator();
         GiacenzeaData_CheckBox_MostraQtaZero = new javax.swing.JCheckBox();
         GiacenzeaData_Bottone_Scam = new javax.swing.JButton();
+        GiacenzeaData_Bottone_DividiNFT = new javax.swing.JButton();
         GiacenzeaData_Bottone_CambiaNomeToken = new javax.swing.JButton();
         GiacenzeaData_Wallet2_Label = new javax.swing.JLabel();
         GiacenzeaData_Wallet2_ComboBox = new javax.swing.JComboBox<>();
@@ -1154,6 +1159,7 @@ private static final long serialVersionUID = 3L;
         OpzioniRewards_JCB_PDD_Airdrop = new javax.swing.JCheckBox();
         OpzioniRewards_JCB_PDD_Earn = new javax.swing.JCheckBox();
         OpzioniRewards_JCB_PDD_Reward = new javax.swing.JCheckBox();
+        OpzioniRewards_JCB_PDD_Interessi = new javax.swing.JCheckBox();
         jScrollPane10 = new javax.swing.JScrollPane();
         jTextPane2 = new javax.swing.JTextPane();
         OpzioniRewards_CashBackComeFIAT = new javax.swing.JCheckBox();
@@ -1485,6 +1491,16 @@ private static final long serialVersionUID = 3L;
         });
         MenuItem_SeparaUnisci.add(MenuItem_ScollegaCommissioni);
 
+        MenuItem_DividiNFT.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Separa.png"))); // NOI18N
+        MenuItem_DividiNFT.setText("Dividi l'NFT per numero del token");
+        MenuItem_DividiNFT.setToolTipText("Un NFT che è una moneta sola per tutto il contratto diventa un token per numero, ognuno con la sua giacenza");
+        MenuItem_DividiNFT.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MenuItem_DividiNFTActionPerformed(evt);
+            }
+        });
+        MenuItem_SeparaUnisci.add(MenuItem_DividiNFT);
+
         PopupMenu.add(MenuItem_SeparaUnisci);
 
         MenuItem_AltreModifiche.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
@@ -1507,6 +1523,16 @@ private static final long serialVersionUID = 3L;
             }
         });
         MenuItem_AltreModifiche.add(MenuItem_ModificaReward);
+
+        MenuItem_TokenScam.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Banana.png"))); // NOI18N
+        MenuItem_TokenScam.setText("Identifica il token come SCAM");
+        MenuItem_TokenScam.setToolTipText("Marca come SCAM i token dei depositi e prelievi selezionati non ancora classificati, come il pulsante di Depositi e Prelievi");
+        MenuItem_TokenScam.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MenuItem_TokenScamActionPerformed(evt);
+            }
+        });
+        MenuItem_AltreModifiche.add(MenuItem_TokenScam);
 
         MenuItem_MarcaDerivato.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Classifica.png"))); // NOI18N
         MenuItem_MarcaDerivato.setText("Marca come derivato");
@@ -1615,14 +1641,14 @@ private static final long serialVersionUID = 3L;
 
             },
             new String [] {
-                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>"
+                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>", "<html><center>Corrispettivo<br>fiscale</html>"
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
+                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
             };
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -3148,6 +3174,16 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        GiacenzeaData_Bottone_DividiNFT.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Separa.png"))); // NOI18N
+        GiacenzeaData_Bottone_DividiNFT.setText("Dividi NFT per numero");
+        GiacenzeaData_Bottone_DividiNFT.setToolTipText("Un NFT che è una moneta sola per tutto il contratto diventa un token per numero, ognuno con la sua giacenza");
+        GiacenzeaData_Bottone_DividiNFT.setEnabled(false);
+        GiacenzeaData_Bottone_DividiNFT.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                GiacenzeaData_Bottone_DividiNFTActionPerformed(evt);
+            }
+        });
+
         GiacenzeaData_Bottone_CambiaNomeToken.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
         GiacenzeaData_Bottone_CambiaNomeToken.setText("Cambia Nome Token");
         GiacenzeaData_Bottone_CambiaNomeToken.setEnabled(false);
@@ -3286,6 +3322,8 @@ private static final long serialVersionUID = 3L;
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(GiacenzeaData_Bottone_Scam, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(GiacenzeaData_Bottone_DividiNFT, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(GiacenzeaData_Bottone_ModificaValore, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(GiacenzeaDataLayout.createSequentialGroup()
                         .addComponent(GiacenzeaData_CheckBox_MostraQtaZero)
@@ -3372,7 +3410,8 @@ private static final long serialVersionUID = 3L;
                         .addComponent(GiacenzeaData_Bottone_CambiaNomeToken, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addGroup(GiacenzeaDataLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(GiacenzeaData_Bottone_ModificaValore, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(GiacenzeaData_Bottone_Scam, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                            .addComponent(GiacenzeaData_Bottone_Scam, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(GiacenzeaData_Bottone_DividiNFT, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))))
                 .addGap(4, 4, 4)
                 .addComponent(jSeparator5, javax.swing.GroupLayout.PREFERRED_SIZE, 4, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -5473,6 +5512,14 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        OpzioniRewards_JCB_PDD_Interessi.setSelected(true);
+        OpzioniRewards_JCB_PDD_Interessi.setText("Interessi (per esempio gli interessi degli aToken AAVE)");
+        OpzioniRewards_JCB_PDD_Interessi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                OpzioniRewards_JCB_PDD_InteressiActionPerformed(evt);
+            }
+        });
+
         jTextPane2.setEditable(false);
         jTextPane2.setContentType("text/html"); // NOI18N
         jTextPane2.setText("<html> \n<FONT SIZE=\"6\">Selezionare quali delle seguenti tipologie di reward sono identificabili come <b>\"Reddito di Capitale\"</b><br><br><br>\n\n<FONT SIZE=\"4\">La legge dice che <i><b>“i proventi derivanti dalla detenzione di cripto-attività percepiti nel periodo di imposta sono assoggettati a tassazione senza alcuna deduzione”</b>.</i><br><br>\nQuesto significa che questo tipo di provento, quindi quello derivante dalla detenzione di Cripto Attività,  va tassato alla fonte ovvero succede questo :<br><br>\nSupponiamo che ricevo 0,001 Eth del valore di 2 Euro al momento della ricezione derivante dallo stacking degli stessi, in questo caso quei 2 euro andranno a far cumulo per intero sulle plusvalenze dell'anno e saranno anche il nuovo costo di carico per quei 0,001 Eth appena ricevuti.<br><br>\n\nQualora invece il provento non derivi da detenzione di cripto attività, es. referral o altro il costo di carico del provento è pari a zero e verrà tassato in toto solo nel momento della vendita/scambio fiscalmente rilevante.<br>\n</html>\n");
@@ -5520,6 +5567,7 @@ private static final long serialVersionUID = 3L;
                             .addComponent(OpzioniRewards_JCB_PDD_Earn, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(OpzioniRewards_CashBackComeFIAT, javax.swing.GroupLayout.PREFERRED_SIZE, 1007, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(OpzioniRewards_JCB_PDD_Reward, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(OpzioniRewards_JCB_PDD_Interessi, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGroup(Opzioni_Rewards_PannelloLayout.createSequentialGroup()
                                 .addComponent(jSeparator11, javax.swing.GroupLayout.PREFERRED_SIZE, 72, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -5545,7 +5593,9 @@ private static final long serialVersionUID = 3L;
                 .addComponent(OpzioniRewards_JCB_PDD_Earn)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(OpzioniRewards_JCB_PDD_Reward)
-                .addGap(65, 65, 65)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(OpzioniRewards_JCB_PDD_Interessi)
+                .addGap(40, 40, 40)
                 .addGroup(Opzioni_Rewards_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jLabel28)
                     .addComponent(jSeparator11, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -7306,7 +7356,7 @@ private void SettaIcone(){
     private Principale_Errori.Contatori ContatoriErrori() {
         return new Principale_Errori.Contatori(NumErroriMovSconosciuti, NumErroriMovNoPrezzo, NumErroriStackLiFoMancante,
                 NumErroriGiacenzeNegative, NumErroriMovimentiCollegati, NumErroriTrasferimentiSenzaCollegamento,
-                "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet")));
+                "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet")), NumErroriPrestitiSenzaAbbinamento);
     }
 
     /**
@@ -7369,6 +7419,7 @@ private void SettaIcone(){
                 List<String> daCategorizzare = new ArrayList<>();
                 List<String[]> righeDP = DepositiPrelievi_Calcola(movimenti, parDP, daCategorizzare);
                 MovimentiCollegati.Esito collegati = MovimentiCollegati.Controlla(movimenti);
+                int prestitiSenzaAbbinamento = Prestiti.SenzaPrestito(movimenti).size();
 
                 tempoOperazione = (System.currentTimeMillis() - tempoOperazione);
                 System.out.println("Tempo calcolo Tabelle secondarie : " + tempoOperazione + " millisec. (fuori dall'EDT)");
@@ -7393,6 +7444,7 @@ private void SettaIcone(){
                             .count();
                     NumErroriMovimentiCollegati = collegati.Totale();
                     NumErroriTrasferimentiSenzaCollegamento = collegati.SenzaCollegamento.size();
+                    NumErroriPrestitiSenzaAbbinamento = prestitiSenzaAbbinamento;
                     Errori_AggiornaPulsante();
                 });
             }, "TabelleSecondarie").start();
@@ -7783,6 +7835,12 @@ private void SettaIcone(){
         if (ProventoDetenzione==null)DatabaseH2.Pers_Opzioni_Scrivi("PDD_Reward","SI");
         else if(ProventoDetenzione.equalsIgnoreCase("NO")){
             OpzioniRewards_JCB_PDD_Reward.setSelected(false);
+        }
+        
+        ProventoDetenzione=DatabaseH2.Pers_Opzioni_Leggi("PDD_Interessi"); 
+        if (ProventoDetenzione==null)DatabaseH2.Pers_Opzioni_Scrivi("PDD_Interessi","SI");
+        else if(ProventoDetenzione.equalsIgnoreCase("NO")){
+            OpzioniRewards_JCB_PDD_Interessi.setSelected(false);
         }
         
         Opzioni_ApiKey_Helius_TextField.setText(DatabaseH2.Opzioni_Leggi("ApiKey_Helius"));
@@ -9425,6 +9483,8 @@ private void SettaIcone(){
 
                 GiacenzeaData_Bottone_Scam.setEnabled(true);
                 GiacenzeaData_Bottone_CambiaNomeToken.setEnabled(true);
+                //Divisione per numero del token: solo su un NFT per contratto (IdentitaNFT)
+                GiacenzeaData_Bottone_DividiNFT.setEnabled(Principale_ConversioneNFT.ContrattoDelNome(mon) != null);
 
                 if (ErroreSegnalato.toUpperCase().contains("SENZA PREZZO")){
                     GiacenzeaData_Bottone_ConfermaPrezzoZero.setEnabled(true);
@@ -9503,7 +9563,9 @@ private void SettaIcone(){
                                 ||(Wallet.equalsIgnoreCase(movimento[3].trim())&&SottoWallet.equalsIgnoreCase(movimento[4].trim()))//Se wallet e sottowasllet corrispondono a quelli analizzati proseguo
                                 ||DatabaseH2.Pers_GruppoWallet_Leggi(movimento[3],true).equals(gruppoWallet)//Se il Wallet fa parte del Gruppo Selezionato proseguo l'analisi
                                 ) { 
-                        if (movimento[8].equals(mon) && DelConto == RigaConto && AddressU.equalsIgnoreCase(Address)&&Rete.equals(ReteMov)) {
+                        //Un NFT EVM porta rete e indirizzo nel nome (IdentitaNFT): basta il nome, anche per le righe scritte a mano senza rete
+                        boolean NomeNFT = IdentitaNFT.IsNomeNFT(mon);
+                        if (movimento[8].equals(mon) && DelConto == RigaConto && (NomeNFT || AddressU.equalsIgnoreCase(Address)&&Rete.equals(ReteMov))) {
                             TotaleQta = TotaleQta.add(new BigDecimal(movimento[10])).stripTrailingZeros();
                             //Le colonne 10-12 restano vuote (le usa solo il tooltip delle altre tabelle) e le colonne dei costi stanno in coda,
                             //seguite da quelle della tabella dei movimenti
@@ -9544,7 +9606,7 @@ private void SettaIcone(){
                                         ConfrontoOKX ? 0 : GiacenzeBlockchain.BloccoMovimento(movimento), RigaModello, riga[7]));
                             }
                         }
-                        if (movimento[11].equals(mon) && DelConto == RigaConto && AddressE.equalsIgnoreCase(Address)&&Rete.equals(ReteMov)) {
+                        if (movimento[11].equals(mon) && DelConto == RigaConto && (NomeNFT || AddressE.equalsIgnoreCase(Address)&&Rete.equals(ReteMov))) {
                             TotaleQta = TotaleQta.add(new BigDecimal(movimento[13])).stripTrailingZeros();
                             String riga[] = new String[Principale_GiacenzeaData.DETTAGLIO_COLONNE];
                             riga[0] = Funzioni.getOradaID(movimento[0]);
@@ -10252,6 +10314,13 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
         //qua devo fare le verifiche sui numeri e assegnare le unioni correttamente
         int numeromodifiche=0;
         try {
+        //FASE 0 : giro AAVE v3 (AaveAutomatico), prima delle altre fasi perché i fondi di un borrow o il pagamento di un repay non
+        //finiscano abbinati come trasferimenti. Su tutti i movimenti (o i selezionati): supply e withdraw sono scambi, fuori dalla
+        //tabella. Gli interessi dagli eventi sul nodo si leggono solo all'importazione, qui solo dalle quantità. Il valore di un
+        //rinnovo (swapDebt) e della parte che paga in un rimborso col collaterale si chiede ai prezzi, come nelle altre fasi
+        List<String> IDAave = new ArrayList<>(soloSelezionati != null ? soloSelezionati : MappaCryptoWallet.keySet());
+        AaveAutomatico.Esito Aave = esito.protetto("FASE 0, giro AAVE", () -> AaveAutomatico.Classifica(IDAave, MappaCryptoWallet, esito), null);
+        if (Aave != null) numeromodifiche += Aave.Righe;
         //Le tolleranze della fase 1 (finestra, differenza massima, tolleranza inversa) stanno in config/varie/Parametri.json
         //(ParametriAbbinamento), lette a ogni pressione del pulsante. Se non sono disponibili la fase 1 si salta: nessun
         //abbinamento automatico e' meglio di uno con tolleranze inventate
@@ -10536,7 +10605,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
           //FASE 7 : Classificare o eliminare i movimenti che passano da CRO a CRO su diversa chain
             //NON DEVO FAR NULLA MA SEMPLICEMENTE GESTIRE LA CRONOS POS CHAIN CON IL WALLET CORRETTO NELLE IMPORTAZIONI
 
-        //FASE 8 : Sistemo i token di debito AAVE (variableDebt) che non hanno prezzo di mercato
+        //FASE 8 : Sistemo i token di debito AAVE (variableDebt/stableDebt) che non hanno prezzo di mercato
         numeromodifiche = numeromodifiche + esito.protetto("FASE 8, token di debito AAVE", () -> AAVE_SistemaTokenDiDebito(soloSelezionati), 0);
         } finally {
             //Anche se un errore esce da una fase, la chiusura sa quante modifiche sono state fatte
@@ -10611,48 +10680,14 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     }
 
     /**
-     * Sistema automaticamente i movimenti dei token di debito AAVE (variableDebt...).
-     * Questi token non hanno un prezzo di mercato reale (rappresentano solo il debito acceso),
-     * quindi vengono prezzati a 0.00 e tolti dalla lista dei depositi/prelievi da classificare:
-     * - mint (DC) del token di debito -> "MINT TOKEN DI DEBITO", campo18="DCZ - MINT TOKEN DI DEBITO"
-     * - burn (PC) del token di debito -> "BURN TOKEN DI DEBITO", campo18="PWN - BURN TOKEN DI DEBITO"
-     *
+     * Sistema i movimenti dei token di debito AAVE (regola in {@link Principale_DepositiPrelievi#SistemaTokenDiDebitoAave}).
      * @param soloSelezionati se non {@code null}, limita la sistemazione ai movimenti con questo ID
      * @return numero di movimenti sistemati
      */
     private int AAVE_SistemaTokenDiDebito(Set<String> soloSelezionati){
-        int modifiche=0;
-        for (String IDnc : DaCategorizzareOra()){
-            if (soloSelezionati!=null && !soloSelezionati.contains(IDnc)) continue;
-            String Movimento[]=MappaCryptoWallet.get(IDnc);
-            if (Movimento==null) continue;
-            if (Movimento[18].equalsIgnoreCase("")){
-                String categoria=IDnc.split("_")[4];
-                if (categoria.equalsIgnoreCase("DC")
-                        && Movimento[11].startsWith("variableDebt")
-                        && Movimento[27].contains("Aave")
-                        && Movimento[27].contains("Variable Debt")){
-
-                    Movimento[15] = "0.00";
-                    Movimento[32] = "SI";
-                    Movimento[5] = "MINT TOKEN DI DEBITO";
-                    Movimento[18] = "DCZ - MINT TOKEN DI DEBITO";
-                    modifiche++;
-                }
-                else if (categoria.equalsIgnoreCase("PC")
-                        && Movimento[8].startsWith("variableDebt")
-                        && Movimento[25].contains("Aave")
-                        && Movimento[25].contains("Variable Debt")){
-
-                    Movimento[15] = "0.00";
-                    Movimento[32] = "SI";
-                    Movimento[5] = "BURN TOKEN DI DEBITO";
-                    Movimento[18] = "PWN - BURN TOKEN DI DEBITO";
-                    modifiche++;
-                }
-            }
-        }
-        return modifiche;
+        List<String> id = DaCategorizzareOra();
+        if (soloSelezionati != null) id.retainAll(soloSelezionati);
+        return Principale_DepositiPrelievi.SistemaTokenDiDebitoAave(id, MappaCryptoWallet);
     }
 
     private void SituazioneImportComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_SituazioneImportComponentShown
@@ -11676,6 +11711,18 @@ GiacenzeaData_CompilaTabellaToken(true);
             GiacenzeaData_Funzione_CambiaNomeToken();
 
     }//GEN-LAST:event_GiacenzeaData_Bottone_CambiaNomeTokenActionPerformed
+
+    private void GiacenzeaData_Bottone_DividiNFTActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_GiacenzeaData_Bottone_DividiNFTActionPerformed
+        if (GiacenzeaData_Tabella.getSelectedRow() < 0) return;
+        int Riga = GiacenzeaData_Tabella.convertRowIndexToModel(GiacenzeaData_Tabella.getSelectedRow());
+        String[] Contratto = Principale_ConversioneNFT.ContrattoDelNome(String.valueOf(GiacenzeaData_Tabella.getModel().getValueAt(Riga, 0)));
+        if (Contratto != null && GUI_ConversioneNFT.Apri(this, Contratto[0], Contratto[1])) {
+            Funzioni_AggiornaTutto();
+            TabellaCryptodaAggiornare = false;
+            //La tabella mostra ancora il contratto per contratto: si rifà il calcolo alla stessa data
+            GiacenzeaData_Bottone_Calcola.doClick();
+        }
+    }//GEN-LAST:event_GiacenzeaData_Bottone_DividiNFTActionPerformed
 
     /**
      * Elimina un singolo movimento. Delega a {@link #Funzione_EliminaMovimenti(List, Component)}, che è
@@ -14029,6 +14076,13 @@ if (result.isAction("delete-all")) {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_OpzioniRewards_JCB_PDD_RewardActionPerformed
 
+    private void OpzioniRewards_JCB_PDD_InteressiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_OpzioniRewards_JCB_PDD_InteressiActionPerformed
+        DatabaseH2.Pers_Opzioni_Scrivi("PDD_Interessi", OpzioniRewards_JCB_PDD_Interessi.isSelected() ? "SI" : "NO");
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Funzioni_AggiornaTutto();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+    }//GEN-LAST:event_OpzioniRewards_JCB_PDD_InteressiActionPerformed
+
     
     /**
      * Genera e archivia la dichiarazione W/RW dell'anno selezionato: {@code Quadro_W_<anno>.pdf},
@@ -14277,12 +14331,12 @@ if (result.isAction("delete-all")) {
             o.put(ContoDerivati.NOME_OPZIONE, ContoDerivati.DESCRIZIONE_OPZIONE);
             o.put(Calcoli_RW_Derivati.NOME_OPZIONE_PERIODO, Calcoli_RW_Derivati.DescrizioneOpzionePeriodo(RW_Opzioni_CheckBox_DerivatiPeriodoUnico.isSelected()));
         }
-        Dichiarazioni_OpzioniComuni(o);
+        Dichiarazioni_OpzioniComuni(o, Anno);
         return d;
     }
 
     /** Opzioni che entrano sia nel quadro W/RW sia nel T/RT: reward rilevanti, E-Money, fonti dei prezzi. */
-    private void Dichiarazioni_OpzioniComuni(Map<String, String> o) {
+    private void Dichiarazioni_OpzioniComuni(Map<String, String> o, String Anno) {
         java.util.List<String> reward = new java.util.ArrayList<>();
         if (OpzioniRewards_JCB_PDD_CashBack.isSelected()) reward.add("Cashback");
         if (OpzioniRewards_JCB_PDD_Staking.isSelected()) reward.add("Staking");
@@ -14290,6 +14344,9 @@ if (result.isAction("delete-all")) {
         if (OpzioniRewards_JCB_PDD_Earn.isSelected()) reward.add("Earn");
         if (OpzioniRewards_JCB_PDD_Reward.isSelected()) reward.add("Altre reward");
         o.put("Reward fiscalmente rilevanti", reward.isEmpty() ? "nessuna" : String.join(", ", reward));
+        //Opzione del 04/12/2026, scritta solo se spenta e con reward di interessi fino all'anno: accodata alla voce qui sopra, o
+        //scritta sempre, farebbe risultare diversa ogni definitiva archiviata prima
+        if (!OpzioniRewards_JCB_PDD_Interessi.isSelected() && Funzioni.RewardInteressiFinoAllAnno(Anno)) o.put("Interessi fiscalmente rilevanti", "No");
         o.put("Cashback come FIAT", OpzioniRewards_CashBackComeFIAT.isSelected()
                 ? "dal " + OpzioniRewards_CashBackComeFIAT_ComboBox.getSelectedItem() : "No");
         java.util.List<String> emoney = new java.util.ArrayList<>();
@@ -14656,6 +14713,11 @@ if (result.isAction("delete-all")) {
                                 if (OpzioniRewards_JCB_PDD_Reward.isSelected()) {
                                 testo = testo + """
                                     → → - Altre Rewards<br>                                  
+                                    """;
+                                }
+                                if (OpzioniRewards_JCB_PDD_Interessi.isSelected()) {
+                                testo = testo + """
+                                    → → - Interessi<br>
                                     """;
                                 }
                             }
@@ -15933,6 +15995,13 @@ if (erroreScelto != null) {
                                     DepositiPrelievi.requestFocus();
                                 }
                             }
+                            else if (Principale_Errori.ID_PRESTITI_SENZA_ABBINAMENTO.equals(erroreScelto)) {
+                                //Indicare il debito estinto di una liquidazione cambia i calcoli: un solo ricalcolo alla fine
+                                if (Principale_PrestitiSenzaAbbinamento.Gestisci(this)) {
+                                    Funzioni_AggiornaTutto();
+                                    TabellaCryptodaAggiornare = false;
+                                }
+                            }
                             else if (Principale_Errori.ID_MOVIMENTI_COLLEGATI.equals(erroreScelto)) {
                                 //Ricostruire uno scambio cambia i calcoli: un solo ricalcolo alla fine, e nessun
                                 //secondo ricalcolo al ritorno del focus sulla finestra
@@ -16729,6 +16798,25 @@ if (erroreScelto != null) {
             TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
         }
     }//GEN-LAST:event_MenuItem_ScollegaCommissioniActionPerformed
+
+    private void MenuItem_DividiNFTActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_DividiNFTActionPerformed
+        String[] Contratto = Principale_ConversioneNFT.ContrattoDelMovimento(MappaCryptoWallet.get(PopUp_IDTrans));
+        if (Contratto != null && GUI_ConversioneNFT.Apri(PopUp_Finestra(), Contratto[0], Contratto[1])) {
+            //Ricalcolo una sola volta e azzero il flag, come per Unisci movimenti
+            Funzioni_AggiornaTutto();
+            TabellaCryptodaAggiornare = false;
+        }
+    }//GEN-LAST:event_MenuItem_DividiNFTActionPerformed
+
+    private void MenuItem_TokenScamActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_TokenScamActionPerformed
+        if (PopUp_IDTrans == null) return;
+        //Copio subito gli ID della selezione: i dialoghi, chiudendosi, possono far ricaricare le tabelle (vedi
+        //DepositiPrelievi_Bottone_ScamActionPerformed). Sempre la marcatura di massa, anche su una riga sola: ha
+        //gli stessi controlli del pulsante, una sola conferma e il riepilogo, e non propone di togliere lo stato SCAM
+        List<String> selezione = PopUp_IDTransSelezionati.isEmpty()
+                ? List.of(PopUp_IDTrans) : PopUp_IDTransSelezionati;
+        DepositiPrelievi_ClassificaScamMassiva(selezione.toArray(new String[0]), PopUp_Finestra());
+    }//GEN-LAST:event_MenuItem_TokenScamActionPerformed
 
     /**
      * Riallinea la colonna 42 "Operazione" del model con l'operazione calcolata ({@link OperazioniCalcolate}). Collega e
@@ -17662,7 +17750,7 @@ if (erroreScelto != null) {
             return;
         }
 
-        DepositiPrelievi_ClassificaScamMassiva(idSelezionati);
+        DepositiPrelievi_ClassificaScamMassiva(idSelezionati, this);
     }//GEN-LAST:event_DepositiPrelievi_Bottone_ScamActionPerformed
 
     /**
@@ -17705,18 +17793,25 @@ if (erroreScelto != null) {
      * Le regole che lasciano un token normale sono le stesse della funzione interattiva: movimenti già
      * classificati, address o rete mancanti, token già SCAM. I token con movimenti valorizzati vengono
      * marcati anch'essi, ma la conferma li elenca a parte con l'avviso che di solito i token scam non hanno prezzo.
+     * <p>
+     * La usa anche la voce del menu dei movimenti, che si apre su tabelle con movimenti di ogni tipo: le righe che
+     * non sono un deposito o prelievo cripto non entrano nella marcatura e il riepilogo ne dice il numero.
+     * </p>
+     * @param owner la finestra proprietaria dei dialoghi (la principale, o quella da cui si è aperto il menu)
      */
-    private void DepositiPrelievi_ClassificaScamMassiva(String[] idSelezionati) {
+    private void DepositiPrelievi_ClassificaScamMassiva(String[] idSelezionati, Window owner) {
 
         //1 - Raggruppo le righe selezionate per token. La chiave è address+rete, cioè l'identità su cui è
         //costruita anche la tabella RINOMINATOKEN: il nome non va bene perché la marcatura lo cambia
         //(aggiunge " **") ed è quello che faceva riproporre la domanda sullo stesso token già trattato.
         java.util.LinkedHashMap<String, TokenScamCandidato> token = new java.util.LinkedHashMap<>();
         Set<String> conRigheDaClassificare = new LinkedHashSet<>();
+        int righeIgnorate = 0; //righe che non sono un deposito o prelievo di un token
 
         for (String ID : idSelezionati) {
             String[] Movimento = MappaCryptoWallet.get(ID);
             if (Movimento == null) continue; //il movimento potrebbe non esistere più nel frattempo
+            if (ID.split("_").length < 5) { righeIgnorate++; continue; }
 
             String Tipo = ID.split("_")[4];
             String NomeMoneta = "";
@@ -17729,7 +17824,7 @@ if (erroreScelto != null) {
                 NomeMoneta = Movimento[11];
                 Address = Movimento[28];
             }
-            if (NomeMoneta == null || NomeMoneta.isBlank()) continue; //riga che non muove alcun token
+            if (NomeMoneta == null || NomeMoneta.isBlank()) { righeIgnorate++; continue; } //non è un deposito o prelievo di un token
             String Rete = Funzioni.TrovaReteDaIMovimento(Movimento);
             if (Address == null) Address = "";
             if (Rete == null) Rete = "";
@@ -17745,7 +17840,13 @@ if (erroreScelto != null) {
             //una delle righe selezionate che lo riguardano è ancora da classificare.
             if (Movimento[18] == null || Movimento[18].isBlank()) conRigheDaClassificare.add(chiave);
         }
-        if (token.isEmpty()) return;
+        if (token.isEmpty()) {
+            if (righeIgnorate > 0) {
+                Messaggi.WarningMessage("Classificazione SCAM",
+                        "Nessun token da marcare: si marcano come SCAM solo i token dei depositi e prelievi cripto.", owner);
+            }
+            return;
+        }
 
         //2 - Regole che non dipendono dagli altri movimenti in archivio
         for (Map.Entry<String, TokenScamCandidato> e : token.entrySet()) {
@@ -17827,7 +17928,7 @@ if (erroreScelto != null) {
                         + DepositiPrelievi_ElencoPerDialog(nomiValorizzati, 10);
             }
 
-            AppDialog.DialogResult result = AppDialog.builder(this)
+            AppDialog.DialogResult result = AppDialog.builder(owner)
                     .windowTitle("Classificazione token")
                     .bodyTitle("Contrassegnare come SCAM i token selezionati?")
                     .showTitleInBody(true)
@@ -17850,7 +17951,7 @@ if (erroreScelto != null) {
                 //Selezioni ampie: la finestra di attesa resta aperta e modale per l'intera durata, con il
                 //ciclo su un thread separato, come nella rimozione SCAM di massa.
                 Download progress = new Download();
-                progress.setLocationRelativeTo(this);
+                progress.setLocationRelativeTo(owner);
                 progress.NascondiInterrompi();
 
                 progress.EseguiBloccante(() -> {
@@ -17864,17 +17965,20 @@ if (erroreScelto != null) {
                         progress.SetMessaggioAvanzamento(t.Nome + " - " + i + " di " + daMarcare.size());
                         t.NuovoNome = MarcaTokenComeScam(t.Nome, t.Address, t.Rete);
                     }
-                }, "la marcatura dei token come SCAM", this);// Blocca finché il lavoro non finisce, anche in errore
+                }, "la marcatura dei token come SCAM", owner);// Blocca finché il lavoro non finisce, anche in errore
             } else {
                 //Pochi token: qui la marcatura è due sole operazioni sul database per token, quindi il
                 //thread finirebbe *prima* che l'EDT arrivi a setVisible(true). ChiudiFinestra() è un
                 //dispose() secco, senza memoria della chiusura già richiesta: la finestra verrebbe mostrata
                 //dopo, modale, e non la chiuderebbe più nessuno. Il ciclo gira quindi sull'EDT.
-                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                for (TokenScamCandidato t : daMarcare) {
-                    t.NuovoNome = MarcaTokenComeScam(t.Nome, t.Address, t.Rete);
+                owner.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                try {
+                    for (TokenScamCandidato t : daMarcare) {
+                        t.NuovoNome = MarcaTokenComeScam(t.Nome, t.Address, t.Rete);
+                    }
+                } finally {
+                    owner.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 }
-                this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             }
 
             //Ricalcolo le tabelle una sola volta, per tutta la selezione, e azzero il flag in modo che la
@@ -17885,11 +17989,14 @@ if (erroreScelto != null) {
 
         //6 - Riepilogo finale, mostrato anche quando non è stato marcato nulla: è il caso in cui l'utente
         //ha più bisogno di sapere perché le regole del programma hanno lasciato i token allo stato normale.
-        DepositiPrelievi_RiepilogoScamMassiva(token.values());
+        DepositiPrelievi_RiepilogoScamMassiva(token.values(), righeIgnorate, owner);
     }
 
-    /** Riepilogo finale della classificazione SCAM di massa: token marcati e token lasciati normali con il motivo. */
-    private void DepositiPrelievi_RiepilogoScamMassiva(java.util.Collection<TokenScamCandidato> token) {
+    /**
+     * Riepilogo finale della classificazione SCAM di massa: token marcati e token lasciati normali con il motivo.
+     * @param righeIgnorate righe selezionate che non sono un deposito o prelievo di un token (dal menu dei movimenti)
+     */
+    private void DepositiPrelievi_RiepilogoScamMassiva(java.util.Collection<TokenScamCandidato> token, int righeIgnorate, Window owner) {
         List<String> marcati = new ArrayList<>();
         List<String> normali = new ArrayList<>();
         for (TokenScamCandidato t : token) {
@@ -17913,14 +18020,19 @@ if (erroreScelto != null) {
                     + "<br>Per i token senza Address o Rete usa l'apposita funzione in \"Giacenze a Data\".";
         }
         if (dettaglio.isEmpty()) return;
+        if (righeIgnorate > 0) {
+            dettaglio = dettaglio + "<br>" + righeIgnorate
+                    + (righeIgnorate == 1 ? " movimento selezionato non è" : " movimenti selezionati non sono")
+                    + " un deposito o prelievo cripto e non " + (righeIgnorate == 1 ? "è stato considerato." : "sono stati considerati.");
+        }
 
         String messaggio = marcati.size() + (marcati.size() == 1 ? " token marcato come SCAM, " : " token marcati come SCAM, ")
                 + normali.size() + (normali.size() == 1 ? " lasciato normale." : " lasciati normali.");
 
         if (marcati.isEmpty()) {
-            Messaggi.WarningMessage("Classificazione SCAM", messaggio, dettaglio, this);
+            Messaggi.WarningMessage("Classificazione SCAM", messaggio, dettaglio, owner);
         } else {
-            Messaggi.InfoMessage("Classificazione SCAM", messaggio, dettaglio, this);
+            Messaggi.InfoMessage("Classificazione SCAM", messaggio, dettaglio, owner);
         }
     }
 
@@ -19091,7 +19203,7 @@ if (erroreScelto != null) {
         if (FallimentiPiattaforme.RimborsiComePermutaNelAnno(bozza.Anno)) {
             o.put(FallimentiPiattaforme.NOME_OPZIONE_RIMBORSO, FallimentiPiattaforme.DESCRIZIONE_RIMBORSO_PERMUTA);
         }
-        Dichiarazioni_OpzioniComuni(o);
+        Dichiarazioni_OpzioniComuni(o, bozza.Anno);
         return bozza;
     }
 
@@ -19362,6 +19474,11 @@ if (erroreScelto != null) {
                                     → → - Altre Rewards<br>                                  
                                     """;
                                 }
+                                if (OpzioniRewards_JCB_PDD_Interessi.isSelected()) {
+                                testo = testo + """
+                                    → → - Interessi<br>
+                                    """;
+                                }
                             testo = testo + """
                                     \u2022 Le tipologie di Reward non fiscalmente rilevanti (caricate con costo di carico Zero) sono :<br>                                  
                                     """;
@@ -19388,6 +19505,11 @@ if (erroreScelto != null) {
                                 if (!OpzioniRewards_JCB_PDD_Reward.isSelected()) {
                                 testo = testo + """
                                     → → - Altre Rewards<br>                                  
+                                    """;
+                                }
+                                if (!OpzioniRewards_JCB_PDD_Interessi.isSelected()) {
+                                testo = testo + """
+                                    → → - Interessi<br>
                                     """;
                                 }
                                 
@@ -19808,10 +19930,12 @@ if (erroreScelto != null) {
                                 ||(Wallet.equalsIgnoreCase(movimento[3].trim())&&SottoWallet.equalsIgnoreCase(movimento[4].trim()))//Se wallet e sottowasllet corrispondono a quelli analizzati proseguo
                                 ||DatabaseH2.Pers_GruppoWallet_Leggi(movimento[3],true).equals(gruppoWallet)//Se il Wallet fa parte del Gruppo Selezionato proseguo l'analisi
                                 ) { 
-                        if (movimento[8].equals(Moneta) && AddressU.equalsIgnoreCase(Address)&&Rete.equals(ReteMov)) {
+                        //Un NFT EVM porta rete e indirizzo nel nome (IdentitaNFT): basta il nome
+                        boolean NomeNFT = IdentitaNFT.IsNomeNFT(Moneta);
+                        if (movimento[8].equals(Moneta) && (NomeNFT || AddressU.equalsIgnoreCase(Address)&&Rete.equals(ReteMov))) {
                             setUnivoco.add(movimento[0]);
                         }
-                        if (movimento[11].equals(Moneta) && AddressE.equalsIgnoreCase(Address)&&Rete.equals(ReteMov)) {
+                        if (movimento[11].equals(Moneta) && (NomeNFT || AddressE.equalsIgnoreCase(Address)&&Rete.equals(ReteMov))) {
                             setUnivoco.add(movimento[0]);
                         }
                     }
@@ -19844,6 +19968,14 @@ if (nomi[0] != null && !nomi[0].equalsIgnoreCase(NomeMoneta)) {
             I nomi dei token sono case-sensitive, quindi ad esempio BTC è diverso da Btc o btc.
             """;
 }
+//Un NFT EVM (IdentitaNFT): il nome scelto è un'etichetta davanti a numero e indirizzo, che restano di ogni token del contratto
+boolean NomeNFT = IdentitaNFT.IsNomeNFT(NomeMoneta);
+if (NomeNFT) {
+    details = details + """
+
+            È un NFT: il nome scelto diventa un'etichetta che compare davanti al numero del token e all'indirizzo del contratto. Numero e indirizzo restano, quindi ogni token del contratto resta distinto.
+            """;
+}
 
 AppDialog.DialogResult result = AppDialog.builder(this)
         .windowTitle("Rinomina token")
@@ -19853,7 +19985,7 @@ AppDialog.DialogResult result = AppDialog.builder(this)
         .type(AppDialog.DialogType.INFO)
         .message(message)
         .details(details)
-        .inputField("Nome attuale : "+NomeMoneta,NomeMoneta)
+        .inputField("Nome attuale : "+NomeMoneta, NomeNFT ? IdentitaNFT.Etichetta(NomeMoneta) : NomeMoneta)
         //.inputInitialValue(NomeMoneta)
         .inputColumns(24)
         .action(AppDialog.DialogAction.builder("cancel", "Annulla")
@@ -19879,9 +20011,9 @@ if (result != null && result.isAction("rename-token")) {
                        // GiacenzeaData_Tabella.getModel().setValueAt(m, rigaselezionata, 0);
                     }
                     TabellaCryptodaAggiornare = true;
-                    return m;
+                    return IdentitaNFT.NomeRinominato(NomeMoneta, m);
                 } else {
-                    
+
                     Messaggi.WarningMessage("Nome non valido", "Attenzione, \"<b>" + m + "</b>\" non è un nome valido!", this);
                     return NomeMoneta;
                 }
@@ -21306,6 +21438,7 @@ try {
                     int TipologieContrattiMigrate = 0;
                     int MarginiRinominati = 0;
                     int CommissioniRinominate = 0;
+                    int NomiMoneteNormalizzati = 0;
 
                     try (FileReader fire = new FileReader(fileDaImportare); BufferedReader bure = new BufferedReader(fire);) {
                         while ((riga = bure.readLine()) != null) {
@@ -21341,6 +21474,8 @@ try {
                             if (Derivati.NormalizzaCampo5Margine(splittata)) MarginiRinominati++;
                             //Dal 29/11/2026 le commissioni hanno una descrizione sola, al plurale come nella mappa delle tipologie
                             if (MovimentiCrypto.NormalizzaCampo5Commissione(splittata)) CommissioniRinominate++;
+                            //Dal 02/12/2026 il nome delle monete non ha spazi ai bordi: è la chiave della pila LIFO (NFT senza simbolo importati come " (0x…)")
+                            if (MovimentiCrypto.NormalizzaNomiMonete(splittata)) NomiMoneteNormalizzati++;
                             
                             
                             
@@ -21415,6 +21550,24 @@ try {
                     //token migrato il file si riscrive (con la copia di sicurezza) e il caricamento dopo non ha più nulla da fare
                     if (CommissioniRinominate > 0) {
                         System.out.println("Commissioni: descrizione COMMISSIONI su " + CommissioniRinominate + " movimenti (prima COMMISSIONE)");
+                    }
+                    if (NomiMoneteNormalizzati > 0) {
+                        System.out.println("Nomi delle monete: tolti gli spazi ai bordi su " + NomiMoneteNormalizzati + " movimenti");
+                    }
+                    //Dal 02/12/2026 gli NFT EVM si chiamano "#id (RETE:indirizzo)" o, per i contratti con righe senza id, "(RETE:indirizzo)"
+                    //(IdentitaNFT). Serve tutto l'archivio: si fa dopo aver letto l'ultima riga
+                    try {
+                        IdentitaNFT.Esito NFT = IdentitaNFT.NormalizzaArchivio(MappaCryptoWallet.values(), DatabaseH2.RinominaToken_LeggiTabella());
+                        //I prezzi personalizzati salvati per nome seguono il nome nuovo
+                        int PrezziSpostati = DatabaseH2.PrezziPersonalizzati_RinominaSimboli(NFT.prezziPerNome());
+                        if (PrezziSpostati > 0) System.out.println("NFT: " + PrezziSpostati + " prezzi personalizzati spostati sul nome nuovo");
+                        if (NFT.rinominati() > 0 || NFT.nonRisolti() > 0) {
+                            System.out.println("NFT: nome nella forma attuale su " + NFT.rinominati() + " movimenti, " + NFT.contrattiPerContratto()
+                                    + " contratti per contratto, " + NFT.nonRisolti() + " gambe senza rete o senza id lasciate come sono");
+                        }
+                    } catch (RuntimeException e) {
+                        //Un nome che non si riesce a portare alla forma attuale non deve fermare il caricamento dell'archivio
+                        LoggerGC.ScriviErrore(e);
                     }
                     if (MarginiRinominati > 0) {
                         System.out.println("Giroconti del margine dei derivati: descrizione versamento/rientro su " + MarginiRinominati + " movimenti");
@@ -22099,7 +22252,8 @@ try {
                // Rete = (Rete == null) ? "" : Rete;
                 String valore = Mappa_NomiTokenPersonalizzati.get(addressU + "_" + Rete);
                 if (valore != null) {
-                    v[8] = valore;
+                    //Per un NFT EVM il testo è un'etichetta davanti a id e indirizzo della riga, che restano (IdentitaNFT)
+                    v[8] = IdentitaNFT.NomeRinominato(v[8], valore);
                 }
             }
 
@@ -22107,7 +22261,7 @@ try {
                // Rete = (Rete == null) ? "" : Rete;
                 String valore = Mappa_NomiTokenPersonalizzati.get(addressE + "_" + Rete);
                 if (valore != null) {
-                    v[11] = valore;
+                    v[11] = IdentitaNFT.NomeRinominato(v[11], valore);
                 }
             }
 
@@ -22170,7 +22324,7 @@ try {
                 //li ricava TransazioniCrypto_AggiornaRiquadriTotali dalle righe che la tabella mostra davvero
                 if (costruisciRighe) {
                     Object[] z = Funzioni.Converti_String_Object(v);
-                    //z ha tanti elementi quanti v[] (48), ma il model ne ha 46: il resto viene
+                    //z ha tanti elementi quanti v[] (48), ma il model ne ha 47: il resto viene
                     //troncato da DefaultTableModel.justifyRows. Le posizioni 40-42 del *model* non
                     //sono v[40]-v[42] "grezzi": sono state aggiunte in coda apposta (vedi
                     //LayoutColonneMovimenti) per non spostare nessun indice esistente, quindi vanno
@@ -22201,6 +22355,9 @@ try {
                     //[45] "PnL Crypto e Derivati": v[19] + v[46] solo per la vista. Va impostata sempre: z ha 48 elementi
                     //(Converti_String_Object ne produce quanti v[]) e senza questa la colonna mostrerebbe v[45], la chiave dell'operazione
                     z[45] = Derivati.ColonnaPnLTotale(v);
+                    //[46] "Corrispettivo fiscale": quello che il motore ha usato per la plusvalenza (Prestiti.CorrispettivoFiscale),
+                    //uguale al valore tranne che per restituzioni e liquidazioni dei prestiti. Solo vista, non e' v[46]
+                    z[46] = Prestiti.ColonnaCorrispettivo(v);
                     ModelloTabellaCrypto.addRow(z);
                 }
             }
@@ -22713,6 +22870,7 @@ try {
     private javax.swing.JButton GiacenzeaData_Bottone_MovimentiDefi;
     private javax.swing.JButton GiacenzeaData_Bottone_RettificaQta;
     private javax.swing.JButton GiacenzeaData_Bottone_Scam;
+    private javax.swing.JButton GiacenzeaData_Bottone_DividiNFT;
     private javax.swing.JCheckBox GiacenzeaData_CheckBox_DettaglioFiltraQtaNegative;
     private javax.swing.JButton GiacenzeaData_Bottone_ContrattiAperti;
     private javax.swing.JButton GiacenzeaData_Bottone_CostiNetti;
@@ -22769,8 +22927,10 @@ try {
     private javax.swing.JMenuItem MenuItem_RicalcolaPrezzi;
     private javax.swing.JMenu MenuItem_Prezzi;
     private javax.swing.JMenuItem MenuItem_ScollegaCommissioni;
+    private javax.swing.JMenuItem MenuItem_DividiNFT;
     private javax.swing.JMenu MenuItem_SeparaUnisci;
     private javax.swing.JMenuItem MenuItem_SeparaMovimento;
+    private javax.swing.JMenuItem MenuItem_TokenScam;
     private javax.swing.JMenuItem MenuItem_TraslaOrario;
     private javax.swing.JMenuItem MenuItem_UnisciMovimenti;
     private javax.swing.JMenuItem MenuItem_UnisciOmogenei;
@@ -22783,6 +22943,7 @@ try {
     private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_CashBack;
     private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_Earn;
     private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_Reward;
+    private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_Interessi;
     private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_Staking;
     private javax.swing.JPanel Opzioni_ApiKey;
     private javax.swing.JButton Opzioni_ApiKey_Bottone_Annulla;

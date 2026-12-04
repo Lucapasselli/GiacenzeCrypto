@@ -457,6 +457,12 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         GestioneWallets.Azione token = righe.length == 1
                 ? GestioneWallets.CercaToken(GestioneWallets.LettoDaiNodiPubblici(rete)) : unaSola;
         menu.add(Voce("Cerca token mai spostati...", "/Images/24_DeFi.png", token, this::CercaToken));
+        GestioneWallets.Azione transazione = righe.length == 1 ? GestioneWallets.ImportaTransazione(rete,
+                GestioneWallets.MaiImportato(Valore(righe[0], GestioneWallets.COL_DATA))) : unaSola;
+        menu.add(Voce("Importa una transazione...", "/Images/24_DeFi.png", transazione, () -> {
+            //Dopo la scrittura Mappa_Wallet va ricalcolata dall'archivio, come a fine aggiornamento
+            if (GUI_ImportaTransazione.Mostra(this, wallet, rete) > 0) PopolaTabella();
+        }));
         menu.addSeparator();
         GestioneWallets.Azione copia = righe.length == 1 ? GestioneWallets.Azione.SI : unaSola;
         menu.add(Voce("Copia indirizzo", "/Images/24_Copia.png", copia, () -> {
@@ -995,95 +1001,18 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 AttesaConnessione.Apri(progress);
                 try {
 
-                //Tutte le nuove operazioni trovat vengono messe nella mappaTransazioniDefi
-                Map<String,String[]> Mappa_Wallet_Dati = new TreeMap<>();
+                //Tutte le nuove operazioni trovate vengono messe nella mappaTransazioniDefi
                 Map<String, TransazioneDefi> MappaTransazioniDefi = Importazioni.DeFi_RitornaTransazioni(Portafogli, c, progress);
-               // System.out.println("DIM:"+MappaTransazioniDefi.size());
-                boolean interrotto = false;
                 if (MappaTransazioniDefi != null) {
-                    //La classificazione fatta da RitornaRigheTabella() include una seconda fase di
-                    //recupero prezzi: va quindi controllato anche qui il pulsante "Interrompi".
-                    //Le righe vengono prima solo raccolte in un buffer e scritte nelle mappe
-                    //principali (MappaCryptoWallet, Mappa_Wallet) solo se l'operazione arriva in
-                    //fondo senza essere interrotta, così un'interruzione non lascia nessuna
-                    //traccia parziale della sessione, esattamente come già avviene per la prima fase.
-                    List<String[]> RigheDaScrivere = new ArrayList<>();
-                    List<TokenTruffa.Riga> RighePerTruffe = new ArrayList<>();
-                    int NumTrans = 0, TotTrans = MappaTransazioniDefi.size();
-                    if (TotTrans > 0) System.out.println("Classificazione e prezzi di " + TotTrans + " transazioni...");
-                    outer:
-                    for (TransazioneDefi v : MappaTransazioniDefi.values()) {
-                        if (progress.FineThread()) {
-                            interrotto = true;
-                            break;
-                        }
-                        NumTrans++;
-                        progress.SetMessaggioAvanzamento("Classificazione e prezzi: transazione " + NumTrans + " di " + TotTrans);
-                        for (String[] st : v.RitornaRigheTabella()) {
-                            if (progress.FineThread()) {
-                                interrotto = true;
-                                break outer;
-                            }
-                            RigheDaScrivere.add(st);
-                            RighePerTruffe.add(new TokenTruffa.Riga(st, v.FirmaVerificabile, v.FirmataDalWallet, v.StoriaCompleta));
-                        }
-                    }
-
-                    if (interrotto || AttesaConnessione.Abortita()) {
-                        //L'utente ha premuto "Interrompi" durante la seconda fase di recupero prezzi, oppure
-                        //e' caduta la connessione e non e' tornata: scarto tutti i movimenti scaricati in
-                        //questa sessione, come già avviene se l'interruzione avviene durante la prima fase
-                        //(Importazioni.DeFi_RitornaTransazioni). Meglio niente che movimenti senza prezzo.
-                        if (AttesaConnessione.Abortita()) {
-                            Importazioni.PremettiSconosciuti(Importazioni.AVVISO_IMPORT_ABBANDONATO);
-                            LoggerGC.ScriviErrore("Scaricamento DeFi abbandonato: connessione assente, "
-                                    + RigheDaScrivere.size() + " movimenti NON scritti");
-                        }
+                    //Classificazione, prezzi e scrittura: una strada sola anche per la transazione singola
+                    //(ScritturaMovimentiDefi). Un'interruzione o la connessione assente scartano tutta la sessione
+                    ScritturaMovimentiDefi.Esito scrittura = ScritturaMovimentiDefi.Scrivi(MappaTransazioniDefi, progress,
+                            IdDocumentoDefi, TokenMarcati);
+                    if (scrittura.scartato()) {
                         Importazioni.TransazioniAggiunte = 0;
                     } else {
-                    //Token truffa certi marcati SCAM prima della scrittura: i nomi delle righe sono già aggiornati
-                    TokenMarcati.addAll(TokenTruffa.MarcaAllImportazione(RighePerTruffe, MappaCryptoWallet.values()));
-                    for (String[] st : RigheDaScrivere) {
-                        Principale.Funzione_AggiornaMappaWallets(st);//questo aggiorna la tabella wallet
-                        //deve essere aggiornata perchè serve per sistemare poi le giacenze dei cronos
-
-                        //Questo serve a fare in modo che se per qualche motivo trovo qualche movimento con lo stesso id lo aggiorno affinchè diventi univoco
-                        //prima di inserire il tutto enlla mappa
-                        st[0]=MovimentiCrypto.getIDUnivoco(MappaCryptoWallet, st[0]);
-
-                        //Timbro qui il documento di origine perché questa strada NON passa dal punto di
-                        //strozzatura Importazioni.ScriviListaSuMappaCrypto, dove lo fanno tutte le altre
-                        if (IdDocumentoDefi>0 && st.length>41 && DocumentiFonte.IdDaCampo41(st[41])<=0) st[41]=DocumentiFonte.ConOrigine(st[41], String.valueOf(IdDocumentoDefi));
-
-                        Importazioni.InserisciMovimentosuMappaCryptoWallet(st[0], st);
-                     //   MappaCryptoWallet.put(st[0], st);
-                        i++;
-
-                        //Questa parte serve per memorizzare in una mappa tutti i wallet che hanno avuto aggiornamenti con questa funzione
-                        //in questo modo posso poi andare a cercare le giacenze di fine importazione per quanbto riguarda il token di riferimento
-                        //ad es. eth per base, o bnb per la binance smart chain
-                        //Salto la cronoschain perchè quella viene gestita a parte
-                        String WalletRete=st[3];
-                        String Wallet=st[3].split("\\(")[0].trim();
-                        String ReteW=st[34];
-                        //String ReteW=Funzioni.TrovaReteDaID(st[0]);
-                        String Dati[]=new String[]{Wallet,ReteW};
-                        //X Layer non ha un explorer da cui leggere il saldo di OKB (vedi Trans_XLayer); le reti con
-                        //importatore proprio confrontano da sole i saldi alla prima importazione (Reti.IMPORT_NATIVI)
-                        //Neanche i conti ether.fi Cash: il saldo non sta nel wallet ma nel collaterale (Trans_EtherFi.VerificaSaldi)
-                        if (!ReteW.equals("CRO") && !ReteW.equals(Trans_XLayer.RETE) && !Reti.IMPORT_NATIVI.contains(ReteW)
-                                && !(ReteW.equals(Trans_EtherFi.RETE) && Trans_EtherFi.isRegistrato(Wallet))
-                                //Il TradingSafe e' un contratto che non muove la moneta della rete nei log: nessuna rettifica di ETH
-                                && !(ReteW.equals(Trans_EtherFi.RETE_TRADING_SAFE) && Trans_EtherFi.isTradingSafeRegistrato(Wallet)))Mappa_Wallet_Dati.put(WalletRete,Dati);
-                    }
-
-                    //Ricariche e cashback della carta OKX, se fra i movimenti c'e' il suo wallet su X Layer
-                    if (i > 0) OKX_CartaAbbina.Abbina();
-                    //Ricariche dei conti ether.fi Cash, col prelievo d'origine (anche da un wallet appena aggiornato)
-                    if (i > 0) Trans_EtherFi.Abbina();
-                    //Ricariche e prelievi della carta MiniPay, fra il wallet e la Safe della carta (stessa transazione)
-                    if (i > 0) Trans_MiniPay.Abbina();
-
+                    i = scrittura.scritti();
+                    Map<String,String[]> Mappa_Wallet_Dati = scrittura.walletDaRettificare();
                     //Adesso per ogni wallet coinvolto controllo le giacenze di fine importazione e sistemo in caso di discrepanze
                     //Salto la cronoschain perchè quella viene gestita a parte
                     String mess="Vuoi che venga controllata la giacenza del token di riferimento delle chain "

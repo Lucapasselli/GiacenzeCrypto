@@ -102,6 +102,27 @@ public class TransazioneDefi {
      * @param Tipologia tipo del token ({@code NFT}, {@code FIAT} o {@code Crypto})
      */
     public void InserisciMonete(String Moneta,String MonetaName,String MonetaAddress,String AddressNoWallet,String Qta, String Tipologia){
+        InserisciMonete(Moneta, MonetaName, MonetaAddress, AddressNoWallet, Qta, Tipologia, null);
+    }
+
+    /**
+     * La chiave con cui un token si somma dentro una transazione: l'indirizzo, o indirizzo#id per un NFT con id.
+     */
+    static String ChiaveToken(String MonetaAddress, String Tipologia, String TokenId) {
+        String IdNFT = "NFT".equalsIgnoreCase(Tipologia) ? IdentitaNFT.TokenIdNormalizzato(TokenId) : null;
+        return IdNFT == null ? MonetaAddress : MonetaAddress + "#" + IdNFT;
+    }
+
+    /**
+     * Come {@link #InserisciMonete(String, String, String, String, String, String)}, con l'id dell'NFT. Un NFT con id si somma
+     * per indirizzo + id, non per solo indirizzo: prima più id dello stesso contratto nella stessa transazione diventavano una riga
+     * col nome del primo, e un'uscita e un'entrata dello stesso contratto si annullavano. I token normali si sommano ancora per
+     * indirizzo (più trasferimenti dello stesso token in una transazione sono lo stesso bene).
+     * @param TokenId id dell'NFT, {@code null} per i token normali
+     */
+    public void InserisciMonete(String Moneta,String MonetaName,String MonetaAddress,String AddressNoWallet,String Qta, String Tipologia, String TokenId){
+        String IdNFT = "NFT".equalsIgnoreCase(Tipologia) ? IdentitaNFT.TokenIdNormalizzato(TokenId) : null;
+        String Chiave = ChiaveToken(MonetaAddress, Tipologia, TokenId);
         ValoriToken monete;
         //le monete in uscita avranno il meno davanti alla qta mentre quelle in ingresso no
 //DA FARE!!!!!!Se i BNB arrivano dai movimenti interni sarebbe da verificarli prima di inserirli qua dentro
@@ -111,7 +132,7 @@ public class TransazioneDefi {
         //String dataAlMinuto=DataOra.trim().substring(0, DataOra.length()-3);
         long DataSecondo=FunzioniDate.ConvertiDatainLongSecondo(DataOra);
         
-        if (MappaToken.get(MonetaAddress)==null)
+        if (MappaToken.get(Chiave)==null)
             {
                 //se non esiste lo inserisco
             monete=new ValoriToken();
@@ -125,7 +146,9 @@ public class TransazioneDefi {
             monete.MonetaAddress=MonetaAddress;
             monete.MonetaName=MonetaName;
             monete.Qta=Qta;
-            MappaToken.put(MonetaAddress,monete);
+            monete.TokenId=IdNFT;
+            monete.Chiave=Chiave;
+            MappaToken.put(Chiave,monete);
             Moneta M1=new Moneta();
             M1.InserisciValori(Moneta,Qta,MonetaAddress,Tipologia);
             monete.Prezzo=Prezzi.DammiPrezzoTransazione(M1,null,DataSecondo, "0",true,30,Rete,"");
@@ -136,7 +159,7 @@ public class TransazioneDefi {
         else 
             {
                 //altrimenti faccio la somma
-            monete=MappaToken.get(MonetaAddress);
+            monete=MappaToken.get(Chiave);
             monete.Qta=new BigDecimal(Qta).add(new BigDecimal(monete.Qta)).stripTrailingZeros().toPlainString();
             Moneta M1=new Moneta();
             M1.InserisciValori(Moneta,monete.Qta,MonetaAddress,Tipologia);
@@ -229,13 +252,13 @@ public class TransazioneDefi {
 
                        if (token.IndirizzoNoWallet!=null&&token.IndirizzoNoWallet.equalsIgnoreCase("0x0000000000000000000000000000000000000000")&&token.Moneta.toUpperCase().contains("DIVIDEND_TRACKER")){
                             //se trovo un movimento tecnico lo tolgo dalla lista generica e lo metto nelle movimentazioni specifiche tecniche
-                            MappaTokenTecniciEntrata.put(token.MonetaAddress, token);
+                            MappaTokenTecniciEntrata.put(token.ChiaveMappa(), token);
                             //System.out.println(token.MonetaAddress);
                            // MappaToken.remove(token.MonetaAddress);
-                            daEliminare.add(token.MonetaAddress);
+                            daEliminare.add(token.ChiaveMappa());
                        }
                        else{
-                            MappaTokenEntrata.put(token.MonetaAddress, token);
+                            MappaTokenEntrata.put(token.ChiaveMappa(), token);
                            // System.out.println(token.Moneta+" - "+token.Qta);
                             trovataEntrata=true;
                        }
@@ -246,13 +269,13 @@ public class TransazioneDefi {
 
                        if (token.IndirizzoNoWallet.equalsIgnoreCase("0x0000000000000000000000000000000000000000")&&token.Moneta.toUpperCase().contains("DIVIDEND_TRACKER")){
                             //se trovo un movimento tecnico lo tolgo dalla lista generica e lo metto nelle movimentazioni specifiche tecniche
-                            MappaTokenTecniciUscita.put(token.MonetaAddress, token);
-                            daEliminare.add(token.MonetaAddress);
+                            MappaTokenTecniciUscita.put(token.ChiaveMappa(), token);
+                            daEliminare.add(token.ChiaveMappa());
                             //System.out.println(token.MonetaAddress);
                            // MappaToken.remove(token.MonetaAddress);
                        }
                        else{
-                            MappaTokenUscita.put(token.MonetaAddress, token);
+                            MappaTokenUscita.put(token.ChiaveMappa(), token);
                             trovataUscita=true;
                        }
                    } 
@@ -657,6 +680,7 @@ public class TransazioneDefi {
                    RT[23]=Blocco;
                    RT[30]=token.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
+                   IdentitaNFT.ScriviIdDaImport(RT, token.RitornaIDToken(), token.TokenId);
                    righe.add(RT);
                }
 
@@ -709,6 +733,7 @@ public class TransazioneDefi {
                    RT[23]=Blocco;
                    RT[30]=token.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
+                   IdentitaNFT.ScriviIdDaImport(RT, token.RitornaIDToken(), token.TokenId);
                    righe.add(RT);
                }
               
@@ -739,6 +764,7 @@ public class TransazioneDefi {
                    RT[23]=Blocco;
                    RT[30]=token.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
+                   IdentitaNFT.ScriviIdDaImport(RT, token.RitornaIDToken(), token.TokenId);
                    righe.add(RT);
                }
               
@@ -805,6 +831,8 @@ public class TransazioneDefi {
                    RT[23]=Blocco;
                    RT[30]=tokenU.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
+                   IdentitaNFT.ScriviIdDaImport(RT, tokenU.RitornaIDToken(), tokenU.TokenId);
+                   IdentitaNFT.ScriviIdDaImport(RT, tokenE.RitornaIDToken(), tokenE.TokenId);
                    righe.add(RT);
                }
               
@@ -847,6 +875,7 @@ public class TransazioneDefi {
                    RT[23]=Blocco;
                    RT[30]=token.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
+                   IdentitaNFT.ScriviIdDaImport(RT, token.RitornaIDToken(), token.TokenId);
                    righe.add(RT);
                }
               
@@ -874,6 +903,7 @@ public class TransazioneDefi {
                    RT[23]= Blocco;
                    RT[30]=token.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
+                   IdentitaNFT.ScriviIdDaImport(RT, token.RitornaIDToken(), token.TokenId);
                    righe.add(RT);
                }
               
@@ -902,8 +932,16 @@ public class TransazioneDefi {
   public String Tipo; //NFT, FIAT o CRYPTO
   public String IDTransazione;
   public Prezzi.InfoPrezzo InfoPrezzo;
-  
-  
+  /** Id dell'NFT in decimale, {@code null} per i token normali e per gli NFT senza id. */
+  public String TokenId;
+  /** Chiave con cui il token sta nelle mappe della transazione: indirizzo, o indirizzo#id per un NFT con id. */
+  public String Chiave;
+
+  /** La chiave del token nelle mappe della transazione ({@link #Chiave}, l'indirizzo per i token costruiti altrove). */
+  String ChiaveMappa() {
+      return Chiave != null ? Chiave : MonetaAddress;
+  }
+
   /**
    * Converte questo {@code ValoriToken} in un oggetto {@link Moneta} equivalente (simbolo, indirizzo,
    * quantità, prezzo, tipo).
@@ -923,19 +961,22 @@ public class TransazioneDefi {
     /**
      * Costruisce un identificativo testuale del token adatto a distinguere token con lo stesso simbolo ma
      * indirizzo diverso: per NFT o token LP (simbolo che termina in {@code -LP}) include l'indirizzo di
-     * contratto tra parentesi, altrimenti restituisce il solo simbolo.
+     * contratto tra parentesi, altrimenti restituisce il solo simbolo. Un NFT su una rete EVM ha il nome di
+     * {@link IdentitaNFT} ({@code #id (RETE:indirizzo)}, o la forma per contratto): il simbolo non entra nel nome.
      * @return l'identificativo del token
      */
     public String RitornaIDToken(){
       String nome;
       if (Tipo.equalsIgnoreCase("NFT")){
-          nome=Moneta+" ("+MonetaAddress+")";
+          String NomeNFT = IdentitaNFT.NomeDaImport(Rete, MonetaAddress, TokenId);
+          nome = NomeNFT != null ? NomeNFT : Moneta+" ("+MonetaAddress+")";
       }
       else if (Moneta.trim().length()>2&&Moneta.trim().substring(Moneta.trim().length()-3, Moneta.trim().length()).equals("-LP")){
                 nome=Moneta+" ("+MonetaAddress+")";
             }
       else nome=Moneta;
-      return nome;
+      //Un NFT senza simbolo dava " (0x…)": il nome è la chiave della pila LIFO, senza spazi ai bordi (MovimentiCrypto.NormalizzaNomiMonete)
+      return nome == null ? null : nome.trim();
   }
 }
  

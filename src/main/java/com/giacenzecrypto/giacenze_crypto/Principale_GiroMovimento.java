@@ -378,6 +378,16 @@ public final class Principale_GiroMovimento {
         else if (CommissioniCollegate.isCommissione(v) && !Vuoto(CommissioniCollegate.Chiave(v))) s = "Commissione collegata a un movimento";
         else if (GruppoOperazione.isContrattoDual(GruppoOperazione.Chiave(v))) s = "Movimento di un contratto Dual Investment";
         else if (GruppoOperazione.Chiave(v).startsWith(FallimentiPiattaforme.PREFISSO_CHIAVE)) s = "Movimento di una procedura di fallimento";
+        else if (Prestiti.IsPrestito(v)) s = "Fondi ricevuti in prestito: entrano al loro valore, che sarà il corrispettivo della restituzione";
+        else if (Prestiti.IsChiusura(v)) {
+            StringBuilder p = new StringBuilder(Prestiti.IsLiquidazione(v) ? "Liquidazione di un prestito" : "Restituzione di un prestito");
+            String sep = ": ";
+            for (String r : Prestiti.Spiegazione(v[0])) {
+                p.append(sep).append(r.endsWith(".") ? r.substring(0, r.length() - 1) : r);
+                sep = ". ";
+            }
+            s = p.toString();
+        }
         else s = (Vuoto(v[5]) ? "Movimento" : v[5].trim()) + (Vuoto(c18) ? " (da classificare)" : " (" + c18 + ")");
         if (Derivati.IsDual(v)) s += ", Dual Investment trattato come cripto-attività";
         return generata ? s + ", riga generata dalla classificazione" : s;

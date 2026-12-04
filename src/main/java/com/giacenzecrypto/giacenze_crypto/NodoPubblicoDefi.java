@@ -697,6 +697,8 @@ public final class NodoPubblicoDefi {
             String r = conf.rete();
             try {
                 long ultimo = Long.decode(nodo.chiama(Uso.STATO, "eth_blockNumber", new JsonArray()).getAsString()) - 3;
+                //Transazione singola (ImportaTransazioneSingola): solo fino al suo blocco
+                ultimo = Importazioni.DeFi_LimitaBlocco(ultimo);
                 if (bloccoDa > ultimo) {
                     log(r + " " + w + ": nessun blocco nuovo dopo il " + (bloccoDa - 1) + ".");
                     return Fine(true);
@@ -798,6 +800,8 @@ public final class NodoPubblicoDefi {
                     return Fine(false);
                 }
                 long ultimo = Long.decode(nodo.chiama(Uso.STATO, "eth_blockNumber", new JsonArray()).getAsString()) - 3;
+                //Transazione singola (ImportaTransazioneSingola): solo fino al suo blocco
+                ultimo = Importazioni.DeFi_LimitaBlocco(ultimo);
                 if (bloccoDa > ultimo) {
                     log(r + " " + w + ": nessun blocco nuovo dopo il " + (bloccoDa - 1) + ".");
                     return Fine(true);

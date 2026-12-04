@@ -131,6 +131,22 @@ public class Trans_Bitcoin {
     }
 
     /**
+     * Altezza del blocco della transazione {@code txid}, {@code -1} se mempool.space non la conosce o non è ancora
+     * confermata: l'importazione di una transazione singola ({@link ImportaTransazioneSingola}) riparte da lì.
+     */
+    static long BloccoDiTransazione(String txid) throws IOException {
+        if (Funzioni.ReteDisabilitataPerTest) throw new IOException("rete disabilitata nei test");
+        Request request = new Request.Builder().url(IndirizziServizi.Url(IndirizziServizi.MEMPOOL) + "/tx/" + txid).get().build();
+        try (Response response = httpClient.newCall(request).execute()) {
+            String corpo = response.body() == null ? "" : response.body().string();
+            if (response.code() == 404 || response.code() == 400) return -1;
+            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code() + " da mempool.space");
+            JSONObject stato = new JSONObject(corpo).optJSONObject("status");
+            return stato != null && stato.optBoolean("confirmed") ? stato.optLong("block_height", -1) : -1;
+        }
+    }
+
+    /**
      * Interroga l'API mempool.space per ottenere il numero di transazioni di un indirizzo.
      */
     private static int getAddressTxCount(String address) {

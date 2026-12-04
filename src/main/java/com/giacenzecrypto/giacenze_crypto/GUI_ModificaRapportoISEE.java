@@ -49,6 +49,71 @@ public class GUI_ModificaRapportoISEE extends javax.swing.JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /** Carta: il saldo al 31/12 dell'anno scritto a mano, {@code null} = quello ricavato dalle righe della carta. */
+    public java.math.BigDecimal valoreAnno;
+    /** Il campo del saldo a mano: c'è solo per una carta prepagata ({@link #PerCarta}). */
+    private javax.swing.JTextField Campo_ValoreAnno;
+
+    /**
+     * Adatta il dialogo a una carta prepagata: i testi non parlano più di gruppo e periodo FIAT, e si aggiunge il saldo
+     * al 31/12 dell'anno, che vale solo per quell'anno (gli altri campi valgono per tutti).
+     *
+     * @param salvato   il saldo già scritto per l'anno, {@code null} se non c'è
+     * @param calcolato il saldo ricostruito dalle righe della carta
+     */
+    public void PerCarta(int anno, java.math.BigDecimal salvato, java.math.BigDecimal calcolato) {
+        Label_Intro.setText("<html>Identificativo, operatore e date valgono per tutti gli anni. Il saldo al 31/12 vale solo per il "
+                + anno + ".</html>");
+        Label_Ident.setText("Identificativo (numero della carta) :");
+        Nota_Ident.setText("Compare dopo il nome della carta. Vuoto = solo il nome, con un avviso");
+        Nota_Operatore.setText("Codice dell'emittente della carta. Vuoto = END, con un avviso");
+        Nota_Apertura.setText("Vuota = dalla prima riga della carta");
+        Nota_Chiusura.setText("Vuota = carta ancora attiva");
+        java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
+        g.gridx = 0;
+        g.gridy = 9;
+        g.anchor = java.awt.GridBagConstraints.LINE_START;
+        g.insets = new java.awt.Insets(0, 0, 2, 10);
+        Pannello_Campi.add(new javax.swing.JLabel("Saldo al 31/12/" + anno + " (EUR) :"), g);
+        Campo_ValoreAnno = new javax.swing.JTextField(28);
+        if (salvato != null) {
+            Campo_ValoreAnno.setText(salvato.toPlainString().replace('.', ','));
+        }
+        g = new java.awt.GridBagConstraints();
+        g.gridx = 1;
+        g.gridy = 9;
+        g.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        g.weightx = 1.0;
+        g.insets = new java.awt.Insets(0, 0, 2, 0);
+        Pannello_Campi.add(Campo_ValoreAnno, g);
+        g = new java.awt.GridBagConstraints();
+        g.gridx = 1;
+        g.gridy = 10;
+        g.anchor = java.awt.GridBagConstraints.LINE_START;
+        g.insets = new java.awt.Insets(0, 0, 10, 0);
+        String ricostruito = calcolato == null ? "" : calcolato.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+        Pannello_Campi.add(new javax.swing.JLabel("Vuoto = il saldo dalle righe della carta: " + ricostruito), g);
+        pack();
+        setLocationRelativeTo(getOwner());
+    }
+
+    /**
+     * Un importo scritto dall'utente, con la virgola o il punto per i decimali e il punto per le migliaia
+     * ({@code 1.234,56}, {@code 1234.56}). {@code null} se vuoto.
+     *
+     * @throws NumberFormatException se non è un numero
+     */
+    static java.math.BigDecimal LeggiImporto(String testo) {
+        String t = testo == null ? "" : testo.trim().replace(" ", "");
+        if (t.isEmpty()) {
+            return null;
+        }
+        if (t.contains(",")) {
+            t = t.replace(".", "").replace(',', '.');
+        }
+        return new java.math.BigDecimal(t);
+    }
+
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -229,6 +294,17 @@ public class GUI_ModificaRapportoISEE extends javax.swing.JDialog {
         if (d.apertura != null && d.chiusura != null && d.chiusura.isBefore(d.apertura)) {
             Messaggi.WarningMessage("Date non valide", "La data di chiusura è precedente alla data di apertura.", this);
             return;
+        }
+        if (Campo_ValoreAnno != null) {
+            try {
+                valoreAnno = LeggiImporto(Campo_ValoreAnno.getText());
+            } catch (NumberFormatException e) {
+                valoreAnno = null;
+            }
+            if (valoreAnno == null && !Campo_ValoreAnno.getText().isBlank() || valoreAnno != null && valoreAnno.signum() < 0) {
+                Messaggi.WarningMessage("Saldo non valido", "Il saldo al 31/12 deve essere un importo in euro non negativo.", this);
+                return;
+            }
         }
         risultato = d;
         confermato = true;

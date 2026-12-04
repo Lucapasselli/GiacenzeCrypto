@@ -124,7 +124,7 @@ final class Trans_XRPL {
                 pagina++;
                 Stato(avanzamento, "XRP Ledger: pagina " + pagina + " delle transazioni (" + voci.size() + " lette)");
                 JSONObject p = new JSONObject().put("account", wallet).put("ledger_index_min", da)
-                        .put("ledger_index_max", ledgerA).put("forward", true).put("limit", PAGINA).put("api_version", 1);
+                        .put("ledger_index_max", Importazioni.DeFi_LimitaBlocco(ledgerA)).put("forward", true).put("limit", PAGINA).put("api_version", 1);
                 if (marker != null) p.put("marker", marker);
                 JSONObject r = Chiama(nodo, "account_tx", p, interrotto);
                 Errore(r);
@@ -593,6 +593,20 @@ final class Trans_XRPL {
         if (risultato.has("error")) {
             throw new IOException(risultato.optString("error") + ": " + risultato.optString("error_message"));
         }
+    }
+
+    /**
+     * Ledger validato della transazione {@code hash}, {@code -1} se il nodo non la conosce: l'importazione di una
+     * transazione singola ({@link ImportaTransazioneSingola}) scarica solo quel ledger.
+     */
+    static long LedgerDiTransazione(String hash, BooleanSupplier interrotto) throws IOException, InterruptedException {
+        JSONObject r = Chiama(IndirizziServizi.Url(IndirizziServizi.XRPL_NODO), "tx", new JSONObject().put("transaction", hash)
+                .put("binary", false).put("api_version", 1), interrotto);
+        if (r.has("error")) {
+            if ("txnNotFound".equals(r.optString("error"))) return -1;
+            throw new IOException(r.optString("error") + ": " + r.optString("error_message"));
+        }
+        return r.optBoolean("validated") ? r.optLong("ledger_index", -1) : -1;
     }
 
     private static boolean Interrotto(BooleanSupplier interrotto) {

@@ -235,6 +235,18 @@
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="MenuItem_ScollegaCommissioniActionPerformed"/>
               </Events>
             </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="MenuItem_DividiNFT">
+              <Properties>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/Images/24_Separa.png"/>
+                </Property>
+                <Property name="text" type="java.lang.String" value="Dividi l&apos;NFT per numero del token"/>
+                <Property name="toolTipText" type="java.lang.String" value="Un NFT che &#xe8; una moneta sola per tutto il contratto diventa un token per numero, ognuno con la sua giacenza"/>
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="MenuItem_DividiNFTActionPerformed"/>
+              </Events>
+            </MenuItem>
           </SubComponents>
         </Menu>
         <Menu class="javax.swing.JMenu" name="MenuItem_AltreModifiche">
@@ -265,6 +277,18 @@
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="MenuItem_ModificaRewardActionPerformed"/>
+              </Events>
+            </MenuItem>
+            <MenuItem class="javax.swing.JMenuItem" name="MenuItem_TokenScam">
+              <Properties>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/Images/24_Banana.png"/>
+                </Property>
+                <Property name="text" type="java.lang.String" value="Identifica il token come SCAM"/>
+                <Property name="toolTipText" type="java.lang.String" value="Marca come SCAM i token dei depositi e prelievi selezionati non ancora classificati, come il pulsante di Depositi e Prelievi"/>
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="MenuItem_TokenScamActionPerformed"/>
               </Events>
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="MenuItem_MarcaDerivato">
@@ -632,7 +656,7 @@
                   <Properties>
                     <Property name="autoCreateRowSorter" type="boolean" value="true"/>
                     <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
-                      <Table columnCount="46" rowCount="0">
+                      <Table columnCount="47" rowCount="0">
                         <Column editable="false" title="&lt;html&gt;&lt;center&gt;ID&lt;br&gt;Transazione&lt;/html&gt;" type="java.lang.Object"/>
                         <Column editable="false" title="&lt;html&gt;&lt;center&gt;Data e Ora&lt;/html&gt;" type="java.lang.Object"/>
                         <Column editable="false" title="&lt;html&gt;&lt;center&gt;Numero&lt;br&gt;movimento&lt;br&gt;su Totale&lt;br&gt;movimenti&lt;/html&gt;" type="java.lang.Object"/>
@@ -679,6 +703,7 @@
                         <Column editable="false" title="Natura" type="java.lang.Object"/>
                         <Column editable="false" title="&lt;html&gt;&lt;center&gt;PnL Derivati&lt;br&gt;in Euro&lt;/html&gt;" type="java.lang.Object"/>
                         <Column editable="false" title="&lt;html&gt;&lt;center&gt;PnL Crypto&lt;br&gt;e Derivati&lt;/html&gt;" type="java.lang.Object"/>
+                        <Column editable="false" title="&lt;html&gt;&lt;center&gt;Corrispettivo&lt;br&gt;fiscale&lt;/html&gt;" type="java.lang.Object"/>
                       </Table>
                     </Property>
                     <Property name="columnModel" type="javax.swing.table.TableColumnModel" editor="org.netbeans.modules.form.editors2.TableColumnModelEditor">
@@ -2625,6 +2650,8 @@
                                       <EmptySpace max="-2" attributes="0"/>
                                       <Component id="GiacenzeaData_Bottone_Scam" min="-2" pref="190" max="-2" attributes="0"/>
                                       <EmptySpace max="-2" attributes="0"/>
+                                      <Component id="GiacenzeaData_Bottone_DividiNFT" min="-2" pref="190" max="-2" attributes="0"/>
+                                      <EmptySpace max="-2" attributes="0"/>
                                       <Component id="GiacenzeaData_Bottone_ModificaValore" min="-2" pref="190" max="-2" attributes="0"/>
                                   </Group>
                                   <Group type="102" alignment="0" attributes="0">
@@ -2728,6 +2755,7 @@
                                       <Group type="103" groupAlignment="3" attributes="0">
                                           <Component id="GiacenzeaData_Bottone_ModificaValore" alignment="3" min="-2" pref="30" max="-2" attributes="0"/>
                                           <Component id="GiacenzeaData_Bottone_Scam" alignment="3" min="-2" pref="30" max="-2" attributes="0"/>
+                                          <Component id="GiacenzeaData_Bottone_DividiNFT" alignment="3" min="-2" pref="30" max="-2" attributes="0"/>
                                       </Group>
                                   </Group>
                               </Group>
@@ -3265,6 +3293,19 @@
                       </Properties>
                       <Events>
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="GiacenzeaData_Bottone_ScamActionPerformed"/>
+                      </Events>
+                    </Component>
+                    <Component class="javax.swing.JButton" name="GiacenzeaData_Bottone_DividiNFT">
+                      <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Separa.png"/>
+                        </Property>
+                        <Property name="text" type="java.lang.String" value="Dividi NFT per numero"/>
+                        <Property name="toolTipText" type="java.lang.String" value="Un NFT che &#xe8; una moneta sola per tutto il contratto diventa un token per numero, ognuno con la sua giacenza"/>
+                        <Property name="enabled" type="boolean" value="false"/>
+                      </Properties>
+                      <Events>
+                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="GiacenzeaData_Bottone_DividiNFTActionPerformed"/>
                       </Events>
                     </Component>
                     <Component class="javax.swing.JButton" name="GiacenzeaData_Bottone_CambiaNomeToken">
@@ -6774,6 +6815,7 @@
                                           <Component id="OpzioniRewards_JCB_PDD_Earn" min="-2" pref="600" max="-2" attributes="0"/>
                                           <Component id="OpzioniRewards_CashBackComeFIAT" alignment="0" min="-2" pref="1007" max="-2" attributes="0"/>
                                           <Component id="OpzioniRewards_JCB_PDD_Reward" min="-2" pref="600" max="-2" attributes="0"/>
+                                          <Component id="OpzioniRewards_JCB_PDD_Interessi" min="-2" pref="600" max="-2" attributes="0"/>
                                           <Group type="102" alignment="0" attributes="0">
                                               <Component id="jSeparator11" min="-2" pref="72" max="-2" attributes="0"/>
                                               <EmptySpace max="-2" attributes="0"/>
@@ -6805,7 +6847,9 @@
                               <Component id="OpzioniRewards_JCB_PDD_Earn" min="-2" max="-2" attributes="0"/>
                               <EmptySpace max="-2" attributes="0"/>
                               <Component id="OpzioniRewards_JCB_PDD_Reward" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace min="-2" pref="65" max="-2" attributes="0"/>
+                              <EmptySpace max="-2" attributes="0"/>
+                              <Component id="OpzioniRewards_JCB_PDD_Interessi" min="-2" max="-2" attributes="0"/>
+                              <EmptySpace min="-2" pref="40" max="-2" attributes="0"/>
                               <Group type="103" groupAlignment="1" attributes="0">
                                   <Component id="jLabel28" min="-2" max="-2" attributes="0"/>
                                   <Component id="jSeparator11" min="-2" pref="10" max="-2" attributes="0"/>
@@ -6869,6 +6913,15 @@
                       </Properties>
                       <Events>
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="OpzioniRewards_JCB_PDD_RewardActionPerformed"/>
+                      </Events>
+                    </Component>
+                    <Component class="javax.swing.JCheckBox" name="OpzioniRewards_JCB_PDD_Interessi">
+                      <Properties>
+                        <Property name="selected" type="boolean" value="true"/>
+                        <Property name="text" type="java.lang.String" value="Interessi (per esempio gli interessi degli aToken AAVE)"/>
+                      </Properties>
+                      <Events>
+                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="OpzioniRewards_JCB_PDD_InteressiActionPerformed"/>
                       </Events>
                     </Component>
                     <Container class="javax.swing.JScrollPane" name="jScrollPane10">

@@ -287,7 +287,7 @@ final class Principale_Dashboard {
     /**
      * Quanto una riga pesa su una scheda: {@code null} se la riga non ne fa parte. È la regola dei totali (vedi {@link #Aggiungi}):
      * <ul>
-     * <li>costi e corrispettivi: le righe con {@code v[33]} = S, anche con importo zero ({@code v[16]} e {@code v[15]});</li>
+     * <li>costi e corrispettivi: le righe con {@code v[33]} = S, anche con importo zero ({@code v[16]} e {@link Prestiti#CorrispettivoFiscale});</li>
      * <li>plusvalenze, minusvalenze, netto: la parte positiva, quella negativa, o tutto {@code v[19]} se diverso da zero;</li>
      * <li>capitale investito e cashout: la regola di {@link #Flusso}, solo le righe che muovono il totale.</li>
      * </ul>
@@ -298,7 +298,8 @@ final class Principale_Dashboard {
             case COSTI:
                 return "S".equals(v[33]) ? NumeroOZero(v[16]) : null;
             case CORRISPETTIVI:
-                return "S".equals(v[33]) ? NumeroOZero(v[15]) : null;
+                //Restituzioni e liquidazioni dei prestiti: il corrispettivo e' il valore del prestito, non v[15] (Prestiti)
+                return "S".equals(v[33]) ? NumeroOZero(Prestiti.CorrispettivoFiscale(v)) : null;
             case NETTO:
             case PLUSVALENZE:
             case MINUSVALENZE: {
@@ -469,7 +470,9 @@ final class Principale_Dashboard {
      * <li><b>Cashout</b>: {@code PF} (prelievo FIAT, spesa con carta in FIAT) e {@code PC} con campo 18 {@code PCO} (cashout, spese con
      * carta). I rimborsi carta ({@code DF} «RIMBORSO SU CARTA», {@code DAC - Annullo spesa carta}) tolgono dal cashout.</li>
      * <li><b>Fuori</b>: i giroconti fra propri wallet ({@code PTW}/{@code DTW}), le <b>commissioni</b> (anche se classificate {@code PCO}
-     * per la plusvalenza), le vendite ({@code VC}: se l'euro esce c'è il {@code PF}), tutto il resto.</li>
+     * per la plusvalenza), le vendite ({@code VC}: se l'euro esce c'è il {@code PF}), i <b>prestiti</b> (i fondi ricevuti,
+     * {@code DAC - Prestito}, non sono capitale versato, la liquidazione del collaterale, {@code PCO - Liquidazione}, e la
+     * restituzione, {@code PCO - Restituzione prestito}, non portano euro fuori), tutto il resto.</li>
      * </ul>
      */
     static Flusso Flusso(String[] v) {
@@ -483,12 +486,14 @@ final class Principale_Dashboard {
             case "DF":
                 return campo5.equals("RIMBORSO SU CARTA") ? new Flusso(BigDecimal.ZERO, valore.negate()) : new Flusso(valore, BigDecimal.ZERO);
             case "DC":
-                if (!campo18.startsWith("DAC")) return Flusso.NESSUNO;
+                if (!campo18.startsWith("DAC") || campo18.equals(GUI_ClassificazioneMovimento.CAMPO18_PRESTITO.toUpperCase())) return Flusso.NESSUNO;
                 return campo18.contains("ANNULLO") ? new Flusso(BigDecimal.ZERO, valore.negate()) : new Flusso(valore, BigDecimal.ZERO);
             case "PF":
                 return new Flusso(BigDecimal.ZERO, valore);
             case "PC":
-                if (!campo18.startsWith("PCO") || campo5.contains("COMMISSION") || campo18.contains("COMMISSION")) return Flusso.NESSUNO;
+                if (!campo18.startsWith("PCO") || campo5.contains("COMMISSION") || campo18.contains("COMMISSION")
+                        || campo18.equals(GUI_ClassificazioneMovimento.CAMPO18_LIQUIDAZIONE_PRESTITO.toUpperCase())
+                        || campo18.equals(GUI_ClassificazioneMovimento.CAMPO18_RESTITUZIONE_PRESTITO.toUpperCase())) return Flusso.NESSUNO;
                 return new Flusso(BigDecimal.ZERO, valore);
             default:
                 return Flusso.NESSUNO;

@@ -149,8 +149,8 @@ specifica attività. Può avvenire, ad esempio:
   valore residuo delle attività.
 
 I **prestiti** (borrowing) sono gestiti dal programma tramite le apposite voci di classificazione dei
-depositi e dei prelievi — ricezione dei fondi, messa a collaterale, sblocco del collaterale e
-liquidazione forzata: vedi
+depositi e dei prelievi — ricezione dei fondi, messa a collaterale, sblocco del collaterale,
+liquidazione forzata e restituzione: vedi
 [Classificazione dei movimenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html). I derivati e i futures seguono altre
 regole, descritte in [Derivati: come vengono calcolati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#derivati).
 
@@ -180,6 +180,14 @@ o meno provento da detenzione in base alle proprie valutazioni.
 
 Nella tabella qui sopra, ad esempio, si è scelto che airdrop e cashback non sono da considerarsi proventi
 da detenzione e verranno quindi caricati a costo di carico zero.
+
+Il programma riconosce la tipologia dalla descrizione del movimento, cercando nell'ordine *cashback*,
+*staking*, *airdrop*, *earn* e *reward*. Dalla versione 1.0.67 la tabella ha anche la casella
+**Interessi**, spuntata di default: vale per le reward la cui descrizione contiene «interessi» o
+«interest» e nessuna delle parole precedenti, per esempio gli interessi degli aToken di AAVE che il
+programma crea da solo (vedi [Prestiti in cripto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#interessi-atoken)). Con la casella
+spuntata quelle reward sono proventi, come prima. Senza spunta entrano a costo di carico zero. Una
+reward la cui descrizione non contiene nessuna di queste parole è sempre un provento.
 
 > **NB** — per il cashback non è attualmente prevista l'opzione di caricarlo a prezzo di mercato senza
 > che questo produca plusvalenza.
@@ -1298,8 +1306,29 @@ Con una riga selezionata sono abilitati altri due pulsanti.
   ricorda il nuovo nome anche alle importazioni future.
 - Un token **senza indirizzo** (quelli degli exchange) viene rinominato solo sui movimenti già importati, e solo nel
   wallet o nel gruppo selezionato. Le importazioni future porteranno di nuovo il nome originale.
+- Un **NFT** delle reti compatibili con Ethereum si chiama con il numero del token, la rete e l'indirizzo del contratto,
+  ad esempio *#1234 (ARB:0x…)*. Il nome scelto diventa un'etichetta che compare davanti, ad esempio
+  *Spada #1234 (ARB:0x…)*, e vale per tutti i token di quel contratto. Numero e indirizzo restano, quindi ogni token resta
+  distinto. Quando l'archivio ha movimenti di quel contratto importati senza il numero del token, il contratto è una
+  moneta sola, ad esempio *(ARB:0x…)*.
 
 I nomi sono sensibili alle maiuscole: *BTC* e *Btc* sono due token diversi.
+
+**Dividi NFT per numero** si attiva su un NFT che è una moneta sola per tutto il contratto, ad esempio *(ARB:0x…)*. Succede
+con gli NFT dei giochi importati prima della versione 1.0.67, quando il programma non leggeva il numero del token: tutti i
+token del contratto stanno nella stessa giacenza, anche se sono oggetti diversi. La finestra elenca i movimenti del contratto
+con il numero del token di ciascuno:
+
+- per i movimenti importati il numero si cerca con **Cerca i numeri sull'explorer**, che riscarica i trasferimenti del wallet
+  e li abbina per transazione,
+- per i movimenti scritti a mano il numero si scrive nella colonna *Numero del token*,
+- un movimento che conteneva più token si divide in un movimento per token, con il valore e l'altra moneta dello scambio
+  in proporzione.
+
+Il pulsante **Dividi** si attiva solo quando ogni movimento ha il suo numero. Dopo la divisione ogni token ha la sua
+giacenza e la sua pila del LIFO, quindi costi di carico e plusvalenze di quel contratto possono cambiare. Se i movimenti
+stanno in anni con una dichiarazione definitiva archiviata, la finestra di conferma elenca quegli anni. La stessa funzione
+si apre anche dal menu dei movimenti, voce *Dividi l'NFT per numero del token*.
 
 **Identifica come SCAM** segna il token come truffa, tipicamente un airdrop non voluto. Il programma esegue prima dei
 controlli e può avvisare:
@@ -3049,13 +3078,17 @@ Nella parte bassa si trovano i seguenti tasti funzione:
 
 - **Vedi Documentazione** — apre questa documentazione.
 - **Assegnazione Automatica** — il programma cerca in autonomia gli scambi relativi a wallet di
-  proprietà e li associa; assicurarsi di aver prima censito tutti i wallet.
+  proprietà e li associa; assicurarsi di aver prima censito tutti i wallet. Sistema anche i
+  [token di debito di AAVE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#token-di-debito-aave).
 - **Crea Movimento Opposto su altro wallet** — utile quando si vogliono inserire i movimenti
   manualmente.
 - **Dettaglio DeFi** — in caso di transazione in DeFi apre l'explorer corrispondente per analizzare la
   transazione più nel dettaglio (funziona solo per le blockchain supportate).
 - **Identifica come SCAM** — marca il token del movimento selezionato come token spazzatura, così da
-  escluderlo dai calcoli e dai prospetti; funziona anche su più righe selezionate insieme.
+  escluderlo dai calcoli e dai prospetti; funziona anche su più righe selezionate insieme. La stessa
+  marcatura, con le stesse regole, è anche nel menu del tasto destro sulle tabelle dei movimenti
+  (*Altre modifiche – Identifica il token come SCAM*): agisce sui depositi e prelievi cripto selezionati e
+  non considera gli altri movimenti.
 - **Identificazione SCAM automatica** — verifica tramite GoPlusLabs i token che ne hanno i requisiti
   (solo depositi/prelievi non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli
   risultati sospetti.
@@ -3218,7 +3251,18 @@ ricevute a fronte di un collaterale bloccato).
 
 Il programma utilizza automaticamente il valore già presente sul movimento come costo di carico, senza
 richiedere ulteriori conferme: il deposito viene trattato alla stregua di un acquisto di cripto e non
-genera quindi plusvalenza immediata.
+genera quindi plusvalenza immediata. Se il movimento non ha un valore in euro, o il valore è zero, il
+programma chiede l'importo da usare come costo di carico.
+
+Lo stesso valore è anche il corrispettivo con cui il prestito si chiude: alla restituzione
+([Opzione 9 dei prelievi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-9--prestito-restituzione)) o alla liquidazione
+([Opzione 6 dei prelievi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-6--prestito-liquidazione-forzata)) le cripto che escono valgono, ai fini
+della plusvalenza, quanto valevano i fondi ricevuti.
+
+I fondi ricevuti in prestito non contano come capitale investito nella *Dashboard*.
+
+Tutti i passaggi di un prestito, con esempi completi anche per la classificazione a mano, sono nel manuale
+[Prestiti in cripto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html).
 
 ### Opzione 8 – PRESTITO: SBLOCCO COLLATERALE (chiusura del prestito)
 
@@ -3227,10 +3271,13 @@ prestito. Il movimento è fiscalmente neutro e non genera alcuna plusvalenza imm
 semplice sblocco di fondi.
 
 Analogamente all'Opzione 6, è opportuno classificare prima tutti i prelievi di messa a collaterale (vedi
-[Opzione 7 dei prelievi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-7--prestito-messa-a-collaterale)) e poi i depositi di sblocco, in modo
-che il programma possa calcolare anche le eventuali differenze. Anche in questo caso, per le blockchain
-supportate, il programma analizza il numero di contratto e verifica se sono presenti altri trasferimenti
-analoghi.
+[Opzione 7 dei prelievi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-7--prestito-messa-a-collaterale)) e poi i depositi di sblocco: il
+programma non accetta uno sblocco se esistono prelievi della stessa moneta, precedenti e non ancora
+classificati. Anche in questo caso, per le blockchain supportate, il programma analizza il numero di
+contratto e verifica se sono presenti altri trasferimenti analoghi.
+
+A differenza del vault, lo sblocco non crea nessun movimento correttivo: se si sblocca più di quanto
+era stato bloccato, la giacenza del collaterale resta negativa.
 
 ### Opzione 9 – ANNULLO SPESA CARTA
 
@@ -3265,6 +3312,95 @@ e sul conto arriva 1 USDC, che al momento del rimborso vale 0,86 €.
 Il pagamento e il rimborso si citano a vicenda nei movimenti collegati, ma solo come riferimento: il
 legame non cambia nessun calcolo. Annullando la classificazione del rimborso il pagamento resta com'è,
 cashout compreso, e perde solo il riferimento al rimborso.
+
+### Token di debito AAVE
+
+Quando si prende un prestito su AAVE, insieme ai fondi arriva nel wallet un **token di debito** (per
+esempio `variableDebtArbUSDT`), che rappresenta il debito acceso e non ha un valore di mercato. Quando
+si rimborsa il prestito, o quando viene liquidato, il token di debito viene bruciato.
+
+Il programma sistema da solo questi movimenti quando li importa dal wallet, e il pulsante **Assegnazione
+Automatica** fa lo stesso con quelli importati prima, se non sono già classificati:
+- l'arrivo del token di debito diventa *MINT TOKEN DI DEBITO*, un deposito a costo di carico zero con
+  valore zero
+- l'uscita diventa *BURN TOKEN DI DEBITO*, un'uscita senza plusvalenza con valore zero.
+
+Sono riconosciuti i token di debito di AAVE a tasso variabile e a tasso stabile, nelle versioni 2 e 3. I
+token di altre piattaforme simili, con nomi propri, vanno classificati a mano. Con AAVE versione 3 anche i
+fondi, i rimborsi e le liquidazioni si classificano da soli (vedi il paragrafo seguente). Con la versione 2 i
+fondi ricevuti in prestito restano da classificare con l'[Opzione 7](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-7--prestito-ricezione-fondi).
+
+Su AAVE il collaterale non esce dal wallet: si riceve un token che lo rappresenta (per esempio
+`aArbUSDT`), quindi il deposito del collaterale compare come uno scambio e non come un prelievo. Le
+opzioni *messa a collaterale* e *sblocco collaterale* servono per le piattaforme in cui le cripto escono
+davvero dal wallet.
+
+### Il giro di AAVE versione 3
+
+Quando si importa il wallet, e con **Assegnazione Automatica** per i movimenti importati prima, il
+programma riconosce le operazioni di AAVE versione 3 e classifica insieme tutti i movimenti della stessa
+transazione:
+- **borrow**: i fondi ricevuti diventano *Prestito – ricezione fondi*, legati al token di debito coniato
+- **repay**, anche con gli aToken: il pagamento diventa *Prestito – restituzione*
+- **liquidazione** fatta da altri: l'aToken ceduto diventa *Prestito – liquidazione forzata*, con il debito
+  estinto preso dal token di debito bruciato, senza domande
+- **rimborso col collaterale** fatto da un servizio automatico: la parte dell'aToken che paga il debito
+  diventa *Prestito – restituzione*, la piccola parte tornata nel wallet resta uno scambio
+- **swapDebt** (cambio della moneta del debito): il debito vecchio si chiude e quello nuovo si apre come
+  *RINNOVO PRESTITO*. Il prestito nuovo prende il valore di quello chiuso, e i piccoli resti dello scambio
+  ricevuti nel wallet sono fondi in più del prestito nuovo
+- **repay di soli interessi** (interessi maturati più alti del pagato): il pagamento è una restituzione tutta
+  al valore di mercato, e il debito cresce degli interessi.
+
+Il token di debito fa da registro. Ogni conio apre un prestito con la quantità dei fondi ricevuti e il loro
+valore. Il conio comprende anche gli interessi maturati fino a quel momento sul debito già aperto, e quella
+parte è interesse: alla chiusura vale il valore di mercato. Ogni rimborso chiude, dal più vecchio, la
+quantità di token di debito bruciata. La quantità di riferimento è quella pagata quando si paga con la
+moneta ricevuta in prestito (la parte pagata oltre il bruciato è interesse saldato in quel momento),
+altrimenti quella bruciata. La parte ancora aperta del registro è uguale al saldo del token di debito.
+
+Esempio, tutto in USDC:
+1. 10 gennaio, borrow di 1.000 USDC del valore di 900 €. Si coniano 1.000 token di debito.
+2. 10 febbraio, borrow di 500 USDC del valore di 460 €. Si coniano 505 token di debito: 5 sono interessi
+   maturati sui 1.000 già presi. Il registro ha il prestito di gennaio (1.000, 900 €), 5 di interessi e il
+   prestito di febbraio (500, 460 €).
+3. 10 marzo, repay di 300 USDC del valore di 270 €. Si bruciano 290 token di debito: gli altri 10 sono
+   interessi maturati dal 10 febbraio, saldati ora. I 290 bruciati chiudono 290 USDC del prestito di gennaio,
+   che valgono 900 × 290 / 1.000 = 261 €. La quantità di riferimento è il pagato, 300 USDC: i 10 oltre il
+   prestito valgono il valore di mercato, 270 × 10 / 300 = 9 €. Il corrispettivo dei 300 USDC è 261 + 9 = 270 €.
+   Con un costo di carico dei 300 USDC di 280 € la riga ha una minusvalenza di 10 €.
+4. Nel registro restano 710 USDC del prestito di gennaio, 5 di interessi e 500 del prestito di febbraio,
+   1.215 in tutto: è il saldo del token di debito (1.000 + 505 − 290).
+
+**Interessi degli aToken.** Il saldo di un aToken cresce da solo, senza movimenti. A ogni operazione
+sull'aToken il programma crea, subito prima, una reward *INTERESSI ATOKEN AAVE* con gli interessi maturati
+dall'operazione precedente, al prezzo dell'aToken, e corregge della stessa quantità il movimento
+dell'aToken. Il saldo non cambia. Gli interessi si leggono dagli eventi della blockchain quando si importa il
+wallet (nodi pubblici, senza chiavi). Per i movimenti importati prima si ricavano solo da supply e withdraw,
+dove si vedono come differenza di quantità.
+
+Esempio: supply di 2.000 USDC, arrivano 2.000,10 aArbUSDCn. I 0,10 in più sono interessi maturati
+sugli aArbUSDCn già depositati: il programma crea la reward di 0,10 aArbUSDCn e lo scambio diventa
+2.000 USDC contro 2.000 aArbUSDCn. Con un valore dello scambio di 1.800 € la reward vale
+1.800 × 0,10 / 2.000 = 0,09 €. La reward segue la casella *Interessi* di *Opzioni – Opzioni Rewards*:
+spuntata, come è di default, è un provento, senza spunta entra a costo di carico zero.
+
+Non si toccano le transazioni di AAVE versione 2 (lì gli interessi non compaiono nei movimenti), quelle con
+la data in un anno che ha una dichiarazione definitiva, quelle con un movimento già classificato a mano e
+quelle che non hanno una delle forme descritte. Su X Layer gli interessi degli aToken della carta OKX li
+scrive già l'importazione del wallet, quindi lì il programma non aggiunge altre reward.
+
+Un prestito classificato a mano resta com'è, ma le chiusure classificate da sole lo trovano quando nella
+transazione del borrow c'è il conio del token di debito: repay, repay con aToken, liquidazioni e swapDebt lo
+chiudono al suo valore (vedi [Prestiti in cripto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-h-misto)).
+
+Annullando la classificazione di uno qualunque dei movimenti della transazione, tutti tornano com'erano
+all'importazione. Un'*Assegnazione Automatica* successiva li riclassifica. Un movimento creato dalla
+classificazione (una reward, la parte di un movimento diviso, un rinnovo) non si riclassifica a mano: il
+programma chiede di annullare prima la classificazione della transazione.
+
+Altri esempi del giro, uno per ogni forma riconosciuta, e cosa fare quando la classificazione automatica non parte sono
+nel manuale [Prestiti in cripto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#aave-v3).
 
 ## Classificazione dei movimenti di PRELIEVO
 
@@ -3316,8 +3452,37 @@ natura. Fare riferimento all'
 ### Opzione 6 – PRESTITO: LIQUIDAZIONE FORZATA
 
 Classifica il movimento come liquidazione forzata del collaterale messo a garanzia di un prestito (ad
-esempio in seguito al mancato rispetto delle condizioni di garanzia). A livello di calcolo viene trattata
-alla stregua di un cashout, quindi viene calcolata l'eventuale plusvalenza o minusvalenza.
+esempio in seguito al mancato rispetto delle condizioni di garanzia). Le cripto liquidate escono dal LiFo e
+si calcola la plusvalenza o la minusvalenza. Nella *Dashboard* non conta come cashout, perché nessun euro
+esce.
+
+Dopo la classificazione il programma chiede il **debito estinto** dalla liquidazione, quantità e moneta (per
+esempio 500 USDC), e mostra i prestiti aperti nello stesso gruppo wallet. Per AAVE propone la quantità del
+token di debito bruciato nella stessa transazione, altrimenti il residuo dell'unica moneta presa in prestito.
+- Con il debito indicato il corrispettivo della liquidazione è il valore dei fondi ricevuti con quel prestito,
+  come per la [restituzione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-9--prestito-restituzione). La parte del debito oltre i prestiti aperti
+  (interessi) vale il valore di mercato.
+- Lasciando vuoto il corrispettivo è il valore di mercato delle cripto liquidate. Le liquidazioni classificate
+  con le versioni precedenti restano così finché non si indica il debito, anche dal pulsante *Errori*.
+
+Esempio completo. Si comprano 3.000 USDC per 3.000 € e si mettono a collaterale. Si ricevono in prestito 1 ETH
+che vale 2.000 €. L'ETH sale e la piattaforma liquida i 3.000 USDC per estinguere il debito di 1 ETH. Più
+tardi si vende l'ETH ricevuto in prestito a 3.000 €.
+- Liquidazione con debito 1 ETH: corrispettivo 2.000 € (il valore del prestito), costo dei 3.000 USDC 3.000 €,
+  minusvalenza 1.000 €.
+- Vendita dell'ETH: corrispettivo 3.000 €, costo 2.000 € (il valore all'arrivo del prestito), plusvalenza
+  1.000 €.
+- In tutto zero: si sono ricevuti 2.000 € di ETH, pagati con 3.000 € di USDC, e l'ETH tenuto ha guadagnato
+  1.000 €. Con il corrispettivo al valore di mercato la liquidazione darebbe zero e il totale sarebbe una
+  plusvalenza di 1.000 €.
+
+Se la moneta liquidata era stata messa a collaterale con l'[Opzione 7](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-7--prestito-messa-a-collaterale),
+la messa a collaterale l'ha spostata sul wallet *Collaterale Bloccato*, mentre la liquidazione esce dal wallet del
+movimento. Il programma la riprende allora dal collaterale: nello stesso istante, prima della liquidazione, crea
+due movimenti di *SBLOCCO PER LIQUIDAZIONE* che riportano la quantità liquidata dal collaterale al wallet, al
+massimo quanto era bloccato. Così il wallet non va in giacenza negativa e sul collaterale non resta un saldo che
+non esiste più. I due movimenti non cambiano il calcolo: la plusvalenza della liquidazione resta la stessa.
+Annullando la classificazione della liquidazione spariscono anche loro.
 
 ### Opzione 7 – PRESTITO: MESSA A COLLATERALE
 
@@ -3352,6 +3517,728 @@ L'addebito sull'estratto della carta è di 0,85 €.
 - Annullando la classificazione il movimento torna al suo valore calcolato, 0,87 €.
 
 Se la spesa viene poi rimborsata, il rimborso si classifica con l'[Opzione 9 dei depositi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-9--annullo-spesa-carta).
+
+### Opzione 9 – PRESTITO: RESTITUZIONE
+
+Serve per le cripto che si rimandano alla piattaforma per restituire un prestito, interessi compresi. Si può
+usare anche su più prelievi selezionati insieme.
+
+Le cripto restituite escono dal LiFo e si calcola la plusvalenza o la minusvalenza, ma il **corrispettivo**
+non è il loro valore alla restituzione: è il valore dei fondi ricevuti con il prestito (vedi
+[Opzione 7 dei depositi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-7--prestito-ricezione-fondi)), in proporzione alla quantità che si restituisce.
+Il prestito si tratta come un acquisto pagato più tardi: si ricevono fondi per un certo valore e li si paga
+con le cripto che si restituiscono.
+
+Come il programma abbina la restituzione ai prestiti:
+- chiude i prestiti aperti della stessa moneta e dello stesso gruppo wallet, cominciando dal più vecchio
+- la quantità restituita oltre i prestiti aperti (gli interessi) ha come corrispettivo il valore di mercato
+- una restituzione senza un prestito aperto nella stessa moneta (per esempio USDC preso e USDT restituito)
+  ha come corrispettivo il valore di mercato e compare nel pulsante *Errori*, alla voce *Restituzioni e
+  liquidazioni senza prestito*
+
+Esempio completo. Si ricevono in prestito 500 USDC che valgono 460 €. Dopo qualche mese se ne restituiscono 505
+(5 di interessi), che valgono 470 €.
+- Lotti scaricati dal LiFo: i 500 USDC del prestito (costo 460 €) e 5 USDC da un lotto precedente comprati
+  per 4,50 €. Costo 464,50 €.
+- Corrispettivo dei 500 USDC che chiudono il prestito: il valore del prestito, 460 €.
+- Corrispettivo dei 5 USDC di interessi: il valore di mercato, 470 × 5 / 505 = 4,65 €.
+- Corrispettivo totale 464,65 €, plusvalenza 464,65 − 464,50 = 0,15 €.
+
+Esempio con una vendita. Si possiede 1 BTC con costo di carico zero. Si ricevono in prestito 1 BTC che vale
+50.000 €, lo si vende a 50.000 € e più tardi si restituisce il prestito con il BTC posseduto, quando un BTC vale
+60.000 €.
+- Vendita: il LiFo scarica il BTC del prestito, costo 50.000 €, corrispettivo 50.000 €, plusvalenza zero.
+- Restituzione: il LiFo scarica il BTC a costo zero, il corrispettivo è il valore del prestito, 50.000 €,
+  plusvalenza 50.000 €.
+- In tutto 50.000 €, quanto se si fosse venduto direttamente il BTC posseduto. Se invece si tengono le cripto
+  ricevute e si restituiscono quelle, la plusvalenza è zero qualunque sia il prezzo alla restituzione.
+
+Nella tabella dei movimenti la riga della restituzione mostra il valore di mercato e una plusvalenza calcolata
+sul valore del prestito. La plusvalenza ha un asterisco, il suo tooltip spiega il calcolo e la colonna
+*Corrispettivo fiscale* (da aggiungere con il pulsante *Colonne*) mostra il corrispettivo usato. La stessa
+spiegazione compare nel dettaglio del movimento e nel *Giro di un movimento*.
+
+Nella *Dashboard* la restituzione non conta come cashout, perché nessun euro esce. Il token di debito
+che la piattaforma brucia alla restituzione si classifica da solo (vedi [Token di debito AAVE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#token-di-debito-aave)).
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html
+================================================================================
+
+# Prestiti in cripto: come il programma li tratta e come classificarli
+
+- [In breve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#in-breve)
+- [Le parole di questo manuale](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#parole)
+- [L'idea: un acquisto pagato più tardi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#idea)
+- [I passaggi di un prestito, uno per uno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#passaggi)
+- [Il registro dei prestiti aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#registro)
+- [Dove si vede il calcolo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#dove-si-vede)
+- [AAVE versione 3: il giro classificato da solo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#aave-v3)
+- [Esempi del giro AAVE versione 3](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempi-aave)
+- [Quando la classificazione automatica non parte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#quando-non-parte)
+- [Classificare a mano: le voci del dialogo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#voci-a-mano)
+- [Esempi di classificazione a mano](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempi-a-mano)
+- [Annullare e rifare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#annullare)
+- [Limiti e cose da sapere](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#limiti)
+
+## In breve
+
+Un prestito in cripto ha di solito questi passaggi:
+
+1. si mette a garanzia un **collaterale** (per esempio BTC o ETH)
+2. si ricevono i **fondi** del prestito (per esempio USDC)
+3. sul debito maturano **interessi**
+4. il prestito si chiude con una **restituzione** o con una **liquidazione** del collaterale
+5. il collaterale rimasto si **sblocca** e torna disponibile.
+
+Il programma tratta il prestito come un acquisto pagato più tardi. I fondi ricevuti entrano con un costo di carico
+pari al loro valore all'arrivo, senza plusvalenza. Quando il prestito si chiude, le cripto che escono (restituite o
+liquidate) realizzano una plusvalenza o una minusvalenza, ma il loro **corrispettivo** è il valore che avevano i fondi
+ricevuti, non il valore di mercato del momento. La parte pagata oltre il prestito, cioè gli interessi, ha come
+corrispettivo il valore di mercato.
+
+Con AAVE versione 3 tutto questo si classifica da solo all'importazione del wallet. Con le altre piattaforme, con AAVE
+versione 2 e nei casi che il programma non riconosce, i movimenti si classificano a mano dalla scheda *Analisi Crypto –
+Classificazione Depositi/Prelievi*. Questo manuale spiega le due strade con esempi completi.
+
+Il manuale descrive cosa calcola il programma. Le scelte fiscali restano dell'utente.
+
+## Le parole di questo manuale
+
+- **Collaterale**: le cripto date a garanzia del prestito. Su una piattaforma centralizzata escono dal wallet, su AAVE
+  restano nel wallet sotto forma di **aToken**.
+- **Fondi**: le cripto ricevute in prestito.
+- **Token di debito**: su AAVE e piattaforme simili, il token che arriva nel wallet insieme ai fondi e rappresenta il
+  debito (per esempio `variableDebtArbUSDC`). Non ha un valore di mercato. Cresce con gli interessi e si brucia quando
+  si rimborsa.
+- **aToken**: su AAVE, il token che si riceve depositando una cripto (per esempio `aArbUSDCn` per gli USDC). Vale come
+  la cripto depositata e il suo saldo cresce da solo con gli interessi.
+- **Restituzione**: il rimborso del prestito, interessi compresi, fatto da chi ha preso il prestito.
+- **Liquidazione**: la piattaforma, o un liquidatore, prende il collaterale per estinguere il debito, di solito quando
+  il collaterale perde valore.
+- **Debito estinto**: la quantità di debito che una liquidazione chiude, per esempio 700 USDC.
+- **Rinnovo**: su AAVE, il cambio della moneta del debito (*swapDebt*): il debito vecchio si chiude e se ne apre uno
+  nuovo in un'altra moneta, senza che i fondi passino dal wallet.
+- **Gruppo wallet**: con le plusvalenze calcolate per gruppo wallet, ogni gruppo ha la sua pila LiFo. Anche i prestiti
+  si abbinano solo dentro lo stesso gruppo wallet.
+
+## L'idea: un acquisto pagato più tardi
+
+Ricevere 1.000 USDC in prestito quando valgono 900 € equivale, per il programma, a comprarli per 900 € e pagarli più
+avanti. Il pagamento avviene alla chiusura del prestito, con le cripto che si restituiscono o che vengono liquidate.
+
+- All'arrivo dei fondi i 1.000 USDC entrano nel LiFo con un costo di carico di 900 € e nessuna plusvalenza.
+- Alla restituzione escono, per esempio, 1.000 USDC. Il loro costo è quello dei lotti che il LiFo scarica, come
+  sempre. Il corrispettivo è 900 €, il valore del prestito.
+- Se si restituiscono proprio gli USDC ricevuti, costo e corrispettivo sono entrambi 900 €: plusvalenza zero,
+  qualunque sia il prezzo al momento della restituzione.
+
+Lo stesso vale se si restituisce con un'altra moneta, o se il collaterale viene liquidato: il corrispettivo di
+quello che esce è il valore del prestito che si chiude.
+
+Ogni prestito si chiude in proporzione. Restituire 300 dei 1.000 USDC presi per 900 € chiude 900 × 300 / 1.000 = 270 €
+di prestito.
+
+## I passaggi di un prestito, uno per uno
+
+La tabella riassume come il programma tratta ogni passaggio. Le sezioni che seguono lo spiegano.
+
+| Passaggio | Come compare | Effetto sul LiFo | Plusvalenza |
+|---|---|---|---|
+| Collaterale su una piattaforma centralizzata | prelievo *BLOCCO COLLATERALE* | le cripto passano al sotto-wallet *Collaterale Bloccato*, con il loro costo | no |
+| Collaterale su AAVE | scambio cripto → aToken | come ogni scambio | secondo le opzioni sugli scambi |
+| Fondi ricevuti | deposito *PRESTITO* | entrano con costo = valore all'arrivo | no |
+| Token di debito coniato | deposito *MINT TOKEN DI DEBITO* | entra a costo zero e valore zero | no |
+| Interessi del collaterale su AAVE | reward *INTERESSI ATOKEN AAVE* | entrano con costo = valore, o a costo zero | sì, provento, se è spuntata la casella *Interessi* delle *Opzioni Rewards* (di default) |
+| Restituzione | prelievo *RESTITUZIONE PRESTITO* | escono i lotti, come sempre | sì, al valore del prestito |
+| Liquidazione | prelievo *LIQUIDAZIONE PRESTITO* | escono i lotti, come sempre | sì, al valore del prestito se il debito è indicato |
+| Token di debito bruciato | prelievo *BURN TOKEN DI DEBITO* | esce senza plusvalenza | no |
+| Rinnovo (swapDebt) | deposito *RINNOVO PRESTITO* più il burn del debito vecchio | nessuno sui fondi | no, il prestito nuovo prende il valore del vecchio |
+| Sblocco del collaterale | deposito *SBLOCCO COLLATERALE* | le cripto tornano dal *Collaterale Bloccato*, con il loro costo | no |
+
+Nella *Dashboard* i fondi ricevuti non contano come capitale investito, e restituzioni e liquidazioni non contano come
+cashout, perché nessun euro entra o esce.
+
+### Messa a collaterale
+
+Su una piattaforma centralizzata le cripto escono dal wallet verso la piattaforma. Il prelievo si classifica come
+*PRESTITO - MESSA A COLLATERALE*: il programma sposta le cripto sul sotto-wallet *Collaterale Bloccato* dello stesso
+wallet. Non c'è plusvalenza e il costo di carico resta quello di prima. La giacenza resta visibile, nel sotto-wallet.
+
+Su AAVE il collaterale non esce dal wallet. Depositando 2 WETH si ricevono 2 aWETH, quindi il deposito compare come uno
+**scambio** fra WETH e aWETH e segue le regole e le opzioni degli scambi fra cripto (vedi nel manuale *Calcolo delle
+plusvalenze e opzioni* lo
+[scambio tra cripto-attività](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#scambio-tra-cripto-attività-aventi-diverse-caratteristiche-e-funzioni-permuta)
+e, per gli anni fino al 2022, gli [scambi cripto-cripto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#scambi-cripto-cripto)). Lo stesso vale per il
+ritiro, aWETH contro WETH. Le voci di messa a collaterale e di sblocco non servono.
+
+### Ricezione dei fondi
+
+Il deposito dei fondi diventa *PRESTITO*. I fondi entrano nel LiFo con un costo di carico pari al valore del movimento
+all'arrivo e senza plusvalenza. Se il movimento non ha un valore in euro, alla classificazione a mano il programma lo
+chiede.
+
+Quel valore è anche il **valore del prestito**: è il corrispettivo con cui il prestito si chiuderà.
+
+Esempio. Il 10 gennaio si ricevono 1.000 USDC che valgono 900 €. Nel LiFo entra un lotto di 1.000 USDC a costo 900 €. Si
+apre un prestito di 1.000 USDC del valore di 900 €.
+
+### Gli interessi sul debito
+
+Gli interessi sul prestito si pagano con le cripto che si restituiscono. La quantità restituita oltre il prestito è
+interesse, e il suo corrispettivo è il **valore di mercato** al momento della restituzione.
+
+Su AAVE gli interessi fanno crescere il token di debito. Il programma li vede quando il token di debito cambia: a ogni
+nuovo prestito, rimborso o rinnovo. Gli interessi maturati entrano nel registro senza un valore e alla chiusura valgono il
+valore di mercato (vedi [Il registro dei prestiti aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#registro)).
+
+### Restituzione
+
+Il prelievo con cui si rimborsa diventa *RESTITUZIONE PRESTITO*. Le cripto escono dal LiFo come sempre e si calcola la
+plusvalenza o la minusvalenza, con questo corrispettivo:
+
+- la parte che chiude prestiti aperti vale quanto valevano quei prestiti, in proporzione alla quantità chiusa
+- la parte oltre i prestiti aperti (gli interessi) vale il valore di mercato del movimento, in proporzione.
+
+I prestiti si chiudono **dal più vecchio**. I lotti che escono dal LiFo restano invece quelli del metodo LiFo: sono due
+cose diverse, il registro dice il corrispettivo, il LiFo dice il costo.
+
+Una restituzione che non trova prestiti aperti nella stessa moneta e nello stesso gruppo wallet vale il valore di
+mercato e compare nel pulsante *Errori*, alla voce *Restituzioni e liquidazioni senza prestito*.
+
+### Liquidazione
+
+Il collaterale preso dalla piattaforma diventa *LIQUIDAZIONE PRESTITO*. Il collaterale esce dal LiFo e si calcola la
+plusvalenza o la minusvalenza. Il corrispettivo dipende dal **debito estinto**:
+
+- con il debito indicato (per esempio 700 USDC) il corrispettivo è il valore dei prestiti chiusi, come per la
+  restituzione, e la parte del debito oltre i prestiti aperti vale il valore di mercato
+- senza il debito indicato il corrispettivo è il valore di mercato del collaterale liquidato, e la liquidazione compare
+  nel pulsante *Errori* alla voce *Restituzioni e liquidazioni senza prestito*.
+
+Il collaterale messo con *PRESTITO - MESSA A COLLATERALE* sta sul sotto-wallet *Collaterale Bloccato*. La liquidazione lo
+riprende da lì: nello stesso istante il programma crea due movimenti di *SBLOCCO PER LIQUIDAZIONE* che riportano nel
+wallet la quantità liquidata, al massimo quanto era bloccato. Non cambiano il calcolo, evitano una giacenza negativa nel
+wallet e un saldo che non esiste più nel collaterale.
+
+### Sblocco del collaterale
+
+Il collaterale che torna nel wallet dopo la chiusura si classifica come *PRESTITO - SBLOCCO COLLATERALE*. Le cripto tornano
+dal sotto-wallet *Collaterale Bloccato* con il loro costo di carico, senza plusvalenza.
+
+Il programma non accetta uno sblocco se ci sono messe a collaterale della stessa moneta, precedenti e non ancora
+classificate: si classificano prima i blocchi e poi gli sblocchi. Uno sblocco maggiore di quanto bloccato lascia il
+collaterale in giacenza negativa.
+
+### Il token di debito
+
+L'arrivo del token di debito diventa *MINT TOKEN DI DEBITO* (deposito a costo zero, valore zero) e la sua uscita *BURN
+TOKEN DI DEBITO* (uscita senza plusvalenza, valore zero). Il saldo resta quello del debito aperto, ma non entra nei
+calcoli delle plusvalenze. Il programma lo fa da solo per i token di debito di AAVE, versioni 2 e 3, a tasso variabile e
+stabile, anche con *Assegnazione Automatica* per quelli importati prima.
+
+Con AAVE versione 3 il token di debito serve anche da registro dei prestiti (vedi la sezione seguente).
+
+### Il rinnovo (swapDebt)
+
+Su AAVE si può cambiare la moneta del debito, per esempio da USDC a WBTC, senza restituire nulla: si brucia il token di
+debito vecchio e si conia quello nuovo. Il programma tratta il cambio come un **rinnovo**: il prestito vecchio si chiude e
+quello nuovo prende il suo valore. Il conio del debito nuovo diventa *RINNOVO PRESTITO*, l'uscita del vecchio *BURN TOKEN
+DI DEBITO*. Nessuna plusvalenza. I piccoli resti dello scambio che arrivano nel wallet entrano come fondi del prestito
+nuovo (*PRESTITO*, costo = valore) e il loro valore si aggiunge al prestito nuovo.
+
+Questo vale solo per la classificazione automatica di AAVE versione 3. A mano il rinnovo non si può indicare (vedi
+l'[esempio G](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-g-swapdebt)).
+
+### Gli interessi del collaterale su AAVE
+
+Il saldo di un aToken cresce da solo, senza movimenti. Con AAVE versione 3 il programma crea, a ogni operazione
+sull'aToken, una reward *INTERESSI ATOKEN AAVE* con gli interessi maturati dall'operazione precedente, al prezzo
+dell'aToken, e corregge della stessa quantità il movimento dell'aToken. Il saldo non cambia.
+
+La reward segue la casella **Interessi** della scheda *Opzioni – Opzioni Rewards*, spuntata di default:
+
+- **casella spuntata**: la reward è un provento. Entra nel LiFo con costo pari al suo valore e con una plusvalenza pari al
+  valore
+- **casella senza spunta**: la reward entra nel LiFo a costo zero, senza plusvalenza. Il suo valore conta quando la
+  cripto si vende o si scambia.
+
+Per gli anni fino al 2022 conta anche l'opzione sulle
+[rendite passive ante 2023](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#staking-e-altre-rendite-passive) di *Opzioni – Opzioni di
+calcolo*: se è attiva la reward entra a costo zero anche con la casella spuntata.
+
+La casella vale per ogni reward la cui descrizione contiene «interessi» o «interest» e nessuna delle altre parole della
+tabella (cashback, staking, airdrop, earn, reward). Le reward degli interessi Aave della carta OKX su X Layer hanno come
+descrizione *REWARD* e seguono quindi la casella *Reward Generica*.
+
+## Il registro dei prestiti aperti
+
+Il programma non tiene una tabella dei prestiti: li ricava dai movimenti a ogni ricalcolo, nell'ordine cronologico.
+Modificare un prestito cambia quindi da solo il corrispettivo delle restituzioni successive.
+
+Ci sono due tipi di registro:
+
+- **per moneta**, per i prestiti classificati a mano: i prestiti in USDC si chiudono con restituzioni in USDC, nello
+  stesso gruppo wallet
+- **per token di debito**, per i prestiti di AAVE versione 3 classificati da soli: ogni token di debito ha la sua pila,
+  che contiene i prestiti e gli interessi maturati. Si chiude con la quantità di token di debito bruciata, dal più
+  vecchio. La parte ancora aperta è uguale al saldo del token di debito.
+
+Nella pila di un token di debito:
+
+- ogni **borrow** aggiunge un prestito con la quantità dei fondi e il loro valore
+- il **conio** di un borrow comprende anche gli interessi maturati sul debito già aperto: quella parte entra come
+  interessi, senza valore, prima del prestito nuovo
+- ogni **rimborso** consuma, dal più vecchio, la quantità bruciata. I prestiti danno la loro quota di valore, gli
+  interessi vanno al valore di mercato
+- la **quantità di riferimento** del rimborso è quella pagata quando si paga con la moneta ricevuta in prestito (la parte
+  pagata oltre il bruciato è interesse saldato in quel momento), altrimenti quella bruciata.
+
+Esempio, tutto in USDC:
+
+1. 10 gennaio, borrow di 1.000 USDC del valore di 900 €. Si coniano 1.000 token di debito. Pila: prestito di gennaio
+   (1.000, 900 €).
+2. 10 febbraio, borrow di 500 USDC del valore di 460 €. Si coniano 505 token di debito: 5 sono interessi maturati sui
+   1.000 già presi. Pila: prestito di gennaio (1.000, 900 €), interessi (5), prestito di febbraio (500, 460 €).
+3. 10 marzo, repay di 300 USDC del valore di 270 €. Si bruciano 290 token di debito: gli altri 10 sono interessi maturati
+   dal 10 febbraio, saldati ora. I 290 bruciati chiudono 290 USDC del prestito di gennaio, che valgono
+   900 × 290 / 1.000 = 261 €. La quantità di riferimento è il pagato, 300 USDC, perché si paga in USDC: i 10 oltre il
+   prestito valgono il valore di mercato, 270 × 10 / 300 = 9 €. Il corrispettivo dei 300 USDC è 261 + 9 = 270 €.
+4. Se i 300 USDC pagati hanno un costo di carico di 280 €, la restituzione ha una minusvalenza di 280 − 270 = 10 €.
+5. Pila dopo il repay: prestito di gennaio (710, 639 €), interessi (5), prestito di febbraio (500, 460 €), in tutto
+   1.215. È il saldo del token di debito: 1.000 + 505 − 290 = 1.215.
+
+**Prestiti a mano e token di debito.** Quando nella transazione dei fondi classificati a mano c'è anche il conio di un
+token di debito, come in un borrow di AAVE, il programma collega quel token di debito alla pila della moneta. Da quel
+prestito in avanti tutto quello che riguarda il token di debito usa la pila della moneta: prestiti automatici,
+interessi, repay, repay con aToken, liquidazioni e swapDebt. I prestiti a mano e quelli automatici stanno allora nella
+stessa pila e si chiudono insieme, dal più vecchio (vedi l'[esempio H](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-h-misto)).
+
+Senza il conio nella stessa transazione e nello stesso wallet (per esempio se il movimento del conio è stato cancellato)
+il collegamento non c'è. Restano due ripieghi:
+
+- una restituzione classificata a mano, o una liquidazione con il debito estinto indicato, che non trova prestiti a mano
+  nella sua moneta chiude l'unico token di debito AAVE dello stesso gruppo wallet nato da fondi in quella moneta
+- una restituzione automatica il cui token di debito non ha prestiti chiude i prestiti a mano nella moneta pagata, se
+  paga nella moneta dei fondi.
+
+In quel caso repay con aToken, liquidazioni e swapDebt automatici non trovano il prestito a mano.
+
+## Dove si vede il calcolo
+
+- **Tabella dei movimenti**: la riga di una restituzione o di una liquidazione mostra il valore di mercato e una
+  plusvalenza calcolata sul valore del prestito. La plusvalenza ha un asterisco e il suo tooltip spiega il calcolo.
+- **Colonna *Corrispettivo fiscale***: si aggiunge alla tabella con il pulsante *Colonne* e mostra il corrispettivo usato
+  dal calcolo.
+- **Dettaglio del movimento** e **Giro di un movimento**: riportano la stessa spiegazione, riga per riga (quantità
+  restituita, prestiti chiusi con la data e il valore, interessi al valore di mercato, corrispettivo).
+- **Pulsante *Errori***, voce *Restituzioni e liquidazioni senza prestito*: le restituzioni che non trovano un prestito
+  aperto e le liquidazioni senza il debito estinto. Il loro corrispettivo è il valore di mercato.
+
+Un repay che paga solo interessi maturati (vedi l'[esempio 4](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-aave-4)) non è un errore: la spiegazione lo dice e
+la riga non compare negli *Errori*.
+
+## AAVE versione 3: il giro classificato da solo
+
+Il programma classifica da solo le operazioni di AAVE versione 3:
+
+- **all'importazione del wallet**, per le transazioni appena scaricate
+- con il pulsante **Assegnazione Automatica**, per quelle importate prima.
+
+Lavora per transazione: classifica insieme tutti i movimenti della stessa transazione e dello stesso wallet, oppure
+nessuno. Riconosce queste forme:
+
+| Operazione | Movimenti importati | Come diventano |
+|---|---|---|
+| borrow | deposito dei fondi + conio del token di debito | *PRESTITO* + *MINT TOKEN DI DEBITO* (con gli eventuali interessi maturati) |
+| repay | prelievo del pagamento + burn del token di debito | *RESTITUZIONE PRESTITO* + *BURN TOKEN DI DEBITO* |
+| repay con aToken | prelievo dell'aToken + burn | *RESTITUZIONE PRESTITO* + *BURN TOKEN DI DEBITO* |
+| repay di soli interessi | scambio pagamento → token di debito | *RESTITUZIONE PRESTITO* al valore di mercato + *MINT TOKEN DI DEBITO* di soli interessi |
+| liquidazione | prelievo dell'aToken + burn, in una transazione fatta da altri | *LIQUIDAZIONE PRESTITO* con il debito estinto preso dal burn + *BURN TOKEN DI DEBITO* |
+| rimborso col collaterale, fatto da un servizio automatico | scambio aToken → piccolo resto + burn | *RESTITUZIONE PRESTITO* per la parte che paga, scambio per il resto, *BURN TOKEN DI DEBITO* |
+| swapDebt | scambi token di debito vecchio → token di debito nuovo, più eventuali resti | *BURN TOKEN DI DEBITO* + *RINNOVO PRESTITO* + resti come *PRESTITO* |
+| supply, withdraw e ogni operazione con aToken | scambi o movimenti dell'aToken | reward *INTERESSI ATOKEN AAVE* prima del movimento, quantità dell'aToken corretta |
+
+Gli interessi degli aToken si leggono dagli eventi della blockchain quando si importa il wallet, dai nodi pubblici e
+senza chiavi. Per i movimenti importati prima si ricavano solo da supply e withdraw, dove si vedono come differenza fra
+la quantità depositata e quella di aToken ricevuta.
+
+Un rimborso col collaterale fatto da un servizio automatico, quando non torna nessun resto nel wallet, ha la stessa forma
+di una liquidazione e ne prende il nome. Il calcolo è lo stesso.
+
+## Esempi del giro AAVE versione 3
+
+Negli esempi i valori in euro sono quelli scritti sui movimenti dall'importazione. Ogni esempio parte da zero.
+
+### Esempio 1: borrow e repay in USDC
+
+È l'esempio del [registro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#registro): borrow di 1.000 USDC (900 €), borrow di 500 USDC (460 €) con 505 token di debito
+coniati, repay di 300 USDC (270 €) con 290 token di debito bruciati.
+
+Movimenti dopo la classificazione:
+
+| Data | Movimento | Quantità | Valore | Dati del registro |
+|---|---|---|---|---|
+| 10 gen | *PRESTITO* | +1.000 USDC | 900 € | prestito del token di debito USDC |
+| 10 gen | *MINT TOKEN DI DEBITO* | +1.000 variableDebtArbUSDC | 0 € | |
+| 10 feb | *PRESTITO* | +500 USDC | 460 € | prestito del token di debito USDC |
+| 10 feb | *MINT TOKEN DI DEBITO* | +505 variableDebtArbUSDC | 0 € | 5 di interessi |
+| 10 mar | *RESTITUZIONE PRESTITO* | −300 USDC | 270 € | chiude 290 token di debito |
+| 10 mar | *BURN TOKEN DI DEBITO* | −290 variableDebtArbUSDC | 0 € | |
+
+Corrispettivo della restituzione: 261 € (290 USDC del prestito di gennaio) + 9 € (10 USDC di interessi al mercato) =
+270 €. Restano aperti 710 USDC del prestito di gennaio (639 €), 5 di interessi e 500 del prestito di febbraio (460 €).
+
+### Esempio 2: repay con aToken e liquidazione
+
+1. 10 gennaio, borrow di 1.000 USDC del valore di 900 €, con 1.000 token di debito coniati.
+2. 10 marzo, repay con aToken: escono 290 aArbUSDCn del valore di 260 € e si bruciano 300 token di debito. Il programma
+   classifica l'uscita dell'aToken come *RESTITUZIONE PRESTITO*. L'aToken non è la moneta dei fondi, quindi la quantità
+   di riferimento è il bruciato: 300 USDC del prestito di gennaio, 900 × 300 / 1.000 = 270 €. Il corrispettivo dei 290
+   aArbUSDCn è 270 €, non 260 €. Con un costo di carico di 261 € la plusvalenza è 9 €.
+3. 10 aprile, un liquidatore prende 0,3 aArbWETH del valore di 800 € e brucia 700 token di debito. La transazione non è
+   del wallet, quindi è una *LIQUIDAZIONE PRESTITO*, con il debito estinto preso dal burn: 700 USDC del prestito di
+   gennaio, 900 × 700 / 1.000 = 630 €. Il corrispettivo dei 0,3 aArbWETH è 630 €. Con un costo di carico di 750 € la
+   minusvalenza è 120 €.
+4. Il prestito di gennaio è chiuso tutto (300 + 700 = 1.000) e il saldo del token di debito è zero.
+
+### Esempio 3: swapDebt andata e ritorno, con resti
+
+1. 10 gennaio, borrow di 1.000 USDC del valore di 900 €. Nel wallet ci sono solo questi USDC.
+2. 10 febbraio, swapDebt da USDC a WBTC: si bruciano 1.000 token di debito USDC e si coniano 0,02 token di debito WBTC.
+   Il programma scrive il burn del debito USDC e un *RINNOVO PRESTITO* di 0,02 sul debito WBTC. Il rinnovo chiude i 1.000
+   USDC del prestito di gennaio (900 €) e il prestito nuovo di 0,02 WBTC prende quel valore: 900 €.
+3. 10 marzo, un servizio automatico riporta il debito in USDC. WBTC è sceso, quindi il debito nuovo è più basso: si
+   bruciano 0,02 token di debito WBTC, si coniano 950 token di debito USDC e arrivano nel wallet due resti, 0,000005 WBTC
+   (0,30 €) e 1 USDC (0,90 €). Il programma scrive il burn del debito WBTC, un *RINNOVO PRESTITO* di 950 sul debito USDC
+   e i due resti come *PRESTITO*. Il prestito nuovo di 950 USDC vale 900 € (dal prestito in WBTC) + 0,30 + 0,90 =
+   901,20 €. I resti entrano nel LiFo con costo pari al loro valore.
+4. 10 aprile, repay di 950 USDC del valore di 850 €, con 950 token di debito bruciati. Il corrispettivo è 901,20 €, il
+   valore del prestito rinnovato.
+5. Costo dei 950 USDC dal LiFo: prima il lotto più recente, 1 USDC a 0,90 €, poi 949 USDC del lotto di gennaio,
+   900 × 949 / 1.000 = 854,10 €. Costo 855,00 €. Plusvalenza 901,20 − 855,00 = 46,20 €: è il debito sceso da 1.000 a
+   950 USDC, più i resti.
+
+### Esempio 4: repay di soli interessi
+
+1. 10 gennaio, borrow di 1.000 USDC del valore di 900 €.
+2. 10 giugno si rimborsano 98 aArbUSDCn del valore di 88 €, ma gli interessi maturati dal 10 gennaio sono più alti del
+   rimborso: invece di bruciarsi, il token di debito cresce di 20. L'importazione lo scrive come scambio di 98 aArbUSDCn
+   contro 20 token di debito.
+3. Il programma divide lo scambio: *RESTITUZIONE PRESTITO* di 98 aArbUSDCn e *MINT TOKEN DI DEBITO* di 20, tutti
+   interessi. La restituzione non chiude nessun prestito: paga solo interessi, quindi il corrispettivo è il valore di
+   mercato, 88 €. Non compare negli *Errori*.
+4. Pila: prestito di gennaio (1.000, 900 €) e interessi (20). Saldo del token di debito 1.020.
+
+### Esempio 5: rimborso col collaterale fatto da un servizio automatico
+
+1. 10 gennaio, borrow di 1.000 USDC del valore di 900 €.
+2. 10 maggio un servizio automatico usa il collaterale per pagare parte del debito: escono 0,005 aArbWBTC, tornano nel
+   wallet 0,00004 WBTC (2,00 €) e si bruciano 250 token di debito. L'importazione lo scrive come scambio di 0,005
+   aArbWBTC contro 0,00004 WBTC più il burn.
+3. Il programma divide lo scambio:
+   - *RESTITUZIONE PRESTITO* di 0,00496 aArbWBTC, la parte che paga il debito. Il valore è quello dell'aToken. Senza un
+     prezzo dell'aToken lo si ricava dal resto: 2,00 × 0,00496 / 0,00004 = 248,00 €.
+   - scambio di 0,00004 aArbWBTC contro 0,00004 WBTC, del valore di 2,00 €
+   - *BURN TOKEN DI DEBITO* di 250.
+4. Corrispettivo della restituzione: la quantità di riferimento è il bruciato, 250 USDC del prestito di gennaio,
+   900 × 250 / 1.000 = 225 €. Con un costo di carico dei 0,00496 aArbWBTC di 200 € la plusvalenza è 25 €.
+5. Restano aperti 750 USDC del prestito di gennaio (675 €).
+
+Se non torna nessun resto, l'operazione ha la forma di una liquidazione e ne prende il nome. Il calcolo è lo stesso.
+
+### Esempio 6: gli interessi dell'aToken
+
+Supply di 2.000 USDC, arrivano 2.000,10 aArbUSDCn. I 0,10 in più sono interessi maturati sugli aArbUSDCn già
+depositati. Il programma crea la reward di 0,10 aArbUSDCn e lo scambio diventa 2.000 USDC contro 2.000 aArbUSDCn. Con
+un valore dello scambio di 1.800 € la reward vale 1.800 × 0,10 / 2.000 = 0,09 €: entra nel LiFo a costo 0,09 € con
+una plusvalenza di 0,09 €.
+
+## Quando la classificazione automatica non parte
+
+Il programma lascia i movimenti come sono, da classificare a mano, in questi casi:
+
+- **AAVE versione 2** (token come `aUSDC` «Aave interest bearing USDC»): lì gli interessi non compaiono nei movimenti.
+  Si classificano da soli solo i token di debito, come *MINT* e *BURN TOKEN DI DEBITO*.
+- **Altre piattaforme**, centralizzate o DeFi, comprese quelle simili ad AAVE con token di debito dal nome proprio.
+- **Anni con una dichiarazione definitiva**: le transazioni con la data in quegli anni non si toccano. Oggi questo si
+  vede solo nel log del programma.
+- **Transazioni con un movimento già classificato a mano**: il programma non sovrascrive una scelta dell'utente.
+- **Forme non riconosciute**, per esempio una transazione che fa più operazioni insieme.
+- **X Layer**: gli interessi degli aToken della carta OKX li scrive già l'importazione del wallet, quindi lì il
+  programma non aggiunge altre reward.
+
+Per riportare alla classificazione automatica una transazione con un movimento classificato a mano, si annulla quella
+classificazione (vedi [Annullare e rifare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#annullare)) e si preme *Assegnazione Automatica*.
+
+## Classificare a mano: le voci del dialogo
+
+La classificazione si fa dalla scheda *Analisi Crypto – Classificazione Depositi/Prelievi*: si seleziona il movimento e
+si preme *Classifica Movimento*. La tabella mostra depositi e prelievi. Uno scambio (due monete nella stessa riga) non
+compare: se un passaggio del prestito è stato importato come scambio, lo si divide prima con il tasto destro, *Separa e
+unisci – Separa in Deposito/Prelievo*. Ciascuna delle due metà prende il proprio valore in euro (quello dello scambio, o un
+prezzo cercato per la sua moneta).
+
+| Movimento | Voce del dialogo | Cosa fa |
+|---|---|---|
+| deposito dei fondi | *PRESTITO - RICEZIONE FONDI* | fondi a costo = valore, apre il prestito. Senza valore il programma lo chiede |
+| prelievo del collaterale | *PRESTITO - MESSA A COLLATERALE* | sposta le cripto sul *Collaterale Bloccato*, senza plusvalenza |
+| prelievo per rimborsare | *PRESTITO - RESTITUZIONE (rimborso dei fondi presi in prestito, interessi compresi)* | realizza al valore dei prestiti aperti nella stessa moneta. Si può usare su più prelievi selezionati insieme |
+| prelievo del collaterale liquidato | *PRESTITO - LIQUIDAZIONE FORZATA* | realizza al valore dei prestiti chiusi dal debito estinto, che il programma chiede. Anche su più prelievi |
+| deposito del collaterale restituito | *PRESTITO - SBLOCCO COLLATERALE (Chiusura del prestito)* | riporta le cripto dal *Collaterale Bloccato*, senza plusvalenza |
+| conio di un token di debito non riconosciuto | *DEPOSITO CON COSTO DI CARICO A ZERO* | entra a costo zero, senza plusvalenza |
+| burn di un token di debito non riconosciuto | *DONAZIONE, FURTO, BURN di Cripto-Attività*, poi *BURN* | esce dal LiFo senza plusvalenza |
+| interessi ricevuti sul collaterale | *AIRDROP, CASHBACK, EARN etc...* | reward, secondo le *Opzioni Rewards* |
+
+**Il debito estinto.** Dopo una liquidazione il programma chiede la quantità e la moneta del debito estinto, per esempio
+`700 USDC`. Si può scrivere anche al contrario (`USDC 700`), con la virgola o con il punto. Il programma mostra i prestiti
+aperti nello stesso gruppo wallet e propone:
+
+- per AAVE, la quantità del token di debito bruciato nella stessa transazione
+- altrimenti, il residuo dell'unica moneta con prestiti aperti.
+
+Lasciando vuoto, la liquidazione vale il valore di mercato e compare negli *Errori*. Il debito si può indicare anche dopo,
+dal pulsante *Errori*.
+
+**L'ordine.** Il registro si ricava dalle date dei movimenti, non dall'ordine in cui si classificano: un prestito
+classificato dopo la sua restituzione chiude comunque la restituzione. L'ordine conta solo per i collaterali: prima le
+messe a collaterale, poi gli sblocchi. Per più liquidazioni selezionate insieme la proposta del debito tiene conto di
+quelle precedenti.
+
+## Esempi di classificazione a mano
+
+Ogni esempio parte da zero e usa un solo gruppo wallet.
+
+### Esempio A: piattaforma centralizzata, giro completo
+
+Movimenti importati:
+
+| Data | Movimento | Quantità | Valore |
+|---|---|---|---|
+| 1 mar | acquisto | +0,1 BTC | 5.000 € |
+| 5 mar | prelievo verso la piattaforma | −0,1 BTC | 5.200 € |
+| 5 mar | deposito dalla piattaforma | +1.000 USDC | 900 € |
+| 1 set | acquisto | +20 USDC | 18,50 € |
+| 5 set | prelievo verso la piattaforma | −1.020 USDC | 935 € |
+| 6 set | deposito dalla piattaforma | +0,1 BTC | 6.000 € |
+
+Classificazione:
+
+1. Il prelievo di 0,1 BTC del 5 marzo: *PRESTITO - MESSA A COLLATERALE*. I 0,1 BTC passano sul sotto-wallet *Collaterale
+   Bloccato* con il loro costo, 5.000 €. Nessuna plusvalenza.
+2. Il deposito di 1.000 USDC del 5 marzo: *PRESTITO - RICEZIONE FONDI*. Entra un lotto di 1.000 USDC a costo 900 € e si
+   apre un prestito di 1.000 USDC del valore di 900 €. Nessuna plusvalenza.
+3. Il prelievo di 1.020 USDC del 5 settembre: *PRESTITO - RESTITUZIONE*.
+   - Corrispettivo: 1.000 USDC chiudono il prestito, 900 €. I 20 USDC oltre il prestito sono interessi, al valore di
+     mercato: 935 × 20 / 1.020 = 18,33 €. Totale 918,33 €.
+   - Costo dal LiFo: prima il lotto più recente, 20 USDC a 18,50 €, poi 1.000 USDC del prestito, 900 €. Totale 918,50 €.
+   - Minusvalenza 918,50 − 918,33 = 0,17 €.
+4. Il deposito di 0,1 BTC del 6 settembre: *PRESTITO - SBLOCCO COLLATERALE*. I 0,1 BTC tornano dal *Collaterale Bloccato*
+   con il costo di 5.000 €. Nessuna plusvalenza.
+
+Senza la classificazione, il prelievo del collaterale sarebbe stato un cashout a 5.200 € e la restituzione un cashout a
+935 € (vedi l'introduzione del manuale [Classificazione dei movimenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#introduzione)).
+
+### Esempio B: più prestiti e più restituzioni
+
+1. 10 gennaio, *PRESTITO - RICEZIONE FONDI* di 1.000 USDC del valore di 900 €.
+2. 10 febbraio, *PRESTITO - RICEZIONE FONDI* di 500 USDC del valore di 460 €.
+3. 10 marzo, *PRESTITO - RESTITUZIONE* di 1.200 USDC del valore di 1.080 €. I prestiti si chiudono dal più vecchio: tutti i
+   1.000 USDC di gennaio (900 €) e 200 USDC di febbraio, 460 × 200 / 500 = 184 €. Corrispettivo 1.084 €.
+4. 10 aprile, *PRESTITO - RESTITUZIONE* di 320 USDC del valore di 290 €. Restano aperti 300 USDC di febbraio, che valgono
+   460 × 300 / 500 = 276 €. I 20 USDC oltre sono interessi al valore di mercato, 290 × 20 / 320 = 18,13 €. Corrispettivo
+   294,13 €.
+5. Tutti i prestiti sono chiusi.
+
+Il costo delle due restituzioni viene dal LiFo, come per ogni uscita, e dipende dai lotti di USDC presenti.
+
+### Esempio C: liquidazione con collaterale bloccato
+
+1. 1 febbraio, acquisto di 0,5 WETH per 1.200 €.
+2. 2 febbraio, prelievo di 0,5 WETH verso la piattaforma: *PRESTITO - MESSA A COLLATERALE*. I 0,5 WETH vanno sul
+   *Collaterale Bloccato* con il costo di 1.200 €.
+3. 2 febbraio, deposito di 1.000 USDC del valore di 900 €: *PRESTITO - RICEZIONE FONDI*.
+4. 10 aprile WETH scende e la piattaforma prende 0,4 WETH, del valore di 1.100 €, per estinguere il debito di 1.040 USDC
+   (1.000 di prestito e 40 di interessi). Il prelievo di 0,4 WETH si classifica come *PRESTITO - LIQUIDAZIONE FORZATA*.
+   - Il programma crea due movimenti di *SBLOCCO PER LIQUIDAZIONE* che riportano 0,4 WETH dal *Collaterale Bloccato* al
+     wallet, nello stesso istante.
+   - Poi chiede il debito estinto e propone 1000 USDC (il residuo dell'unica moneta con prestiti aperti). Si scrive
+     `1040 USDC`.
+   - Corrispettivo: 1.000 USDC chiudono il prestito, 900 €. I 40 USDC oltre sono interessi al valore di mercato,
+     1.100 × 40 / 1.040 = 42,31 €. Totale 942,31 €.
+   - Costo dei 0,4 WETH: 1.200 × 0,4 / 0,5 = 960 €. Minusvalenza 960 − 942,31 = 17,69 €.
+5. 15 aprile tornano 0,1 WETH: *PRESTITO - SBLOCCO COLLATERALE*, con il costo di 240 €.
+
+Lasciando vuoto il debito estinto, il corrispettivo della liquidazione sarebbe il valore di mercato, 1.100 €, con una
+plusvalenza di 1.100 − 960 = 140 €, e la liquidazione comparirebbe negli *Errori*.
+
+### Esempio D: AAVE versione 2
+
+1. 1 marzo, supply di 2 WETH: lo scambio WETH contro 2 aWETH resta uno scambio.
+2. 2 marzo, borrow: arrivano 1.000 USDC del valore di 900 € e 1.000 token di debito. Il token di debito si classifica da
+   solo come *MINT TOKEN DI DEBITO*. Il deposito degli USDC si classifica a mano come *PRESTITO - RICEZIONE FONDI*.
+3. 2 settembre, repay di 1.010 USDC del valore di 920 €. Il burn del token di debito si classifica da solo. Il prelievo
+   degli USDC si classifica a mano come *PRESTITO - RESTITUZIONE*. Corrispettivo: 1.000 USDC chiudono il prestito, 900 €,
+   e i 10 di interessi valgono 920 × 10 / 1.010 = 9,11 €. Totale 909,11 €.
+4. 3 settembre, withdraw di 2,004 aWETH contro 2,004 WETH. Con la versione 2 gli interessi dell'aToken non compaiono nei
+   movimenti: il programma conosce 2 aWETH e il withdraw ne fa uscire 2,004, quindi l'aWETH va in giacenza negativa di
+   0,004.
+5. Per sistemare la giacenza si usa *Sistema Qta Residua* nella scheda *Giacenze a data* (vedi
+   [Correggere una giacenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#rettifica)): si sceglie il wallet, il token aWETH, il movimento di
+   supply del 1 marzo, e si scrive come giacenza finale 2,004. Il programma propone un deposito di 0,004 aWETH, da
+   classificare come *Provento*. Se il movimento creato non ha un valore in euro, lo si indica a mano come per ogni
+   movimento senza prezzo.
+6. Il deposito creato prende la data del movimento scelto, qui il supply del 1 marzo: il provento conta in quella data e
+   con il valore di quel momento, anche se supply e withdraw cadono in anni diversi. Scegliendo un movimento più vicino
+   al withdraw, o inserendo il deposito a mano con la data voluta, il provento prende quella data.
+
+### Esempio E: piattaforme simili ad AAVE
+
+Su una piattaforma con un proprio token di debito (per esempio `debtUSDC` di una piattaforma che il programma non conosce)
+il programma non riconosce né i fondi né il token di debito. Si classifica tutto a mano:
+
+1. deposito dei fondi: *PRESTITO - RICEZIONE FONDI*
+2. conio del token di debito: *DEPOSITO CON COSTO DI CARICO A ZERO*
+3. pagamento del rimborso: *PRESTITO - RESTITUZIONE*
+4. burn del token di debito: *DONAZIONE, FURTO, BURN di Cripto-Attività*, poi *BURN*.
+
+Il calcolo dei fondi e del rimborso è quello dell'esempio D. Il token di debito entra a costo zero ed esce senza
+plusvalenza, quindi non cambia le plusvalenze.
+
+### Esempio F: rimborso con aToken o con il collaterale, a mano
+
+Con AAVE versione 3 il repay con aToken si classifica da solo e trova anche i prestiti classificati a mano (esempio H).
+Questo esempio serve quando la classificazione automatica non parte, per esempio su una piattaforma che il programma non
+conosce o in un anno con una dichiarazione definitiva.
+
+La restituzione a mano chiude i prestiti **nella moneta che esce**. Se si rimborsa un prestito in USDC con 290 aArbUSDCn,
+la moneta che esce è aArbUSDCn: non c'è un prestito in aArbUSDCn, quindi la restituzione vale il valore di mercato (260 €)
+e compare negli *Errori*.
+
+La voce che permette di indicare la moneta del debito è *PRESTITO - LIQUIDAZIONE FORZATA*. Classificando il prelievo di 290
+aArbUSDCn come liquidazione e scrivendo come debito estinto `300 USDC` (la quantità di token di debito bruciata), il
+corrispettivo è quello del prestito: 900 × 300 / 1.000 = 270 €, come nell'[esempio 2](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-aave-2). Il movimento si
+chiama *Liquidazione*, ma il calcolo è lo stesso della restituzione automatica, e nella *Dashboard* le due voci contano
+allo stesso modo.
+
+Lo stesso vale per un rimborso pagato con il collaterale su una piattaforma centralizzata (per esempio BTC usati per
+rimborsare un prestito in USDC).
+
+### Esempio G: swapDebt a mano
+
+Con AAVE versione 3 lo swapDebt si classifica da solo come rinnovo, anche quando il prestito è stato classificato a mano
+(esempio H). Questo esempio serve quando la classificazione automatica non parte.
+
+A mano il rinnovo non si può indicare. Uno swapDebt da USDC a USDT si importa come scambio fra i due token di debito. Lo si
+divide con *Separa in Deposito/Prelievo* e si classificano le due metà come burn (uscita del debito USDC) e come deposito
+a costo zero (entrata del debito USDT), come nell'esempio E.
+
+Il prestito in USDC resta aperto nel registro, e una restituzione successiva in USDT non lo trova: vale il valore di
+mercato e compare negli *Errori*.
+
+Per chiudere il prestito vecchio al suo valore si classifica la restituzione in USDT come *PRESTITO - LIQUIDAZIONE
+FORZATA*, con il debito estinto nella moneta vecchia. Esempio:
+
+1. 10 gennaio, *PRESTITO - RICEZIONE FONDI* di 1.000 USDC del valore di 900 €.
+2. 10 febbraio, swapDebt: si bruciano 1.000 token di debito USDC e si coniano 1.010 token di debito USDT.
+3. 10 maggio si rimborsano 1.010 USDT del valore di 930 €. Classificando il prelievo come liquidazione con debito estinto
+   `1000 USDC`, il corrispettivo è 900 €, il valore del prestito di gennaio. È lo stesso risultato che la classificazione
+   automatica dà con il rinnovo.
+
+Con rimborsi a più riprese si indica ogni volta la parte di debito vecchio che si chiude, in proporzione: per 505 dei
+1.010 USDT, `500 USDC`.
+
+### Esempio H: prestito a mano e chiusure automatiche
+
+Chi ha classificato a mano i fondi di un borrow AAVE versione 3 prima che esistesse la classificazione automatica (o li
+ha in un anno con una dichiarazione definitiva) ha un prestito nel registro **per moneta**. Le chiusure classificate da
+sole lo trovano lo stesso, perché nella transazione del borrow c'è il conio del token di debito e il programma collega
+il token di debito alla pila della moneta (vedi [Il registro dei prestiti aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#registro)).
+
+| Chiusura automatica | Trova il prestito a mano? | Risultato |
+|---|---|---|
+| repay | sì | corrispettivo al valore del prestito |
+| repay con aToken | sì | corrispettivo al valore del prestito |
+| liquidazione | sì | corrispettivo al valore del prestito |
+| swapDebt | sì | il prestito a mano si chiude e quello nuovo prende il suo valore |
+
+Esempio:
+
+1. 10 gennaio, borrow: arrivano 1.000 USDC del valore di 900 € e 1.000 token di debito. Il deposito degli USDC è
+   classificato a mano come *PRESTITO - RICEZIONE FONDI*. Il conio del token di debito si classifica da solo come *MINT
+   TOKEN DI DEBITO*. Pila degli USDC: prestito di gennaio (1.000, 900 €).
+2. 10 marzo, repay con 290 aArbUSDCn del valore di 260 €, con 300 token di debito bruciati. Si classifica da solo come
+   *RESTITUZIONE PRESTITO* e chiude 300 USDC del prestito di gennaio: corrispettivo 900 × 300 / 1.000 = 270 €.
+3. 10 aprile, liquidazione di 0,3 aArbWETH del valore di 800 €, con 700 token di debito bruciati. Si classifica da sola
+   come *LIQUIDAZIONE PRESTITO* e chiude i 700 USDC rimasti: corrispettivo 900 × 700 / 1.000 = 630 €.
+4. Il prestito di gennaio è chiuso e niente compare negli *Errori*.
+
+Sono gli stessi numeri dell'[esempio 2](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-aave-2), dove il borrow si classifica da solo.
+
+Se invece del repay e della liquidazione il 10 febbraio c'è uno swapDebt dei 1.000 token di debito USDC verso il debito
+WBTC, il prestito di gennaio si chiude e il prestito nuovo in WBTC prende il suo valore, 900 €, come
+nell'[esempio 3](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#esempio-aave-3).
+
+Sullo stesso token di debito possono esserci anche prestiti classificati da soli, per esempio un borrow di febbraio di
+500 USDC del valore di 460 €. La pila è una sola e i rimborsi chiudono dal più vecchio: un repay con aToken che brucia
+1.200 token di debito chiude i 1.000 USDC di gennaio (900 €) e 200 USDC di febbraio (184 €), corrispettivo 1.084 €.
+
+Il collegamento manca se nella transazione dei fondi non c'è il conio del token di debito, per esempio perché quel
+movimento è stato cancellato. Allora solo il repay pagato in USDC trova il prestito, e le altre chiusure valgono il
+valore di mercato e compaiono negli *Errori*. Le due strade per sistemare:
+
+- **tutto automatico**: si annulla la classificazione a mano dei fondi (vedi [Annullare e rifare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#annullare)) e si
+  preme *Assegnazione Automatica*. Il borrow si classifica da solo, se la sua transazione ha il conio. Non vale per gli
+  anni con una dichiarazione definitiva, che il programma non tocca.
+- **chiusura a mano**: si annulla la classificazione automatica della chiusura e la si classifica a mano come *PRESTITO -
+  LIQUIDAZIONE FORZATA* con il debito estinto, per esempio `700 USDC` (esempi F e G).
+
+## Annullare e rifare
+
+Una classificazione si annulla dal dialogo di classificazione, scegliendo *- nessuna selezione / disassocia movimento -*.
+
+- **Classificazione a mano**: tornano come all'importazione il movimento e quelli creati con lui (per esempio gli
+  sblocchi per liquidazione). Il debito estinto indicato si toglie.
+- **Classificazione automatica di AAVE versione 3**: annullando uno qualunque dei movimenti della transazione tornano
+  com'erano all'importazione **tutti** i movimenti della transazione, comprese le reward degli interessi e le parti
+  divise. Un'*Assegnazione Automatica* successiva la riclassifica.
+- Un movimento creato dalla classificazione automatica (una reward, la parte di un movimento diviso, un rinnovo) non si
+  riclassifica a mano: il programma chiede di annullare prima la classificazione della transazione.
+- Cancellando tutti i movimenti di una transazione classificata, per esempio togliendo il wallet con i suoi movimenti,
+  se ne vanno davvero. Cancellando solo un movimento creato dalla classificazione, per esempio una reward, la transazione
+  torna com'era all'importazione.
+
+Le modifiche vanno salvate dalla scheda *Transazioni Crypto*, come ogni altra.
+
+## Limiti e cose da sapere
+
+- **Il debito non si sottrae.** Il quadro W/RW elenca quello che si possiede: i fondi ricevuti in prestito ci sono come le
+  altre cripto, il debito non riduce le giacenze.
+- **Il corrispettivo a valore di prestito vale per restituzioni e liquidazioni.** Una vendita dei fondi presi in prestito
+  è una vendita come le altre.
+- **Gli interessi degli aToken di AAVE versione 2** non compaiono nei movimenti: si recuperano con *Sistema Qta Residua*
+  (esempio D).
+- **Gli interessi degli aToken di AAVE versione 3** seguono la casella *Interessi* delle *Opzioni Rewards*, spuntata di
+  default: un provento, oppure costo zero. Per gli anni fino al 2022 conta anche l'opzione sulle rendite passive ante
+  2023.
+- **Nel rimborso con aToken** la quantità di riferimento è quella bruciata. La piccola parte di interessi del debito
+  saldata in quel momento prende quindi il valore del prestito invece di quello di mercato.
+- **Il rinnovo** esiste solo nella classificazione automatica. A mano si usa la liquidazione con il debito nella moneta
+  vecchia (esempio G).
+- **Prestiti a mano e chiusure automatiche** si trovano quando il conio del token di debito è nella stessa transazione dei
+  fondi (esempio H). Senza il conio solo il repay pagato nella moneta dei fondi trova il prestito.
+- **Una pila per moneta.** Un token di debito collegato a un prestito a mano usa la pila della moneta, che contiene anche
+  gli altri prestiti classificati a mano in quella moneta e nello stesso gruppo wallet, anche di altre piattaforme. Un
+  repay o una liquidazione automatica di AAVE chiude per primo il più vecchio di tutti. Con le
+  [plusvalenze per gruppo wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#plusvalenze-globali-o-per-gruppo-wallet) e le
+  piattaforme in gruppi diversi le pile restano separate.
+- **Restituzione in una moneta diversa da quella del prestito**, classificata come restituzione: valore di mercato e
+  voce negli *Errori*. La liquidazione con il debito estinto permette di indicare la moneta del prestito (esempi F e G).
+- **Assegnazione Automatica** gira sulla finestra del programma. Per il valore di uno swapDebt e di un rimborso col
+  collaterale può chiedere un prezzo in rete, come fanno già le altre fasi.
+
+Vedi anche il manuale [Classificazione dei movimenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html), opzioni 7 e 8 dei depositi e 6, 7 e 9
+dei prelievi.
 
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/export-import-csv.html
@@ -4537,6 +5424,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html
 - [Calcolare i rapporti di un anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#calcolare)
 - [La tabella dei rapporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#tabella)
 - [Come nascono i rapporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#rapporti)
+- [La carta prepagata Crypto.com](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#carta-prepagata)
 - [Il dettaglio di un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#dettaglio)
 - [Scrivere i dati di un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#modifica)
 - [La giacenza media giornaliera dei rapporti 99](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#media)
@@ -4549,8 +5437,8 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html
 
 ## A cosa serve
 
-Il tab *ISEE* prepara i dati del **Quadro FC2** della DSU, il patrimonio mobiliare, per le cripto-attività e per la
-liquidità tenuta presso gli exchange. Per ogni rapporto mostra quello che il quadro chiede:
+Il tab *ISEE* prepara i dati del **Quadro FC2** della DSU, il patrimonio mobiliare, per le cripto-attività, per la
+liquidità tenuta presso gli exchange e per il saldo della [carta prepagata Crypto.com](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#carta-prepagata). Per ogni rapporto mostra quello che il quadro chiede:
 
 - il **tipo di rapporto**: *01* conto corrente oppure *99* altri strumenti,
 - il **codice dell'operatore** e l'**identificativo** del rapporto,
@@ -4603,7 +5491,7 @@ rapporti 01 e dei rapporti 99. Nell'esempio: *3 rapporti, valore al 31/12: 01 = 
 
 | Colonna | Che cosa mostra |
 |---|---|
-| **Gruppo** | il gruppo wallet del rapporto, con il suo alias |
+| **Gruppo** | il gruppo wallet del rapporto, con il suo alias. Per la carta prepagata il nome della carta |
 | **Tipo rapporto** | *01 Conto corrente* oppure *99 Altri strumenti* |
 | **Codice operatore** | il codice dell'intermediario: *E* seguita dall'identificativo fiscale per un intermediario estero, il codice fiscale per uno italiano, *END* quando non c'è un intermediario o il dato manca |
 | **Identificativo** | l'alias del gruppo seguito da quello scritto con *Modifica dati* (l'IBAN, il numero di conto o l'ID utente), per esempio *Binance - 0123456*, così si capisce di quale operatore si parla. Se non è stato scritto compare il solo nome del gruppo, con un avviso |
@@ -4667,6 +5555,45 @@ La data di inizio è, nell'ordine:
 La data di fine è la data di chiusura scritta con *Modifica dati*, oppure il giorno prima di un cambio di operatore.
 Le due date compaiono solo se cadono nell'anno. La data di fine **non** si ricava dai movimenti: un conto a saldo zero
 di solito resta aperto. Se il saldo del gruppo è a zero dal giorno di un movimento dell'anno, un avviso lo segnala.
+
+## La carta prepagata Crypto.com
+
+Le istruzioni della DSU (paragrafi 4.1 e 4.2 del Quadro FC2) dicono come si indicano le carte prepagate:
+
+- una carta prepagata **con IBAN** è assimilata al conto corrente: codice **01**, con il saldo al 31/12 e la giacenza
+  media annua,
+- una carta prepagata **senza IBAN** va indicata con il codice **99**, con il valore al 31/12.
+
+La carta Crypto.com si ricarica dal Fiat Wallet: l'IBAN in euro è quello del Fiat Wallet, la carta non ne ha uno suo.
+Per questo il tab le dà un rapporto **99 a parte**, che compare in tabella con il nome *Carta Crypto.com*, subito dopo i
+rapporti del gruppo di Crypto.com. Il Fiat Wallet resta dov'era, nella liquidità del suo gruppo: una ricarica della carta
+esce dal Fiat Wallet ed entra nella carta, quindi lo stesso denaro non conta due volte.
+
+**Il saldo al 31/12** è la somma delle righe della carta caricate nel tab *Crypto.com*, sotto-scheda *Carta*: ricariche e
+rimborsi in più, spese, prelievi e commissioni in meno, fino alla fine del 31/12. Un esempio: ricarica di 200 euro il
+01/03/2024, spesa di 50 euro il 10/03/2024, spesa di 180 euro e ricarica di 100 euro il 01/07/2024, saldo al 31/12/2024
+200 − 50 − 180 + 100 = 70 euro.
+
+Il file della carta può avere dei buchi, per esempio i mesi di una carta vecchia mai scaricati. Allora il saldo
+ricostruito non è quello vero, e un avviso lo dice quando a fine giornata il saldo scende sotto zero. Dentro la
+giornata no: un pagamento registrato pochi minuti prima della ricarica non è un buco. Per questo, con **Modifica
+dati**, sulla carta si può scrivere anche il **saldo al 31/12** dell'anno calcolato, letto dall'estratto della carta:
+
+- vale **solo per quell'anno**, gli altri campi valgono per tutti,
+- se c'è, è il valore del rapporto. In tabella il valore porta la scritta *(a mano)*, e un avviso dice quanto risulterebbe
+  dalle righe se è diverso,
+- vuoto, il valore torna quello ricostruito dalle righe.
+
+Il codice operatore e l'identificativo della carta non arrivano dai periodi FIAT, perché l'emittente della carta può non
+essere la società dell'app. Finché non li scrivi con *Modifica dati* il codice è *END* e l'identificativo è il nome della
+carta, ciascuno con un avviso. La data di inizio è la prima riga della carta, se cade nell'anno. La data di fine è solo
+quella di chiusura scritta a mano.
+
+La giacenza media della carta, informativa come per gli altri rapporti 99, si calcola con il pulsante *Media giornaliera*:
+è in euro, quindi non servono prezzi.
+
+Le altre carte (Binance, OKX, ether.fi, MiniPay e simili) spendono il saldo del loro gruppo wallet, che è già nel rapporto
+99 del gruppo: non hanno un rapporto a parte.
 
 ## Il dettaglio di un rapporto
 
@@ -4867,6 +5794,8 @@ riscritti su quel rapporto con *Modifica dati*.
 | Identificativo, operatore corretto, apertura, chiusura | il tab ISEE, con *Modifica dati* |
 | Quantità e prezzi di fine anno | i movimenti e la fotografia del quadro W/RW, vedi [Valori di inizio e fine anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#valori-di-inizio-e-fine-anno) |
 | Prezzi di un giorno che mancano | la finestra dei [prezzi mancanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzi-mancanti) o le altre schede dei prezzi personalizzati |
+| Righe della carta Crypto.com | il tab *Crypto.com*, sotto-scheda *Carta*, oppure *Carica CSV*, voce *Crypto.com - Carta CSV* |
+| Saldo al 31/12 della carta scritto a mano | il tab ISEE, con *Modifica dati* sulla riga della carta |
 
 ## Domande frequenti
 
@@ -4901,7 +5830,8 @@ dopo il programma chiede solo quelli che mancano.
 
 ## Limiti e cose da sapere
 
-- Il tab prepara il solo Quadro FC2 del dichiarante, per cripto-attività e liquidità presso gli exchange. Gli altri
+- Il tab prepara il solo Quadro FC2 del dichiarante, per cripto-attività, liquidità presso gli exchange e carta
+  prepagata Crypto.com. Gli altri
   quadri della DSU e gli altri componenti del nucleo restano fuori.
 - Il programma non conosce IBAN, numeri di conto e date di apertura dei conti: i dati che mancano compaiono come avvisi.
 - Un rapporto è un gruppo wallet. Chi tiene più wallet personali nello stesso gruppo ha un solo rapporto. Per avere

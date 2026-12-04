@@ -1438,6 +1438,13 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
      * @return la chiave {@code Moneta;Tipo;Address;Rete}
      */
     public static String ChiaveRiga(String Moneta, String Tipo, String Address, String Rete) {
+        //Un NFT EVM porta rete e indirizzo nel nome (IdentitaNFT): valgono quelli, così una riga scritta a mano senza rete sta
+        //nella stessa riga di quelle importate, come nella pila LIFO
+        IdentitaNFT.Identita NFT = IdentitaNFT.Leggi(Moneta);
+        if (NFT != null) {
+            Address = NFT.address();
+            Rete = NFT.rete();
+        }
         if (Rete == null || Rete.isBlank()) {
             Rete = "";
             Address = "";
@@ -2097,7 +2104,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
      */
     public static final int DETTAGLIO_INIZIO_MOVIMENTI = 19;
 
-    /** Numero di colonne del model del dettaglio: le sue 19 più le 46 della tabella dei movimenti. */
+    /** Numero di colonne del model del dettaglio: le sue 19 più le 47 della tabella dei movimenti. */
     public static final int DETTAGLIO_COLONNE = DETTAGLIO_INIZIO_MOVIMENTI + LayoutColonneMovimenti.COLONNA_MASSIMA + 1;
 
     /**
@@ -2175,6 +2182,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
         Riga[Inizio + 43] = Derivati.Natura(v);
         Riga[Inizio + 44] = Derivati.ColonnaRisultato(v);
         Riga[Inizio + 45] = Derivati.ColonnaPnLTotale(v);
+        Riga[Inizio + 46] = Prestiti.ColonnaCorrispettivo(v);
     }
 
     /**
@@ -2332,9 +2340,11 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
                     //questo ciclo for serve per inserire i valori sia della moneta uscita che di quella entrata
                     for (int a = 0; a < 2; a++) {
                         //ANALIZZO MOVIMENTI
-                        if (!Monete[a].Moneta.isBlank() && QtaCrypto.get(Monete[a].Moneta + ";" + Monete[a].Tipo + ";" + Monete[a].MonetaAddress + ";" + Rete) != null) {
+                        //La chiave della riga è quella di ChiaveRiga: per un NFT EVM rete e indirizzo vengono dal nome (IdentitaNFT)
+                        String ChiaveMoneta = ChiaveRiga(Monete[a].Moneta, Monete[a].Tipo, Monete[a].MonetaAddress, Rete);
+                        if (!Monete[a].Moneta.isBlank() && QtaCrypto.get(ChiaveMoneta) != null) {
                             //Movimento già presente da implementare
-                            Moneta M1 = QtaCrypto.get(Monete[a].Moneta + ";" + Monete[a].Tipo + ";" + Monete[a].MonetaAddress + ";" + Rete);
+                            Moneta M1 = QtaCrypto.get(ChiaveMoneta);
                             M1.Qta = new BigDecimal(M1.Qta)
                                     .add(new BigDecimal(Monete[a].Qta)).stripTrailingZeros().toPlainString();
 
@@ -2343,8 +2353,14 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
                             Moneta M1 = new Moneta();
                             M1.InserisciValori(Monete[a].Moneta, Monete[a].Qta, Monete[a].MonetaAddress, Monete[a].Tipo);
                             M1.Rete = Rete;
-                          //  System.out.println("KEY=" + Monete[a].Moneta + ";" + Monete[a].Tipo + ";" + Monete[a].MonetaAddress + ";" + Rete);
-                            QtaCrypto.put(Monete[a].Moneta + ";" + Monete[a].Tipo + ";" + Monete[a].MonetaAddress + ";" + Rete, M1);
+                            //Un NFT EVM porta rete e indirizzo nel nome: servono solo dove la riga non li ha (scritta a mano). L'indirizzo
+                            //della riga resta com'è perché Cambia Nome Token e SCAM lo usano come chiave delle rinomine
+                            IdentitaNFT.Identita NFT = IdentitaNFT.Leggi(Monete[a].Moneta);
+                            if (NFT != null) {
+                                if (M1.Rete == null || M1.Rete.isBlank()) M1.Rete = NFT.rete();
+                                if (M1.MonetaAddress == null || M1.MonetaAddress.isBlank()) M1.MonetaAddress = NFT.address();
+                            }
+                            QtaCrypto.put(ChiaveMoneta, M1);
 
                         }
                     }

@@ -327,8 +327,9 @@ final class TokenTruffa {
                 for (Riga r : nuove) {
                     String[] v = r.v();
                     if (!m.rete().equalsIgnoreCase(Rete(v))) continue;
-                    if (m.address().equalsIgnoreCase(v[26])) v[8] = nuovoNome;
-                    if (m.address().equalsIgnoreCase(v[28])) v[11] = nuovoNome;
+                    //Per un NFT EVM il segno SCAM si aggiunge al nome della riga, id e indirizzo restano (IdentitaNFT)
+                    if (m.address().equalsIgnoreCase(v[26])) v[8] = IdentitaNFT.NomeRinominato(v[8], nuovoNome);
+                    if (m.address().equalsIgnoreCase(v[28])) v[11] = IdentitaNFT.NomeRinominato(v[11], nuovoNome);
                 }
                 fatte.add(m);
                 LoggerGC.logInfo("TokenTruffa: " + m.simbolo() + " (" + m.chiave() + ") marcato SCAM, " + m.regola().descrizione

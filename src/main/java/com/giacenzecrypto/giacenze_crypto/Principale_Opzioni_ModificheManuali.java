@@ -171,14 +171,20 @@ public class Principale_Opzioni_ModificheManuali {
         List<Integer> campi = new ArrayList<>();
         for (int i = 0; i < Importazioni.ColonneTabella; i++) {
             if (CAMPI_NON_CONFRONTATI.contains(i)) continue;
-            //La descrizione si confronta come la scrive la versione attuale: una migrazione (COMMISSIONE -> COMMISSIONI) non è una modifica
+            //Descrizione e nomi delle monete si confrontano come li scrive la versione attuale: una migrazione (COMMISSIONE -> COMMISSIONI,
+            //spazi ai bordi del nome tolti, nome di un NFT nella forma di IdentitaNFT) non è una modifica
             boolean diverso = i == 5 ? !MovimentiCrypto.Campo5Attuale(iniziale).equals(MovimentiCrypto.Campo5Attuale(finale))
+                    : i == 8 || i == 11 ? NomeMonetaCambiato(MovimentiCrypto.NomeMonetaAttuale(iniziale, i), MovimentiCrypto.NomeMonetaAttuale(finale, i))
                     : !Campo(iniziale, i).equals(Campo(finale, i));
             if (diverso) {
                 campi.add(i);
             }
         }
         return campi;
+    }
+
+    private static boolean NomeMonetaCambiato(String iniziale, String finale) {
+        return !iniziale.equals(finale) && !IdentitaNFT.StessoNFTInFormaStorica(iniziale, finale);
     }
 
     private static String NomeCampo(int i) {

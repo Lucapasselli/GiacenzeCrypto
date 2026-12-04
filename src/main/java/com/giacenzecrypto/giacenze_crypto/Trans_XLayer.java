@@ -128,6 +128,8 @@ final class Trans_XLayer {
         try {
             p.stato("X Layer: lettura dell'ultimo blocco dal nodo pubblico...");
             long ultimo = Long.decode(rpc.chiama("eth_blockNumber", new JsonArray()).getAsString());
+            //Transazione singola (ImportaTransazioneSingola): la scansione si ferma al suo blocco
+            ultimo = Importazioni.DeFi_LimitaBlocco(ultimo);
             if (bloccoDa > ultimo) {
                 p.log("X Layer " + wallet + ": nessun blocco nuovo dopo il " + (bloccoDa - 1) + ".");
                 return new Esito(transazioni, avvisi, true);

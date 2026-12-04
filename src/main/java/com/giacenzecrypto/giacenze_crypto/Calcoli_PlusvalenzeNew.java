@@ -563,6 +563,20 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
        //Il token di un contratto ha la tipologia Derivato (Derivati.TIPOLOGIA): le righe arrivate da un file delle beta, per un percorso
        //che non passa dal caricamento, si portano alla forma attuale prima di calcolare le impronte
        Derivati.NormalizzaTipologie(MappaCryptoWallet.values());
+       //Il nome della moneta è la chiave della pila: senza spazi ai bordi, anche per le righe scritte in sessione da un percorso diretto
+       MovimentiCrypto.NormalizzaNomiMonete(MappaCryptoWallet.values());
+       //Nomi degli NFT EVM nella forma di IdentitaNFT, anche per le righe arrivate in sessione (ripristini, scritte a mano)
+       try {
+           IdentitaNFT.Esito NFT = IdentitaNFT.NormalizzaArchivio(MappaCryptoWallet.values(), DatabaseH2.RinominaToken_LeggiTabella());
+           //I prezzi personalizzati salvati per nome seguono il nome nuovo (di solito non c'è nulla: i nomi sono già nella forma attuale)
+           DatabaseH2.PrezziPersonalizzati_RinominaSimboli(NFT.prezziPerNome());
+       } catch (RuntimeException e) {
+           //Un nome che non si riesce a portare alla forma attuale non deve fermare il ricalcolo
+           LoggerGC.ScriviErrore(e);
+       }
+       //Prestiti aperti e abbinamento di restituzioni e liquidazioni: dipendono solo dalle righe, si ricavano a ogni passata,
+       //dopo le normalizzazioni dei nomi (il nome della moneta è la chiave della pila, anche del prestito)
+       Prestiti.Ricostruisci(Opzioni.PlusXWallet);
 
        Map<String, Long> Impronte = CalcolaImpronte();
 
@@ -777,6 +791,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         //spostare un movimento sul sotto-wallet (Marca come derivato) non sporcherebbe l'impronta e la passata incrementale
         //lascerebbe i lotti nella pila sbagliata fino alla prossima passata completa
         h = Mescola(h, v[4]);  h = Mescola(h, v.length > Derivati.CAMPO ? v[Derivati.CAMPO] : "");
+        //Debito estinto da una liquidazione (Prestiti, nel campo dati): decide il corrispettivo della riga
+        h = Mescola(h, Prestiti.DatiImpronta(v));
 
         if (!v[20].isBlank()) {
             for (String IdM : v[20].split(",")) {
@@ -1311,7 +1327,11 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
 
                     //Calcolo la plusvalenza
                     //  if (Funzioni.Funzioni_isNumeric(Valore, false)&&Funzioni.Funzioni_isNumeric(VecchioPrezzoCarico, false))
-                    Plusvalenza = toBigDecimalSicuro(Valore,IDTransazione).subtract(toBigDecimalSicuro(VecchioPrezzoCarico,IDTransazione)).toPlainString();
+                    //Restituzione o liquidazione abbinata a un prestito (Prestiti): il corrispettivo e' il valore dei fondi
+                    //ricevuti col prestito, la parte oltre il prestito resta al valore di mercato. v[15] non si tocca
+                    String CorrispettivoPrestito = Prestiti.Corrispettivo(v);
+                    String ValoreFiscale = CorrispettivoPrestito != null ? CorrispettivoPrestito : Valore;
+                    Plusvalenza = toBigDecimalSicuro(ValoreFiscale,IDTransazione).subtract(toBigDecimalSicuro(VecchioPrezzoCarico,IDTransazione)).toPlainString();
                     CalcoloPlusvalenza = "S";
                     // else Plusvalenza="ERRORE";
                 }
@@ -1516,6 +1536,7 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("PDD_Airdrop", "SI"));
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("PDD_Earn", "SI"));
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("PDD_Reward", "SI"));
+            h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("PDD_Interessi", "SI"));
             //Lette dentro Funzioni.CashbackComeFIAT
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("CashBackComeFIAT", "NO"));
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("CashBackComeFIATAnno"));

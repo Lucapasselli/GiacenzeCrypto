@@ -134,7 +134,7 @@ final class Trans_Algorand {
                 pagina++;
                 Stato(avanzamento, "Algorand: pagina " + pagina + " delle transazioni (" + transazioni.size() + " lette)");
                 String url = base + "/v2/accounts/" + wallet + "/transactions?limit=" + PAGINA
-                        + "&min-round=" + Math.max(0, roundDa) + "&max-round=" + roundA
+                        + "&min-round=" + Math.max(0, roundDa) + "&max-round=" + Importazioni.DeFi_LimitaBlocco(roundA)
                         + (prossima == null ? "" : "&next=" + prossima);
                 String testo = Chiama(url, interrotto);
                 if (testo == null) break;
@@ -604,6 +604,40 @@ final class Trans_Algorand {
             Thread.sleep(2000L * tentativo);
         }
         throw ultimo;
+    }
+
+    /**
+     * Round della transazione {@code id}, {@code -1} se l'indexer non la conosce: l'importazione di una transazione
+     * singola ({@link ImportaTransazioneSingola}) scarica solo quel round.
+     */
+    static long RoundDiTransazione(String id, BooleanSupplier interrotto) throws IOException, InterruptedException {
+        String testo = Chiama(IndirizziServizi.Url(IndirizziServizi.ALGORAND_INDEXER) + "/v2/transactions/" + id, interrotto);
+        if (testo == null) return -1;
+        JSONObject t = new JSONObject(testo).optJSONObject("transaction");
+        return t == null ? -1 : t.optLong("confirmed-round", -1);
+    }
+
+    /**
+     * Gli id delle transazioni del gruppo atomico di {@code id} nel suo round, {@code id} compreso (solo lui se non è in un
+     * gruppo): l'importazione chiama l'operazione di un gruppo con l'id del primo membro ({@link #Analizza}), e l'utente
+     * può incollare l'id di un altro.
+     */
+    static Set<String> IdDelGruppo(String id, long round, BooleanSupplier interrotto) throws IOException, InterruptedException {
+        Set<String> ids = new LinkedHashSet<>();
+        ids.add(id);
+        String base = IndirizziServizi.Url(IndirizziServizi.ALGORAND_INDEXER);
+        String testo = Chiama(base + "/v2/transactions/" + id, interrotto);
+        JSONObject t = testo == null ? null : new JSONObject(testo).optJSONObject("transaction");
+        String gruppo = t == null ? "" : t.optString("group", "");
+        if (gruppo.isEmpty()) return ids;
+        String blocco = Chiama(base + "/v2/blocks/" + round, interrotto);
+        JSONArray tx = blocco == null ? null : new JSONObject(blocco).optJSONArray("transactions");
+        if (tx == null) return ids;
+        for (int i = 0; i < tx.length(); i++) {
+            JSONObject x = tx.optJSONObject(i);
+            if (x != null && gruppo.equals(x.optString("group", "")) && !x.optString("id", "").isEmpty()) ids.add(x.optString("id"));
+        }
+        return ids;
     }
 
     private static boolean Interrotto(BooleanSupplier interrotto) {

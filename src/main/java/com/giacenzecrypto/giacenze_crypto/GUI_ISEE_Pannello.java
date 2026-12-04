@@ -624,7 +624,7 @@ public class GUI_ISEE_Pannello extends javax.swing.JPanel {
     /** Modifica i dati del rapporto selezionato e ricalcola: una chiusura cambia giorni, media, valore e avvisi. */
     private void Modifica() {
         Calcoli_ISEE.Rapporto r = Selezionato();
-        if (r != null && Principale_ISEE.ModificaDati(r, Proprietario())) {
+        if (r != null && Principale_ISEE.ModificaDati(r, Ris.anno, Proprietario())) {
             Calcola(Ris.anno, r.chiave, Ris.mediaCalcolata);
         }
     }

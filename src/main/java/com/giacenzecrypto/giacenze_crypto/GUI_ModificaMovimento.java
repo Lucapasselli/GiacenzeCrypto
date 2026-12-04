@@ -113,6 +113,7 @@ private static final long serialVersionUID = 9L;
         Bottone_Annulla.setIcon(Icone.Annulla);
         Bottone_ModificaPrezzo.setIcon(Icone.Euro);
         jButton1.setIcon(Icone.Unlock);
+        Bottone_ImportaTransazione.setIcon(Icone.Catena);
         ((JTextFieldDateEditor)Data_Datachooser.getDateEditor()).setBackground(Color.lightGray.brighter());
         
         //questo serve affinchè succeda qualcosa quando scrivo nei combobox
@@ -198,6 +199,7 @@ private static final long serialVersionUID = 9L;
         MonetaEntrataAddress_Label = new javax.swing.JLabel();
         MonetaEntrataAddress_TextField = new javax.swing.JTextField();
         jButton1 = new javax.swing.JButton();
+        Bottone_ImportaTransazione = new javax.swing.JButton();
         P_LabelFonte = new javax.swing.JLabel();
         P_LabelMoneta = new javax.swing.JLabel();
         P_LabelPU = new javax.swing.JLabel();
@@ -404,6 +406,14 @@ private static final long serialVersionUID = 9L;
             }
         });
 
+        Bottone_ImportaTransazione.setText("Importa da blockchain...");
+        Bottone_ImportaTransazione.setToolTipText("Importa una transazione di un wallet già importato conoscendo il suo hash");
+        Bottone_ImportaTransazione.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Bottone_ImportaTransazioneActionPerformed(evt);
+            }
+        });
+
         P_LabelFonte.setText("Fonte Prezzo :");
 
         P_LabelMoneta.setText("Moneta di riferimento :");
@@ -453,7 +463,9 @@ private static final long serialVersionUID = 9L;
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(ID_Label)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(ID_TextField))
+                        .addComponent(ID_TextField)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(Bottone_ImportaTransazione))
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                             .addComponent(Wallet_Label)
@@ -573,7 +585,8 @@ private static final long serialVersionUID = 9L;
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(ID_Label)
-                    .addComponent(ID_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(ID_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(Bottone_ImportaTransazione))
                 .addGap(18, 18, 18)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(Data_Label)
@@ -895,6 +908,8 @@ private static final long serialVersionUID = 9L;
 //            TipoMovimentoAM=riga[22];
             //System.out.println(riga[22]);
             ModificaMovimento=true;
+            //In modifica non si importa: il pulsante serve solo all'inserimento
+            Bottone_ImportaTransazione.setVisible(false);
             //Adesso se è un movimento automatico do la possibilità di variarne solo il valore in euro
             //Altrimenti potrei dare la possibilità di variare tutto ma questo dovrebbe comportare  
             //che dovrò eseguire la cancellazione del vecchio elemento e l'inserimento del nuovo con un nuovo possibile IDTransazione
@@ -1181,6 +1196,20 @@ private static final long serialVersionUID = 9L;
 
         
     }//GEN-LAST:event_formWindowOpened
+
+    private void Bottone_ImportaTransazioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ImportaTransazioneActionPerformed
+        //Wallet proposto: quello scelto nella maschera, se è un wallet DeFi ("indirizzo (RETE)")
+        String wallet = null, rete = null;
+        Object scelto = Wallet_ComboBox.getSelectedItem();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\S+) \\(([A-Za-z0-9]+)\\)$")
+                .matcher(scelto == null ? "" : scelto.toString().trim());
+        if (m.matches()) {
+            wallet = m.group(1);
+            rete = m.group(2);
+        }
+        //Movimenti importati: la maschera di inserimento non serve più, la tabella si aggiorna alla sua chiusura
+        if (GUI_ImportaTransazione.Mostra(this, wallet, rete) > 0) dispose();
+    }//GEN-LAST:event_Bottone_ImportaTransazioneActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         // TODO add your handling code here:
@@ -2031,6 +2060,7 @@ private static final long serialVersionUID = 9L;
     private javax.swing.JComboBox<String> Wallet_ComboBox;
     private javax.swing.JLabel Wallet_Label;
     private javax.swing.JButton jButton1;
+    private javax.swing.JButton Bottone_ImportaTransazione;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;

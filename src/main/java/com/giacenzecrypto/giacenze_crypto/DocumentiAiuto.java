@@ -69,6 +69,12 @@ public class DocumentiAiuto {
      */
     public static final String DERIVATI = "derivati.html";
 
+    /**
+     * Come il programma tratta i prestiti in cripto (collaterale, fondi, interessi, restituzione, liquidazione, rinnovo), il giro
+     * di AAVE versione 3 classificato da solo e la classificazione a mano, con esempi completi.
+     */
+    public static final String PRESTITI = "prestiti.html";
+
     /** Elenco delle novità di ogni versione: pagina sola, non ha una copia in PDF */
     public static final String NOVITA_VERSIONI = "changelog.html";
 
@@ -76,7 +82,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

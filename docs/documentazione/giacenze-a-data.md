@@ -292,8 +292,29 @@ Con una riga selezionata sono abilitati altri due pulsanti.
   ricorda il nuovo nome anche alle importazioni future.
 - Un token **senza indirizzo** (quelli degli exchange) viene rinominato solo sui movimenti già importati, e solo nel
   wallet o nel gruppo selezionato. Le importazioni future porteranno di nuovo il nome originale.
+- Un **NFT** delle reti compatibili con Ethereum si chiama con il numero del token, la rete e l'indirizzo del contratto,
+  ad esempio *#1234 (ARB:0x…)*. Il nome scelto diventa un'etichetta che compare davanti, ad esempio
+  *Spada #1234 (ARB:0x…)*, e vale per tutti i token di quel contratto. Numero e indirizzo restano, quindi ogni token resta
+  distinto. Quando l'archivio ha movimenti di quel contratto importati senza il numero del token, il contratto è una
+  moneta sola, ad esempio *(ARB:0x…)*.
 
 I nomi sono sensibili alle maiuscole: *BTC* e *Btc* sono due token diversi.
+
+**Dividi NFT per numero** si attiva su un NFT che è una moneta sola per tutto il contratto, ad esempio *(ARB:0x…)*. Succede
+con gli NFT dei giochi importati prima della versione 1.0.67, quando il programma non leggeva il numero del token: tutti i
+token del contratto stanno nella stessa giacenza, anche se sono oggetti diversi. La finestra elenca i movimenti del contratto
+con il numero del token di ciascuno:
+
+- per i movimenti importati il numero si cerca con **Cerca i numeri sull'explorer**, che riscarica i trasferimenti del wallet
+  e li abbina per transazione,
+- per i movimenti scritti a mano il numero si scrive nella colonna *Numero del token*,
+- un movimento che conteneva più token si divide in un movimento per token, con il valore e l'altra moneta dello scambio
+  in proporzione.
+
+Il pulsante **Dividi** si attiva solo quando ogni movimento ha il suo numero. Dopo la divisione ogni token ha la sua
+giacenza e la sua pila del LIFO, quindi costi di carico e plusvalenze di quel contratto possono cambiare. Se i movimenti
+stanno in anni con una dichiarazione definitiva archiviata, la finestra di conferma elenca quegli anni. La stessa funzione
+si apre anche dal menu dei movimenti, voce *Dividi l'NFT per numero del token*.
 
 **Identifica come SCAM** segna il token come truffa, tipicamente un airdrop non voluto. Il programma esegue prima dei
 controlli e può avvisare:

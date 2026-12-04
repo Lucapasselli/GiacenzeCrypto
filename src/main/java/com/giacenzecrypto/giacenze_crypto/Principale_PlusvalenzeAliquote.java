@@ -203,7 +203,8 @@ final class Principale_PlusvalenzeAliquote {
         Riga m = new Riga();
         if (Funzioni.isNumeric(v[19], false)) m.plusvalenza = new BigDecimal(v[19]);
         if ("S".equals(v[33])) {
-            m.vendite = NumeroOZero(v[15]);
+            //Corrispettivo: per restituzioni e liquidazioni dei prestiti e' il valore del prestito (Prestiti), non v[15]
+            m.vendite = NumeroOZero(Prestiti.CorrispettivoFiscale(v));
             m.costi = NumeroOZero(v[16]);
         }
         return m;

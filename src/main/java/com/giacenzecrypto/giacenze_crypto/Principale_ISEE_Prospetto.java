@@ -138,7 +138,7 @@ public final class Principale_ISEE_Prospetto {
             if (r.mediaIncompleta) {
                 medieIncomplete.add(nome);
             }
-            if (r.haNegative()) {
+            if (r.haNegative() || (r.diCarta() && r.valoreManuale == null && r.valoreCalcolato.signum() < 0)) {
                 negative.add(nome);
             }
         }
@@ -175,6 +175,12 @@ public final class Principale_ISEE_Prospetto {
                 "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(Prezzi.OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO, "NO")) ? "Sì" : "No");
         if (FallimentiPiattaforme.InfluisconoSullAnno(d.Anno)) {
             o.put(FallimentiPiattaforme.NOME_OPZIONE, FallimentiPiattaforme.DescrizioneValore());
+        }
+        //Solo se c'è: un saldo scritto a mano cambia il valore, la sua assenza no
+        for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
+            if (r.diCarta() && r.valoreManuale != null) {
+                o.put("Saldo al 31/12 della " + r.nomeCarta, "scritto a mano: " + r.valoreManuale.toPlainString() + " EUR");
+            }
         }
         return d;
     }
@@ -291,7 +297,7 @@ public final class Principale_ISEE_Prospetto {
         List<String[]> out = new ArrayList<>();
         for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
             if (r.contoCorrente()) {
-                out.add(new String[] {Calcoli_ISEE.aliasDi(r.gruppo), r.tipo, r.identificativo, r.operatore,
+                out.add(new String[] {Calcoli_ISEE.nome(r), r.tipo, r.identificativo, r.operatore,
                     Valore(r), r.giacenzaMedia == null ? "" : Principale_ISEE.euro(r.giacenzaMedia),
                     Principale_ISEE.data(r.dataInizio), Principale_ISEE.data(r.dataFine)});
             }
@@ -304,7 +310,7 @@ public final class Principale_ISEE_Prospetto {
         List<String[]> out = new ArrayList<>();
         for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
             if (!r.contoCorrente()) {
-                out.add(new String[] {Calcoli_ISEE.aliasDi(r.gruppo), r.tipo, r.identificativo, r.operatore,
+                out.add(new String[] {Calcoli_ISEE.nome(r), r.tipo, r.identificativo, r.operatore,
                     Valore(r), Principale_ISEE.data(r.dataInizio), Principale_ISEE.data(r.dataFine),
                     MediaInformativa(r, true)});
             }
@@ -332,7 +338,7 @@ public final class Principale_ISEE_Prospetto {
 
     /** {@code "Binance - 99"}: il nome del rapporto negli errori e nel manifest. */
     static String NomeRapporto(Calcoli_ISEE.Rapporto r) {
-        return Calcoli_ISEE.aliasDi(r.gruppo) + " - " + r.tipo
+        return Calcoli_ISEE.nome(r) + " - " + r.tipo
                 + (r.dataFine != null ? " fino al " + Principale_ISEE.data(r.dataFine)
                 : r.dataInizio != null ? " dal " + Principale_ISEE.data(r.dataInizio) : "");
     }
@@ -368,7 +374,7 @@ public final class Principale_ISEE_Prospetto {
                 "Media incompleta", "Data inizio", "Data fine", "Primo giorno nell'anno", "Ultimo giorno nell'anno", "Avvisi"});
             int riga = 1;
             for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
-                Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.aliasDi(r.gruppo),
+                Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.nome(r),
                     r.contoCorrente() ? "I" : "II", r.tipo, r.identificativo, r.operatore, Due(r.valore),
                     r.valoreIncompleto ? "Sì" : "",
                     r.contoCorrente() && r.giacenzaMedia != null ? Due(r.giacenzaMedia) : "",
@@ -388,13 +394,17 @@ public final class Principale_ISEE_Prospetto {
                     continue;
                 }
                 for (Calcoli_ISEE.Posizione p : r.posizioni) {
-                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.aliasDi(r.gruppo),
+                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.nome(r),
                         r.tipo, p.moneta, p.qtaFine.stripTrailingZeros(), p.valoreFine == null ? "n.d." : Due(p.valoreFine),
                         p.negativa() ? "giacenza negativa, conta zero" : p.valoreFine == null ? "prezzo mancante" : ""});
                 }
                 if (r.conLiquidita && r.liquidita.signum() != 0) {
-                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.aliasDi(r.gruppo),
+                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.nome(r),
                         r.tipo, "Liquidità in valuta", "", Due(r.liquidita), "saldo in valuta del gruppo, in euro"});
+                }
+                if (r.diCarta()) {
+                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.nome(r), r.tipo, "Saldo della carta", "",
+                        Due(r.valore), r.valoreManuale != null ? "scritto a mano" : "dalle righe della carta"});
                 }
             }
             ws.finish();
@@ -404,7 +414,7 @@ public final class Principale_ISEE_Prospetto {
             riga = 1;
             for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
                 for (String n : r.note) {
-                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.aliasDi(r.gruppo),
+                    Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.nome(r),
                         r.tipo, n});
                 }
             }

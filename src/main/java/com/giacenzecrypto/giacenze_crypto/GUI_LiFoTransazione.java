@@ -238,6 +238,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
                     + "verrà generata una <b>plusvalenza</b> pari al valore della transazione.<br>"
                     + "<b>Nota 2:</b> Nel caso di altri proventi e a seconda delle opzioni scelte potrebbe essere che il costo di carico sia pari a Zero"
                     + "</li>"
+                    + PrestitoInformativo(Movimento)
                     + "</ul>"
                     + "</div>"
                     + "</html>";
@@ -650,4 +651,16 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane4;
     private javax.swing.JTable jTable1;
     // End of variables declaration//GEN-END:variables
+
+    /**
+     * Voce dell'elenco informativo per una restituzione o liquidazione al valore del prestito ({@link Prestiti}): la plusvalenza
+     * non è il valore della transazione meno il costo dei lotti rossi. Vuota per gli altri movimenti.
+     */
+    private static String PrestitoInformativo(String[] Movimento) {
+        if (!Prestiti.CorrispettivoDiverso(Movimento)) return "";
+        StringBuilder t = new StringBuilder("<li>Il <b>corrispettivo</b> della plusvalenza è <b>€ " + Prestiti.CorrispettivoFiscale(Movimento)
+                + "</b>, il valore dei fondi ricevuti con il prestito, e non il valore della transazione:");
+        for (String r : Prestiti.Spiegazione(Movimento[0])) t.append("<br>").append(r);
+        return t.append("</li>").toString();
+    }
 }

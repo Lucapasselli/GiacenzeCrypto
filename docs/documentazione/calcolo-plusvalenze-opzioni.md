@@ -145,8 +145,8 @@ specifica attività. Può avvenire, ad esempio:
   valore residuo delle attività.
 
 I **prestiti** (borrowing) sono gestiti dal programma tramite le apposite voci di classificazione dei
-depositi e dei prelievi — ricezione dei fondi, messa a collaterale, sblocco del collaterale e
-liquidazione forzata: vedi
+depositi e dei prelievi — ricezione dei fondi, messa a collaterale, sblocco del collaterale,
+liquidazione forzata e restituzione: vedi
 [Classificazione dei movimenti](classificazioni-movimenti.html). I derivati e i futures seguono altre
 regole, descritte in [Derivati: come vengono calcolati](#derivati).
 
@@ -176,6 +176,14 @@ o meno provento da detenzione in base alle proprie valutazioni.
 
 Nella tabella qui sopra, ad esempio, si è scelto che airdrop e cashback non sono da considerarsi proventi
 da detenzione e verranno quindi caricati a costo di carico zero.
+
+Il programma riconosce la tipologia dalla descrizione del movimento, cercando nell'ordine *cashback*,
+*staking*, *airdrop*, *earn* e *reward*. Dalla versione 1.0.67 la tabella ha anche la casella
+**Interessi**, spuntata di default: vale per le reward la cui descrizione contiene «interessi» o
+«interest» e nessuna delle parole precedenti, per esempio gli interessi degli aToken di AAVE che il
+programma crea da solo (vedi [Prestiti in cripto](prestiti.html#interessi-atoken)). Con la casella
+spuntata quelle reward sono proventi, come prima. Senza spunta entrano a costo di carico zero. Una
+reward la cui descrizione non contiene nessuna di queste parole è sempre un provento.
 
 > **NB** — per il cashback non è attualmente prevista l'opzione di caricarlo a prezzo di mercato senza
 > che questo produca plusvalenza.

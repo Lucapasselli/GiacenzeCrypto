@@ -37,6 +37,59 @@ public final class RapportiISEE {
             st.execute("CREATE TABLE IF NOT EXISTS ISEE_RAPPORTI ("
                     + "Chiave VARCHAR(400) PRIMARY KEY, Identificativo VARCHAR(255), Operatore VARCHAR(40), "
                     + "DataApertura VARCHAR(10), DataChiusura VARCHAR(10))");
+            //Saldi al 31/12 scritti a mano, uno per rapporto e anno (oggi solo le carte prepagate, 2026-12-02)
+            st.execute("CREATE TABLE IF NOT EXISTS ISEE_VALORI_ANNO ("
+                    + "Chiave VARCHAR(400), Anno INT, Valore VARCHAR(40), PRIMARY KEY (Chiave, Anno))");
+        }
+    }
+
+    /** I saldi al 31/12 scritti a mano per un anno, per chiave del rapporto. */
+    public static Map<String, java.math.BigDecimal> ValoriAnno(int anno) {
+        Map<String, java.math.BigDecimal> out = new TreeMap<>();
+        Connection c = DatabaseH2.connectionPersonale;
+        if (c == null) {
+            return out;
+        }
+        try (PreparedStatement ps = c.prepareStatement("SELECT Chiave, Valore FROM ISEE_VALORI_ANNO WHERE Anno = ?")) {
+            ps.setInt(1, anno);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    try {
+                        out.put(rs.getString(1), new java.math.BigDecimal(testo(rs.getString(2))));
+                    } catch (NumberFormatException e) {
+                        // valore illeggibile: come se non ci fosse
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return out;
+    }
+
+    /**
+     * Scrive il saldo al 31/12 di un rapporto per un anno, {@code null} lo cancella.
+     *
+     * @return {@code false} se la scrittura non è riuscita
+     */
+    public static boolean ScriviValoreAnno(String chiave, int anno, java.math.BigDecimal valore) {
+        Connection c = DatabaseH2.connectionPersonale;
+        if (c == null) {
+            return false;
+        }
+        String sql = valore == null ? "DELETE FROM ISEE_VALORI_ANNO WHERE Chiave = ? AND Anno = ?"
+                : "MERGE INTO ISEE_VALORI_ANNO (Chiave, Anno, Valore) KEY (Chiave, Anno) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, chiave);
+            ps.setInt(2, anno);
+            if (valore != null) {
+                ps.setString(3, valore.toPlainString());
+            }
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+            return false;
         }
     }
 
@@ -122,6 +175,9 @@ public final class RapportiISEE {
         Set<String> out = new TreeSet<>();
         Map<String, Set<String>> valide = new TreeMap<>();
         for (String chiave : chiavi) {
+            if (chiave.startsWith(Calcoli_ISEE.PREFISSO_CARTA)) {
+                continue; // una carta prepagata non ha gruppo wallet né periodi FIAT
+            }
             String[] p = chiave.split("\\|", -1);
             if (p.length != 3 || !(Calcoli_ISEE.TIPO_CONTO_CORRENTE.equals(p[1])
                     || Calcoli_ISEE.TIPO_ALTRI_STRUMENTI.equals(p[1]))) {

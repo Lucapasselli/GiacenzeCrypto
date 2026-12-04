@@ -491,7 +491,13 @@ final class Trans_EtherFi {
      * dalle gambe. Gli NFT hanno quantità intera e {@code nft} vero, {@code scam} se arrivati senza un'operazione ether.fi.
      */
     record Movimento(String tipo, String causale, Token uscita, BigInteger qtaUscita, Token entrata, BigInteger qtaEntrata,
-            String controparte, boolean nft, boolean scam) {}
+            String controparte, boolean nft, boolean scam, String idNft) {
+        /** Un movimento senza id dell'NFT (token normali). */
+        Movimento(String tipo, String causale, Token uscita, BigInteger qtaUscita, Token entrata, BigInteger qtaEntrata,
+                String controparte, boolean nft, boolean scam) {
+            this(tipo, causale, uscita, qtaUscita, entrata, qtaEntrata, controparte, nft, scam, null);
+        }
+    }
 
     record Transazione(String hash, long blocco, long timestamp, List<Movimento> movimenti) {}
 
@@ -1017,8 +1023,9 @@ final class Trans_EtherFi {
             for (Nft n : nft) {
                 Token t = fonte.token(n.contratto());
                 Token id = new Token(n.contratto(), t.simbolo(), 0);
-                if (n.entrata()) movimenti.add(new Movimento(null, "Deposito NFT", null, null, id, n.qta(), n.controparte(), true, !etherfi));
-                else movimenti.add(new Movimento(null, "Prelievo NFT", id, n.qta(), null, null, n.controparte(), true, false));
+                //L'id entra nel nome dell'NFT (IdentitaNFT) e nel campo dei dati informativi
+                if (n.entrata()) movimenti.add(new Movimento(null, "Deposito NFT", null, null, id, n.qta(), n.controparte(), true, !etherfi, n.id()));
+                else movimenti.add(new Movimento(null, "Prelievo NFT", id, n.qta(), null, null, n.controparte(), true, false, n.id()));
             }
 
             for (Movimento m : movimenti) {
@@ -1129,10 +1136,13 @@ final class Trans_EtherFi {
         for (int i = 0; i < n; i++) {
             Movimento m = t.movimenti().get(i);
             String prezzo = m.nft() ? "0" : prezzoFisso;
-            String[] rt = MovimentiCrypto.creaMovimento(Moneta(m.uscita(), m.qtaUscita(), true, m.nft(), false),
-                    Moneta(m.entrata(), m.qtaEntrata(), false, m.nft(), m.scam()), nomeWallet, "Wallet", t.timestamp() * 1000,
+            Moneta U = Moneta(m.uscita(), m.qtaUscita(), true, m.nft(), false, m.idNft());
+            Moneta E = Moneta(m.entrata(), m.qtaEntrata(), false, m.nft(), m.scam(), m.idNft());
+            String[] rt = MovimentiCrypto.creaMovimento(U, E, nomeWallet, "Wallet", t.timestamp() * 1000,
                     prezzo, null, i + 1, n, null, null, "A", t.hash(), m.tipo(), null);
             if (rt == null) continue;
+            if (U != null) IdentitaNFT.ScriviIdDaImport(rt, U.Moneta, m.idNft());
+            if (E != null) IdentitaNFT.ScriviIdDaImport(rt, E.Moneta, m.idNft());
             rt[7] = m.causale();
             //Il pagamento con la carta e' un cashout con il suo nome: campo 18 resta PCO, il calcolo non cambia
             if ("CASHOUT O SIMILARE".equals(m.tipo()) && m.causale() != null && m.causale().startsWith(CAUSALE_CARTA)) MovimentiCrypto.MarcaSpesaConCarta(rt);
@@ -1144,11 +1154,13 @@ final class Trans_EtherFi {
         return righe;
     }
 
-    private static Moneta Moneta(Token t, BigInteger qta, boolean uscita, boolean nft, boolean scam) {
+    private static Moneta Moneta(Token t, BigInteger qta, boolean uscita, boolean nft, boolean scam, String idNft) {
         if (t == null || qta == null) return null;
         BigDecimal q = new BigDecimal(qta).movePointLeft(t.decimali()).stripTrailingZeros();
         Moneta m = new Moneta();
-        String simbolo = nft ? t.simbolo() + " (" + t.indirizzo() + ")" : t.simbolo();
+        //Un NFT ha il nome di IdentitaNFT (#id (RETE:indirizzo)), come dall'importazione generica
+        String nomeNFT = nft ? IdentitaNFT.NomeDaImport(RETE, t.indirizzo(), idNft) : null;
+        String simbolo = nomeNFT != null ? nomeNFT : nft ? t.simbolo() + " (" + t.indirizzo() + ")" : t.simbolo();
         if (scam) simbolo = simbolo + " **";
         m.InserisciValori(simbolo, (uscita ? q.negate() : q).toPlainString(), t.indirizzo(), nft ? "NFT" : "Crypto");
         m.SetNomeEsteso(t.simbolo());

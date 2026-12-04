@@ -208,7 +208,7 @@ public class GUI_PlusvalenzeAliquote extends JDialog {
             m.addRow(new Object[] {
                 FunzioniDate.DataOraAlSecondo(v), (v[3] + " " + v[4]).trim(), v[5],
                 v[8], v[10], v[11], v[13],
-                calcolata ? v[15] : "", calcolata ? v[16] : "", v[19],
+                calcolata ? Prestiti.CorrispettivoFiscale(v) : "", calcolata ? v[16] : "", v[19],
                 voce.categoria().etichetta});
         }
         titolo.setText((aliquota > 0 ? "Movimenti al " + aliquota + "%" : "Tutti i movimenti") + ": " + voci.size());

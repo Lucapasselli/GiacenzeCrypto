@@ -49,6 +49,11 @@ import java.util.function.Function;
  *   <li><b>Media giornaliera dei rapporti 99</b>: informativa (la FAQ MLPS n. 13 del 2024 chiede per i VASP il solo
  *       valore), somma dei valori di ogni giorno / 365, calcolata solo su richiesta
  *       ({@link #calcolaMediaGiornaliera}) perché serve un prezzo per ogni giorno.</li>
+ *   <li><b>Carte prepagate in euro senza IBAN</b> (2026-12-02, oggi la sola carta Crypto.com): un rapporto 99 a parte
+ *       per carta (istruzioni DSU par. 4.2, «Le carte prepagate non dotate di IBAN devono essere inserite con il
+ *       codice 99»), fuori dai gruppi wallet e dai periodi FIAT ({@link #aggiungiCarte}). Il valore è il saldo al
+ *       31/12 ricostruito dalle righe della carta, oppure quello scritto a mano dall'utente per quell'anno (le righe
+ *       possono avere dei buchi). Le altre carte spendono il saldo del loro gruppo, che è già nel 99 del gruppo.</li>
  * </ul>
  */
 public final class Calcoli_ISEE {
@@ -68,6 +73,15 @@ public final class Calcoli_ISEE {
     public static final String SENZA_PERIODO = "NESSUN_PERIODO";
     /** Caratteri ammessi dopo la "E" del codice di un operatore estero (istruzioni DSU par. 4.1). */
     public static final int MAX_CODICE_ESTERO = 15;
+    /**
+     * Inizio della chiave del rapporto di una carta prepagata ({@code CARTA|99|<id>}): non dipende dal gruppo wallet,
+     * così spostare Crypto.com App in un altro gruppo non stacca i dati scritti sulla carta.
+     */
+    public static final String PREFISSO_CARTA = "CARTA|";
+    /** Id della carta Crypto.com nella chiave del rapporto. */
+    public static final String ID_CARTA_CRYPTOCOM = "CRYPTOCOM";
+    /** Nome della carta Crypto.com nei rapporti. */
+    public static final String NOME_CARTA_CRYPTOCOM = "Carta Crypto.com";
 
     private static final DateTimeFormatter GG_MM_AAAA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -170,6 +184,81 @@ public final class Calcoli_ISEE {
         public LocalDate chiusura;
     }
 
+    /**
+     * Una carta prepagata in euro senza IBAN: i movimenti in euro sommati per giorno (firmati, spese negative), da cui
+     * si ricavano saldo di fine giornata e giacenza media. Nessun prezzo: è già in euro.
+     */
+    public static final class Carta {
+        public final String id;
+        public final String nome;
+        /** Gruppo wallet vicino a cui la carta compare nella tabella ({@code ""} = in fondo). Solo l'ordine. */
+        public final String gruppo;
+        /** Righe della carta senza un importo in euro: non contate. */
+        public final int righeSenzaEuro;
+        private final TreeMap<LocalDate, BigDecimal> variazioni = new TreeMap<>();
+
+        public Carta(String id, String nome, String gruppo, Map<LocalDate, BigDecimal> variazioni, int righeSenzaEuro) {
+            this.id = id;
+            this.nome = nome;
+            this.gruppo = gruppo == null ? "" : gruppo;
+            this.righeSenzaEuro = righeSenzaEuro;
+            for (Map.Entry<LocalDate, BigDecimal> e : variazioni.entrySet()) {
+                this.variazioni.merge(e.getKey(), e.getValue(), BigDecimal::add);
+            }
+        }
+
+        /** Primo giorno con un movimento, {@code null} se non ce ne sono. */
+        LocalDate primo() {
+            return variazioni.isEmpty() ? null : variazioni.firstKey();
+        }
+
+        /** Ultimo giorno con un movimento non posteriore a {@code limite}, {@code null} se non ce ne sono. */
+        LocalDate ultimoFinoA(LocalDate limite) {
+            return variazioni.floorKey(limite);
+        }
+
+        /** Saldo a fine giornata. Può essere negativo (movimenti mancanti): lo decide il chiamante. */
+        BigDecimal saldoAl(LocalDate giorno) {
+            BigDecimal s = BigDecimal.ZERO;
+            for (BigDecimal v : variazioni.headMap(giorno, true).values()) {
+                s = s.add(v);
+            }
+            return s;
+        }
+
+        /**
+         * Il primo giorno fino a {@code limite} con il saldo di fine giornata negativo, {@code null} se non ce n'è. Dentro
+         * la giornata il saldo può scendere sotto zero per l'ordine delle righe (pagamento registrato prima della
+         * ricarica), quindi conta solo la fine del giorno.
+         */
+        LocalDate primoNegativoFinoA(LocalDate limite) {
+            BigDecimal s = BigDecimal.ZERO;
+            for (Map.Entry<LocalDate, BigDecimal> e : variazioni.headMap(limite, true).entrySet()) {
+                s = s.add(e.getValue());
+                if (s.signum() < 0) {
+                    return e.getKey();
+                }
+            }
+            return null;
+        }
+
+        /** Somma dei saldi di fine giornata (negativi = zero) da {@code da} ad {@code a} inclusi, divisa per 365. */
+        BigDecimal mediaAnnua(LocalDate da, LocalDate a) {
+            BigDecimal saldo = saldoAl(da.minusDays(1));
+            BigDecimal somma = BigDecimal.ZERO;
+            for (LocalDate g = da; !g.isAfter(a); g = g.plusDays(1)) {
+                BigDecimal v = variazioni.get(g);
+                if (v != null) {
+                    saldo = saldo.add(v);
+                }
+                if (saldo.signum() > 0) {
+                    somma = somma.add(saldo);
+                }
+            }
+            return somma.divide(BigDecimal.valueOf(GIORNI_DIVISORE), 8, RoundingMode.HALF_UP);
+        }
+    }
+
     /** Una moneta del gruppo al 31/12, come la dà la fotografia del quadro W/RW. */
     public static final class Posizione {
         public final String moneta;
@@ -237,6 +326,14 @@ public final class Calcoli_ISEE {
         public final List<Posizione> posizioni = new ArrayList<>();
         /** Avvisi per l'utente, senza ripetizioni. */
         public final Set<String> note = new LinkedHashSet<>();
+        /** Id della carta prepagata ({@link Carta#id}), {@code null} per il rapporto di un gruppo wallet. */
+        public String idCarta;
+        /** Nome della carta prepagata, {@code null} per il rapporto di un gruppo wallet. */
+        public String nomeCarta;
+        /** Carta: il saldo al 31/12 ricostruito dalle sue righe (può essere negativo). */
+        public BigDecimal valoreCalcolato;
+        /** Carta: il saldo al 31/12 scritto a mano per l'anno, {@code null} se non c'è. Se c'è, è il valore. */
+        public BigDecimal valoreManuale;
 
         Rapporto(String chiave, String gruppo, String tipo, String operatorePeriodo, String statoEstero) {
             this.chiave = chiave;
@@ -248,6 +345,11 @@ public final class Calcoli_ISEE {
 
         public boolean contoCorrente() {
             return TIPO_CONTO_CORRENTE.equals(tipo);
+        }
+
+        /** {@code true} per il rapporto di una carta prepagata. */
+        public boolean diCarta() {
+            return idCarta != null;
         }
 
         public boolean haNegative() {
@@ -274,6 +376,8 @@ public final class Calcoli_ISEE {
          * gruppi la quantità si somma), in ordine di moneta e di giorno.
          */
         public final List<PrezzoMancante> prezziMancanti = new ArrayList<>();
+        /** Le carte prepagate dei rapporti, per id: servono alla media. */
+        private final Map<String, Carta> carte = new HashMap<>();
 
         Risultato(int anno, Map<String, Attivita> attivita, LiquiditaFiat liquidita) {
             this.anno = anno;
@@ -402,7 +506,159 @@ public final class Calcoli_ISEE {
      * @param datiUtente chiave del rapporto → dati scritti dall'utente ({@code null} o risultato {@code null} = nessuno)
      */
     public static Risultato calcola(int anno, Function<String, DatiUtente> datiUtente) {
-        return calcola(anno, Calcoli_RW_Giacenze.PREZZO_MERCATO, Calcoli_RW_Fiat::controvaloreBancaItalia, datiUtente);
+        Risultato ris = calcola(anno, Calcoli_RW_Giacenze.PREZZO_MERCATO, Calcoli_RW_Fiat::controvaloreBancaItalia, datiUtente);
+        List<Carta> carte = new ArrayList<>();
+        Carta cdc = cartaCryptoCom();
+        if (cdc != null) {
+            carte.add(cdc);
+        }
+        aggiungiCarte(ris, carte, datiUtente, RapportiISEE.ValoriAnno(anno));
+        return ris;
+    }
+
+    /**
+     * La carta Crypto.com dal suo file (tab <i>Crypto.com</i>, sotto-scheda <i>Carta</i>), letto come lo legge la scheda
+     * <i>Carte</i> ({@link Principale_Carte#DaCartaCryptoCom}). È una prepagata in euro ricaricata dal Fiat Wallet: la
+     * ricarica esce dal Fiat Wallet ({@code viban_card_top_up} ha segno meno), quindi il saldo della carta non è contato
+     * da nessun'altra parte. {@code null} se il file non c'è o è vuoto.
+     */
+    static Carta cartaCryptoCom() {
+        java.io.File f = new java.io.File(VarStatiche.getFile_CDCCardWallet());
+        if (!f.exists()) {
+            return null;
+        }
+        Principale_Carte.Esito esito = Principale_Carte.DaCartaCryptoCom(CDC_FiatECardWallet.LeggiRigheCarta(f.getPath()));
+        Map<LocalDate, BigDecimal> variazioni = new TreeMap<>();
+        int illeggibili = esito.righeSenzaEuro();
+        for (Principale_Carte.Voce v : esito.voci()) {
+            try {
+                variazioni.merge(LocalDate.parse(v.data().substring(0, 10)), v.importo(), BigDecimal::add);
+            } catch (RuntimeException e) {
+                illeggibili++;
+            }
+        }
+        if (variazioni.isEmpty() && illeggibili == 0) {
+            return null;
+        }
+        String gruppo = DatabaseH2.Pers_GruppoWallet_Leggi(CDC_FiatECardWallet.NOME_EXCHANGE_CDC_APP, true);
+        return new Carta(ID_CARTA_CRYPTOCOM, NOME_CARTA_CRYPTOCOM, gruppo, variazioni, illeggibili);
+    }
+
+    /** La chiave del rapporto di una carta: {@code CARTA|99|<id>}. */
+    public static String chiaveCarta(String id) {
+        return PREFISSO_CARTA + TIPO_ALTRI_STRUMENTI + "|" + id;
+    }
+
+    /** Il nome di un rapporto per l'utente: il nome della carta, oppure l'alias del gruppo wallet. */
+    public static String nome(Rapporto r) {
+        return r.diCarta() ? r.nomeCarta : aliasDi(r.gruppo);
+    }
+
+    /**
+     * Aggiunge un rapporto 99 per ogni carta prepagata che nell'anno ha movimenti o un saldo al 31/12 (o un saldo
+     * scritto a mano). Valore: il saldo scritto a mano per l'anno se c'è, altrimenti quello ricostruito dalle righe
+     * (negativo = zero, con nota). Codice operatore e identificativo vengono solo dai dati dell'utente (l'emittente
+     * della carta non è nei periodi FIAT). La fine non si ricava mai dai movimenti. Il rapporto va dopo quelli del
+     * gruppo wallet della carta, o in fondo.
+     *
+     * @param valoriManuali chiave del rapporto → saldo al 31/12 scritto a mano per questo anno, anche {@code null}
+     */
+    static void aggiungiCarte(Risultato ris, List<Carta> carte, Function<String, DatiUtente> datiUtente,
+            Map<String, BigDecimal> valoriManuali) {
+        LocalDate inizioAnno = LocalDate.of(ris.anno, 1, 1);
+        LocalDate fineAnno = LocalDate.of(ris.anno, 12, 31);
+        for (Carta c : carte) {
+            String chiave = chiaveCarta(c.id);
+            DatiUtente du = datiUtente == null ? null : datiUtente.apply(chiave);
+            BigDecimal manuale = valoriManuali == null ? null : valoriManuali.get(chiave);
+            LocalDate primo = c.primo();
+            if (manuale == null && (primo == null || primo.isAfter(fineAnno))) {
+                continue; // la carta non c'era ancora
+            }
+            if (du != null && du.apertura != null && du.apertura.isAfter(fineAnno)) {
+                continue;
+            }
+            BigDecimal calcolato = c.saldoAl(fineAnno);
+            LocalDate ultimo = c.ultimoFinoA(fineAnno);
+            boolean movimentiNellAnno = ultimo != null && !ultimo.isBefore(inizioAnno);
+            BigDecimal valore = manuale != null ? manuale : calcolato.max(BigDecimal.ZERO);
+            boolean saldoZero = valore.signum() == 0;
+            if (manuale == null && !movimentiNellAnno && saldoZero) {
+                continue; // vuota da prima dell'anno
+            }
+            if (du != null && du.chiusura != null && du.chiusura.isBefore(inizioAnno) && saldoZero) {
+                continue; // chiusa in un anno precedente
+            }
+
+            Rapporto r = new Rapporto(chiave, c.gruppo, TIPO_ALTRI_STRUMENTI, OPERATORE_END, "");
+            r.idCarta = c.id;
+            r.nomeCarta = c.nome;
+            String op = du == null ? "" : trim(du.operatore);
+            r.operatore = op.isEmpty() ? OPERATORE_END : op.toUpperCase();
+            if (op.isEmpty()) {
+                r.note.add("codice operatore dell'emittente della carta non indicato: operatore " + OPERATORE_END);
+            }
+            String ident = du == null ? "" : trim(du.identificativo);
+            if (ident.isEmpty()) {
+                r.identificativo = c.nome;
+                r.note.add("identificativo del rapporto da completare (numero della carta): indicato il nome della carta");
+            } else {
+                r.identificativo = c.nome + " - " + ident;
+            }
+            LocalDate inizio = du != null && du.apertura != null ? du.apertura : primo;
+            LocalDate fine = du == null ? null : du.chiusura;
+            r.dataInizio = inizio != null && !inizio.isBefore(inizioAnno) && !inizio.isAfter(fineAnno) ? inizio : null;
+            r.dataFine = fine != null && !fine.isBefore(inizioAnno) && !fine.isAfter(fineAnno) ? fine : null;
+            r.da = inizio != null && inizio.isAfter(inizioAnno) ? inizio : inizioAnno;
+            r.a = fine != null && fine.isBefore(fineAnno) ? fine : fineAnno;
+            if (r.a.isBefore(r.da)) {
+                r.a = r.da;
+            }
+            r.copreFineAnno = true;
+            r.valoreCalcolato = calcolato;
+            r.valoreManuale = manuale;
+            r.valore = valore;
+            if (manuale != null) {
+                if (manuale.compareTo(calcolato.max(BigDecimal.ZERO)) != 0) {
+                    r.note.add("saldo al 31/12 scritto a mano: " + euro2(manuale) + " EUR, dalle righe della carta risultano "
+                            + euro2(calcolato) + " EUR");
+                }
+            } else {
+                if (calcolato.signum() < 0) {
+                    r.note.add("saldo della carta negativo al 31/12 (" + euro2(calcolato) + " EUR, movimenti mancanti): contato zero");
+                }
+                LocalDate negativo = c.primoNegativoFinoA(fineAnno);
+                if (negativo != null) {
+                    r.note.add("saldo della carta sotto zero a fine giornata il " + negativo.format(GG_MM_AAAA)
+                            + ": mancano dei movimenti, il saldo ricostruito può non essere quello vero. Il saldo vero"
+                            + " al 31/12 si può scrivere nel rapporto");
+                }
+            }
+            if (c.righeSenzaEuro > 0) {
+                r.note.add(c.righeSenzaEuro + (c.righeSenzaEuro == 1 ? " riga" : " righe")
+                        + " della carta senza importo in euro non contate");
+            }
+            if (saldoZero && r.dataFine == null && movimentiNellAnno) {
+                r.note.add("saldo a zero dal " + ultimo.format(GG_MM_AAAA)
+                        + ": se la carta è stata chiusa, la data di chiusura si indica nel rapporto");
+            }
+            if (du != null && du.chiusura != null && du.chiusura.isBefore(fineAnno) && !saldoZero) {
+                r.note.add("carta chiusa il " + du.chiusura.format(GG_MM_AAAA)
+                        + " ma al 31/12 ha ancora un saldo: controlla le righe della carta o la data di chiusura");
+            }
+            ris.carte.put(c.id, c);
+            int dopo = -1;
+            for (int i = 0; i < ris.rapporti.size(); i++) {
+                if (ris.rapporti.get(i).gruppo.equals(c.gruppo)) {
+                    dopo = i;
+                }
+            }
+            if (dopo < 0) {
+                ris.rapporti.add(r);
+            } else {
+                ris.rapporti.add(dopo + 1, r);
+            }
+        }
     }
 
     /** Come {@link #calcola(int, Function)}, con prezzi e cambio iniettati (per le prove). */
@@ -882,6 +1138,13 @@ public final class Calcoli_ISEE {
             if (r.contoCorrente()) {
                 continue;
             }
+            if (r.diCarta()) {
+                // in euro: nessun prezzo, nessun giorno senza prezzo
+                r.giacenzaMedia = ris.carte.get(r.idCarta).mediaAnnua(r.da, r.a);
+                r.giorniSenzaPrezzo = 0;
+                r.mediaIncompleta = false;
+                continue;
+            }
             Attivita att = ris.attivita.get(r.gruppo);
             if (att.valoreGiorno == null) {
                 valoriGiornalieri(att, r.gruppo, inizio, fine, giorni, valori, mancanti);
@@ -919,7 +1182,7 @@ public final class Calcoli_ISEE {
         LocalDate fine = LocalDate.of(ris.anno, 12, 31);
         Set<String> gruppi = new LinkedHashSet<>();
         for (Rapporto r : ris.rapporti) {
-            if (!r.contoCorrente()) {
+            if (!r.contoCorrente() && !r.diCarta()) {
                 gruppi.add(r.gruppo);
             }
         }

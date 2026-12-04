@@ -47,6 +47,7 @@ class RapportiISEETest {
         DatabaseH2.Mappa_Wallet_Gruppo.clear();
         try (Statement st = DatabaseH2.connectionPersonale.createStatement()) {
             st.execute("DELETE FROM ISEE_RAPPORTI");
+            st.execute("DELETE FROM ISEE_VALORI_ANNO");
             st.execute("DELETE FROM WALLETGRUPPO");
         }
         DatabaseH2.Pers_GruppoPeriodoRW_CancellaGruppo("Wallet 01");
@@ -177,5 +178,42 @@ class RapportiISEETest {
         assertEquals("Wallet 01|99|P1", r.chiave);
         assertEquals("Wallet 01 - KR-777", r.identificativo, "alias (qui il nome, senza alias) davanti all'identificativo");
         assertNull(r.dataFine, "chiuso dopo l'anno: la data non si dichiara");
+    }
+
+    @Test
+    void laChiaveDellaCartaNonEOrfanaEIlSaldoAManoValePerUnAnno() {
+        String carta = Calcoli_ISEE.chiaveCarta(Calcoli_ISEE.ID_CARTA_CRYPTOCOM);
+        assertTrue(RapportiISEE.Orfane(List.of(carta), Principale_GruppiWalletRW::caricaPeriodi).isEmpty());
+
+        assertTrue(RapportiISEE.ScriviValoreAnno(carta, 2024, new BigDecimal("123.45")));
+        assertEquals(0, new BigDecimal("123.45").compareTo(RapportiISEE.ValoriAnno(2024).get(carta)));
+        assertTrue(RapportiISEE.ValoriAnno(2023).isEmpty());
+        assertTrue(RapportiISEE.ScriviValoreAnno(carta, 2024, new BigDecimal("80")));
+        assertEquals(0, new BigDecimal("80").compareTo(RapportiISEE.ValoriAnno(2024).get(carta)));
+        assertTrue(RapportiISEE.ScriviValoreAnno(carta, 2024, null));
+        assertTrue(RapportiISEE.ValoriAnno(2024).isEmpty());
+    }
+
+    @Test
+    void cartaCryptoComDalSuoFile() throws Exception {
+        java.nio.file.Path file = java.nio.file.Path.of(VarStatiche.getFile_CDCCardWallet());
+        java.nio.file.Files.writeString(file, String.join("\n",
+                "Timestamp (UTC),Transaction Description,Currency,Amount,To Currency,To Amount,Native Currency,Native Amount,Native Amount (in USD)",
+                "2024-03-01 09:00:00,EUR Deposit,EUR,150.0,,,EUR,150.0,160.0,",
+                "2024-03-02 12:30:00,Negozio Inventato,EUR,-40.5,,,EUR,-40.5,-43.0,",
+                "2024-03-02 18:00:00,Refund: Negozio Inventato,EUR,10.5,,,EUR,10.5,11.0,") + "\n");
+        try {
+            Calcoli_ISEE.Carta c = Calcoli_ISEE.cartaCryptoCom();
+            assertNotNull(c);
+            assertEquals(Calcoli_ISEE.ID_CARTA_CRYPTOCOM, c.id);
+            assertEquals(0, c.righeSenzaEuro);
+            Calcoli_ISEE.Risultato ris = Calcoli_ISEE.calcola(2024, List.of(), v -> v[3], Map.of(), g -> List.of(),
+                    Calcoli_ISEE.SENZA_LIQUIDITA, null, g -> g);
+            Calcoli_ISEE.aggiungiCarte(ris, List.of(c), RapportiISEE.datiUtente(), RapportiISEE.ValoriAnno(2024));
+            assertEquals(0, new BigDecimal("120").compareTo(ris.rapporti.get(0).valore));
+        } finally {
+            java.nio.file.Files.deleteIfExists(file);
+        }
+        assertNull(Calcoli_ISEE.cartaCryptoCom(), "senza file nessuna carta");
     }
 }

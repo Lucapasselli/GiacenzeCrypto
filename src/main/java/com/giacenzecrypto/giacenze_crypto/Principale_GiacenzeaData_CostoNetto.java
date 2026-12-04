@@ -243,7 +243,10 @@ public final class Principale_GiacenzeaData_CostoNetto {
                     if (Commissione || Cat.equals("RW") || C18.contains("PWN")) {
                         //Esce senza incasso : la quantita' e' gia' scesa
                     } else if (Cat.equals("VC") || C18.contains("PCO") || C18.contains(Derivati.MARCATORE_ADDEBITO)) {
-                        Incassa(P, Valore);
+                        //Restituzione o liquidazione di un prestito: incassa il valore del prestito, come nel motore (Prestiti)
+                        if (Prestiti.IsChiusura(v) && Valore != null) {
+                            Incassa(P, Numero(Prestiti.CorrispettivoFiscale(v)).abs());
+                        } else Incassa(P, Valore);
                     } else if (C18.isBlank() && (Cat.equals("PC") || Cat.isBlank())) {
                         P.PrelieviNC++;
                     }

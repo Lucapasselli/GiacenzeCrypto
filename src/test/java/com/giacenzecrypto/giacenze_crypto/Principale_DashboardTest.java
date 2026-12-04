@@ -326,6 +326,16 @@ class Principale_DashboardTest {
         assertEquals(Principale_Dashboard.Flusso.NESSUNO, flusso("RW", "EARN", "", "50"), "una reward non è capitale investito");
     }
 
+    @Test
+    void iFondiDiUnPrestitoELaLiquidazioneDelCollateraleNonSonoFlussiDiCapitale() {
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO,
+                flusso("DC", "PRESTITO", GUI_ClassificazioneMovimento.CAMPO18_PRESTITO, "500"), "i fondi presi in prestito non sono capitale versato");
+        assertEquals(Principale_Dashboard.Flusso.NESSUNO,
+                flusso("PC", "LIQUIDAZIONE PRESTITO", GUI_ClassificazioneMovimento.CAMPO18_LIQUIDAZIONE_PRESTITO, "300"), "nessun euro esce");
+        //Un acquisto vero resta investito
+        assertEquals(0, bd("80").compareTo(flusso("DC", "ACQUISTO CRYPTO", "DAC - Acquisto Crypto", "80").investito()));
+    }
+
     private static List<String[]> registroCapitale() {
         List<String[]> r = new ArrayList<>();
         r.add(mov("2023-02-01 10:00", "DF", "DEPOSITO FIAT", "", "1000"));

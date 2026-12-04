@@ -49,6 +49,58 @@ public final class Principale_DepositiPrelievi {
         return risultato;
     }
 
+    /**
+     * Vero se simbolo e nome esteso sono di un token di debito AAVE: simbolo che inizia per {@code variableDebt} o
+     * {@code stableDebt}, nome con «Aave» e «variable debt» o «stable debt». Senza distinguere maiuscole e minuscole:
+     * AAVE v3 scrive «Aave Arbitrum Variable Debt USDT», AAVE v2 «Aave variable debt bearing USDT» e su Polygon
+     * «Aave Matic Market variable debt mUSDT». Prima si cercava «Variable Debt» esatto e i token v2 e i debiti a tasso
+     * stabile restavano da classificare. I fork (Spark, Radiant...) hanno nomi propri e non sono riconosciuti.
+     */
+    static boolean IsTokenDebitoAave(String simbolo, String nomeEsteso) {
+        if (simbolo == null || nomeEsteso == null) return false;
+        String s = simbolo.trim().toLowerCase();
+        String n = nomeEsteso.toLowerCase();
+        return (s.startsWith("variabledebt") || s.startsWith("stabledebt"))
+                && n.contains("aave")
+                && (n.contains("variable debt") || n.contains("stable debt"));
+    }
+
+    /**
+     * Sistema i movimenti dei token di debito AAVE (FASE 8 della classificazione automatica). Il token non ha un valore di
+     * mercato: è la fotografia del debito acceso. Va quindi a valore zero e fuori dalla lista da classificare, ma non si
+     * cancella, perché mint e burn si compensano e il saldo resta quello del debito aperto.
+     * <ul>
+     *   <li>mint (DC) → {@code [5]} «MINT TOKEN DI DEBITO», {@code [18]} «DCZ - MINT TOKEN DI DEBITO»</li>
+     *   <li>burn (PC) → {@code [5]} «BURN TOKEN DI DEBITO», {@code [18]} «PWN - BURN TOKEN DI DEBITO»</li>
+     * </ul>
+     * Valore {@code [15]} = 0.00 e {@code [32]} = SI (prezzato). Tocca solo movimenti con {@code [18]} vuoto.
+     * @param id gli ID da esaminare (ancora da classificare, già ristretti agli eventuali selezionati)
+     * @param mappa la mappa dei movimenti
+     * @return numero di movimenti sistemati
+     */
+    static int SistemaTokenDiDebitoAave(Collection<String> id, Map<String, String[]> mappa) {
+        int modifiche = 0;
+        for (String IDnc : IDPresenti(id, mappa)) {
+            String[] m = mappa.get(IDnc);
+            if (m == null || m[18] == null || !m[18].isEmpty()) continue;
+            String categoria = IDnc.split("_")[4];
+            if (categoria.equalsIgnoreCase("DC") && IsTokenDebitoAave(m[11], m[27])) {
+                m[15] = "0.00";
+                m[32] = "SI";
+                m[5] = "MINT TOKEN DI DEBITO";
+                m[18] = "DCZ - MINT TOKEN DI DEBITO";
+                modifiche++;
+            } else if (categoria.equalsIgnoreCase("PC") && IsTokenDebitoAave(m[8], m[25])) {
+                m[15] = "0.00";
+                m[32] = "SI";
+                m[5] = "BURN TOKEN DI DEBITO";
+                m[18] = "PWN - BURN TOKEN DI DEBITO";
+                modifiche++;
+            }
+        }
+        return modifiche;
+    }
+
     /** La mappa com'era: le righe (gli oggetti) e il loro contenuto. */
     static final class Fotografia {
 

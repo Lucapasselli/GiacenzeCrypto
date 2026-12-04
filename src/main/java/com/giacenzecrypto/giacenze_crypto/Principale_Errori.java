@@ -25,6 +25,7 @@ public final class Principale_Errori {
     public static final String ID_GIACENZE_NEGATIVE = "GiacenzeNegative";
     public static final String ID_MOVIMENTI_COLLEGATI = "MovimentiCollegati";
     public static final String ID_TRASFERIMENTI_SENZA_COLLEGAMENTO = "TrasferimentiSenzaCollegamento";
+    public static final String ID_PRESTITI_SENZA_ABBINAMENTO = "PrestitiSenzaAbbinamento";
 
     /**
      * Un movimento di deposito o prelievo che nessuno ha classificato (campo 18 vuoto), non automatico, non SCAM e con quantità: è la regola
@@ -74,13 +75,22 @@ public final class Principale_Errori {
     /**
      * I contatori dei tipi di errore al momento di aprire il dialogo.
      * @param plusPerWallet vero se le plusvalenze sono divise per gruppo wallet (cambia l'effetto dei trasferimenti senza collegamento)
+     * @param prestitiSenzaAbbinamento restituzioni e liquidazioni che non chiudono nessun prestito ({@link Prestiti#SenzaPrestito})
      */
     public record Contatori(int nonClassificati, int senzaPrezzo, int lifoMancante, int giacenzeNegative, int movimentiCollegati,
-            int trasferimentiSenzaCollegamento, boolean plusPerWallet) {
+            int trasferimentiSenzaCollegamento, boolean plusPerWallet, int prestitiSenzaAbbinamento) {
+
+        /** I sei contatori di prima, senza restituzioni e liquidazioni da abbinare. */
+        public Contatori(int nonClassificati, int senzaPrezzo, int lifoMancante, int giacenzeNegative, int movimentiCollegati,
+                int trasferimentiSenzaCollegamento, boolean plusPerWallet) {
+            this(nonClassificati, senzaPrezzo, lifoMancante, giacenzeNegative, movimentiCollegati, trasferimentiSenzaCollegamento,
+                    plusPerWallet, 0);
+        }
 
         /** Il numero sul pulsante: la somma di tutti i tipi. */
         public int totale() {
-            return nonClassificati + senzaPrezzo + lifoMancante + giacenzeNegative + movimentiCollegati + trasferimentiSenzaCollegamento;
+            return nonClassificati + senzaPrezzo + lifoMancante + giacenzeNegative + movimentiCollegati + trasferimentiSenzaCollegamento
+                    + prestitiSenzaAbbinamento;
         }
     }
 
@@ -109,6 +119,11 @@ public final class Principale_Errori {
                       + "mancante) e il lotto resta nella pila del gruppo di partenza."
                     : "Le plusvalenze per wallet sono spente, quindi il calcolo non cambia. Il trasferimento però resta scollegato e se si "
                       + "attivano le plusvalenze per wallet il costo di carico non passerà da un gruppo all'altro.")));
+        tutte.add(new Voce(ID_PRESTITI_SENZA_ABBINAMENTO, "Restituzioni e liquidazioni senza prestito", c.prestitiSenzaAbbinamento(),
+                "Corrispettivo al valore di mercato",
+                "Restituzioni di un prestito che non trovano un prestito aperto nella stessa moneta e nello stesso gruppo wallet, e "
+                + "liquidazioni senza il debito estinto indicato. Il loro corrispettivo è il valore di mercato del movimento e non il valore "
+                + "dei fondi ricevuti con il prestito."));
         tutte.add(new Voce(ID_SENZA_PREZZO, "Transazioni senza prezzo", c.senzaPrezzo(),
                 "Valore in euro mancante",
                 "Movimenti per cui non è stato trovato il controvalore in euro. Senza prezzo il valore della transazione manca e i calcoli "
@@ -131,6 +146,7 @@ public final class Principale_Errori {
     /** I titoli dei tipi di errore controllati e senza nessun problema, nello stesso ordine di {@link #Voci}. */
     public static List<String> TitoliSenzaProblemi(Contatori c) {
         List<String> ris = new ArrayList<>();
+        //Restituzioni e liquidazioni senza prestito non ci sono: riguardano pochi archivi, a tutti gli altri direbbero solo rumore
         int[] quanti = {c.nonClassificati(), c.movimentiCollegati(), c.trasferimentiSenzaCollegamento(), c.senzaPrezzo(), c.lifoMancante(),
             c.giacenzeNegative()};
         String[] titoli = {"movimenti non classificati", "movimenti collegati", "trasferimenti senza collegamento", "transazioni senza prezzo",

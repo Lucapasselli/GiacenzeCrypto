@@ -103,6 +103,49 @@ public class MovimentiCrypto {
         return c[5] == null ? "" : c[5];
     }
 
+    /**
+     * Toglie gli spazi all'inizio e alla fine dei nomi delle due monete (campi 8 e 11). Il nome è la chiave della pila LIFO e delle
+     * sue copie (Giacenze a data, quadri, giacenze negative): {@code " (0x…)"} e {@code "(0x…)"} erano due token diversi. Lo spazio
+     * iniziale lo scriveva l'import DeFi per gli NFT senza simbolo ({@code TransazioneDefi.ValoriToken.RitornaIDToken}), mentre la
+     * modifica manuale toglie gli spazi: una riga modificata a mano finiva su un'altra pila (LiFo mancante e giacenze negative).
+     *
+     * @return {@code true} se ha cambiato qualcosa
+     */
+    public static boolean NormalizzaNomiMonete(String[] v) {
+        if (v == null || v.length <= 11) return false;
+        boolean cambiato = false;
+        if (v[8] != null && !v[8].equals(v[8].trim())) {
+            v[8] = v[8].trim();
+            cambiato = true;
+        }
+        if (v[11] != null && !v[11].equals(v[11].trim())) {
+            v[11] = v[11].trim();
+            cambiato = true;
+        }
+        return cambiato;
+    }
+
+    /**
+     * {@link #NormalizzaNomiMonete} su tutti i movimenti: prima di ogni ricalcolo, per le righe arrivate da un percorso che non passa
+     * dal caricamento né da {@link Importazioni#InserisciMovimentosuMappaCryptoWallet} (ripristini, righe generate).
+     *
+     * @return quanti movimenti ha cambiato
+     */
+    public static int NormalizzaNomiMonete(Iterable<String[]> movimenti) {
+        int n = 0;
+        if (movimenti == null) return 0;
+        for (String[] v : movimenti) {
+            if (NormalizzaNomiMonete(v)) n++;
+        }
+        return n;
+    }
+
+    /** Il nome della moneta del campo indicato (8 o 11) come lo scriverebbe la versione attuale, senza toccare la riga. */
+    public static String NomeMonetaAttuale(String[] v, int campo) {
+        if (v == null || v.length <= campo || v[campo] == null) return "";
+        return v[campo].trim();
+    }
+
     //Questa mappa contiene gli abbinamenti che servono per assegnare correttamente tipo e nome della transazioni
 static final Map<String, String[]> TipologieMovimento = Collections.unmodifiableMap(creaMappaTipologie());
 

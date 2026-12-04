@@ -69,6 +69,7 @@ class CalcoliPlusvalenzeNewAggiornaPlusvalenzeTest {
         DatabaseH2.Pers_Opzioni_Scrivi("PDD_Airdrop", "SI");
         DatabaseH2.Pers_Opzioni_Scrivi("PDD_Earn", "SI");
         DatabaseH2.Pers_Opzioni_Scrivi("PDD_Reward", "SI");
+        DatabaseH2.Pers_Opzioni_Scrivi("PDD_Interessi", "SI");
         DatabaseH2.Pers_Opzioni_Scrivi("CashBackComeFIAT", "NO");
     }
 
@@ -318,6 +319,28 @@ class CalcoliPlusvalenzeNewAggiornaPlusvalenzeTest {
         assertEquals("N", rw[33]);
     }
 
+    @Test
+    void interessiDegliATokenSeguonoLOpzioneInteressi() {
+        //Di default proventi, come fino al 04/12/2026
+        String[] rw = movimento("2024-01-05 10:00", "DC", AaveAutomatico.CAMPO18_REWARD, AaveAutomatico.CAMPO5_INTERESSI,
+                "", "", "", "USDC", "Crypto", "5", "4.50");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        assertEquals("4.50", rw[19]);
+        assertEquals("S", rw[33]);
+
+        DatabaseH2.Pers_Opzioni_Scrivi("PDD_Interessi", "NO");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        assertEquals("0.00", rw[17], "entra nel LIFO a costo zero");
+        assertEquals("0.00", rw[19]);
+        assertEquals("N", rw[33]);
+        //Nell'archivio delle dichiarazioni l'opzione spenta entra solo dall'anno della prima reward di interessi
+        assertTrue(Funzioni.RewardInteressiFinoAllAnno("2024"));
+        assertFalse(Funzioni.RewardInteressiFinoAllAnno("2023"));
+        //Una reward con un'altra parola del campo 5 segue la sua opzione, non questa
+        assertTrue(Funzioni.RewardRilevante(movimento("2024-01-06 10:00", "RW", "", "STAKING INTEREST",
+                "", "", "", "SOL", "Crypto", "1", "100")[0]));
+    }
+
     // ------------------------------------------------------------------
     // Trasferimenti tra wallet
     // ------------------------------------------------------------------
@@ -543,6 +566,85 @@ class CalcoliPlusvalenzeNewAggiornaPlusvalenzeTest {
         assertEquals("0.00", dep[17]); // entra nel LIFO a costo zero
         assertEquals("0.00", dep[19]);
         assertEquals("N", dep[33]);
+    }
+
+    // ------------------------------------------------------------------
+    // Prestiti: ricezione fondi, collaterale, liquidazione, token di debito
+    // ------------------------------------------------------------------
+
+    @Test
+    void prestitoRicezioneFondi_entraNelLifoAlValoreSenzaPlusvalenza() {
+        String[] fondi = movimento("2024-01-01 10:00", "DC", GUI_ClassificazioneMovimento.CAMPO18_PRESTITO, "PRESTITO",
+                "", "", "", "USDC", "Crypto", "500", "460");
+        String[] spesa = movimento("2024-03-01 10:00", "PC",
+                "PCO - Cashout, acquisti con crypto etc.. (plusvalenza)", "CASHOUT o SIMILARI",
+                "USDC", "Crypto", "-500", "", "", "", "450");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        assertEquals("460", fondi[17]);  // costo di carico = valore del movimento
+        assertEquals("0.00", fondi[19]);
+        assertEquals("N", fondi[33]);
+        assertEquals("460.00", spesa[16]);
+        assertEquals("-10.00", spesa[19]); // 450 - 460
+    }
+
+    @Test
+    void collateraleBloccatoESbloccato_neutroESenzaEffettoSulLifo() {
+        acquisto("2024-01-01 10:00", "ETH", "1", "2000");
+        //Messa a collaterale: il prelievo e la gamba speculare sul sotto-wallet (come CreaMovimentoTrasferimentoA)
+        String[] blocco = movimento("2024-02-01 10:00", "PC", "PTW - Trasferimento a Collaterale", "BLOCCO COLLATERALE",
+                "ETH", "Crypto", "-1", "", "", "", "2200");
+        String[] bloccoSpec = movimento("2024-02-01 10:00", "DC", "DTW - Trasferimento Interno", "BLOCCO COLLATERALE",
+                "", "", "", "ETH", "Crypto", "1", "2200");
+        bloccoSpec[4] = "Collaterale Bloccato";
+        //Sblocco: la gamba speculare in uscita dal sotto-wallet e il deposito (come CreaMovimentoTrasferimentoDa)
+        String[] sbloccoSpec = movimento("2024-05-01 10:00", "PC", "PTW - Trasferimento Interno", "SBLOCCO COLLATERALE",
+                "ETH", "Crypto", "-1", "", "", "", "2600");
+        sbloccoSpec[4] = "Collaterale Bloccato";
+        String[] sblocco = movimento("2024-05-01 10:00", "DC", "DTW - Trasferimento da Collaterale", "SBLOCCO COLLATERALE",
+                "", "", "", "ETH", "Crypto", "1", "2600");
+        String[] ven = vendita("2024-06-01 10:00", "ETH", "1", "3000");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        for (String[] r : new String[][]{blocco, bloccoSpec, sbloccoSpec, sblocco}) {
+            assertEquals("0.00", r[19], r[5]);
+            assertEquals("N", r[33], r[5]);
+        }
+        // Il costo resta quello dell'acquisto
+        assertEquals("2000.00", ven[16]);
+        assertEquals("1000.00", ven[19]);
+    }
+
+    @Test
+    void liquidazioneForzataDelCollaterale_realizzaComeUnCashout() {
+        acquisto("2024-01-01 10:00", "LINK", "100", "1000");
+        String[] liquidazione = movimento("2024-04-01 10:00", "PC", GUI_ClassificazioneMovimento.CAMPO18_LIQUIDAZIONE_PRESTITO,
+                "LIQUIDAZIONE PRESTITO", "LINK", "Crypto", "-40", "", "", "", "300");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        assertEquals("400.00", liquidazione[16]);  // 40 su 100 del lotto da 1000
+        assertEquals("-100.00", liquidazione[19]); // 300 - 400
+        assertEquals("S", liquidazione[33]);
+    }
+
+    @Test
+    void tokenDiDebitoAave_mintEBurnNeutriAValoreZero() {
+        String[] mint = movimento("2024-01-01 10:00", "DC", "DCZ - MINT TOKEN DI DEBITO", "MINT TOKEN DI DEBITO",
+                "", "", "", "variableDebtArbUSDC", "Crypto", "500", "0.00");
+        String[] burn = movimento("2024-03-01 10:00", "PC", "PWN - BURN TOKEN DI DEBITO", "BURN TOKEN DI DEBITO",
+                "variableDebtArbUSDC", "Crypto", "-500", "", "", "", "0.00");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        assertEquals("0.00", mint[17]);
+        assertEquals("0.00", mint[19]);
+        assertEquals("N", mint[33]);
+        assertEquals("0.00", burn[19]);
+        assertEquals("N", burn[33]);
+        assertEquals("", burn[38], "nessun LiFo mancante: il burn consuma il mint");
     }
 
     @Test

@@ -109,9 +109,11 @@ public class GUI_NovitaVersione extends JDialog {
         titolo.setBorder(BorderFactory.createEmptyBorder(0, 4, 10, 4));
 
         JButton tutte = new JButton("Novità di tutte le versioni");
+        Icone.Imposta(tutte, "Libro");
         tutte.setToolTipText("Apre nel browser la pagina con le novità di ogni versione");
         tutte.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.NOVITA_VERSIONI));
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel();
         pulsanti.setLayout(new BoxLayout(pulsanti, BoxLayout.X_AXIS));
@@ -119,6 +121,7 @@ public class GUI_NovitaVersione extends JDialog {
         pulsanti.add(tutte);
         if (InPreparazione != null) {
             JButton preparazione = new JButton("Tutte le novità della " + InPreparazione.Versione());
+            Icone.Imposta(preparazione, "Libro");
             preparazione.setToolTipText("Le novità raccolte finora per la versione " + InPreparazione.Versione()
                     + ", di cui questa è una versione di prova");
             preparazione.addActionListener(e -> {

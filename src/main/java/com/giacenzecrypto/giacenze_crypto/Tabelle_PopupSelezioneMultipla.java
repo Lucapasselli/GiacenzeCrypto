@@ -64,7 +64,9 @@ public Set<String> selectedValues = new HashSet<>();
 
         JPanel selectButtonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
         JButton selectAllButton = new JButton("<html><b>Seleziona tutto</b><br><center>- Azzera Filtri -</html>");
+        Icone.Imposta(selectAllButton, "SelezionaTutto");
         JButton deselectAllButton = new JButton("<html><b>Deseleziona tutto</b><br><center>- Azzera Filtri -</html>");
+        Icone.Imposta(deselectAllButton, "Deseleziona");
         Dimension size = new Dimension(200, selectAllButton.getPreferredSize().height);
         selectAllButton.setPreferredSize(size);
         selectAllButton.setMinimumSize(size);
@@ -80,6 +82,7 @@ public Set<String> selectedValues = new HashSet<>();
 
         // Attivo solo durante una ricerca: seleziona le voci in lista e deseleziona le altre
         selectFilteredButton = new JButton("<html><b>Seleziona filtrati</b> - solo le voci in lista -</html>");
+        Icone.Imposta(selectFilteredButton, "Imbuto");
         selectFilteredButton.setEnabled(false);
         selectFilteredButton.setMargin(new Insets(2, 5, 2, 5));
         JPanel selectFilteredPanel = new JPanel(new BorderLayout());
@@ -107,7 +110,9 @@ public Set<String> selectedValues = new HashSet<>();
         // Bottoni
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         applyButton = new JButton("Applica");
+        Icone.Imposta(applyButton, "Salva");
         cancelButton = new JButton("Annulla");
+        Icone.Imposta(cancelButton, "Annulla");
         buttonPanel.add(applyButton);
         buttonPanel.add(cancelButton);
         mainPanel.add(buttonPanel, BorderLayout.SOUTH);       

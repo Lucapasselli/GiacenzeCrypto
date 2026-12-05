@@ -51,8 +51,10 @@ public class GUI_WalletBtcIndirizzi extends javax.swing.JDialog {
                 BorderFactory.createEmptyBorder(0, 10, 0, 10), Scroll.getBorder()));
 
         JButton Salva = new JButton("Salva");
+        Icone.Imposta(Salva, "Salva");
         Salva.addActionListener(e -> Salva());
         JButton Annulla = new JButton("Annulla");
+        Icone.Imposta(Annulla, "Annulla");
         Annulla.addActionListener(e -> dispose());
         JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         Pulsanti.add(Annulla);

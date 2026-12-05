@@ -117,16 +117,20 @@ public class GUI_RecuperoScarti extends JDialog {
         Scorrimento.setPreferredSize(new Dimension(1000, 320));
 
         JButton Tutti = new JButton("Spunta tutti");
+        Icone.Imposta(Tutti, "SelezionaTutto");
         Tutti.addActionListener(e -> Spunta(true));
         JButton Nessuno = new JButton("Togli tutte le spunte");
+        Icone.Imposta(Nessuno, "Deseleziona");
         Nessuno.addActionListener(e -> Spunta(false));
         JButton Dopo = new JButton("Chiedi più tardi");
+        Icone.Imposta(Dopo, "TraslaOrario");
         Dopo.setToolTipText("Chiude senza recuperare nulla e senza segnare nulla come ignorato");
         Dopo.addActionListener(e -> {
             SceltaFatta = Scelta.PIU_TARDI;
             dispose();
         });
         JButton Conferma = new JButton("Conferma");
+        Icone.Imposta(Conferma, "Conferma");
         Conferma.setToolTipText("Recupera i movimenti spuntati e non propone più gli altri");
         Conferma.addActionListener(e -> {
             if (Tabella.isEditing()) Tabella.getCellEditor().stopCellEditing();

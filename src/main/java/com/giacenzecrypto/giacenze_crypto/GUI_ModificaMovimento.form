@@ -842,7 +842,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_ImportaTransazione">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Importa da blockchain..."/>
+        <Property name="text" type="java.lang.String" value="Importa da blockchain"/>
         <Property name="toolTipText" type="java.lang.String" value="Importa una transazione di un wallet gi&#xe0; importato conoscendo il suo hash"/>
       </Properties>
       <Events>

@@ -69,9 +69,12 @@ public class GUI_CercaTokenWallet extends javax.swing.JDialog {
                 BorderFactory.createEmptyBorder(0, 10, 0, 10), Scroll.getBorder()));
 
         JButton Explorer = new JButton("Apri il wallet nell'explorer");
+        Icone.Imposta(Explorer, "ApriLink");
         Explorer.setEnabled(Funzioni_WalletDeFi.UrlSituazioneWallet(Wallet, Rete) != null);
         Explorer.addActionListener(e -> Funzioni_WalletDeFi.ApriSituazioneWallet(Wallet, Rete));
+        Icone.Imposta(Cerca, "Cerca");
         Cerca.addActionListener(e -> Cerca());
+        Icone.Imposta(Annulla, "Annulla");
         Annulla.addActionListener(e -> dispose());
         JPanel Sinistra = new JPanel(new FlowLayout(FlowLayout.LEFT));
         Sinistra.add(Explorer);

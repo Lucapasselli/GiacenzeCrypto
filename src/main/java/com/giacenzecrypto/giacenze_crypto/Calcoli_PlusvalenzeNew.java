@@ -756,8 +756,12 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         return null;
     }
 
+    /** Le scelte dei prestiti per riferimento, prese con le impronte della passata ({@link Prestiti#RiservePerRif}). */
+    private static Map<String, String> RiservePrestiti = Map.of();
+
     /** Impronta di ogni movimento della mappa, nell'ordine della mappa. */
     private static Map<String, Long> CalcolaImpronte() {
+        RiservePrestiti = Prestiti.RiservePerRif(MappaCryptoWallet.values());
         Map<String, Long> Impronte = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (String[] v : MappaCryptoWallet.values()) Impronte.put(v[0], Impronta(v));
         return Impronte;
@@ -793,6 +797,9 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         h = Mescola(h, v[4]);  h = Mescola(h, v.length > Derivati.CAMPO ? v[Derivati.CAMPO] : "");
         //Debito estinto da una liquidazione (Prestiti, nel campo dati): decide il corrispettivo della riga
         h = Mescola(h, Prestiti.DatiImpronta(v));
+        //Prestito riservato dalle scelte di restituzioni anche successive: cambiarle cambia il corrispettivo delle restituzioni
+        //fra il prestito e la scelta, quindi si riparte dal prestito
+        h = Mescola(h, Prestiti.RiservaImpronta(RiservePrestiti, v));
 
         if (!v[20].isBlank()) {
             for (String IdM : v[20].split(",")) {

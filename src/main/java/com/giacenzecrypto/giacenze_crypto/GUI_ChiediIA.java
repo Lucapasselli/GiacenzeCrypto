@@ -207,6 +207,7 @@ public class GUI_ChiediIA extends javax.swing.JDialog {
 
         Label_Stato.setText(" ");
 
+        Bottone_Copia.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Copia.png"))); // NOI18N
         Bottone_Copia.setText("Copia negli appunti");
         Bottone_Copia.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -214,6 +215,7 @@ public class GUI_ChiediIA extends javax.swing.JDialog {
             }
         });
 
+        Bottone_Apri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_ApriLink.png"))); // NOI18N
         Bottone_Apri.setText("Apri");
         Bottone_Apri.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -221,6 +223,7 @@ public class GUI_ChiediIA extends javax.swing.JDialog {
             }
         });
 
+        Bottone_Chiudi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Annulla.png"))); // NOI18N
         Bottone_Chiudi.setText("Chiudi");
         Bottone_Chiudi.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

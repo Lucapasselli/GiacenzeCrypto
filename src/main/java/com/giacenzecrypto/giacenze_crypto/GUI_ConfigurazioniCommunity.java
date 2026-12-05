@@ -87,14 +87,19 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
         Scorrimento.setPreferredSize(new Dimension(1000, 320));
 
         JButton Scarica = new JButton("Scarica");
+        Icone.Imposta(Scarica, "FrecciaSotto");
         Scarica.addActionListener(e -> Scarica());
         JButton Elimina = new JButton("Elimina dal tuo PC");
+        Icone.Imposta(Elimina, "Cestino");
         Elimina.addActionListener(e -> Elimina());
         JButton Proposte = new JButton("Le mie proposte");
+        Icone.Imposta(Proposte, "Documento");
         Proposte.addActionListener(e -> LeMieProposte());
         JButton Aggiorna = new JButton("Aggiorna l'elenco");
+        Icone.Imposta(Aggiorna, "Aggiorna");
         Aggiorna.addActionListener(e -> Carica());
         JButton Chiudi = new JButton("Chiudi");
+        Icone.Imposta(Chiudi, "Annulla");
         Chiudi.addActionListener(e -> dispose());
         JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         for (JButton b : new JButton[]{Scarica, Elimina, Proposte, Aggiorna, Chiudi}) Pulsanti.add(b);

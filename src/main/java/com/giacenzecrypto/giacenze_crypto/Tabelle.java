@@ -2127,6 +2127,12 @@ public static TableCellRenderer Tabelle_creaNuovoHeaderRenderer(
         label.setFont(label.getFont().deriveFont(java.awt.Font.PLAIN));
         //label.setToolTipText("Tasto destro x filtrare " + Jsoup.parse(tbl.getColumnName(col)).text());
         label.setToolTipText("Tasto destro x filtrare \n\n" + htmlToTextWithLineBreaks(label.getText().replace("Somma:", "<br>Somma:")));
+        //La descrizione della colonna (TooltipHeaderColonne) va nel suggerimento del renderer: quello dell'intestazione lo coprirebbe
+        if (tbl.getClientProperty(PROP_TOOLTIP_COLONNE) instanceof String[] Descrizioni) {
+            int mc = tbl.convertColumnIndexToModel(col);
+            if (mc >= 0 && mc < Descrizioni.length && Descrizioni[mc] != null) label.setToolTipText("<html>"
+                    + Principale_FiltriMovimenti.EscapeHtml(Descrizioni[mc]) + "<br><br>Tasto destro per filtrare</html>");
+        }
 
         return label;
     };
@@ -2563,6 +2569,9 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
         AdattaAltezzaRighe(table, table == null ? 16 : table.getRowHeight());
     }
 
+    /** Le descrizioni delle colonne di {@link #TooltipHeaderColonne}, lette anche dal renderer dell'intestazione con i filtri. */
+    static final String PROP_TOOLTIP_COLONNE = "Tabelle.TooltipColonne";
+
     /**
      * Mostra un tooltip diverso su ciascuna intestazione di colonna : {@code tooltip[i]} è il testo
      * per la colonna <i>di modello</i> {@code i} ({@code null} o assente = nessun tooltip). Si
@@ -2573,6 +2582,7 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
         if (table == null || table.getTableHeader() == null || tooltip == null) {
             return;
         }
+        table.putClientProperty(PROP_TOOLTIP_COLONNE, tooltip);
         final JTableHeader header = table.getTableHeader();
         header.addMouseMotionListener(new MouseAdapter() {
             @Override

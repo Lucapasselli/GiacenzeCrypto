@@ -120,6 +120,7 @@ public class GUI_GiroMovimento extends JDialog {
                 + " euro, risultato dei derivati " + Euro(g.RisultatoDerivati(MappaCryptoWallet)) + " euro");
         totali.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel sotto = new JPanel(new BorderLayout());
         sotto.add(totali, BorderLayout.WEST);

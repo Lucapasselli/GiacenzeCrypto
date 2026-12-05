@@ -125,7 +125,9 @@ public class GUI_InviaLog extends JDialog {
 
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         JButton annulla = new JButton("Annulla");
+        Icone.Imposta(annulla, "Annulla");
         annulla.addActionListener(e -> dispose());
+        Icone.Imposta(bottoneInvia, "Invia");
         bottoneInvia.setEnabled(false);
         bottoneInvia.addActionListener(e -> invia());
         pulsanti.add(annulla);

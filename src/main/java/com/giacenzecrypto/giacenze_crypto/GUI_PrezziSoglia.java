@@ -103,10 +103,13 @@ public class GUI_PrezziSoglia extends JDialog {
         scorri.setPreferredSize(new Dimension(1010, 320));
 
         JButton assegna = new JButton("Assegna prezzo");
+        Icone.Imposta(assegna, "Prezzo");
         assegna.addActionListener(e -> AssegnaPrezzo());
         JButton zero = new JButton("Valore zero");
+        Icone.Imposta(zero, "PrezzoZero");
         zero.addActionListener(e -> ValoreZero());
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         javax.swing.JPanel pulsanti = new javax.swing.JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(assegna);

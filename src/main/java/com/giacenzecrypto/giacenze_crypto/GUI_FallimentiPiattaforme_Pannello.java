@@ -287,7 +287,7 @@ public class GUI_FallimentiPiattaforme_Pannello extends JPanel {
 
     /** Icona di un pulsante, dalle immagini del programma ({@code /Images/24_<Nome>.png}). */
     static void Icona(JButton b, String Nome) {
-        b.setIcon(new ImageIcon(GUI_FallimentiPiattaforme_Pannello.class.getResource("/Images/24_" + Nome + ".png")));
+        Icone.Imposta(b, Nome);
     }
 
     /** Rilegge procedure e movimenti, tenendo selezionata la procedura che lo era. */

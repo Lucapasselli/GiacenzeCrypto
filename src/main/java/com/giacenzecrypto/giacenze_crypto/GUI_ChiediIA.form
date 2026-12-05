@@ -179,6 +179,9 @@
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_Copia">
       <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_Copia.png"/>
+        </Property>
         <Property name="text" type="java.lang.String" value="Copia negli appunti"/>
       </Properties>
       <Events>
@@ -187,6 +190,9 @@
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_Apri">
       <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_ApriLink.png"/>
+        </Property>
         <Property name="text" type="java.lang.String" value="Apri"/>
       </Properties>
       <Events>
@@ -195,6 +201,9 @@
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_Chiudi">
       <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_Annulla.png"/>
+        </Property>
         <Property name="text" type="java.lang.String" value="Chiudi"/>
       </Properties>
       <Events>

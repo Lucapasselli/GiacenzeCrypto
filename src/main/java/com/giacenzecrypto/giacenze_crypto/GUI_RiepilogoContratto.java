@@ -114,6 +114,7 @@ public class GUI_RiepilogoContratto extends JDialog {
         JPanel basso = new JPanel(new BorderLayout());
         basso.add(nota, BorderLayout.CENTER);
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(chiudi);

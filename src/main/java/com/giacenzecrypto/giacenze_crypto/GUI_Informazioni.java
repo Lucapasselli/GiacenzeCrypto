@@ -113,8 +113,10 @@ public class GUI_Informazioni extends JDialog {
         //Le novità e i bug corretti della versione in uso, la stessa finestra che si apre da sola al primo
         //avvio dopo un aggiornamento (GUI_NovitaVersione)
         JButton novita = new JButton("Novità di questa versione");
+        Icone.Imposta(novita, "Info");
         novita.addActionListener(e -> GUI_NovitaVersione.Mostra(this));
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel();
         pulsanti.setLayout(new BoxLayout(pulsanti, BoxLayout.X_AXIS));
@@ -123,6 +125,7 @@ public class GUI_Informazioni extends JDialog {
         //Canale stabile o beta e controllo a richiesta. Non nell'edizione Store, che si aggiorna dallo Store
         if (Aggiornamenti.Abilitati()) {
             JButton aggiornamenti = new JButton("Aggiornamenti");
+            Icone.Imposta(aggiornamenti, "Aggiorna");
             aggiornamenti.setToolTipText("Controlla se c'è una versione più recente e sceglie il canale (stabile o beta)");
             aggiornamenti.addActionListener(e -> GUI_Aggiornamento.Mostra(this));
             pulsanti.add(Box.createHorizontalStrut(6));

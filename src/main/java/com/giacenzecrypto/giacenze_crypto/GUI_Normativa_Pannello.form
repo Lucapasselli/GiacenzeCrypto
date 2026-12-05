@@ -242,6 +242,9 @@
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_ApriFonte">
       <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_ApriLink.png"/>
+        </Property>
         <Property name="text" type="java.lang.String" value="Apri fonte ufficiale"/>
         <Property name="toolTipText" type="java.lang.String" value="Apre nel browser l&apos;indirizzo da cui il documento &#xe8; stato scaricato, per confrontarlo con l&apos;originale"/>
       </Properties>

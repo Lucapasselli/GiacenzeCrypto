@@ -112,6 +112,7 @@ public class GUI_PlusvalenzeAliquote extends JDialog {
         note.setPreferredSize(new Dimension(940, 110));
 
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(chiudi);

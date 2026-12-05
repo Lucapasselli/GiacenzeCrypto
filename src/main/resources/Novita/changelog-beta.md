@@ -5,6 +5,42 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.11
+
+Questa versione porta il giro completo dei prestiti in cripto, con la restituzione al valore del prestito e AAVE versione 3 classificato da solo, dà un nome a ogni NFT e aggiunge l'importazione di una transazione singola dalla blockchain. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Prestiti, restituzione e liquidazione dal collaterale**: nuova classificazione *Prestito – restituzione* per i prelievi. Il pagamento va prima agli interessi, al valore di mercato, poi al capitale, che vale quanto i fondi ricevuti con il prestito. Una finestra chiede gli interessi maturati, proponendo quelli rimasti aperti, e propone i prestiti da chiudere, dal più vecchio, con l'anteprima del corrispettivo, e si possono scegliere altri prestiti. Si può restituire anche un'altra moneta, per esempio BTC per un prestito in USDC, indicando il debito estinto. Alla liquidazione forzata il programma chiede il debito estinto, e la liquidazione di cripto messe a collaterale le riprende dal wallet *Collaterale Bloccato*. Nella tabella dei movimenti la nuova colonna *Corrispettivo fiscale* mostra il corrispettivo usato.
+
+- **AAVE versione 3, tutto il giro da solo**: all'importazione del wallet, e con *Assegnazione Automatica* per i movimenti già importati, il programma classifica borrow, repay, liquidazioni, rimborsi col collaterale e swapDebt, una transazione alla volta, con gli interessi del debito pagati prima del capitale. Gli interessi degli aToken diventano reward *INTERESSI ATOKEN AAVE*. Non si toccano AAVE versione 2, gli anni con una dichiarazione definitiva e i movimenti classificati a mano.
+
+- **Sezione Prestiti**: nuova scheda *Prestiti* in *Analisi Crypto* con i prestiti aperti e chiusi, le restituzioni e liquidazioni che li consumano e i problemi da correggere. Sotto le tabelle un riquadro spiega la riga selezionata. *Correggi la chiusura* riapre la finestra della classificazione.
+
+- **Interessi fra le opzioni delle reward**: in *Opzioni – Opzioni Rewards* la nuova casella *Interessi*, spuntata di default, decide se le reward di interessi sono proventi oppure entrano a costo di carico zero.
+
+- **Nuovo manuale sui prestiti in cripto**: il manuale *Prestiti in cripto* spiega ogni passaggio di un prestito, il registro dei prestiti aperti, il giro di AAVE versione 3 con esempi completi e la classificazione a mano dei prestiti che il programma non riconosce da solo.
+
+- **Importare una transazione singola dalla blockchain**: conoscendo wallet, rete e hash si importa una sola transazione, dal pulsante *Importa da blockchain* dell'inserimento manuale o dal menu *Altro* di *Gestione Portafogli*. Non si importa una transazione più recente dell'ultima importata per quel wallet: quelle arrivano scaricando i nuovi movimenti.
+
+- **NFT, dividere un contratto per numero del token**: gli NFT dei giochi importati prima di questa versione sono una moneta sola per tutto il contratto. Il pulsante *Dividi NFT per numero* in *Giacenze a data*, e la voce nel menu dei movimenti, danno a ogni token il suo nome e la sua giacenza.
+
+- **Token SCAM dal menu dei movimenti**: la nuova voce *Identifica il token come SCAM*, sotto *Altre modifiche*, marca come SCAM i token dei depositi e prelievi selezionati, con le stesse regole del pulsante di *Depositi e Prelievi*.
+
+- **ISEE, carta prepagata Crypto.com**: il tab *ISEE* mostra la carta Crypto.com in un rapporto 99 a parte, con il saldo al 31/12 ricavato dalle righe della carta. Con *Modifica dati* si può scrivere il saldo vero di un anno.
+
+- **Icone su tutti i pulsanti**: ogni pulsante ha la sua icona, anche nelle finestre di conferma. I testi dei pulsanti non finiscono più con i tre puntini.
+
+**Correzione di bug**
+
+- **Scambio differito fra la stessa moneta**: classificare come *Scambio crypto differito* un prelievo e un deposito della stessa moneta creava uno scambio della moneta con se stessa, con una giacenza negativa e un movimento con il LiFo mancante. Ora il programma lo dice e lascia i due movimenti come sono. Gli scambi di questo tipo già classificati non cambiano.
+
+- **Prestiti, classificazione e Dashboard**: riaprendo un deposito classificato come *Prestito – ricezione fondi* la finestra proponeva *Acquisto crypto*, e un prestito senza valore in euro non si riusciva a classificare. Nella *Dashboard* i fondi presi in prestito non contano più come capitale investito, né la liquidazione forzata come cashout.
+
+- **NFT, un nome per ogni token**: gli NFT delle reti compatibili con Ethereum si chiamano ora con il numero del token, la rete e l'indirizzo del contratto. Più NFT dello stesso contratto nella stessa transazione non diventano più un movimento solo, e rinominare o segnare come SCAM un NFT non dà più lo stesso nome a tutti i token del contratto. I nomi dei movimenti già in archivio si aggiornano da soli.
+
+- **Stessa moneta con e senza spazio nel nome**: una moneta con uno spazio all'inizio del nome e la stessa scritta a mano senza spazio erano due monete diverse, con LiFo mancante e giacenze negative. Ora gli spazi ai bordi del nome si tolgono sempre, anche in archivio, e negli archivi che avevano entrambe le forme i calcoli degli anni passati possono cambiare.
+
 ## Versione 1.0.66.10
 
 Questa versione apre il programma sulla Dashboard, con l'elenco dei movimenti dietro ogni scheda e la disposizione personalizzabile, ridisegna la gestione dei wallet e riunisce le schede di Crypto.com. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

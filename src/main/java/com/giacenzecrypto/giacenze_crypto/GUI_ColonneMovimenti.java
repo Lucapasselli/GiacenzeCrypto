@@ -92,6 +92,7 @@ public class GUI_ColonneMovimenti extends JDialog {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         JButton bRipristina = new JButton("Ripristina predefinito");
+        Icone.Imposta(bRipristina, "Ripristina");
         bRipristina.addActionListener(e -> {
             annullato = false;
             ripristino = true;
@@ -100,12 +101,14 @@ public class GUI_ColonneMovimenti extends JDialog {
         });
 
         JButton bAnnulla = new JButton("Annulla");
+        Icone.Imposta(bAnnulla, "Annulla");
         bAnnulla.addActionListener(e -> {
             annullato = true;
             dispose();
         });
 
         JButton bApplica = new JButton("Applica");
+        Icone.Imposta(bApplica, "Salva");
         bApplica.addActionListener(e -> {
             annullato = false;
             ripristino = false;

@@ -951,6 +951,46 @@ public class AppDialog extends JDialog {
         return wrapper;
     }
 
+    /**
+     * Il nome dell'icona ({@code /Images/24_<nome>.png}) di un pulsante del dialogo, da identificativo e testo: prima le azioni
+     * che tolgono qualcosa, poi annulla e chiudi, poi le altre per parola chiave. Una scelta fra voci (EURO, DOLLARI, REWARD...)
+     * ha la freccia neutra, un'azione principale non riconosciuta la spunta.
+     */
+    static String IconaAzione(String id, String testo, ActionRole ruolo) {
+        String i = id == null ? "" : id.toLowerCase(java.util.Locale.ROOT);
+        String t = testo == null ? "" : testo.replaceAll("<[^>]*>", "").trim().toLowerCase(java.util.Locale.ROOT);
+        String k = i + " " + t;
+        if (k.contains("elimina") || k.contains("delete") || k.contains("rimuovi") || k.startsWith("togli") || i.equals("togli")
+                || k.contains("scollega")) return k.contains("scam") ? "Banana" : "Cestino";
+        if (i.equals("cancel") || i.startsWith("annulla") || i.equals("close") || i.equals("no") || i.equals("current-only")
+                || t.equals("no") || t.startsWith("no,") || t.equals("chiudi") || t.startsWith("annulla") || t.startsWith("escludi")
+                || t.startsWith("tieni") || t.startsWith("lascia")) return "Annulla";
+        if (k.contains("scam")) return "Banana";
+        if (k.contains("salva") || k.contains("save")) return "Salva";
+        if (k.contains("scarica") || k.contains("installa")) return "FrecciaSotto";
+        if (k.contains("esporta") || k.contains("export")) return "Upload";
+        if (k.contains("classific")) return k.contains("nessuna") || k.contains("riporta") ? "Annulla" : "Classifica";
+        if (k.contains("ripristina") || k.contains("recupera")) return "Ripristina";
+        if (k.contains("ricalcola") || k.contains("recalc") || k.contains("rigenera") || k.contains("ricostruisci") || k.contains("riavvia")
+                || k.contains("rifai") || k.contains("compatta")) return "Aggiorna";
+        if (k.contains("unisci") || k.contains("abbina") || k.contains("accoda") || k.contains("crea lo scambio")) return "Unisci";
+        if (k.contains("collega")) return "Catena";
+        if (k.contains("separa") || k.contains("split") || k.contains("dividi")) return "Separa";
+        if (k.contains("invia") || k.contains("send")) return "Invia";
+        if (k.contains("cerca") || k.contains("verifica")) return "Cerca";
+        if (k.contains("apri") || k.contains("open") || k.contains("video") || k.contains("mostra")) return "ApriLink";
+        if (k.contains("rinomina") || k.contains("rename") || k.contains("rettifica")) return "Modifica";
+        if (k.contains("aggiungi") || k.contains("add-") || k.contains("nuova")) return "Nuovo";
+        if (k.contains("zero") || k.contains("cost0")) return "PrezzoZero";
+        if (k.contains("dopo") || k.contains("later") || k.contains("non ora") || k.contains("più tardi") || i.equals("mai")) return "TraslaOrario";
+        if (k.contains("stampa") || k.contains("segna come definitiva")) return "PDF";
+        if (i.equals("ok") || i.equals("yes") || i.equals("si") || k.contains("conferma") || k.contains("confirm") || k.contains("procedi")
+                || k.contains("continua") || k.contains("prosegui") || k.contains("avanti") || k.contains("applica") || k.contains("attiva")
+                || k.contains("ho capito") || t.equals("sì") || t.equals("si") || k.contains("includ") || k.contains("sostituisci")
+                || k.contains("registra")) return "Conferma";
+        return ruolo == ActionRole.PRIMARY ? "Conferma" : "Scegli";
+    }
+
     private JButton createButton(DialogAction action, UiTheme theme) {
         JButton button = new JButton(action.getText());
         button.putClientProperty("dialog.role", action.getRole());
@@ -961,6 +1001,12 @@ public class AppDialog extends JDialog {
         button.setContentAreaFilled(true);
 
         applyNormalStyle(button, action.getRole(), theme);
+        //Ogni pulsante ha un'icona, nel colore del suo testo (lo sfondo dei pulsanti principali è colorato)
+        Icon icona = Icone.Colorata(IconaAzione(action.getId(), action.getText(), action.getRole()), button.getForeground());
+        if (icona != null) {
+            button.setIcon(icona);
+            button.setIconTextGap(6);
+        }
 
         button.addFocusListener(new FocusAdapter() {
             /** Aggiorna il pulsante di default e lo stile dei pulsanti quando questo pulsante riceve il focus. */

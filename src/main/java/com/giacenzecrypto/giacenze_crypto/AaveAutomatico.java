@@ -60,6 +60,8 @@ final class AaveAutomatico {
     static final String CHIAVE_ORIGINALI = "aaveOriginali";
     /** Sulla riga di un aToken: interesse maturato letto dagli eventi Mint/Burn ({@link AaveInteressi}), 0 se nessuno. */
     static final String CHIAVE_INTERESSE_ATOKEN = "interesseAToken";
+    /** Sulla riga del burn del token di debito: interesse maturato sul debito fino alla chiusura ({@link AaveInteressi}), 0 se nessuno. */
+    static final String CHIAVE_INTERESSE_DEBITO = "interesseDebito";
     /** Campo 18 della reward degli interessi di un aToken. */
     static final String CAMPO18_REWARD = "DAI - Reward da Piattaforma Defi";
     /** Campo 5 della reward degli interessi di un aToken. */
@@ -514,6 +516,9 @@ final class AaveAutomatico {
         if (Liquidazione && !AToken(Pagamento, true)) return false;
         Burn(Bruciato);
         ClassificaChiusura(Pagamento, Liquidazione, Bruciato[8].trim(), QtaBurn);
+        //Interessi maturati alla chiusura, letti dall'evento del burn: il pagamento li salda per primi (D-P5)
+        String Ic = Derivati.Dati(Bruciato).get(CHIAVE_INTERESSE_DEBITO);
+        if (Ic != null) ImpostaDati(Pagamento, Map.of(Prestiti.CHIAVE_INTERESSE_CHIUSURA, Ic));
         return true;
     }
 
@@ -524,6 +529,8 @@ final class AaveAutomatico {
         Map<String, String> d = new LinkedHashMap<>();
         d.put(Prestiti.CHIAVE_CHIUDE_DEBITO, Debito);
         d.put(Prestiti.CHIAVE_CHIUDE_QTA, Testo(QtaBurn));
+        //Il pagamento va prima agli interessi (art. 1194 c.c., decisione D-P5 del 05/12/2026): il marcatore sta nella riga
+        d.put(Prestiti.CHIAVE_IMPUTAZIONE, Prestiti.IMPUTAZIONE_INTERESSI);
         ImpostaDati(Pagamento, d);
     }
 
@@ -588,6 +595,7 @@ final class AaveAutomatico {
         d.put(Prestiti.CHIAVE_CHIUDE_QTA, Testo(Bruciato));
         d.put(Prestiti.CHIAVE_RINNOVO_VALORE, Euro(Valore));
         if (SB != null) d.put(Prestiti.CHIAVE_RINNOVO_FONDI, SB[0]);
+        d.put(Prestiti.CHIAVE_IMPUTAZIONE, Prestiti.IMPUTAZIONE_INTERESSI);
         ImpostaDati(Rinnovo, d);
         String[] Burn = Gamba(Righe.get(0), true, Base + "2_PC");
         Burn[10] = "-" + Testo(Bruciato);

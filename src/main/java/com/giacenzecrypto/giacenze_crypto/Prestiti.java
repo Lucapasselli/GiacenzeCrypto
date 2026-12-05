@@ -25,12 +25,15 @@ import java.util.function.Function;
  * Abbinamento automatico (decisione D1): una restituzione chiude i prestiti aperti dello stesso gruppo wallet (quello della pila
  * LIFO) e della stessa moneta, dal più vecchio. Una liquidazione chiude i prestiti della moneta del debito estinto, che l'utente
  * indica alla classificazione e che sta nel campo dati ({@link #CHIAVE_DEBITO_MONETA}, {@link #CHIAVE_DEBITO_QTA}): senza
- * quel dato resta al valore di mercato come prima (decisione D2).
+ * quel dato resta al valore di mercato come prima (decisione D2). Lo stesso debito estinto si indica su una restituzione in
+ * un'altra moneta (prestito di USDC restituito con BTC, dal 05/12/2026, {@link #DebitoRestituzione}): nella stessa moneta non
+ * conta.
  * <p>
- * Il registro si ricava sempre dai movimenti, mai da una tabella. L'abbinamento di una riga dipende solo dalle righe che la
- * precedono nell'ordine della mappa, quindi il ricalcolo incrementale resta corretto: cambiare un prestito sporca una chiave
- * precedente alla restituzione. L'unico dato che il motore legge fuori dai campi già nell'impronta è il debito estinto, che
- * entra nell'impronta con {@link #DatiImpronta}.
+ * Il registro si ricava sempre dai movimenti, mai da una tabella. L'abbinamento di una riga dipende dalle righe che la
+ * precedono nell'ordine della mappa e dalle scelte dei prestiti ({@link #CHIAVE_CHIUDE_PRESTITI}) di tutte le righe, anche
+ * successive (regola "a": il capitale scelto è riservato prima del FIFO). Il ricalcolo incrementale resta corretto perché i dati
+ * del registro della riga entrano nella sua impronta ({@link #DatiImpronta}) e le scelte che riservano un prestito entrano
+ * nell'impronta del prestito ({@link #RiservaImpronta}), che viene prima di tutte le restituzioni di cui cambiano il corrispettivo.
  */
 final class Prestiti {
 
@@ -65,9 +68,24 @@ final class Prestiti {
     /** Campo 18 del conio del nuovo debito in uno swapDebt: il prestito nuovo eredita il valore di quello chiuso. */
     static final String CAMPO18_RINNOVO = "DCZ - Rinnovo prestito";
 
+    /*
+     * Scelte dell'utente su una restituzione o liquidazione classificata a mano (05/12/2026, Analisi_Prestiti_Scelta_Interessi_Sezione.md).
+     */
+    /** I prestiti scelti e il capitale chiuso di ognuno: {@code riferimento:quantità,riferimento:quantità}. Il riferimento è il
+     * lignaggio {@code [42]} della riga del prestito (o il suo ID). Assente: si chiude dal più vecchio. */
+    static final String CHIAVE_CHIUDE_PRESTITI = "chiudePrestiti";
+    /** Interessi maturati e non pagati alla data, nella moneta del prestito, anche 0. Presente: il pagamento va prima agli interessi. */
+    static final String CHIAVE_INTERESSI_MATURATI = "interessiMaturati";
+    /** Sulle chiusure classificate da sole (AAVE v3): {@value #IMPUTAZIONE_INTERESSI}, il pagamento va prima agli interessi. */
+    static final String CHIAVE_IMPUTAZIONE = "imputazione";
+    static final String IMPUTAZIONE_INTERESSI = "interessi";
+    /** Sulle chiusure AAVE: interessi maturati al momento della chiusura ({@code balanceIncrease} del Burn del token di debito). */
+    static final String CHIAVE_INTERESSE_CHIUSURA = "interesseChiusura";
+
     /** Tutte le chiavi del campo dati che il registro legge (impronta, annullamento). */
     static final List<String> CHIAVI_REGISTRO = List.of(CHIAVE_DEBITO_MONETA, CHIAVE_DEBITO_QTA, CHIAVE_PRESTITO_DEBITO,
-            CHIAVE_PRESTITO_QTA, CHIAVE_DEBITO_INTERESSE, CHIAVE_CHIUDE_DEBITO, CHIAVE_CHIUDE_QTA, CHIAVE_RINNOVO_VALORE, CHIAVE_RINNOVO_FONDI);
+            CHIAVE_PRESTITO_QTA, CHIAVE_DEBITO_INTERESSE, CHIAVE_CHIUDE_DEBITO, CHIAVE_CHIUDE_QTA, CHIAVE_RINNOVO_VALORE, CHIAVE_RINNOVO_FONDI,
+            CHIAVE_CHIUDE_PRESTITI, CHIAVE_INTERESSI_MATURATI, CHIAVE_IMPUTAZIONE, CHIAVE_INTERESSE_CHIUSURA);
 
     private static final MathContext MC = MathContext.DECIMAL128;
 
@@ -116,6 +134,23 @@ final class Prestiti {
         final List<Quota> Quote = new ArrayList<>();
         /** Vero per una liquidazione senza il debito estinto indicato. */
         boolean SenzaDebito;
+        /** Vero per una restituzione in un'altra moneta che chiude il debito estinto indicato ({@link #DebitoRestituzione}). */
+        boolean ConDebito;
+        /**
+         * Avviso: la riga chiude il debito indicato in un'altra moneta mentre prima di lei c'è un prestito aperto nella moneta
+         * restituita (la moneta, {@code null} se no). Il debito scelto resta (decisione D-P1), la sezione Prestiti lo segnala.
+         */
+        String AvvisoMoneta;
+        /** Vero se il pagamento va prima agli interessi ({@link #CHIAVE_INTERESSI_MATURATI} o {@link #CHIAVE_IMPUTAZIONE}). */
+        boolean InteressiPrima;
+        /** Vero se la riga chiude i prestiti scelti dall'utente ({@link #CHIAVE_CHIUDE_PRESTITI}). */
+        boolean Scelta;
+        /** Interessi pagati che non erano nel registro: dichiarati dall'utente o maturati alla chiusura (AAVE). Valgono il mercato. */
+        BigDecimal InteressiNuovi = BigDecimal.ZERO;
+        /** Interessi dichiarati e non coperti dal pagamento: restano aperti nel registro. */
+        BigDecimal InteressiRimasti = BigDecimal.ZERO;
+        /** Vero se dopo la riga la sua pila ha ancora capitale di un prestito aperto (gli interessi pagati sono di quel prestito). */
+        boolean ConCapitaleAperto;
         /** Quantità che la riga doveva consumare dal registro e non ha trovato (né prestiti né interessi). */
         BigDecimal NonTrovata = BigDecimal.ZERO;
         /** Quantità di interessi già maturati (conii oltre i fondi) consumata: vale il mercato come l'eccedenza. */
@@ -126,6 +161,12 @@ final class Prestiti {
         /** @return vero se la riga va fra quelle senza prestito: non chiude niente e non è solo interesse */
         boolean SenzaAbbinamento() {
             if (Abbinata()) return false;
+            //Con gli interessi prima, un pagamento di soli interessi non è un errore se gli interessi sono di un prestito: già aperti
+            //nel registro, o dichiarati su una pila con capitale ancora aperto. Dichiarati senza nessun prestito, sì
+            if (InteressiPrima && Interessi.add(InteressiNuovi).signum() > 0) {
+                if (DaTokenDebito) return NonTrovata.signum() > 0 && !Scelta;
+                return Interessi.signum() == 0 && !ConCapitaleAperto;
+            }
             if (DaTokenDebito) return NonTrovata.signum() > 0;
             return true;
         }
@@ -164,6 +205,19 @@ final class Prestiti {
         final Map<String, BigDecimal> ValoriRinnovo = new HashMap<>();
         /** Quantità aperta per pila (gruppo|token di debito o moneta): prestiti più interessi, per la quadratura. */
         final Map<String, BigDecimal> Aperto = new HashMap<>();
+        /** Interessi aperti per pila (gruppo|token di debito o moneta): maturati e non ancora pagati. */
+        final Map<String, BigDecimal> InteressiAperti = new HashMap<>();
+        /** Scelte non valide e avvisi, in ordine di movimento (sezione Prestiti). */
+        final List<Incoerenza> Incoerenze = new ArrayList<>();
+        /** Capitale aperto di ogni prestito tolto quello riservato alle scelte non ancora consumate, per ID (finestra di chiusura). */
+        final Map<String, BigDecimal> Disponibili = new HashMap<>();
+    }
+
+    /**
+     * Un problema di una restituzione o liquidazione: una scelta non valida (prestito non trovato, successivo, oltre il residuo)
+     * o un avviso ({@code Avviso}, la riga è calcolata come l'utente ha scelto).
+     */
+    record Incoerenza(String Id, String Testo, boolean Avviso) {
     }
 
     private static volatile Registro registro;
@@ -210,6 +264,8 @@ final class Prestiti {
     /** Una voce aperta della pila: un prestito (con valore) o interessi maturati sul debito (senza valore, {@code Valore == null}). */
     private static final class Aperto {
         final String Id;
+        /** Lignaggio della riga del prestito, per le scelte dell'utente ({@code null} se manca o per gli interessi). */
+        String Lignaggio;
         final BigDecimal Qta;
         BigDecimal Valore;
         BigDecimal Residuo;
@@ -242,7 +298,7 @@ final class Prestiti {
      * Costruisce il registro scorrendo i movimenti nell'ordine dato (quello della mappa, lo stesso del motore).
      * <p>
      * Due generi di pila. Prestiti classificati a mano: pila per moneta ricevuta {@code [11]}, chiusa da restituzioni nella stessa
-     * moneta {@code [8]} o da liquidazioni con {@link #CHIAVE_DEBITO_MONETA}. Prestiti riconosciuti dai token di debito AAVE v3:
+     * moneta {@code [8]}, da restituzioni in un'altra moneta o da liquidazioni con {@link #CHIAVE_DEBITO_MONETA}. Prestiti riconosciuti dai token di debito AAVE v3:
      * pila per token di debito ({@link #CHIAVE_PRESTITO_DEBITO}), che contiene anche gli interessi maturati e capitalizzati dai conii
      * ({@link #CHIAVE_DEBITO_INTERESSE}), e si consuma con la quantità bruciata ({@link #CHIAVE_CHIUDE_QTA}). La quantità aperta di
      * una pila così è il saldo del token di debito.
@@ -260,14 +316,44 @@ final class Prestiti {
      * @param Gruppo il gruppo della pila LIFO di un movimento
      */
     static Registro Costruisci(Collection<String[]> Movimenti, Function<String[], String> Gruppo) {
+        return Costruisci(Movimenti, Gruppo, null, false);
+    }
+
+    /**
+     * Il registro fermato a una riga: le riserve delle scelte vengono da <b>tutte</b> le righe (regola "a"), ma l'elaborazione si
+     * ferma prima della riga {@code Fino} (o subito dopo, con {@code FinoIncluso}). Così la finestra di chiusura vede il capitale
+     * disponibile e l'anteprima come li vedrà il calcolo vero, che tiene conto anche delle scelte delle righe successive.
+     *
+     * @param Fino ID della riga a cui fermarsi, {@code null} = tutte
+     */
+    private static Registro Costruisci(Collection<String[]> Movimenti, Function<String[], String> Gruppo, String Fino, boolean FinoIncluso) {
         Registro r = new Registro();
         Map<String, Pila> Pile = new HashMap<>();
         Map<String, String> Conii = ConiiPerTransazione(Movimenti);
         //gruppo|token di debito → gruppo|moneta, per i token collegati a un prestito classificato a mano
         Map<String, String> Collegati = new HashMap<>();
         Function<String, String> K = k -> Collegati.getOrDefault(k, k);
+        //ID delle righe di prestito: le stesse che ApertiPrima conta come prestiti aperti
+        java.util.Set<String> IdPrestiti = new java.util.HashSet<>();
+        //Scelte dell'utente (regola "a"): il capitale scelto si riserva prima, il FIFO delle altre righe lavora sul resto
+        Riserve Ris = new Riserve();
+        java.util.Set<String> RifPrestiti = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (String[] v : Movimenti) {
             if (v == null || v.length <= 18) continue;
+            if (IsPrestito(v)) {
+                RifPrestiti.add(v[0]);
+                if (!Lignaggio(v).isEmpty()) RifPrestiti.add(Lignaggio(v));
+            } else if (IsChiusura(v) && v.length > Derivati.CAMPO_DATI && v[Derivati.CAMPO_DATI] != null
+                    && v[Derivati.CAMPO_DATI].contains(CHIAVE_CHIUDE_PRESTITI)) {
+                for (Scelta x : Scelte(Derivati.Dati(v))) Ris.PerRif.merge(x.Rif(), x.Qta(), BigDecimal::add);
+            }
+        }
+        for (String[] v : Movimenti) {
+            if (v == null || v.length <= 18) continue;
+            if (Fino != null) {
+                int c = String.CASE_INSENSITIVE_ORDER.compare(v[0], Fino);
+                if (c > 0 || c == 0 && !FinoIncluso) break;
+            }
             boolean Prestito = IsPrestito(v), Chiusura = IsChiusura(v), Rinnovo = IsRinnovo(v);
             boolean Conio = !Prestito && !Chiusura && !Rinnovo && v.length > Derivati.CAMPO_DATI && v[Derivati.CAMPO_DATI] != null
                     && v[Derivati.CAMPO_DATI].contains(CHIAVE_DEBITO_INTERESSE);
@@ -293,10 +379,13 @@ final class Prestiti {
                     continue;
                 }
                 Aperto a = new Aperto(v[0], Qta, Valore);
+                a.Lignaggio = Lignaggio(v).isEmpty() ? null : Lignaggio(v);
                 p.Coda.addLast(a);
                 p.Ultimo = a;
                 p.UltimoHash = Hash(v);
                 r.Residui.put(v[0], Qta);
+                IdPrestiti.add(v[0]);
+                Ris.Registra(a);
             } else if (Conio) {
                 AggiungiInteressi(Pile, K.apply(Chiave(Gr, v[11])), v, Numero(d.get(CHIAVE_DEBITO_INTERESSE)).abs());
             } else if (Rinnovo) {
@@ -307,7 +396,8 @@ final class Prestiti {
                 e.Base = Bruciato;
                 Pila Da = Pile.get(K.apply(Chiave(Gr, Vecchio)));
                 e.Moneta = Da != null && Da.MonetaFondi != null ? Da.MonetaFondi : Vecchio;
-                Consuma(r, e, Da, Bruciato);
+                e.InteressiPrima = InteressiPrima(d);
+                Consuma(r, e, Da, Bruciato, e.InteressiPrima, Ris);
                 r.Rinnovi.put(v[0], e);
                 BigDecimal ValoreNuovo = e.ValorePrestiti.add(Mercato(e, Numero(d.get(CHIAVE_RINNOVO_VALORE))));
                 r.ValoriRinnovo.put(v[0], ValoreNuovo);
@@ -343,12 +433,33 @@ final class Prestiti {
                     }
                     e.Moneta = p != null && p.MonetaFondi != null ? p.MonetaFondi : Debito;
                     BigDecimal Uscita = Numero(v[10]).abs();
-                    //Base: la quantità pagata se esce la moneta dei fondi (trasferimento vero, pagato >= bruciato), altrimenti
-                    //il bruciato (l'uscita di un aToken è al netto dei suoi interessi e può essere minore)
-                    e.Base = IsRestituzione(v) && p != null && p.MonetaFondi != null && p.MonetaFondi.equalsIgnoreCase(Trim(v[8]))
-                            && Uscita.compareTo(DaConsumare) >= 0 ? Uscita : DaConsumare;
+                    boolean PagaFondi = IsRestituzione(v) && p != null && p.MonetaFondi != null && p.MonetaFondi.equalsIgnoreCase(Trim(v[8]));
+                    e.InteressiPrima = InteressiPrima(d);
+                    if (e.InteressiPrima) {
+                        //Interessi maturati alla chiusura: dall'evento del token di debito, o pagato meno bruciato se si paga con i fondi
+                        BigDecimal Ic = d.containsKey(CHIAVE_INTERESSE_CHIUSURA) ? Numero(d.get(CHIAVE_INTERESSE_CHIUSURA)).abs()
+                                : PagaFondi ? Uscita.subtract(DaConsumare).max(BigDecimal.ZERO) : BigDecimal.ZERO;
+                        e.InteressiNuovi = Ic;
+                        e.Base = DaConsumare.add(Ic);
+                    } else {
+                        //Base: la quantità pagata se esce la moneta dei fondi (trasferimento vero, pagato >= bruciato), altrimenti
+                        //il bruciato (l'uscita di un aToken è al netto dei suoi interessi e può essere minore)
+                        e.Base = PagaFondi && Uscita.compareTo(DaConsumare) >= 0 ? Uscita : DaConsumare;
+                    }
                 } else {
-                    if (IsRestituzione(v)) {
+                    String[] DebitoIndicato = IsRestituzione(v) ? DebitoRestituzione(v) : null;
+                    if (DebitoIndicato != null && PrestitoAperto(Pile, IdPrestiti, Gr, v[8])) {
+                        //Il debito scelto resta (D-P1): solo un avviso nella sezione Prestiti
+                        e.AvvisoMoneta = Trim(v[8]);
+                        r.Incoerenze.add(new Incoerenza(v[0], "Chiude il debito indicato in " + DebitoIndicato[0] + " mentre prima c'è un prestito aperto in "
+                                + Trim(v[8]) + " nello stesso gruppo wallet", true));
+                    }
+                    if (DebitoIndicato != null) {
+                        //Restituzione in un'altra moneta (prestito di USDC chiuso con BTC): chiude il debito estinto indicato, come una liquidazione
+                        e.Moneta = DebitoIndicato[0];
+                        e.Base = new BigDecimal(DebitoIndicato[1]);
+                        e.ConDebito = true;
+                    } else if (IsRestituzione(v)) {
                         e.Moneta = Trim(v[8]);
                         e.Base = Numero(v[10]).abs();
                     } else {
@@ -373,11 +484,195 @@ final class Prestiti {
                         if (Trovate == 1) p = Unica;
                     }
                 }
-                if (DaConsumare.signum() > 0 && (e.DaTokenDebito || !e.Moneta.isEmpty())) Consuma(r, e, p, DaConsumare);
+                List<Scelta> Scelte = e.DaTokenDebito ? List.of() : Scelte(d);
+                if (!e.DaTokenDebito && (InteressiPrima(d) || !Scelte.isEmpty())) {
+                    e.InteressiPrima = true;
+                    e.Scelta = !Scelte.isEmpty();
+                    if (DaConsumare.signum() > 0 && !e.Moneta.isEmpty()) {
+                        //Prima gli interessi (art. 1194 c.c., D-P4): quelli già aperti nel registro, poi quelli dichiarati in più
+                        BigDecimal I = Numero(d.get(CHIAVE_INTERESSI_MATURATI)).abs();
+                        BigDecimal DallaPila = ConsumaInteressi(e, p, I.min(DaConsumare));
+                        BigDecimal Nuovi = I.subtract(DallaPila).max(BigDecimal.ZERO);
+                        BigDecimal Pagati = Nuovi.min(DaConsumare.subtract(DallaPila));
+                        e.InteressiNuovi = Pagati;
+                        e.InteressiRimasti = Nuovi.subtract(Pagati);
+                        BigDecimal Capitale = DaConsumare.subtract(DallaPila).subtract(Pagati);
+                        if (e.Scelta) {
+                            ChiudiScelte(r, e, v, Scelte, Capitale, Ris, RifPrestiti);
+                        } else if (Capitale.signum() > 0) {
+                            e.NonTrovata = ConsumaPrestiti(r, e, p, Capitale, Ris);
+                        }
+                        if (e.InteressiRimasti.signum() > 0) {
+                            Pila q = p != null ? p : Pile.computeIfAbsent(Chiave(Gr, e.Moneta), k -> new Pila());
+                            q.Coda.addLast(new Aperto(v[0], e.InteressiRimasti, null));
+                        }
+                        e.ConCapitaleAperto = p != null && p.Coda.stream().anyMatch(a -> a.Valore != null && a.Residuo.signum() > 0);
+                    } else if (e.Scelta) {
+                        for (Scelta x : Scelte) Ris.PerRif.merge(x.Rif(), x.Qta().negate(), BigDecimal::add);
+                    }
+                    for (Pila c : Pile.values()) c.Coda.removeIf(a -> a.Residuo.signum() <= 0);
+                } else if (DaConsumare.signum() > 0 && (e.DaTokenDebito || !e.Moneta.isEmpty())) {
+                    Consuma(r, e, p, DaConsumare, e.InteressiPrima, Ris);
+                }
             }
         }
-        for (Map.Entry<String, Pila> x : Pile.entrySet()) r.Aperto.put(x.getKey(), x.getValue().Totale());
+        for (Map.Entry<String, Pila> x : Pile.entrySet()) {
+            r.Aperto.put(x.getKey(), x.getValue().Totale());
+            BigDecimal Int = BigDecimal.ZERO;
+            for (Aperto a : x.getValue().Coda) if (a.Valore == null) Int = Int.add(a.Residuo);
+            if (Int.signum() > 0) r.InteressiAperti.put(x.getKey(), Int);
+            for (Aperto a : x.getValue().Coda) if (a.Valore != null) r.Disponibili.merge(a.Id, Ris.Disponibile(a), BigDecimal::add);
+        }
         return r;
+    }
+
+    /** Una scelta dell'utente su una chiusura: il prestito (lignaggio o ID della riga) e il capitale da chiudere. */
+    record Scelta(String Rif, BigDecimal Qta) {
+    }
+
+    /** Le scelte scritte in {@link #CHIAVE_CHIUDE_PRESTITI}, nell'ordine scritto; vuota se non ci sono. */
+    static List<Scelta> Scelte(Map<String, String> d) {
+        String t = d == null ? null : d.get(CHIAVE_CHIUDE_PRESTITI);
+        List<Scelta> L = new ArrayList<>();
+        if (t == null || t.isBlank()) return L;
+        for (String parte : t.split(",")) {
+            int i = parte.lastIndexOf(':');
+            if (i <= 0) continue;
+            String rif = parte.substring(0, i).trim();
+            BigDecimal q = Numero(parte.substring(i + 1)).abs();
+            if (!rif.isEmpty() && q.signum() > 0) L.add(new Scelta(rif, q));
+        }
+        return L;
+    }
+
+    /** Il testo di {@link #CHIAVE_CHIUDE_PRESTITI} per le scelte indicate. */
+    static String TestoScelte(List<Scelta> L) {
+        StringBuilder sb = new StringBuilder();
+        for (Scelta x : L) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(x.Rif()).append(':').append(x.Qta().stripTrailingZeros().toPlainString());
+        }
+        return sb.toString();
+    }
+
+    /** Vero se la chiusura paga prima gli interessi (D-P4, D-P5). */
+    static boolean InteressiPrima(Map<String, String> d) {
+        return d.containsKey(CHIAVE_INTERESSI_MATURATI) || IMPUTAZIONE_INTERESSI.equalsIgnoreCase(d.getOrDefault(CHIAVE_IMPUTAZIONE, "").trim());
+    }
+
+    static String Lignaggio(String[] v) {
+        return v == null || v.length <= MovimentiStorico.CAMPO_LIGNAGGIO || v[MovimentiStorico.CAMPO_LIGNAGGIO] == null ? ""
+                : v[MovimentiStorico.CAMPO_LIGNAGGIO].trim();
+    }
+
+    /**
+     * Il capitale riservato dalle scelte dell'utente non ancora consumate (regola "a"): per riferimento la quantità scelta, e i
+     * prestiti con quel riferimento in ordine di ID. Su più righe con lo stesso lignaggio la riserva si distribuisce in ordine.
+     */
+    private static final class Riserve {
+        final Map<String, BigDecimal> PerRif = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        final Map<String, List<Aperto>> Aperti = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        void Registra(Aperto a) {
+            Aperti.computeIfAbsent(a.Id, k -> new ArrayList<>()).add(a);
+            if (a.Lignaggio != null) Aperti.computeIfAbsent(a.Lignaggio, k -> new ArrayList<>()).add(a);
+        }
+
+        /** Quantità del prestito riservata alle scelte ancora da consumare. */
+        BigDecimal Su(Aperto a) {
+            BigDecimal t = BigDecimal.ZERO;
+            for (String rif : new String[]{a.Id, a.Lignaggio}) {
+                if (rif == null) continue;
+                BigDecimal R = PerRif.get(rif);
+                if (R == null || R.signum() <= 0) continue;
+                for (Aperto x : Aperti.getOrDefault(rif, List.of())) {
+                    BigDecimal take = x.Residuo.min(R);
+                    if (x == a) {
+                        t = t.add(take);
+                        break;
+                    }
+                    R = R.subtract(take);
+                    if (R.signum() <= 0) break;
+                }
+            }
+            return t.min(a.Residuo);
+        }
+
+        BigDecimal Disponibile(Aperto a) {
+            return a.Residuo.subtract(Su(a)).max(BigDecimal.ZERO);
+        }
+    }
+
+    /** Chiude i prestiti scelti dall'utente con il capitale indicato; le scelte non valide vanno fra le incoerenze. */
+    private static void ChiudiScelte(Registro r, Esito e, String[] v, List<Scelta> Scelte, BigDecimal Capitale, Riserve Ris,
+            java.util.Set<String> RifPrestiti) {
+        BigDecimal Resta = Capitale;
+        for (Scelta x : Scelte) Ris.PerRif.merge(x.Rif(), x.Qta().negate(), BigDecimal::add);
+        for (Scelta x : Scelte) {
+            List<Aperto> L = Ris.Aperti.get(x.Rif());
+            if (L == null || L.isEmpty()) {
+                r.Incoerenze.add(new Incoerenza(v[0], RifPrestiti.contains(x.Rif())
+                        ? "Il prestito scelto viene dopo la restituzione: non si chiude"
+                        : "Il prestito scelto non c'è più fra i prestiti: non si chiude", false));
+                continue;
+            }
+            BigDecimal Voluta = x.Qta().min(Resta.max(BigDecimal.ZERO)), Chiusa = BigDecimal.ZERO;
+            for (Aperto a : L) {
+                if (Voluta.subtract(Chiusa).signum() <= 0) break;
+                BigDecimal t = a.Residuo.min(Voluta.subtract(Chiusa));
+                if (t.signum() <= 0) continue;
+                Quota(r, e, a, t);
+                Chiusa = Chiusa.add(t);
+            }
+            Resta = Resta.subtract(Chiusa);
+            if (Chiusa.compareTo(x.Qta()) < 0) {
+                String[] p = Principale.MappaCryptoWallet.get(L.get(0).Id);
+                r.Incoerenze.add(new Incoerenza(v[0], "Capitale scelto " + x.Qta().stripTrailingZeros().toPlainString() + " sul prestito del "
+                        + (p == null ? L.get(0).Id : p[1]) + ", chiuso " + Chiusa.stripTrailingZeros().toPlainString()
+                        + (Voluta.compareTo(x.Qta()) < 0 ? ": il pagamento non basta" : ": oltre il residuo del prestito")
+                        + ". La parte non chiusa vale il mercato", false));
+            }
+        }
+    }
+
+    /** La quota di un prestito chiusa dalla riga: valore in proporzione, residuo aggiornato. */
+    private static void Quota(Registro r, Esito e, Aperto a, BigDecimal Presa) {
+        BigDecimal Valore = a.Valore.multiply(Presa, MC).divide(a.Qta, MC);
+        e.Quote.add(new Quota(a.Id, Presa, Valore));
+        e.Chiusa = e.Chiusa.add(Presa);
+        e.ValorePrestiti = e.ValorePrestiti.add(Valore);
+        a.Residuo = a.Residuo.subtract(Presa);
+        r.Residui.put(a.Id, a.Residuo);
+    }
+
+    /** Consuma gli interessi aperti della pila fino alla quantità indicata: valgono il mercato. @return la quantità consumata */
+    private static BigDecimal ConsumaInteressi(Esito e, Pila p, BigDecimal Quantita) {
+        BigDecimal Presi = BigDecimal.ZERO;
+        if (p == null) return Presi;
+        for (Aperto a : p.Coda) {
+            if (Quantita.subtract(Presi).signum() <= 0) break;
+            if (a.Valore != null || a.Residuo.signum() <= 0) continue;
+            BigDecimal t = a.Residuo.min(Quantita.subtract(Presi));
+            a.Residuo = a.Residuo.subtract(t);
+            Presi = Presi.add(t);
+        }
+        e.Interessi = e.Interessi.add(Presi);
+        return Presi;
+    }
+
+    /** Consuma i prestiti della pila dal più vecchio, sulla parte non riservata alle scelte. @return la quantità non trovata */
+    private static BigDecimal ConsumaPrestiti(Registro r, Esito e, Pila p, BigDecimal Quantita, Riserve Ris) {
+        BigDecimal Resta = Quantita;
+        if (p == null) return Resta;
+        for (Aperto a : p.Coda) {
+            if (Resta.signum() <= 0) break;
+            if (a.Valore == null) continue;
+            BigDecimal t = Ris.Disponibile(a).min(Resta);
+            if (t.signum() <= 0) continue;
+            Quota(r, e, a, t);
+            Resta = Resta.subtract(t);
+        }
+        return Resta;
     }
 
     /**
@@ -445,26 +740,49 @@ final class Prestiti {
         }
     }
 
-    /** Consuma dalla pila, in ordine, la quantità indicata: i prestiti danno quote di valore, gli interessi vanno al mercato. */
-    private static void Consuma(Registro r, Esito e, Pila p, BigDecimal Quantita) {
-        BigDecimal DaChiudere = Quantita;
-        while (p != null && !p.Coda.isEmpty() && DaChiudere.signum() > 0) {
-            Aperto a = p.Coda.peekFirst();
-            BigDecimal Presa = a.Residuo.min(DaChiudere);
-            if (a.Valore != null) {
-                BigDecimal Valore = a.Valore.multiply(Presa, MC).divide(a.Qta, MC);
-                e.Quote.add(new Quota(a.Id, Presa, Valore));
-                e.Chiusa = e.Chiusa.add(Presa);
-                e.ValorePrestiti = e.ValorePrestiti.add(Valore);
-            } else {
-                e.Interessi = e.Interessi.add(Presa);
+    /**
+     * Consuma dalla pila la quantità indicata: i prestiti danno quote di valore, gli interessi vanno al mercato. In ordine di pila
+     * (come prima del 05/12/2026), oppure prima tutti gli interessi e poi i prestiti dal più vecchio ({@code InteressiPrima}). I
+     * prestiti danno solo la parte non riservata alle scelte dell'utente.
+     */
+    private static void Consuma(Registro r, Esito e, Pila p, BigDecimal Quantita, boolean InteressiPrima, Riserve Ris) {
+        BigDecimal Resta = Quantita;
+        if (InteressiPrima) {
+            Resta = Resta.subtract(ConsumaInteressi(e, p, Resta));
+            Resta = ConsumaPrestiti(r, e, p, Resta, Ris);
+        } else if (p != null) {
+            for (Aperto a : p.Coda) {
+                if (Resta.signum() <= 0) break;
+                BigDecimal Presa = (a.Valore == null ? a.Residuo : Ris.Disponibile(a)).min(Resta);
+                if (Presa.signum() <= 0) continue;
+                if (a.Valore != null) {
+                    Quota(r, e, a, Presa);
+                } else {
+                    e.Interessi = e.Interessi.add(Presa);
+                    a.Residuo = a.Residuo.subtract(Presa);
+                }
+                Resta = Resta.subtract(Presa);
             }
-            a.Residuo = a.Residuo.subtract(Presa);
-            DaChiudere = DaChiudere.subtract(Presa);
-            if (a.Valore != null) r.Residui.put(a.Id, a.Residuo);
-            if (a.Residuo.signum() <= 0) p.Coda.pollFirst();
         }
-        e.NonTrovata = DaChiudere.max(BigDecimal.ZERO);
+        if (p != null) p.Coda.removeIf(a -> a.Residuo.signum() <= 0);
+        e.NonTrovata = Resta.max(BigDecimal.ZERO);
+    }
+
+    /**
+     * Se nel gruppo c'è un prestito aperto nella moneta indicata: una riga di prestito con un residuo, nella pila della moneta o
+     * in una pila di token di debito con quella moneta dei fondi. È lo stesso criterio di {@link #ApertiPrima}.
+     */
+    private static boolean PrestitoAperto(Map<String, Pila> Pile, java.util.Set<String> IdPrestiti, String Gr, String Moneta) {
+        String m = Trim(Moneta);
+        for (Map.Entry<String, Pila> x : Pile.entrySet()) {
+            if (!x.getKey().startsWith(Gr + "|")) continue;
+            Pila c = x.getValue();
+            if (!x.getKey().equalsIgnoreCase(Chiave(Gr, m)) && (c.MonetaFondi == null || !c.MonetaFondi.equalsIgnoreCase(m))) continue;
+            for (Aperto a : c.Coda) {
+                if (a.Valore != null && a.Residuo.signum() > 0 && IdPrestiti.contains(a.Id)) return true;
+            }
+        }
+        return false;
     }
 
     /** La parte al mercato di un valore per una chiusura (eccedenza sulla base), non arrotondata. */
@@ -475,6 +793,153 @@ final class Prestiti {
 
     static String Hash(String[] v) {
         return v.length > 24 && v[24] != null && !v[24].isBlank() ? v[24].trim() + "|" + v[3] : null;
+    }
+
+    /**
+     * Il debito estinto indicato su una restituzione in un'altra moneta ({@link #CHIAVE_DEBITO_MONETA}, {@link #CHIAVE_DEBITO_QTA}).
+     * Vale solo se la moneta del debito è diversa da quella restituita: nella stessa moneta la restituzione chiude la quantità che
+     * esce, e la parte oltre il prestito (interessi) vale il mercato. Un debito rimasto da una classificazione precedente con la
+     * stessa moneta si ignora. Un prestito aperto nella moneta restituita non lo toglie: è una scelta dell'utente, e il registro
+     * lo segnala soltanto ({@link Esito#AvvisoMoneta}, decisione D-P1 del 05/12/2026).
+     *
+     * @return {moneta, quantità positiva}, {@code null} se la riga non ne ha uno valido
+     */
+    static String[] DebitoRestituzione(String[] v) {
+        if (!IsRestituzione(v) || v.length <= Derivati.CAMPO_DATI || v[Derivati.CAMPO_DATI] == null
+                || !v[Derivati.CAMPO_DATI].contains(CHIAVE_DEBITO_MONETA)) return null;
+        Map<String, String> d = Derivati.Dati(v);
+        String Moneta = d.getOrDefault(CHIAVE_DEBITO_MONETA, "").trim();
+        BigDecimal Qta = Numero(d.get(CHIAVE_DEBITO_QTA)).abs();
+        if (Moneta.isEmpty() || Qta.signum() <= 0 || Moneta.equalsIgnoreCase(Trim(v[8]))) return null;
+        return new String[]{Moneta, Qta.stripTrailingZeros().toPlainString()};
+    }
+
+    /**
+     * Se per la restituzione indicata va chiesto il debito estinto: la moneta restituita non ha prestiti aperti nel gruppo wallet
+     * prima della riga, e ce ne sono in altre monete, oppure la riga ha già un debito indicato (riclassificazione, correzione).
+     * Con un prestito aperto nella moneta restituita non si chiede niente: la restituzione chiude quello.
+     */
+    static boolean ChiedereDebitoRestituzione(String ID) {
+        String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
+        if (!IsRestituzione(v)) return false;
+        Map<String, BigDecimal> Aperti = ApertiPrima(ID);
+        if (Aperti.containsKey(Trim(v[8]))) return false;
+        return !Aperti.isEmpty() || DebitoRestituzione(v) != null;
+    }
+
+    // ------------------------------------------------------------- finestra di chiusura (scelta dei prestiti, D-P2 e D-P4)
+
+    /** Un prestito aperto prima di una chiusura, come lo mostra la finestra di scelta. */
+    record PrestitoProposto(String Id, String Rif, String Data, String Piattaforma, String Moneta, BigDecimal Qta, BigDecimal Valore,
+            BigDecimal Disponibile) {
+    }
+
+    /** I prestiti aperti del gruppo prima di una riga, e gli interessi aperti per moneta. */
+    record Situazione(List<PrestitoProposto> Prestiti, Map<String, BigDecimal> Interessi) {
+        BigDecimal InteressiDi(String moneta) {
+            return Interessi.getOrDefault(Trim(moneta), BigDecimal.ZERO);
+        }
+    }
+
+    /** La proposta delle regole: interessi da dichiarare e capitale per prestito (ID → quantità), dal più vecchio. */
+    record Proposta(BigDecimal Interessi, Map<String, BigDecimal> Capitale) {
+    }
+
+    /**
+     * La situazione dei prestiti subito prima della riga, nel suo gruppo wallet. Il disponibile di ogni prestito toglie il capitale
+     * che le scelte non ancora consumate riservano (regola "a"), comprese quelle delle righe successive, la riga stessa esclusa: è
+     * lo stesso registro del calcolo vero, fermato alla riga ({@link #Costruisci(Collection, Function, String, boolean)}).
+     */
+    static Situazione SituazionePrima(String ID) {
+        List<PrestitoProposto> L = new ArrayList<>();
+        Map<String, BigDecimal> Int = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
+        if (v == null) return new Situazione(L, Int);
+        String PlusXW = DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet");
+        Function<String[], String> Gruppo = Gruppo(PlusXW != null && PlusXW.equalsIgnoreCase("SI"));
+        //La riga senza le sue scelte: la finestra le propone di nuovo, non devono togliere disponibile a se stessa
+        Map<String, String> Senza = Derivati.Dati(v);
+        Senza.remove(CHIAVE_CHIUDE_PRESTITI);
+        Registro r = Costruisci(ConRiga(ID, v, Senza), Gruppo, ID, false);
+        Collection<String[]> Prima = Principale.MappaCryptoWallet.headMap(ID, false).values();
+        String MioGruppo = Gruppo.apply(v);
+        for (String[] p : Prima) {
+            if (!IsPrestito(p) || !MioGruppo.equals(Gruppo.apply(p))) continue;
+            BigDecimal Residuo = r.Residui.getOrDefault(p[0], BigDecimal.ZERO);
+            if (Residuo.signum() <= 0) continue;
+            String Rif = Lignaggio(p).isEmpty() ? p[0] : Lignaggio(p);
+            BigDecimal Disp = r.Disponibili.getOrDefault(p[0], Residuo).min(Residuo);
+            Map<String, String> d = Derivati.Dati(p);
+            BigDecimal Qta = d.containsKey(CHIAVE_PRESTITO_QTA) ? Numero(d.get(CHIAVE_PRESTITO_QTA)).abs() : Numero(p[13]).abs();
+            L.add(new PrestitoProposto(p[0], Rif, p[1], Trim(p[3]), Trim(p[11]), Qta, Numero(p[15]), Disp));
+        }
+        for (Map.Entry<String, BigDecimal> x : r.InteressiAperti.entrySet()) {
+            if (x.getKey().startsWith(MioGruppo + "|")) Int.merge(x.getKey().substring(MioGruppo.length() + 1), x.getValue(), BigDecimal::add);
+        }
+        return new Situazione(L, Int);
+    }
+
+    /**
+     * La proposta delle regole per un debito estinto {@code D} nella moneta indicata: interessi = quelli rimasti aperti nel registro
+     * (al massimo {@code D}), capitale = il resto, dal prestito più vecchio. La parte di {@code D} oltre il capitale disponibile non
+     * si propone come interessi: il registro la vale comunque al mercato, e scritta come interessi resterebbe tale anche dopo,
+     * quando un prestito classificato più tardi (con data precedente) potrebbe chiuderla (difetto B del controllo del 05/12/2026).
+     */
+    static Proposta Proponi(Situazione s, String Moneta, BigDecimal D) {
+        BigDecimal Interessi = s.InteressiDi(Moneta).min(D.max(BigDecimal.ZERO));
+        return new Proposta(Interessi, Capitale(s, Moneta, D.subtract(Interessi).max(BigDecimal.ZERO)));
+    }
+
+    /** Il capitale indicato distribuito sui prestiti della moneta dal più vecchio (ID → quantità, solo quelli toccati). */
+    static Map<String, BigDecimal> Capitale(Situazione s, String Moneta, BigDecimal Totale) {
+        Map<String, BigDecimal> C = new java.util.LinkedHashMap<>();
+        BigDecimal Resta = Totale;
+        for (PrestitoProposto p : s.Prestiti()) {
+            if (Resta.signum() <= 0) break;
+            if (!p.Moneta().equalsIgnoreCase(Trim(Moneta))) continue;
+            BigDecimal t = p.Disponibile().min(Resta);
+            if (t.signum() <= 0) continue;
+            C.put(p.Id(), t);
+            Resta = Resta.subtract(t);
+        }
+        return C;
+    }
+
+    /**
+     * L'esito della riga se avesse i dati indicati (anteprima della finestra): registro sulle righe precedenti più una copia della
+     * riga con quei dati. {@code null} se la riga non c'è.
+     */
+    static Esito Simula(String ID, Map<String, String> Dati) {
+        String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
+        if (v == null) return null;
+        String PlusXW = DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet");
+        return Costruisci(ConRiga(ID, v, Dati), Gruppo(PlusXW != null && PlusXW.equalsIgnoreCase("SI")), ID, true).Chiusure.get(ID);
+    }
+
+    /** Tutte le righe in ordine, con al posto della riga indicata una sua copia con i dati dati (la mappa non si tocca). */
+    private static List<String[]> ConRiga(String ID, String[] v, Map<String, String> Dati) {
+        String[] c = v.clone();
+        Derivati.ImpostaDati(c, Dati);
+        List<String[]> L = new ArrayList<>(Principale.MappaCryptoWallet.size());
+        for (String[] x : Principale.MappaCryptoWallet.values()) L.add(x == v || ID.equalsIgnoreCase(x[0]) ? c : x);
+        return L;
+    }
+
+    /**
+     * Scrive sulla riga le scelte della finestra: debito estinto (solo se indicato), interessi maturati, prestiti scelti (vuota =
+     * dal più vecchio). Con {@code Interessi == null} toglie interessi e scelte (la riga torna alle regole).
+     */
+    static void ImpostaChiusura(String[] v, String DebitoMoneta, String DebitoQta, BigDecimal Interessi, List<Scelta> Scelte) {
+        if (v == null || v.length <= Derivati.CAMPO_DATI) return;
+        ImpostaDebito(v, DebitoMoneta, DebitoQta);
+        Map<String, String> d = Derivati.Dati(v);
+        d.remove(CHIAVE_INTERESSI_MATURATI);
+        d.remove(CHIAVE_CHIUDE_PRESTITI);
+        if (Interessi != null) {
+            d.put(CHIAVE_INTERESSI_MATURATI, Interessi.signum() == 0 ? "0" : Interessi.stripTrailingZeros().toPlainString());
+            if (Scelte != null && !Scelte.isEmpty()) d.put(CHIAVE_CHIUDE_PRESTITI, TestoScelte(Scelte));
+        }
+        Derivati.ImpostaDati(v, d);
     }
 
     private static String Trim(String s) {
@@ -586,6 +1051,30 @@ final class Prestiti {
         return sb.toString();
     }
 
+    /**
+     * Le scelte di tutte le righe ({@link #CHIAVE_CHIUDE_PRESTITI}) per riferimento al prestito (lignaggio o ID): per ogni riferimento
+     * il testo "riga:quantità" delle chiusure che lo riservano. Serve all'impronta del motore ({@link #RiservaImpronta}): una scelta
+     * riserva capitale anche alle restituzioni <b>precedenti</b> (regola "a"), quindi cambiarla deve sporcare il prestito scelto, che
+     * viene prima di tutte le righe di cui cambia il corrispettivo, non solo la riga che la porta.
+     */
+    static Map<String, String> RiservePerRif(Collection<String[]> Movimenti) {
+        Map<String, String> m = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (String[] v : Movimenti) {
+            if (v == null || v.length <= Derivati.CAMPO_DATI || v[Derivati.CAMPO_DATI] == null
+                    || !v[Derivati.CAMPO_DATI].contains(CHIAVE_CHIUDE_PRESTITI)) continue;
+            for (Scelta x : Scelte(Derivati.Dati(v)))
+                m.merge(x.Rif(), v[0] + ":" + x.Qta().stripTrailingZeros().toPlainString(), (a, b) -> a + "," + b);
+        }
+        return m;
+    }
+
+    /** La parte dell'impronta di una riga dovuta alle scelte che la riservano come prestito (vuota per quasi tutte le righe). */
+    static String RiservaImpronta(Map<String, String> Riserve, String[] v) {
+        if (Riserve == null || Riserve.isEmpty() || v == null) return "";
+        String a = Riserve.getOrDefault(v[0], ""), l = Lignaggio(v), b = l.isEmpty() ? "" : Riserve.getOrDefault(l, "");
+        return a.isEmpty() && b.isEmpty() ? "" : a + "|" + b;
+    }
+
     /** Toglie dal campo dati tutte le chiavi del registro, lasciando le altre: annullamento della classificazione. */
     static void TogliDatiRegistro(String[] v) {
         if (DatiImpronta(v).isEmpty()) return;
@@ -679,7 +1168,7 @@ final class Prestiti {
         return null;
     }
 
-    /** Scrive (o toglie, con moneta vuota) il debito estinto da una liquidazione nel campo dati della riga. */
+    /** Scrive (o toglie, con moneta vuota) il debito estinto da una liquidazione o da una restituzione in un'altra moneta nel campo dati della riga. */
     static void ImpostaDebito(String[] v, String moneta, String qta) {
         if (v == null || v.length <= Derivati.CAMPO_DATI) return;
         Map<String, String> d = Derivati.Dati(v);
@@ -698,42 +1187,75 @@ final class Prestiti {
      * @return le righe di testo, vuota se l'ID non è una restituzione o una liquidazione
      */
     static List<String> Spiegazione(String ID) {
+        return Spiegazione(ID == null ? null : Principale.MappaCryptoWallet.get(ID), Abbinamento(ID));
+    }
+
+    /**
+     * La stessa spiegazione con l'abbinamento dato: la sezione Prestiti usa quello del suo registro, costruito sulle righe di
+     * adesso, che prima del ricalcolo può differire da quello corrente.
+     */
+    static List<String> Spiegazione(String[] v, Esito e) {
         List<String> Righe = new ArrayList<>();
-        String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
-        Esito e = Abbinamento(ID);
         if (v == null || e == null) return Righe;
         boolean Liq = IsLiquidazione(v);
         if (Liq && e.SenzaDebito) {
             Righe.add("Debito estinto non indicato: il corrispettivo è il valore di mercato del movimento.");
             return Righe;
         }
-        if (!e.Abbinata() && !e.SenzaAbbinamento()) {
+        BigDecimal Mercato = Numero(v[15]);
+        BigDecimal InteressiPagati = e.Interessi.add(e.InteressiNuovi);
+        if (!e.Abbinata() && !(e.InteressiPrima && InteressiPagati.signum() > 0) && !e.SenzaAbbinamento()) {
             Righe.add("Paga solo interessi maturati sul debito in " + e.Moneta + ": il corrispettivo è il valore di mercato del movimento.");
             return Righe;
         }
-        if (!e.Abbinata()) {
+        if (!e.Abbinata() && !(e.InteressiPrima && InteressiPagati.signum() > 0)) {
             Righe.add("Nessun prestito aperto in " + e.Moneta + " nello stesso gruppo wallet: il corrispettivo è il valore di mercato del movimento.");
             return Righe;
         }
-        Righe.add((Liq ? "Debito estinto: " : "Quantità restituita: ") + e.Base.stripTrailingZeros().toPlainString() + " " + e.Moneta);
-        if (e.Interessi.signum() > 0) {
-            Righe.add("Interessi maturati sul debito e aggiunti ai conii precedenti: " + e.Interessi.stripTrailingZeros().toPlainString()
-                    + " " + e.Moneta + ", al valore di mercato");
+        Righe.add((Liq || e.ConDebito || e.DaTokenDebito && e.InteressiPrima ? "Debito estinto: " : "Quantità restituita: ")
+                + Qta(e.Base) + " " + e.Moneta
+                + (e.ConDebito ? " (restituiti " + Qta(Numero(v[10]).abs()) + " " + Trim(v[8]) + ")" : ""));
+        if (e.InteressiPrima) {
+            if (InteressiPagati.signum() > 0) {
+                Righe.add("Interessi pagati per primi: " + Qta(InteressiPagati) + " " + e.Moneta
+                        + (e.Interessi.signum() > 0 && e.InteressiNuovi.signum() > 0
+                        ? " (" + Qta(e.Interessi) + " già aperti nel registro, " + Qta(e.InteressiNuovi) + (e.DaTokenDebito ? " maturati alla chiusura)" : " dichiarati in più)")
+                        : e.Interessi.signum() > 0 ? " (già aperti nel registro)" : e.DaTokenDebito ? " (maturati alla chiusura)" : "")
+                        + ", al valore di mercato " + Euro(ParteMercato(e, Mercato, InteressiPagati)) + " €");
+            } else {
+                Righe.add("Interessi maturati: nessuno");
+            }
+        } else if (e.Interessi.signum() > 0) {
+            Righe.add("Interessi maturati sul debito e aggiunti ai conii precedenti: " + Qta(e.Interessi) + " " + e.Moneta + ", al valore di mercato");
         }
         for (Quota q : e.Quote) {
             String[] p = Principale.MappaCryptoWallet.get(q.IdPrestito());
             String Data = p == null ? q.IdPrestito() : p[1];
-            Righe.add("Prestito del " + Data + ": " + q.Qta().stripTrailingZeros().toPlainString() + " " + e.Moneta
+            Righe.add((e.Scelta ? "Prestito scelto del " : "Prestito del ") + Data + ": " + Qta(q.Qta()) + " " + e.Moneta
                     + " chiusi, valore al prestito " + Euro(q.Valore()) + " €");
         }
-        BigDecimal Mercato = Numero(v[15]);
-        if (e.Eccedenza().signum() > 0) {
-            BigDecimal ValEcc = e.Corrispettivo(Mercato).subtract(e.ValorePrestiti.setScale(2, RoundingMode.HALF_UP));
-            Righe.add("Oltre i prestiti aperti (interessi): " + e.Eccedenza().stripTrailingZeros().toPlainString() + " " + e.Moneta
-                    + ", al valore di mercato " + Euro(ValEcc) + " €");
+        BigDecimal Oltre = e.Eccedenza().subtract(e.InteressiPrima ? InteressiPagati : BigDecimal.ZERO).max(BigDecimal.ZERO);
+        if (Oltre.signum() > 0) {
+            Righe.add((e.InteressiPrima ? (e.Scelta ? "Oltre il capitale scelto: " : "Oltre i prestiti aperti: ") : "Oltre i prestiti aperti (interessi): ")
+                    + Qta(Oltre) + " " + e.Moneta + ", al valore di mercato " + Euro(ParteMercato(e, Mercato, Oltre)) + " €");
+        }
+        if (e.InteressiRimasti.signum() > 0) {
+            Righe.add("Interessi dichiarati e non coperti dal pagamento: " + Qta(e.InteressiRimasti) + " " + e.Moneta + ", restano aperti");
+        }
+        if (e.AvvisoMoneta != null) {
+            Righe.add("Avviso: prima di questa restituzione c'è un prestito aperto in " + e.AvvisoMoneta + ", che resta aperto.");
         }
         Righe.add("Corrispettivo fiscale: " + Euro(e.Corrispettivo(Mercato)) + " € (valore di mercato del movimento " + Euro(Mercato) + " €)");
         return Righe;
+    }
+
+    /** Il valore di mercato della parte indicata del debito estinto, in proporzione. */
+    private static BigDecimal ParteMercato(Esito e, BigDecimal Mercato, BigDecimal Parte) {
+        return e.Base.signum() <= 0 ? BigDecimal.ZERO : Mercato.multiply(Parte, MC).divide(e.Base, MC);
+    }
+
+    private static String Qta(BigDecimal b) {
+        return b.stripTrailingZeros().toPlainString();
     }
 
     private static String Euro(BigDecimal b) {

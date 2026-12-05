@@ -140,11 +140,13 @@ final class GUI_Carte extends JPanel {
             }
         });
         JButton bottoneAggiorna = new JButton("Aggiorna");
+        Icone.Imposta(bottoneAggiorna, "Aggiorna");
         bottoneAggiorna.addActionListener(e -> aggiorna.run());
         comboRaggruppa.setToolTipText("Totali della tabella in alto per periodo (anno, o mese con un anno scelto) o per categoria di spesa");
         comboRaggruppa.addActionListener(e -> {
             if (!impostando) Ricalcola();
         });
+        Icone.Imposta(bottoneDaClassificare, "Classifica");
         bottoneDaClassificare.setToolTipText("<html>Gli esercenti a cui nessuna regola dà una categoria, dal più costoso.<br>"
                 + "La categoria si sceglie anche col tasto destro su un movimento.</html>");
         bottoneDaClassificare.addActionListener(e -> ApriDaClassificare());

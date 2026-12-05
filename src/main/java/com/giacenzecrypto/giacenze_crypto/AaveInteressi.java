@@ -93,8 +93,8 @@ final class AaveInteressi {
         }
     };
 
-    /** Una gamba di aToken da leggere: la riga, se in uscita, il token. */
-    private record Gamba(String[] riga, boolean uscita, String indirizzo) {
+    /** Una gamba da leggere: la riga, se in uscita, il token, la chiave dove scrivere l'interesse. */
+    private record Gamba(String[] riga, boolean uscita, String indirizzo, String chiave) {
     }
 
     /**
@@ -111,13 +111,18 @@ final class AaveInteressi {
         for (String x : id) {
             String[] v = mappa.get(x);
             if (v == null || v.length <= Derivati.CAMPO_DATI || v[24] == null || v[24].isBlank() || v[34] == null || v[34].isBlank()) continue;
-            if (AaveAutomatico.ReteEsclusa(v) || Derivati.Dati(v).containsKey(AaveAutomatico.CHIAVE_INTERESSE_ATOKEN)) continue;
+            if (AaveAutomatico.ReteEsclusa(v)) continue;
+            Map<String, String> Dati = Derivati.Dati(v);
             for (boolean uscita : new boolean[]{true, false}) {
-                if (!AaveAutomatico.AToken(v, uscita)) continue;
+                //aToken: interessi del collaterale. Burn del token di debito: interessi maturati sul debito fino alla chiusura,
+                //che il rimborso salda per primi (Prestiti.CHIAVE_INTERESSE_CHIUSURA, decisione D-P5 del 05/12/2026)
+                String chiave = AaveAutomatico.AToken(v, uscita) ? AaveAutomatico.CHIAVE_INTERESSE_ATOKEN
+                        : uscita && AaveAutomatico.Debito(v, true) ? AaveAutomatico.CHIAVE_INTERESSE_DEBITO : null;
+                if (chiave == null || Dati.containsKey(chiave)) continue;
                 String ind = uscita ? v[26] : v[28];
                 if (ind == null || !ind.trim().startsWith("0x")) continue;
                 PerTransazione.computeIfAbsent(v[34].trim() + "|" + v[24].trim(), k -> new ArrayList<>())
-                        .add(new Gamba(v, uscita, ind.trim().toLowerCase(Locale.ROOT)));
+                        .add(new Gamba(v, uscita, ind.trim().toLowerCase(Locale.ROOT), chiave));
             }
         }
         int scritte = 0, n = 0;
@@ -125,7 +130,7 @@ final class AaveInteressi {
             //Interrompi: le righe non lette restano senza dato (interessi solo da supply e withdraw), come senza rete
             if (progress != null && progress.FineThread()) break;
             n++;
-            if (progress != null) progress.SetMessaggioAvanzamento("AAVE, interessi degli aToken: transazione " + n + " di " + PerTransazione.size());
+            if (progress != null) progress.SetMessaggioAvanzamento("AAVE, interessi: transazione " + n + " di " + PerTransazione.size());
             String rete = e.getKey().substring(0, e.getKey().indexOf('|'));
             String hash = e.getKey().substring(e.getKey().indexOf('|') + 1);
             try {
@@ -147,12 +152,12 @@ final class AaveInteressi {
                         Fatti.put(chiave, Interesse);
                     }
                     Map<String, String> d = Derivati.Dati(g.riga());
-                    d.put(AaveAutomatico.CHIAVE_INTERESSE_ATOKEN, Interesse.signum() == 0 ? "0" : Interesse.stripTrailingZeros().toPlainString());
+                    d.put(g.chiave(), Interesse.signum() == 0 ? "0" : Interesse.stripTrailingZeros().toPlainString());
                     Derivati.ImpostaDati(g.riga(), d);
                     scritte++;
                 }
             } catch (Exception ex) {
-                LoggerGC.ScriviErrore("AAVE: interessi degli aToken non letti per la transazione " + hash + " (" + ex.getMessage() + ")");
+                LoggerGC.ScriviErrore("AAVE: interessi non letti per la transazione " + hash + " (" + ex.getMessage() + ")");
             }
         }
         return scritte;

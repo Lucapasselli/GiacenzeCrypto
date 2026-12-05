@@ -109,15 +109,19 @@ public class GUI_Aggiornamento extends JDialog {
         centro.add(esito);
         centro.add(Box.createVerticalGlue());
 
+        Icone.Imposta(controlla, "Aggiorna");
         controlla.addActionListener(e -> Controlla());
+        Icone.Imposta(aggiorna, "FrecciaSotto");
         aggiorna.setToolTipText("Scarica e installa la nuova versione, chiedendo conferma prima di chiudere il programma");
         aggiorna.addActionListener(e -> Aggiorna());
+        Icone.Imposta(ignora, "Annulla");
         ignora.setToolTipText("Non segnala più questa versione all'avvio, segnalerà la prossima");
         ignora.addActionListener(e -> {
             if (proposto != null) Aggiornamenti.Ignora(proposto.Versione());
             dispose();
         });
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         aggiorna.setVisible(false);
         ignora.setVisible(false);

@@ -89,9 +89,11 @@ public class GUI_ContrattiAperti extends JDialog {
         });
 
         JButton riepilogo = new JButton("Riepilogo del contratto");
+        Icone.Imposta(riepilogo, "Dettagli");
         riepilogo.setEnabled(!righe.isEmpty());
         riepilogo.addActionListener(e -> ApriRiepilogo());
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(riepilogo);

@@ -100,10 +100,12 @@ public class GUI_CondividiConfigurazione extends JDialog {
         JCheckBox Consenso = new JCheckBox("<html>Accetto che la configurazione sia pubblicata con licenza MIT, come il programma, "
                 + "e confermo che non contiene dati personali</html>");
         JButton Invia = new JButton("Invia");
+        Icone.Imposta(Invia, "Invia");
         Invia.setEnabled(false);
         Consenso.setEnabled(errori.isEmpty());
         Consenso.addActionListener(e -> Invia.setEnabled(Consenso.isSelected()));
         JButton Annulla = new JButton("Annulla");
+        Icone.Imposta(Annulla, "Annulla");
         Annulla.addActionListener(e -> dispose());
 
         Invia.addActionListener(e -> {

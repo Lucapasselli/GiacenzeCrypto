@@ -195,6 +195,12 @@ ceduta arriva dopo il deposito, anche nello stesso giorno, si usa il token, cos�
 moneta. Annullando la classificazione il prelievo torna alla
 sua moneta.
 
+Lo scambio differito si fa solo fra monete diverse. Se il prelievo e il deposito hanno lo stesso nome di moneta il
+programma lo dice e non abbina i due movimenti: lo scambio permuterebbe la moneta con se stessa e, con il deposito
+prima del prelievo, le monete cedute sarebbero quelle ricevute con il deposito. Vale anche per due token con lo stesso
+nome e address diversi, perché il programma tiene i costi di carico per nome: per abbinarli si rinomina prima uno dei
+due token.
+
 *Trasla Orario* sposta i movimenti di uno scambio differito insieme al prelievo o al deposito che si trasla, ma
 non accetta uno spostamento che invertirebbe l'ordine fra deposito e prelievo: con l'ordine invertito lo scambio
 ha un'altra forma. In quel caso il programma lo dice e lascia fermo il movimento: si annulla la classificazione,
@@ -427,14 +433,15 @@ esempio in seguito al mancato rispetto delle condizioni di garanzia). Le cripto 
 si calcola la plusvalenza o la minusvalenza. Nella *Dashboard* non conta come cashout, perché nessun euro
 esce.
 
-Dopo la classificazione il programma chiede il **debito estinto** dalla liquidazione, quantità e moneta (per
-esempio 500 USDC), e mostra i prestiti aperti nello stesso gruppo wallet. Per AAVE propone la quantità del
-token di debito bruciato nella stessa transazione, altrimenti il residuo dell'unica moneta presa in prestito.
-- Con il debito indicato il corrispettivo della liquidazione è il valore dei fondi ricevuti con quel prestito,
-  come per la [restituzione](#opzione-9--prestito-restituzione). La parte del debito oltre i prestiti aperti
-  (interessi) vale il valore di mercato.
-- Lasciando vuoto il corrispettivo è il valore di mercato delle cripto liquidate. Le liquidazioni classificate
-  con le versioni precedenti restano così finché non si indica il debito, anche dal pulsante *Errori*.
+Dopo la classificazione si apre la [finestra di chiusura](prestiti.html#finestra-chiusura): moneta del prestito e
+**debito estinto** dalla liquidazione (per esempio 500 USDC), interessi maturati e prestiti da chiudere. Per AAVE
+propone la quantità del token di debito bruciato nella stessa transazione, altrimenti il residuo dell'unica moneta
+presa in prestito.
+- Con il debito indicato il corrispettivo della liquidazione si calcola come per la
+  [restituzione](#opzione-9--prestito-restituzione): prima gli interessi al valore di mercato, poi il capitale al valore
+  dei fondi ricevuti con il prestito.
+- Con *Senza debito* il corrispettivo è il valore di mercato delle cripto liquidate. Le liquidazioni classificate
+  con le versioni precedenti restano così finché non si indica il debito, anche dalla sezione *Prestiti*.
 
 Esempio completo. Si comprano 3.000 USDC per 3.000 € e si mettono a collaterale. Si ricevono in prestito 1 ETH
 che vale 2.000 €. L'ETH sale e la piattaforma liquida i 3.000 USDC per estinguere il debito di 1 ETH. Più
@@ -500,15 +507,21 @@ non è il loro valore alla restituzione: è il valore dei fondi ricevuti con il 
 Il prestito si tratta come un acquisto pagato più tardi: si ricevono fondi per un certo valore e li si paga
 con le cripto che si restituiscono.
 
-Come il programma abbina la restituzione ai prestiti:
-- chiude i prestiti aperti della stessa moneta e dello stesso gruppo wallet, cominciando dal più vecchio
-- la quantità restituita oltre i prestiti aperti (gli interessi) ha come corrispettivo il valore di mercato
-- una restituzione senza un prestito aperto nella stessa moneta (per esempio USDC preso e USDT restituito)
-  ha come corrispettivo il valore di mercato e compare nel pulsante *Errori*, alla voce *Restituzioni e
-  liquidazioni senza prestito*
+Dopo la classificazione si apre la [finestra di chiusura](prestiti.html#finestra-chiusura), che propone gli
+interessi maturati e i prestiti da chiudere. Come il programma abbina la restituzione ai prestiti:
+- il pagamento va prima agli interessi maturati e non pagati, che hanno come corrispettivo il valore di mercato
+- poi al capitale dei prestiti aperti della stessa moneta e dello stesso gruppo wallet, cominciando dal più vecchio,
+  oppure ai prestiti scelti nella finestra
+- la quantità oltre il capitale aperto vale anch'essa il valore di mercato
+- se si restituisce un'altra moneta (per esempio USDC preso e BTC restituito), nella finestra si indicano la moneta
+  del prestito e il debito estinto (per esempio 5250 USDC): la restituzione chiude quel debito, al valore dei fondi
+  ricevuti per il capitale. Esempio completo in [Prestiti in cripto](prestiti.html#restituzione)
+- una restituzione che non chiude prestiti e non paga interessi ha come corrispettivo il valore di mercato e compare nel
+  pulsante *Errori*, alla voce *Restituzioni e liquidazioni senza prestito*, che porta alla sezione *Prestiti*
 
 Esempio completo. Si ricevono in prestito 500 USDC che valgono 460 €. Dopo qualche mese se ne restituiscono 505
-(5 di interessi), che valgono 470 €.
+(5 di interessi, che si scrivono nella finestra o restano come parte oltre il capitale, con lo stesso
+risultato), che valgono 470 €.
 - Lotti scaricati dal LiFo: i 500 USDC del prestito (costo 460 €) e 5 USDC da un lotto precedente comprati
   per 4,50 €. Costo 464,50 €.
 - Corrispettivo dei 500 USDC che chiudono il prestito: il valore del prestito, 460 €.

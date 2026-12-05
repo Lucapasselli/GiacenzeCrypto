@@ -101,7 +101,9 @@ public class GUI_RientroMargine extends JDialog {
         centro.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
 
         JButton annulla = new JButton("Annulla");
+        Icone.Imposta(annulla, "Annulla");
         annulla.addActionListener(e -> dispose());
+        Icone.Imposta(abbina, "Unisci");
         abbina.addActionListener(e -> Applica());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(annulla);

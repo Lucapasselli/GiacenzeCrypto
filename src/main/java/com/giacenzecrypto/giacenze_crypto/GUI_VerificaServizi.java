@@ -108,7 +108,10 @@ public class GUI_VerificaServizi extends JDialog {
         centro.add(scorriDiagnosi, BorderLayout.SOUTH);
 
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
+        Icone.Imposta(interrompi, "Stop");
         interrompi.setEnabled(false);
+        Icone.Imposta(copia, "Copia");
         copia.setEnabled(false);
         barra.setIndeterminate(false);
         barra.setPreferredSize(new Dimension(160, 18));
@@ -125,6 +128,7 @@ public class GUI_VerificaServizi extends JDialog {
         getContentPane().add(centro, BorderLayout.CENTER);
         getContentPane().add(pulsanti, BorderLayout.SOUTH);
 
+        Icone.Imposta(avvia, "Avvia");
         avvia.addActionListener(e -> Avvia());
         interrompi.addActionListener(e -> {
             interrotto = true;

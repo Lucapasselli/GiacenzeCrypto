@@ -52,6 +52,38 @@ public class Icone {
     public static Icon Unlock = new FlatSVGIcon("Images/Unlock.svg", 24, 24);
     public static Icon Cestino = new FlatSVGIcon("Images/Cestino.svg", 24, 24);
     public static Icon AssegnazioneAutomatica = new FlatSVGIcon("Images/AssegnazioneAutomatica.svg", 24, 24);
+
+    /**
+     * Mette a un pulsante l'icona {@code /Images/24_<Nome>.png}, già adattata al tema: ogni pulsante ha la sua icona (regola
+     * dell'utente del 05/12/2026). Va bene anche per i pulsanti che non stanno in una finestra (popup), perché l'adattamento è qui.
+     */
+    public static void Imposta(AbstractButton b, String Nome) {
+        java.net.URL u = Icone.class.getResource("/Images/24_" + Nome + ".png");
+        if (u != null) b.setIcon(Adatta(new ImageIcon(u)));
+    }
+
+    /**
+     * L'icona {@code /Images/24_<Nome>.png} ridisegnata nel colore dato, per i pulsanti con uno sfondo colorato proprio (i dialoghi
+     * di {@link AppDialog}): una nera su un pulsante blu o rosso non si leggerebbe. Senza descrizione, così {@link #Adatta} non la
+     * tocca. @return null se il file non c'è
+     */
+    static Icon Colorata(String Nome, Color Colore) {
+        java.net.URL u = Icone.class.getResource("/Images/24_" + Nome + ".png");
+        if (u == null || Colore == null) return null;
+        ImageIcon im = new ImageIcon(u);
+        int w = Math.max(1, im.getIconWidth()), h = Math.max(1, im.getIconHeight());
+        BufferedImage d = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = d.createGraphics();
+        im.paintIcon(null, g, 0, 0);
+        g.dispose();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int a = d.getRGB(x, y) >>> 24;
+                if (a != 0) d.setRGB(x, y, (a << 24) | (Colore.getRGB() & 0xFFFFFF));
+            }
+        }
+        return new ImageIcon(d);
+    }
     
    // public static FlatSVGIcon svgImbuto = new FlatSVGIcon("Images/Imbuto.svg", 12, 12);
     

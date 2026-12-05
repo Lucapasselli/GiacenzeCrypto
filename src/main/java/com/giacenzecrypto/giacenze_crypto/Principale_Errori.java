@@ -121,9 +121,9 @@ public final class Principale_Errori {
                       + "attivano le plusvalenze per wallet il costo di carico non passerà da un gruppo all'altro.")));
         tutte.add(new Voce(ID_PRESTITI_SENZA_ABBINAMENTO, "Restituzioni e liquidazioni senza prestito", c.prestitiSenzaAbbinamento(),
                 "Corrispettivo al valore di mercato",
-                "Restituzioni di un prestito che non trovano un prestito aperto nella stessa moneta e nello stesso gruppo wallet, e "
-                + "liquidazioni senza il debito estinto indicato. Il loro corrispettivo è il valore di mercato del movimento e non il valore "
-                + "dei fondi ricevuti con il prestito."));
+                "Restituzioni di un prestito che non trovano un prestito aperto da chiudere, e liquidazioni senza il debito estinto "
+                + "indicato.<br>Il loro corrispettivo è il valore di mercato del movimento e non il valore dei fondi ricevuti con il prestito.<br>"
+                + "La correzione apre la sezione Prestiti di Analisi Crypto."));
         tutte.add(new Voce(ID_SENZA_PREZZO, "Transazioni senza prezzo", c.senzaPrezzo(),
                 "Valore in euro mancante",
                 "Movimenti per cui non è stato trovato il controvalore in euro. Senza prezzo il valore della transazione manca e i calcoli "

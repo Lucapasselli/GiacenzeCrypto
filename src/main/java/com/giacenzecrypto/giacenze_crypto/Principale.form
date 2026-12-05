@@ -1341,6 +1341,9 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                   <Connection code="Tabelle.rossoElimina" type="code"/>
                 </Property>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/Images/24_Alert.png"/>
+                </Property>
                 <Property name="text" type="java.lang.String" value="Errori (0)"/>
                 <Property name="toolTipText" type="java.lang.String" value="&lt;html&gt;Attenzione!&lt;br&gt;Sono presenti errori che se non corretti possono portare ad errori di calcolo sulle plusvalenze.&lt;br&gt;Premere per sistemare.&lt;/html&gt;"/>
                 <Property name="enabled" type="boolean" value="false"/>
@@ -1391,6 +1394,9 @@
                 </Property>
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                   <Connection code="Tabelle.rosso" type="code"/>
+                </Property>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/Images/24_FrecciaSotto.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;E&apos; DISPONIBILE UNA NUOVA VERSIONE DI&lt;br&gt;&#xa;GIACENZE CRYPTO.&lt;br&gt;&#xa;PREMERE QUI PER SCARICARE.&lt;/b&gt;&lt;/html&gt;"/>
               </Properties>
@@ -2803,6 +2809,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="GiacenzeaData_Bottone_AzzeraFiltri">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_ImbutoX.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Azzera filtri"/>
                         <Property name="toolTipText" type="java.lang.String" value="Riporta gruppo wallet, wallet e sottowallet su Tutti. Non ricalcola: poi premere Calcola."/>
                       </Properties>
@@ -6676,6 +6685,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Emoney_Bottone_Precompila">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Auto.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;h2&gt;Precompilazione rapida&lt;/h2&gt;&lt;/html&gt;"/>
                       </Properties>
                       <Events>
@@ -7754,6 +7766,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_Disclaimer">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Info.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Disclaimer"/>
                       </Properties>
                       <Events>
@@ -7762,6 +7777,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_ProblemiNoti">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Attenzione.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Avvertenze / Problemi Noti"/>
                       </Properties>
                       <Events>
@@ -7800,6 +7818,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_InviaLog">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Invia.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Invia log all&apos;autore per una segnalazione"/>
                         <Property name="toolTipText" type="java.lang.String" value="Apre una finestra in cui rivedere e modificare i log anonimizzati prima di inviarli all&apos;autore per la diagnosi di un problema."/>
                       </Properties>
@@ -7809,6 +7830,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_VerificaServizi">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Cerca.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Verifica la disponibilit&#xe0; dei servizi"/>
                         <Property name="toolTipText" type="java.lang.String" value="Controlla la raggiungibilit&#xe0; e i tempi di risposta dei servizi esterni che usa il programma (prezzi, tassi di cambio, blockchain, exchange, aggiornamenti) e di Node.js, e dice cosa non va."/>
                       </Properties>
@@ -7835,6 +7859,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_ModificheManuali">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Upload.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Esporta le modifiche manuali dei movimenti (CSV)"/>
                         <Property name="toolTipText" type="java.lang.String" value="Scrive in un file CSV l&apos;elenco dei movimenti modificati a mano (orario, prezzo, quantità, unione e altro) con la riga iniziale, quella finale e i campi cambiati."/>
                       </Properties>
@@ -7844,6 +7871,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_RipristinoModificheManuali">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_FrecciaSotto.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Ripristina le modifiche manuali da CSV"/>
                         <Property name="toolTipText" type="java.lang.String" value="Legge un file esportato con il pulsante qui sopra, mostra quante modifiche si ritrovano nell&apos;archivio attuale e, dopo conferma, le applica in memoria. Nulla è scritto su disco finché non premi Salva."/>
                       </Properties>
@@ -7853,6 +7883,9 @@
                     </Component>
                     <Component class="javax.swing.JButton" name="Opzioni_Varie_Bottone_CancellaDaCsv">
                       <Properties>
+                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                          <Image iconType="3" name="/Images/24_Cestino.png"/>
+                        </Property>
                         <Property name="text" type="java.lang.String" value="Cancella movimenti da un elenco CSV"/>
                         <Property name="toolTipText" type="java.lang.String" value="Legge un file CSV con un elenco di ID o di valori di campi, mostra quali movimenti corrispondono e, dopo conferma, li cancella in memoria. Nulla è scritto su disco finché non premi Salva."/>
                       </Properties>

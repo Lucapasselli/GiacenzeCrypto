@@ -78,9 +78,12 @@ final class GUI_ConversioneNFT extends JDialog {
             Riempi();
         });
 
+        Icone.Imposta(explorer, "ApriLink");
         explorer.addActionListener(e -> CercaSullExplorer());
+        Icone.Imposta(dividi, "Separa");
         dividi.addActionListener(e -> Dividi());
         JButton annulla = new JButton("Annulla");
+        Icone.Imposta(annulla, "Annulla");
         annulla.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(explorer);

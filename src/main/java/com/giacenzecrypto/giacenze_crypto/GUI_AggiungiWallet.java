@@ -230,7 +230,9 @@ final class GUI_AggiungiWallet extends JDialog {
         basso.add(scarica, BorderLayout.WEST);
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         JButton annulla = new JButton("Annulla");
+        Icone.Imposta(annulla, "Annulla");
         annulla.addActionListener(e -> dispose());
+        Icone.Imposta(aggiungi, "Nuovo");
         aggiungi.addActionListener(e -> Conferma());
         pulsanti.add(annulla);
         pulsanti.add(aggiungi);

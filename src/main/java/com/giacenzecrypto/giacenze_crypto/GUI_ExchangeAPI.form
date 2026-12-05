@@ -446,6 +446,9 @@
             </Container>
             <Component class="javax.swing.JButton" name="Binance_BottoneAggiungi">
               <Properties>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/Images/24_Nuovo.png"/>
+                </Property>
                 <Property name="text" type="java.lang.String" value="Aggiungi"/>
               </Properties>
               <Events>
@@ -454,6 +457,9 @@
             </Component>
             <Component class="javax.swing.JButton" name="Binance_BottoneRimuovi">
               <Properties>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/Images/24_Cestino.png"/>
+                </Property>
                 <Property name="text" type="java.lang.String" value="Rimuovi"/>
               </Properties>
               <Events>

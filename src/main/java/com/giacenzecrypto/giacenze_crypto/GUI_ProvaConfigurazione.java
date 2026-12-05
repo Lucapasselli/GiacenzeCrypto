@@ -93,8 +93,10 @@ public class GUI_ProvaConfigurazione extends JDialog {
         Schede.addTab("Saldi per moneta", Scorrimento(ModelloSaldi, 200, 140, 200, 200, 200));
         Schede.addTab("Righe scartate", Scorrimento(ModelloScarti, 230, 790));
 
+        Icone.Imposta(Ripeti, "Aggiorna");
         Ripeti.setToolTipText("Rilegge la configurazione e il CSV: per vedere subito l'effetto di una correzione al JSON");
         Ripeti.addActionListener(e -> Ripeti());
+        Icone.Imposta(Copia, "Copia");
         Copia.setToolTipText("<html>Copia il resoconto in testo semplice, da incollare in un chatbot insieme alla configurazione.<br>"
                 + "Contiene le righe scartate cosi' come sono nel CSV: controlla che non ci siano dati che non vuoi condividere.</html>");
         Copia.addActionListener(e -> {
@@ -104,10 +106,12 @@ public class GUI_ProvaConfigurazione extends JDialog {
                     + "dati che non vuoi condividere, come identificativi o indirizzi.",
                     "Copia resoconto", JOptionPane.INFORMATION_MESSAGE);
         });
+        Icone.Imposta(Condividi, "Condividi");
         Condividi.setToolTipText("<html>Propone la configurazione al catalogo della community, dopo una prova senza problemi.<br>"
                 + "Diventa scaricabile dagli altri utenti solo dopo il controllo dell'autore del programma.</html>");
         Condividi.addActionListener(e -> GUI_CondividiConfigurazione.Mostra(this, this.Json, this.Esito));
         JButton Chiudi = new JButton("Chiudi");
+        Icone.Imposta(Chiudi, "Annulla");
         Chiudi.addActionListener(e -> dispose());
         JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         Pulsanti.add(Ripeti);

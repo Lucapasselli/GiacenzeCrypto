@@ -530,6 +530,7 @@ public class GUI_Normativa_Pannello extends javax.swing.JPanel {
             }
         });
 
+        Bottone_ApriFonte.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_ApriLink.png"))); // NOI18N
         Bottone_ApriFonte.setText("Apri fonte ufficiale");
         Bottone_ApriFonte.setToolTipText("Apre nel browser l'indirizzo da cui il documento è stato scaricato, per confrontarlo con l'originale");
         Bottone_ApriFonte.addActionListener(new java.awt.event.ActionListener() {

@@ -143,12 +143,14 @@ public class GUI_CancellaDaCsv extends JDialog {
         Scorrimento.setPreferredSize(new Dimension(1100, 380));
 
         int t = Esito.ids().size();
-        JButton Prosegui = new JButton(t == 1 ? "Prosegui con 1 movimento..." : "Prosegui con " + t + " movimenti...");
+        JButton Prosegui = new JButton(t == 1 ? "Prosegui con 1 movimento" : "Prosegui con " + t + " movimenti");
+        Icone.Imposta(Prosegui, "Cestino");
         Prosegui.addActionListener(e -> {
             Confermato = true;
             dispose();
         });
         JButton Annulla = new JButton("Annulla");
+        Icone.Imposta(Annulla, "Annulla");
         Annulla.addActionListener(e -> dispose());
         JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         Pulsanti.add(Annulla);

@@ -71,6 +71,7 @@ private static final long serialVersionUID = 5L;
         jTextArea1.setText("Legenda Tipi Errore :\n1 - Movimento non in Euro, non viene contabilizzato\n2 - Movimento sconosciuto, bisogna indicare se il movimento è in uscita o in ingresso\n     (Se non viene fatto non verrà considerato nel calcolo delle giacenze media e nei saldi iniziali/finali)\n     Selezionare la riga e utilizzare il bottone a destra per indicare il tipo di movimento.");
         jScrollPane1.setViewportView(jTextArea1);
 
+        jButton1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Classifica.png"))); // NOI18N
         jButton1.setText("Indicare Tipo Movimento");
         jButton1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

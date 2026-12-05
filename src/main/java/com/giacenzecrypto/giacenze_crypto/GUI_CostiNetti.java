@@ -94,6 +94,7 @@ public class GUI_CostiNetti extends JDialog {
 
         nascondiZero.addActionListener(e -> riempi());
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel sotto = new JPanel(new BorderLayout());
         sotto.setBorder(BorderFactory.createEmptyBorder(8, 12, 12, 12));

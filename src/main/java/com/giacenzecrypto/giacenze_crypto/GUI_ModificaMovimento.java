@@ -406,7 +406,7 @@ private static final long serialVersionUID = 9L;
             }
         });
 
-        Bottone_ImportaTransazione.setText("Importa da blockchain...");
+        Bottone_ImportaTransazione.setText("Importa da blockchain");
         Bottone_ImportaTransazione.setToolTipText("Importa una transazione di un wallet già importato conoscendo il suo hash");
         Bottone_ImportaTransazione.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

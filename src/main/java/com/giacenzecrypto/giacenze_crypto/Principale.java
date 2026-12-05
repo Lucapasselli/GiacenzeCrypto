@@ -560,6 +560,10 @@ private static final long serialVersionUID = 3L;
         });
         AnalisiCrypto.insertTab("Fallimenti piattaforme", null, AnalisiCrypto_Fallimenti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, GiacenzeaData) + 1);
+        //Analisi Crypto, scheda "Prestiti" (scritta a mano): prestiti, chiusure e problemi ricavati dai movimenti (05/12/2026)
+        AnalisiCrypto_Prestiti_Pannello = new GUI_Prestiti_Pannello(this::Funzioni_AggiornaTutto);
+        AnalisiCrypto.insertTab("Prestiti", null, AnalisiCrypto_Prestiti_Pannello, null,
+                SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Fallimenti_Pannello) + 1);
         //Scheda "Grafico" del dettaglio di Giacenze a data: il clic su un marcatore mostra il movimento nella tabella
         GiacenzeaData_Grafico = new GiacenzeaData_Grafico();
         GiacenzeaData_Grafico.setAlClicMovimento(this::GiacenzeaData_MostraMovimentoInTabella);
@@ -2008,6 +2012,7 @@ private static final long serialVersionUID = 3L;
 
         Bottone_Errori.setFont(new java.awt.Font("Noto Sans", 1, 18)); // NOI18N
         Bottone_Errori.setForeground(Tabelle.rossoElimina);
+        Bottone_Errori.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Alert.png"))); // NOI18N
         Bottone_Errori.setText("Errori (0)");
         Bottone_Errori.setToolTipText("<html>Attenzione!<br>Sono presenti errori che se non corretti possono portare ad errori di calcolo sulle plusvalenze.<br>Premere per sistemare.</html>");
         Bottone_Errori.setEnabled(false);
@@ -2045,6 +2050,7 @@ private static final long serialVersionUID = 3L;
 
         TransazioniCrypto_Bottone_AggiorbaVersione.setFont(new java.awt.Font("Noto Sans", 0, 12)); // NOI18N
         TransazioniCrypto_Bottone_AggiorbaVersione.setForeground(Tabelle.rosso);
+        TransazioniCrypto_Bottone_AggiorbaVersione.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
         TransazioniCrypto_Bottone_AggiorbaVersione.setText("<html><center><b>E' DISPONIBILE UNA NUOVA VERSIONE DI<br>\nGIACENZE CRYPTO.<br>\nPREMERE QUI PER SCARICARE.</b></html>");
         TransazioniCrypto_Bottone_AggiorbaVersione.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3205,6 +3211,7 @@ private static final long serialVersionUID = 3L;
 
         GiacenzeaData_Gruppo_ComboBox.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Tutti" }));
 
+        GiacenzeaData_Bottone_AzzeraFiltri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_ImbutoX.png"))); // NOI18N
         GiacenzeaData_Bottone_AzzeraFiltri.setText("Azzera filtri");
         GiacenzeaData_Bottone_AzzeraFiltri.setToolTipText("Riporta gruppo wallet, wallet e sottowallet su Tutti. Non ricalcola: poi premere Calcola.");
         GiacenzeaData_Bottone_AzzeraFiltri.addActionListener(new java.awt.event.ActionListener() {
@@ -5370,6 +5377,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Opzioni_Emoney_Bottone_Precompila.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Auto.png"))); // NOI18N
         Opzioni_Emoney_Bottone_Precompila.setText("<html><h2>Precompilazione rapida</h2></html>");
         Opzioni_Emoney_Bottone_Precompila.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -6132,6 +6140,7 @@ private static final long serialVersionUID = 3L;
         Opzioni_Varie_Titolo_Documentazione.setFont(Opzioni_Varie_Titolo_Documentazione.getFont().deriveFont(Opzioni_Varie_Titolo_Documentazione.getFont().getStyle() | java.awt.Font.BOLD));
         Opzioni_Varie_Titolo_Documentazione.setText("Documentazione");
 
+        Opzioni_Varie_Bottone_Disclaimer.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Info.png"))); // NOI18N
         Opzioni_Varie_Bottone_Disclaimer.setText("Disclaimer");
         Opzioni_Varie_Bottone_Disclaimer.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -6139,6 +6148,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Opzioni_Varie_Bottone_ProblemiNoti.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Attenzione.png"))); // NOI18N
         Opzioni_Varie_Bottone_ProblemiNoti.setText("Avvertenze / Problemi Noti");
         Opzioni_Varie_Bottone_ProblemiNoti.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -6165,6 +6175,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Opzioni_Varie_Bottone_InviaLog.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Invia.png"))); // NOI18N
         Opzioni_Varie_Bottone_InviaLog.setText("Invia log all'autore per una segnalazione");
         Opzioni_Varie_Bottone_InviaLog.setToolTipText("Apre una finestra in cui rivedere e modificare i log anonimizzati prima di inviarli all'autore per la diagnosi di un problema.");
         Opzioni_Varie_Bottone_InviaLog.addActionListener(new java.awt.event.ActionListener() {
@@ -6173,6 +6184,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Opzioni_Varie_Bottone_VerificaServizi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cerca.png"))); // NOI18N
         Opzioni_Varie_Bottone_VerificaServizi.setText("Verifica la disponibilità dei servizi");
         Opzioni_Varie_Bottone_VerificaServizi.setToolTipText("Controlla la raggiungibilità e i tempi di risposta dei servizi esterni che usa il programma (prezzi, tassi di cambio, blockchain, exchange, aggiornamenti) e di Node.js, e dice cosa non va.");
         Opzioni_Varie_Bottone_VerificaServizi.addActionListener(new java.awt.event.ActionListener() {
@@ -6186,6 +6198,7 @@ private static final long serialVersionUID = 3L;
 
         Opzioni_Varie_Etichetta_ModificheManuali.setText("Elenco dei movimenti modificati a mano, per conservarlo e riapplicarlo dopo una reimportazione.");
 
+        Opzioni_Varie_Bottone_ModificheManuali.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
         Opzioni_Varie_Bottone_ModificheManuali.setText("Esporta le modifiche manuali dei movimenti (CSV)");
         Opzioni_Varie_Bottone_ModificheManuali.setToolTipText("Scrive in un file CSV l'elenco dei movimenti modificati a mano (orario, prezzo, quantità, unione e altro) con la riga iniziale, quella finale e i campi cambiati.");
         Opzioni_Varie_Bottone_ModificheManuali.addActionListener(new java.awt.event.ActionListener() {
@@ -6194,6 +6207,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Opzioni_Varie_Bottone_RipristinoModificheManuali.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
         Opzioni_Varie_Bottone_RipristinoModificheManuali.setText("Ripristina le modifiche manuali da CSV");
         Opzioni_Varie_Bottone_RipristinoModificheManuali.setToolTipText("Legge un file esportato con il pulsante qui sopra, mostra quante modifiche si ritrovano nell'archivio attuale e, dopo conferma, le applica in memoria. Nulla è scritto su disco finché non premi Salva.");
         Opzioni_Varie_Bottone_RipristinoModificheManuali.addActionListener(new java.awt.event.ActionListener() {
@@ -6202,6 +6216,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Opzioni_Varie_Bottone_CancellaDaCsv.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
         Opzioni_Varie_Bottone_CancellaDaCsv.setText("Cancella movimenti da un elenco CSV");
         Opzioni_Varie_Bottone_CancellaDaCsv.setToolTipText("Legge un file CSV con un elenco di ID o di valori di campi, mostra quali movimenti corrispondono e, dopo conferma, li cancella in memoria. Nulla è scritto su disco finché non premi Salva.");
         Opzioni_Varie_Bottone_CancellaDaCsv.addActionListener(new java.awt.event.ActionListener() {
@@ -10787,6 +10802,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private GUI_DocumentiFonte_Pannello GestioneDocumentale_Pannello = null;
     //Scheda "Fallimenti piattaforme" di Analisi Crypto, aggiunta nel costruttore dopo initComponents
     private GUI_FallimentiPiattaforme_Pannello AnalisiCrypto_Fallimenti_Pannello;
+    private GUI_Prestiti_Pannello AnalisiCrypto_Prestiti_Pannello;
 
     private void GestioneDocumentaleComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_GestioneDocumentaleComponentShown
         if (GestioneDocumentale_Pannello == null) {
@@ -15996,11 +16012,10 @@ if (erroreScelto != null) {
                                 }
                             }
                             else if (Principale_Errori.ID_PRESTITI_SENZA_ABBINAMENTO.equals(erroreScelto)) {
-                                //Indicare il debito estinto di una liquidazione cambia i calcoli: un solo ricalcolo alla fine
-                                if (Principale_PrestitiSenzaAbbinamento.Gestisci(this)) {
-                                    Funzioni_AggiornaTutto();
-                                    TabellaCryptodaAggiornare = false;
-                                }
+                                //La sezione Prestiti, scheda dei problemi: da lì "Correggi la chiusura" apre la finestra della classificazione
+                                SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                                SchedeAdattabili.Seleziona(AnalisiCrypto, AnalisiCrypto_Prestiti_Pannello);
+                                AnalisiCrypto_Prestiti_Pannello.MostraProblemi();
                             }
                             else if (Principale_Errori.ID_MOVIMENTI_COLLEGATI.equals(erroreScelto)) {
                                 //Ricostruire uno scambio cambia i calcoli: un solo ricalcolo alla fine, e nessun

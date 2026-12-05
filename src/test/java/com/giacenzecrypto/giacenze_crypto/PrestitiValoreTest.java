@@ -375,4 +375,224 @@ class PrestitiValoreTest {
         Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
         assertSame(vend[15], Prestiti.CorrispettivoFiscale(vend), "per le righe ordinarie si legge v[15] così com'è");
     }
+
+    @Test
+    void restituzioneInAltraMonetaConDebitoIndicatoChiudeIlPrestitoAlSuoValore() {
+        acquisto("2024-01-01 10:00", "BTC", "0.1", "3000");
+        String[] p = prestito("2024-02-01 10:00", "USDC", "5000", "4600");
+        String[] rest = restituzione("2024-03-01 10:00", "BTC", "0.1", "5200");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        uguale("2200", rest, "senza debito indicato: valore di mercato 5.200 meno costo 3.000, come prima");
+        assertEquals(java.util.List.of(rest[0]), Prestiti.SenzaPrestito());
+        assertTrue(Prestiti.ChiedereDebitoRestituzione(rest[0]), "nessun prestito in BTC, uno aperto in USDC: si chiede il debito");
+
+        Prestiti.ImpostaDebito(rest, "USDC", "5000");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        uguale("1600", rest, "corrispettivo 4.600 (valore dei fondi USDC ricevuti), costo 3.000: il debito entra nell'impronta");
+        assertTrue(Prestiti.SenzaPrestito().isEmpty());
+        assertEquals(0, Prestiti.Registro().Residui.get(p[0]).signum(), "il prestito in USDC è chiuso");
+        Prestiti.Esito e = Prestiti.Abbinamento(rest[0]);
+        assertTrue(e.ConDebito);
+        assertEquals("USDC", e.Moneta);
+        assertTrue(Prestiti.Spiegazione(rest[0]).get(0).startsWith("Debito estinto: 5000 USDC (restituiti 0.1 BTC)"),
+                Prestiti.Spiegazione(rest[0]).toString());
+        assertTrue(Prestiti.ChiedereDebitoRestituzione(rest[0]), "con il debito già indicato si richiede (riclassificazione)");
+    }
+
+    @Test
+    void restituzioneInAltraMonetaConInteressiLiValutaAlMercato() {
+        acquisto("2024-01-01 10:00", "BTC", "0.1", "3000");
+        prestito("2024-02-01 10:00", "USDC", "5000", "4600");
+        String[] rest = restituzione("2024-03-01 10:00", "BTC", "0.1", "5250");
+        Prestiti.ImpostaDebito(rest, "USDC", "5250");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        //5.000 USDC chiusi al valore del prestito (4.600), 250 USDC di interessi al mercato: 5.250 × 250 / 5.250 = 250
+        uguale("1850", rest, "corrispettivo 4.850, costo 3.000");
+        assertTrue(Prestiti.SenzaPrestito().isEmpty());
+    }
+
+    @Test
+    void debitoNellaStessaMonetaNonConta() {
+        acquisto("2024-01-01 09:00", "USDC", "100", "90");
+        prestito("2024-01-01 10:00", "USDC", "500", "460");
+        String[] rest = restituzione("2024-03-01 10:00", "USDC", "600", "570");
+        Prestiti.ImpostaDebito(rest, "USDC", "500");
+
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        assertNull(Prestiti.DebitoRestituzione(rest));
+        Prestiti.Esito e = Prestiti.Abbinamento(rest[0]);
+        assertFalse(e.ConDebito);
+        assertEquals(0, new BigDecimal("600").compareTo(e.Base), "la restituzione chiude la quantità che esce, non il debito indicato");
+        //Corrispettivo 460 + 100 × 570 / 600 = 555, costo LIFO 460 (prestito) + 90 (acquisto) = 550
+        uguale("5", rest, "come senza debito indicato");
+        assertFalse(Prestiti.ChiedereDebitoRestituzione(rest[0]), "con un prestito aperto nella moneta restituita non si chiede");
+    }
+
+    @Test
+    void ilDebitoSceltoRestaAncheConUnPrestitoNellaMonetaRestituita() {
+        acquisto("2024-01-01 09:00", "BTC", "0.1", "3000");
+        String[] usdc = prestito("2024-02-01 10:00", "USDC", "5000", "4600");
+        String[] rest = restituzione("2024-03-01 10:00", "BTC", "0.1", "5250");
+        Prestiti.ImpostaDebito(rest, "USDC", "5250");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        uguale("1850", rest, "chiude il debito USDC");
+
+        //Classificato dopo: un prestito in BTC che viene prima della restituzione. Il debito scelto resta (D-P1), solo un avviso
+        String[] btc = prestito("2024-01-15 10:00", "BTC", "0.1", "2800");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+
+        //corrispettivo invariato 4.850, costo LIFO ora i BTC del prestito (2.800)
+        uguale("2050", rest, "il debito USDC resta, il costo è quello dei BTC ricevuti in prestito");
+        assertEquals(0, Prestiti.Registro().Residui.get(usdc[0]).signum(), "il prestito in USDC è chiuso");
+        assertEquals(0, Prestiti.Registro().Residui.get(btc[0]).compareTo(new java.math.BigDecimal("0.1")), "il prestito in BTC resta aperto");
+        Prestiti.Esito e = Prestiti.Abbinamento(rest[0]);
+        assertTrue(e.ConDebito);
+        assertEquals("BTC", e.AvvisoMoneta);
+        assertTrue(Prestiti.Registro().Incoerenze.stream().anyMatch(x -> x.Id().equals(rest[0]) && x.Avviso()));
+        assertTrue(Prestiti.Spiegazione(rest[0]).stream().anyMatch(x -> x.startsWith("Avviso: prima di questa restituzione c'è un prestito aperto in BTC")),
+                Prestiti.Spiegazione(rest[0]).toString());
+    }
+
+    @Test
+    void situazioneEPropostaPerLaFinestraDiChiusura() {
+        String[] a = prestito("2024-01-10 10:00", "USDC", "500", "450");
+        String[] b = prestito("2024-02-10 10:00", "USDC", "300", "270");
+        String[] r1 = restituzione("2024-02-20 10:00", "USDC", "10", "9");
+        Prestiti.ImpostaChiusura(r1, null, null, new BigDecimal("25"), null);
+        String[] r2 = restituzione("2024-03-10 10:00", "USDC", "600", "570");
+        //più avanti una restituzione sceglie 100 del prestito B: per r2 B ha 200 disponibili
+        String[] r3 = restituzione("2024-04-10 10:00", "USDC", "100", "95");
+        Prestiti.ImpostaChiusura(r3, null, null, BigDecimal.ZERO, java.util.List.of(new Prestiti.Scelta(b[0], new BigDecimal("100"))));
+
+        Prestiti.Situazione s = Prestiti.SituazionePrima(r2[0]);
+        assertEquals(2, s.Prestiti().size());
+        assertEquals(0, s.Prestiti().get(1).Disponibile().compareTo(new BigDecimal("200")), "100 riservati da aprile");
+        assertEquals(0, s.InteressiDi("USDC").compareTo(new BigDecimal("15")), "25 dichiarati a febbraio, 10 pagati");
+        //600 = 15 di interessi aperti + 585 di capitale: 500 di A e 85 di B
+        Prestiti.Proposta p = Prestiti.Proponi(s, "USDC", new BigDecimal("600"));
+        assertEquals(0, p.Interessi().compareTo(new BigDecimal("15")));
+        assertEquals(0, p.Capitale().get(a[0]).compareTo(new BigDecimal("500")));
+        assertEquals(0, p.Capitale().get(b[0]).compareTo(new BigDecimal("85")));
+        //1.000 restituiti: la proposta resta ai 15 aperti, la parte oltre i 700 disponibili non diventa interessi (difetto B)
+        Prestiti.Proposta oltre = Prestiti.Proponi(s, "USDC", new BigDecimal("1000"));
+        assertEquals(0, oltre.Interessi().compareTo(new BigDecimal("15")));
+    }
+
+    @Test
+    void anteprimaDellaFinestraComeIlRegistro() {
+        prestito("2024-01-10 10:00", "USDC", "1000", "900");
+        String[] r1 = restituzione("2024-03-10 10:00", "USDC", "400", "380");
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put(Prestiti.CHIAVE_INTERESSI_MATURATI, "30");
+        Prestiti.Esito e = Prestiti.Simula(r1[0], d);
+        assertEquals(0, e.Corrispettivo(new BigDecimal("380")).compareTo(new BigDecimal("361.50")));
+        assertTrue(Derivati.Dati(r1).isEmpty(), "l'anteprima non scrive sulla riga");
+    }
+
+    @Test
+    void senzaPrestitiApertiNonSiChiedeIlDebito() {
+        acquisto("2024-01-01 10:00", "BTC", "0.1", "3000");
+        String[] rest = restituzione("2024-03-01 10:00", "BTC", "0.1", "5200");
+        assertFalse(Prestiti.ChiedereDebitoRestituzione(rest[0]));
+        String[] vend = vendita("2024-03-02 10:00", "BTC", "0.01", "520");
+        assertFalse(Prestiti.ChiedereDebitoRestituzione(vend[0]), "solo le restituzioni");
+    }
+
+    // ------------------------------------------------------------------ difetti del controllo del 05/12/2026
+
+    @Test
+    void unaSceltaSuccessivaRicalcolaLeRestituzioniPrecedentiAncheInIncrementale() {
+        int Prima = Calcoli_PlusvalenzeNew.MOVIMENTI_PER_CHECKPOINT;
+        //Un checkpoint a ogni movimento: senza l'impronta del prestito la ripartenza sarebbe dalla riga della scelta (difetto A)
+        Calcoli_PlusvalenzeNew.MOVIMENTI_PER_CHECKPOINT = 1;
+        try {
+            String[] a = prestito("2024-01-10 10:00", "USDC", "500", "400");
+            prestito("2024-02-10 10:00", "USDC", "300", "300");
+            String[] r1 = restituzione("2024-03-10 10:00", "USDC", "100", "95");
+            String[] r2 = restituzione("2024-04-10 10:00", "USDC", "450", "430");
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            //Una seconda passata assesta le opzioni lette alla prima: da qui le passate sono incrementali
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            //r1 dal più vecchio: 100 di A, 80 €
+            assertEquals(0, new BigDecimal("80").compareTo(new BigDecimal(Prestiti.CorrispettivoFiscale(r1))));
+            BigDecimal PlusPrima = plus(r1);
+
+            //aprile sceglie 450 di A: a marzo di A restano 50 (40 €), gli altri 50 vengono da B (50 €)
+            Prestiti.ImpostaChiusura(r2, null, null, BigDecimal.ZERO, java.util.List.of(new Prestiti.Scelta(a[0], new BigDecimal("450"))));
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            assertFalse(Calcoli_PlusvalenzeNew.UltimaPassata_Completa, "deve essere una passata incrementale");
+            assertEquals(0, new BigDecimal("90").compareTo(new BigDecimal(Prestiti.CorrispettivoFiscale(r1))));
+            assertEquals(0, PlusPrima.add(BigDecimal.TEN).compareTo(plus(r1)), "la plusvalenza di marzo segue il corrispettivo nuovo");
+            String Incrementale = r1[19];
+
+            Calcoli_PlusvalenzeNew.InvalidaStatoIncrementale();
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            assertEquals(0, new BigDecimal(Incrementale).compareTo(plus(r1)), "la passata completa dà lo stesso");
+
+            //togliendo la scelta marzo torna come prima, sempre in incrementale
+            Prestiti.ImpostaChiusura(r2, null, null, BigDecimal.ZERO, null);
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            assertFalse(Calcoli_PlusvalenzeNew.UltimaPassata_Completa);
+            assertEquals(0, PlusPrima.compareTo(plus(r1)));
+        } finally {
+            Calcoli_PlusvalenzeNew.MOVIMENTI_PER_CHECKPOINT = Prima;
+        }
+    }
+
+    @Test
+    void senzaPrestitiApertiLaPropostaNonFaDiventareTuttoInteressi() {
+        String[] r = restituzione("2024-03-10 10:00", "USDC", "400", "380");
+        Prestiti.Situazione s = Prestiti.SituazionePrima(r[0]);
+        Prestiti.Proposta p = Prestiti.Proponi(s, "USDC", new BigDecimal("400"));
+        assertEquals(0, p.Interessi().signum(), "nessun interesse aperto, nessun interesse proposto (difetto B)");
+        assertTrue(p.Capitale().isEmpty());
+        Prestiti.ImpostaChiusura(r, null, null, p.Interessi(), null);
+        assertTrue(Prestiti.SenzaPrestito(Principale.MappaCryptoWallet.values()).contains(r[0]), "senza prestito resta fra gli Errori");
+
+        //il prestito classificato dopo, con data precedente, chiude la restituzione
+        prestito("2024-01-10 10:00", "USDC", "1000", "900");
+        Prestiti.Esito e = Prestiti.Costruisci(Principale.MappaCryptoWallet.values(), Prestiti.Gruppo(false)).Chiusure.get(r[0]);
+        assertEquals(0, e.Chiusa.compareTo(new BigDecimal("400")));
+        assertEquals(0, e.Corrispettivo(new BigDecimal("380")).compareTo(new BigDecimal("360")));
+    }
+
+    @Test
+    void interessiDichiaratiSenzaNessunPrestitoVannoFraGliErrori() {
+        String[] r = restituzione("2024-03-10 10:00", "USDC", "30", "28.50");
+        Prestiti.ImpostaChiusura(r, null, null, new BigDecimal("30"), null);
+        assertTrue(Prestiti.SenzaPrestito(Principale.MappaCryptoWallet.values()).contains(r[0]),
+                "interessi senza un prestito di cui essere interessi");
+        //con un prestito aperto gli stessi interessi non sono un errore
+        prestito("2024-01-10 10:00", "USDC", "1000", "900");
+        assertFalse(Prestiti.SenzaPrestito(Principale.MappaCryptoWallet.values()).contains(r[0]));
+    }
+
+    @Test
+    void laFinestraVedeIlDisponibileELAnteprimaComeIlCalcoloVero() {
+        String[] a = prestito("2024-01-10 10:00", "USDC", "500", "500");
+        String[] b = prestito("2024-02-10 10:00", "USDC", "300", "240");
+        restituzione("2024-03-10 10:00", "USDC", "100", "100");
+        String[] x = restituzione("2024-03-20 10:00", "USDC", "100", "100");
+        String[] r2 = restituzione("2024-04-10 10:00", "USDC", "450", "450");
+        Prestiti.ImpostaChiusura(r2, null, null, BigDecimal.ZERO, java.util.List.of(new Prestiti.Scelta(a[0], new BigDecimal("450"))));
+
+        //marzo: di A restano 50 liberi (450 riservati ad aprile), quindi il FIFO prende 50 di A e 50 di B (difetto C)
+        Prestiti.Situazione s = Prestiti.SituazionePrima(x[0]);
+        assertEquals(0, s.Prestiti().get(0).Disponibile().signum(), "A tutto riservato ad aprile");
+        assertEquals(0, s.Prestiti().get(1).Disponibile().compareTo(new BigDecimal("250")), "B: 300 meno i 50 presi a marzo");
+
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put(Prestiti.CHIAVE_INTERESSI_MATURATI, "0");
+        Prestiti.Esito Anteprima = Prestiti.Simula(x[0], d);
+        Prestiti.ImpostaChiusura(x, null, null, BigDecimal.ZERO, null);
+        Prestiti.Esito Vero = Prestiti.Costruisci(Principale.MappaCryptoWallet.values(), Prestiti.Gruppo(false)).Chiusure.get(x[0]);
+        assertEquals(0, Anteprima.Corrispettivo(new BigDecimal("100")).compareTo(Vero.Corrispettivo(new BigDecimal("100"))));
+        assertEquals(b[0], Anteprima.Quote.get(0).IdPrestito(), "chiude B, non A");
+        assertEquals(0, Anteprima.Corrispettivo(new BigDecimal("100")).compareTo(new BigDecimal("80")), "100 di B a 0,80");
+    }
 }

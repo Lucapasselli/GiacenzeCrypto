@@ -180,6 +180,26 @@ class AaveAutomaticoTest {
     }
 
     @Test
+    void laChiusuraPagaPrimaGliInteressiLettiDalBurn() {
+        fondi("2025-01-10 10:00", "0xb1", "1000", "900");
+        conio("2025-01-10 10:00", "borrow", "0xb1", "1000");
+        String[] p = pagamento("2025-03-10 10:00", "repayWithATokens", "0xr1", ATOKEN, NOME_ATOKEN, "300", "285");
+        String[] b = burn("2025-03-10 10:00", "repayWithATokens", "0xr1", "290");
+        //come la scrive AaveInteressi all'importazione: balanceIncrease del Burn del token di debito
+        Derivati.ImpostaDati(b, java.util.Map.of(AaveAutomatico.CHIAVE_INTERESSE_DEBITO, "10"));
+
+        classificaTutto();
+
+        java.util.Map<String, String> d = Derivati.Dati(m(p));
+        assertEquals(Prestiti.IMPUTAZIONE_INTERESSI, d.get(Prestiti.CHIAVE_IMPUTAZIONE));
+        assertEquals("10", d.get(Prestiti.CHIAVE_INTERESSE_CHIUSURA));
+        //debito estinto 290 + 10: 10 di interessi al mercato (285 x 10/300 = 9.50), 290 del prestito (900 x 290/1000 = 261)
+        Prestiti.Esito ab = Prestiti.Costruisci(Principale.MappaCryptoWallet.values(), v -> "Wallet 01").Chiusure.get(p[0]);
+        assertEquals(0, new BigDecimal("300").compareTo(ab.Base));
+        assertEquals(0, new BigDecimal("270.50").compareTo(ab.Corrispettivo(new BigDecimal("285"))));
+    }
+
+    @Test
     void repayConATokenELiquidazione() {
         fondi("2025-01-10 10:00", "0xb1", "1000", "900");
         conio("2025-01-10 10:00", "borrow", "0xb1", "1000");

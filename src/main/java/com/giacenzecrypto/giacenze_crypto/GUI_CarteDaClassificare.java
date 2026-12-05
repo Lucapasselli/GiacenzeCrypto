@@ -112,6 +112,7 @@ final class GUI_CarteDaClassificare extends JDialog {
         Tabelle.Tabelle_getSommeColonne(tabella);
 
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> {
             if (tabella.isEditing()) tabella.getCellEditor().stopCellEditing();
             dispose();

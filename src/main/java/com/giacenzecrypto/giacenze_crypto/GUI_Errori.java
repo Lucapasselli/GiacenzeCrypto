@@ -112,8 +112,10 @@ public class GUI_Errori extends JDialog {
         centro.add(scorri, BorderLayout.CENTER);
 
         correggi = new JButton("Correggi");
+        Icone.Imposta(correggi, "Modifica");
         correggi.addActionListener(e -> Conferma());
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(correggi);

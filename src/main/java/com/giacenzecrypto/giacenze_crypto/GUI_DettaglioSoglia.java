@@ -87,6 +87,7 @@ public class GUI_DettaglioSoglia extends JDialog {
         scorri.setPreferredSize(new Dimension(880, 420));
 
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pulsanti.add(chiudi);

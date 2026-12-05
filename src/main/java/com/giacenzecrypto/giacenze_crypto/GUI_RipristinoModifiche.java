@@ -212,11 +212,15 @@ public class GUI_RipristinoModifiche extends JDialog {
         JCheckBox TutteLeRighe = new JCheckBox("Mostra anche le righe senza nulla da applicare");
         TutteLeRighe.addActionListener(e -> Ordinatore.setRowFilter(TutteLeRighe.isSelected() ? null : SoloEseguibili));
         JButton Tutte = new JButton("Spunta tutte");
+        Icone.Imposta(Tutte, "SelezionaTutto");
         Tutte.addActionListener(e -> Spunta(true, Eseguibile));
         JButton Nessuna = new JButton("Togli tutte le spunte");
+        Icone.Imposta(Nessuna, "Deseleziona");
         Nessuna.addActionListener(e -> Spunta(false, Eseguibile));
         JButton Annulla = new JButton("Annulla");
+        Icone.Imposta(Annulla, "Annulla");
         Annulla.addActionListener(e -> dispose());
+        Icone.Imposta(Applica, "Salva");
         Applica.addActionListener(e -> {
             if (Tabella.isEditing()) {
                 Tabella.getCellEditor().stopCellEditing();

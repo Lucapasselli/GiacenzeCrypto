@@ -931,11 +931,9 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                     }
                     ModificaEffettuata=true;
                     setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-                    //Debito estinto (Prestiti, decisione D2 del 03/12/2026): con il dato la liquidazione chiude il prestito al suo
-                    //valore, senza resta al valore di mercato. Sempre in ordine: la proposta tiene conto delle precedenti
-                    for (String id : InOrdine) {
-                        ChiediDebitoEstinto(id, this);
-                    }
+                    //Prestiti chiusi, interessi e debito estinto (Prestiti, D2 del 03/12 e D-P2 del 05/12/2026): con il debito la
+                    //liquidazione chiude il prestito al suo valore, senza resta al valore di mercato
+                    ChiediChiusure(InOrdine, this);
                     String Testo = "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)";
                     if (DalCollaterale > 0) Testo = (DalCollaterale == 1 ? "La liquidazione riprende" : DalCollaterale + " liquidazioni riprendono")
                             + " le cripto dal collaterale bloccato del wallet, con due movimenti di sblocco nello stesso istante.<br><br>" + Testo;
@@ -948,6 +946,8 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                     ClassificaMovimenti(IDsTrans,CAMPO5_RESTITUZIONE_PRESTITO,CAMPO18_RESTITUZIONE_PRESTITO,Note,"",false);
                     ModificaEffettuata=true;
                     setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    //Quali prestiti chiude, interessi maturati e, con un'altra moneta, il debito estinto (D-P2, D-P4 del 05/12/2026)
+                    ChiediChiusure(IDsTrans, this);
                     Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
                     this.dispose();
                     return;
@@ -1334,6 +1334,22 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                             return false;
                         }
 
+                        //Scambio differito fra la stessa moneta: la permuterebbe con se stessa, e con il deposito prima del prelievo
+                        //le monete cedute sarebbero quelle ricevute con il deposito (saldo negativo e LiFo mancante). Si rifiuta prima di
+                        //toccare i movimenti. Solo qui, nella classificazione a mano: gli abbinamenti automatici non lo fanno già
+                        //(Dual Investment a moneta uguale ha la sua forma) e la riparazione degli scambi esistenti non va bloccata
+                        if (descrizione.equalsIgnoreCase("SCAMBIO CRYPTO DIFFERITO")) {
+                            String[] prelievo = MappaCryptoWallet.get(isPrelievo(idSelezionato) ? idSelezionato : IDTransazioneControparte);
+                            String[] deposito = MappaCryptoWallet.get(isPrelievo(idSelezionato) ? IDTransazioneControparte : idSelezionato);
+                            if (StessaMonetaScambioDifferito(prelievo, deposito)) {
+                                Messaggi.WarningMessage("Scambio differito non possibile",
+                                        "Il prelievo e il deposito sono della stessa moneta (" + Principale_FiltriMovimenti.EscapeHtml(prelievo[8].trim()) + "):<br>"
+                                        + "uno scambio differito permuterebbe la moneta con se stessa.<br>"
+                                        + "I due movimenti non sono stati abbinati.", this);
+                                return false;
+                            }
+                        }
+
                         //Se arrivo qua vuol dire che posso pulire il movimento
                         IDsTr=PulisciMovimentiAssociati(IDsTr);
                         String id=IDsTr.toArray()[0].toString();
@@ -1391,6 +1407,22 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         return false;
     }
 
+    /**
+     * Vero se prelievo e deposito sono della stessa moneta, quindi uno scambio differito fra i due non si può fare. Stessa moneta
+     * vuol dire stesso nome ({@code [8]} del prelievo e {@code [11]} del deposito), anche con address diversi: il nome è la
+     * chiave della pila LIFO, quindi due contratti con lo stesso nome finiscono comunque sulla stessa pila.
+     *
+     * <p>Lo scambio differito fra la stessa moneta permuterebbe la moneta con se stessa, e con il deposito prima del prelievo
+     * (forma con il token {@code X.DA_CONSEGNARE}) le monete cedute dallo scambio sarebbero proprio quelle che il deposito porta,
+     * che nel giro sono il risultato dello scambio: saldo negativo e LiFo mancante nello stesso istante.
+     */
+    static boolean StessaMonetaScambioDifferito(String[] Prelievo, String[] Deposito) {
+        if (Prelievo == null || Deposito == null) return false;
+        String MonetaUscita = Prelievo[8] == null ? "" : Prelievo[8].trim();
+        String MonetaEntrata = Deposito[11] == null ? "" : Deposito[11].trim();
+        return !MonetaUscita.isEmpty() && MonetaUscita.equals(MonetaEntrata);
+    }
+
     /** Vero se il deposito del giroconto FIAT non supera il prelievo (al più ne manca la commissione). */
     static boolean QtaGirocontoFiatAmmessa(String IDPrelievo, String IDDeposito) {
         String[] prelievo = MappaCryptoWallet.get(IDPrelievo);
@@ -1405,67 +1437,32 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }
 
     /**
-     * Chiede il debito estinto da una liquidazione e lo scrive nel campo dati della riga ({@link Prestiti#ImpostaDebito}). La
-     * proposta viene dal burn del token di debito AAVE o dall'unica moneta con prestiti aperti ({@link Prestiti#PropostaDebito}).
-     * Lasciato vuoto o annullato, la riga resta senza debito (un debito scritto prima si toglie) e la liquidazione vale il suo
-     * valore di mercato.
+     * Chiede per ogni restituzione o liquidazione indicata quali prestiti chiude, gli interessi maturati e, se serve, il debito
+     * estinto ({@link GUI_ChiusuraPrestito}, decisioni D-P2 e D-P4 del 05/12/2026). In ordine cronologico, così la proposta di
+     * ognuna tiene conto delle precedenti. Con "usa le proposte per le altre righe" le successive prendono la proposta senza
+     * finestra. Le chiusure di AAVE classificate da sole non si chiedono.
      *
-     * @return vero se il campo dati della riga è cambiato
+     * @return vero se almeno una riga è cambiata
      */
-    static boolean ChiediDebitoEstinto(String ID, java.awt.Window Owner) {
-        String[] v = Principale.MappaCryptoWallet.get(ID);
-        if (v == null || !Prestiti.IsLiquidazione(v)) return false;
-        //Un debito già scritto (riclassificazione) vale più della proposta
-        java.util.Map<String, String> Dati = Derivati.Dati(v);
-        String[] Proposta = Dati.containsKey(Prestiti.CHIAVE_DEBITO_MONETA)
-                ? new String[]{Dati.get(Prestiti.CHIAVE_DEBITO_MONETA), Dati.getOrDefault(Prestiti.CHIAVE_DEBITO_QTA, "")}
-                : Prestiti.PropostaDebito(ID);
-        String Proposto = Proposta[0].isEmpty() ? "" : (Proposta[1] + " " + Proposta[0]).trim();
-        java.util.Map<String, BigDecimal> Aperti = Prestiti.ApertiPrima(ID);
-        StringBuilder Elenco = new StringBuilder();
-        for (java.util.Map.Entry<String, BigDecimal> e : Aperti.entrySet()) {
-            Elenco.append("<br>&nbsp;&nbsp;").append(e.getValue().stripTrailingZeros().toPlainString()).append(" ").append(e.getKey());
+    static boolean ChiediChiusure(java.util.Collection<String> IDs, java.awt.Window Owner) {
+        java.util.TreeSet<String> Ordinati = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        Ordinati.addAll(IDs);
+        java.util.List<String> InOrdine = new java.util.ArrayList<>();
+        for (String id : Ordinati) {
+            if (GUI_ChiusuraPrestito.DaChiedere(Principale.MappaCryptoWallet.get(id))) InOrdine.add(id);
         }
-        String Messaggio = "Liquidazione del " + v[1] + " (" + v[10] + " " + v[8] + ").<br><br>"
-                + "Indica il debito estinto, quantità e moneta (per esempio 500 USDC).<br>"
-                + "Il corrispettivo della liquidazione sarà il valore dei fondi ricevuti con quel prestito.<br>"
-                + "Lasciando vuoto il corrispettivo è il valore di mercato del movimento.<br><br>"
-                + (Aperti.isEmpty() ? "Nessun prestito aperto nello stesso gruppo wallet." : "Prestiti aperti nello stesso gruppo wallet:" + Elenco);
-        while (true) {
-            AppDialog.DialogResult r = AppDialog.builder(Owner)
-                    .windowTitle("Debito estinto")
-                    .bodyTitle("Debito estinto dalla liquidazione")
-                    .showTitleInBody(true)
-                    .theme()
-                    .type(AppDialog.DialogType.INFO)
-                    .message(Messaggio)
-                    .inputField(Proposto, Proposto)
-                    .inputColumns(24)
-                    .action(AppDialog.DialogAction.builder("cancel", "Senza debito")
-                            .role(AppDialog.ActionRole.SECONDARY)
-                            .build())
-                    .action(AppDialog.DialogAction.builder("confirm", "Conferma")
-                            .role(AppDialog.ActionRole.PRIMARY)
-                            .build())
-                    .showDialog();
-            String Testo = r == null || !"confirm".equals(r.getActionId()) ? null : r.getInputValue();
-            if (Testo == null || Testo.isBlank()) {
-                //Senza debito: uno scritto prima non deve restare, la liquidazione torna al valore di mercato
-                if (!Derivati.Dati(v).containsKey(Prestiti.CHIAVE_DEBITO_MONETA)) return false;
-                MovimentiStorico.AccodaPrimaDiModificare(v, MovimentiStorico.OP_IN_PLACE);
-                Prestiti.ImpostaDebito(v, null, null);
-                return true;
-            }
-            String[] Debito = Prestiti.LeggiDebito(Testo);
-            if (Debito == null) {
-                Messaggi.WarningMessage("Debito non riconosciuto", "Scrivi la quantità e la moneta separate da uno spazio, per esempio 500 USDC.", Owner);
-                Proposto = Testo;
+        boolean Modificato = false, Proposte = false;
+        for (int i = 0; i < InOrdine.size(); i++) {
+            String id = InOrdine.get(i);
+            if (Proposte) {
+                if (GUI_ChiusuraPrestito.ApplicaProposta(id)) Modificato = true;
                 continue;
             }
-            MovimentiStorico.AccodaPrimaDiModificare(v, MovimentiStorico.OP_IN_PLACE);
-            Prestiti.ImpostaDebito(v, Debito[0], Debito[1]);
-            return true;
+            GUI_ChiusuraPrestito.Risposta r = GUI_ChiusuraPrestito.Chiedi(id, Owner, InOrdine.size() - i - 1);
+            if (r.Esito() != GUI_ChiusuraPrestito.Esito.ANNULLATO) Modificato = true;
+            if (r.ProposteAlleRestanti()) Proposte = true;
         }
+        return Modificato;
     }
 
     /**

@@ -286,7 +286,7 @@ mancano.
 
 ## I prezzi mancanti {#prezzi-mancanti}
 
-Dopo la media, il pulsante **Prezzi mancanti (N)...** si attiva se restano giorni senza prezzo. N è il numero di
+Dopo la media, il pulsante **Prezzi mancanti (N)** si attiva se restano giorni senza prezzo. N è il numero di
 giorni-moneta da sistemare. La finestra raggruppa i giorni in **tratti** di giorni consecutivi della stessa moneta:
 
 ![La finestra dei prezzi mancanti con il tratto del token ZZDEMO](immagini/isee/08.png)

@@ -178,6 +178,7 @@ final class GUI_DashboardMovimenti extends JDialog {
             }
         });
         JButton chiudi = new JButton("Chiudi");
+        Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel sotto = new JPanel(new BorderLayout());
         sotto.add(totale, BorderLayout.WEST);

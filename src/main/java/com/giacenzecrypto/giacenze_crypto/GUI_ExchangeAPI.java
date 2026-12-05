@@ -341,6 +341,7 @@ public class GUI_ExchangeAPI extends javax.swing.JDialog {
         });
         jScrollPane2.setViewportView(Binance_Tabella);
 
+        Binance_BottoneAggiungi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Nuovo.png"))); // NOI18N
         Binance_BottoneAggiungi.setText("Aggiungi");
         Binance_BottoneAggiungi.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -348,6 +349,7 @@ public class GUI_ExchangeAPI extends javax.swing.JDialog {
             }
         });
 
+        Binance_BottoneRimuovi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
         Binance_BottoneRimuovi.setText("Rimuovi");
         Binance_BottoneRimuovi.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

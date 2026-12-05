@@ -50,14 +50,17 @@ final class GUI_DashboardPersonalizza extends JDialog {
         elenchi.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
 
         JButton ripristina = new JButton("Ripristina predefinito");
+        Icone.Imposta(ripristina, "Ripristina");
         ripristina.setToolTipText("Tutti gli elementi visibili, nell'ordine iniziale (si salva con Applica)");
         ripristina.addActionListener(e -> {
             riquadri.Imposta(Principale_DashboardLayout.Predefinito(Principale_DashboardLayout.Riquadro.class));
             grafici.Imposta(Principale_DashboardLayout.Predefinito(Principale_DashboardLayout.Grafico.class));
         });
         JButton annulla = new JButton("Annulla");
+        Icone.Imposta(annulla, "Annulla");
         annulla.addActionListener(e -> dispose());
         JButton applica = new JButton("Applica");
+        Icone.Imposta(applica, "Salva");
         applica.addActionListener(e -> {
             sceltaRiquadri = riquadri.Voci();
             sceltaGrafici = grafici.Voci();
@@ -99,9 +102,11 @@ final class GUI_DashboardPersonalizza extends JDialog {
         JLabel t = new JLabel(titolo);
         t.setFont(t.getFont().deriveFont(java.awt.Font.BOLD));
         JButton su = new JButton("Su");
+        Icone.Imposta(su, "FrecciaSu");
         su.setToolTipText("Sposta prima l'elemento selezionato");
         su.addActionListener(e -> elenco.Sposta(-1));
         JButton giu = new JButton("Giù");
+        Icone.Imposta(giu, "FrecciaGiu");
         giu.setToolTipText("Sposta dopo l'elemento selezionato");
         giu.addActionListener(e -> elenco.Sposta(1));
         JPanel pulsanti = new JPanel();

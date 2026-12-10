@@ -552,6 +552,40 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
             }
      }
    
+    /** L'istante a cui si riferisce la maschera: quello del movimento (al secondo, dall'ID) o quello passato dal chiamante. */
+    private long IstanteMaschera() {
+        if (ID != null && Principale.MappaCryptoWallet.get(ID) != null) {
+            String[] Movimento = Principale.MappaCryptoWallet.get(ID);
+            String ora = Movimento[1] + ":" + Movimento[0].split("_")[0].substring(12);
+            return FunzioniDate.ConvertiDatainLongSecondo(ora);
+        }
+        return FunzioniDate.ConvertiDatainLongSecondo(FunzioniDate.ConvertiDatadaLongAlSecondo(TimeStamp));
+    }
+
+    /** I token della maschera con indirizzo di contratto: {simbolo, address, rete}. */
+    private java.util.List<String[]> TokenConAddress() {
+        java.util.List<String[]> token = new java.util.ArrayList<>();
+        if (ID != null && Principale.MappaCryptoWallet.get(ID) != null) {
+            String[] Movimento = Principale.MappaCryptoWallet.get(ID);
+            String rete = Funzioni.TrovaReteDaIMovimento(Movimento);
+            if (rete == null) rete = "";
+            for (int i = 0; i < 2; i++) {
+                String moneta = (i == 0) ? Movimento[8] : Movimento[11];
+                String address = (i == 0) ? Movimento[26] : Movimento[28];
+                if (moneta != null && !moneta.isBlank() && Funzioni_WalletDeFi.isValidAddress(address, rete)) {
+                    token.add(new String[]{moneta, address, rete});
+                }
+            }
+        } else {
+            for (Moneta m : new Moneta[]{MU, ME}) {
+                if (m == null || m.Moneta == null || m.Moneta.isBlank()) continue;
+                String rete = m.Rete != null && !m.Rete.isBlank() ? m.Rete : (Rete == null ? "" : Rete);
+                if (Funzioni_WalletDeFi.isValidAddress(m.MonetaAddress, rete)) token.add(new String[]{m.Moneta, m.MonetaAddress, rete});
+            }
+        }
+        return token;
+    }
+
     private void scaricaPrezziDaID(String id) {
         String[] Movimento = Principale.MappaCryptoWallet.get(id);
         if (Movimento == null) return;
@@ -585,6 +619,9 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
                 Prezzi.RecuperaTassidiCambiodaAddress_Coingecko(FunzioniDate.ConvertiDatadaLong(data), address, rete, moneta);
                 //DefiLlama all'istante esatto (la serie /chart non si usa piu')
                 PrezziDefiLlama.ScaricaIstante(data, address, rete);
+                //Le pool dei DEX da qui si chiedono sempre, anche con l'opzione spenta (scelta dell'utente del 09/12/2026): spenta,
+                //il prezzo si vede in tabella ma nessun calcolo lo usa finche' l'utente non lo applica
+                PrezziPoolDex.ScaricaIstante(data, address, rete, true);
             }
             ServizioPrezziClient.tentaRecupero(moneta, data);
             //Da "tutte le fonti" si scaricano anche gli omonimi di CoinMarketCap: l'utente sceglie quello giusto
@@ -618,6 +655,8 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
                 Prezzi.RecuperaTassidiCambiodaAddress_Coingecko(FunzioniDate.ConvertiDatadaLong(data), address, rete, nomeMoneta);
                 //DefiLlama all'istante esatto (la serie /chart non si usa piu')
                 PrezziDefiLlama.ScaricaIstante(data, address, rete);
+                //Come in scaricaPrezziDaID: le pool dei DEX sempre
+                PrezziPoolDex.ScaricaIstante(data, address, rete, true);
             }
             ServizioPrezziClient.tentaRecupero(nomeMoneta, data);
             Prezzi.RecuperaPrezziDaCoinMarketCap(nomeMoneta, data, true);
@@ -647,6 +686,7 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
         jLabel4 = new javax.swing.JLabel();
         Bottone_Personalizzato = new javax.swing.JButton();
         Bottone_RiscaricaPrezzi = new javax.swing.JButton();
+        Bottone_PoolDex = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("Gestione Prezzo");
@@ -741,6 +781,15 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
             }
         });
 
+        Bottone_PoolDex.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_DeFi.png"))); // NOI18N
+        Bottone_PoolDex.setText("Pool e liquidità");
+        Bottone_PoolDex.setToolTipText("Mostra le pool dei DEX del token, con prezzo e liquidità all'istante del movimento");
+        Bottone_PoolDex.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Bottone_PoolDexActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -759,6 +808,8 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
                             .addGroup(layout.createSequentialGroup()
                                 .addComponent(Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 230, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(Bottone_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                 .addComponent(Bottone_RiscaricaPrezzi, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
@@ -787,6 +838,7 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(Bottone_RiscaricaPrezzi, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(Bottone_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Personalizzato, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 52, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(9, 9, 9))
@@ -893,6 +945,11 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
         else CaricaTabellaPrezzi();
     }//GEN-LAST:event_Bottone_RiscaricaPrezziActionPerformed
 
+    private void Bottone_PoolDexActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_PoolDexActionPerformed
+        //Solo consultazione: GUI_PoolDex legge le pool dei token della maschera e non scrive nessun prezzo
+        GUI_PoolDex.Mostra(this, TokenConAddress(), IstanteMaschera());
+    }//GEN-LAST:event_Bottone_PoolDexActionPerformed
+
     private void Bottone_PersonalizzatoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_PersonalizzatoActionPerformed
         // TODO add your handling code here:
        // System.out.println(ID);
@@ -933,6 +990,7 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
     private javax.swing.JButton Bottone_Annulla;
     private javax.swing.JButton Bottone_OK;
     private javax.swing.JButton Bottone_Personalizzato;
+    private javax.swing.JButton Bottone_PoolDex;
     private javax.swing.JButton Bottone_RiscaricaPrezzi;
     private javax.swing.JTable Tabella_Prezzi;
     private javax.swing.JTable Tabella_PrezzoAttuale;

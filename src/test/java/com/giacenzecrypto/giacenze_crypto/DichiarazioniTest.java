@@ -70,6 +70,20 @@ class DichiarazioniTest {
         assertEquals("100", letta.Totali.get("Totale"));
         assertEquals(d.Impronta(), letta.Impronta());
         assertEquals(d.File, letta.File);
+        //Il profilo in cui è stata generata (ProfiliUtente) entra nel manifest, non nell'impronta
+        assertEquals(ProfiliUtente.Aperto().id(), letta.Profilo);
+        assertEquals(ProfiliUtente.Aperto().nome(), letta.ProfiloNome);
+        assertFalse(Dichiarazioni.DaAltroProfilo(letta));
+    }
+
+    @Test
+    void unaDichiarazioneDiUnAltroProfiloSiRiconosce() {
+        Dichiarazioni.Dichiarazione d = bozza(Dichiarazioni.Famiglia.RW, "2025", "1");
+        d.Profilo = "p-20261206-abcd";
+        assertTrue(Dichiarazioni.DaAltroProfilo(d));
+        //Un manifest di prima dei profili viene dal profilo principale
+        d.Profilo = "";
+        assertEquals(ProfiliUtente.ID_PREDEFINITO.equals(ProfiliUtente.Aperto().id()), !Dichiarazioni.DaAltroProfilo(d));
     }
 
     @Test

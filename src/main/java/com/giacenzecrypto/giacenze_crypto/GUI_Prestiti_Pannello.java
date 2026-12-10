@@ -43,6 +43,7 @@ public class GUI_Prestiti_Pannello extends JPanel {
     private final PaginaDettaglio Dettaglio = new PaginaDettaglio();
     private Principale_Prestiti.Quadro Quadro;
     private boolean InRiempimento;
+    private boolean DivisoreImpostato;
 
     private static final String TUTTI = "Tutti i gruppi";
     private static final String GRUPPO = "Gruppo wallet del prestito: lo chiudono solo restituzioni e liquidazioni dello stesso gruppo";
@@ -57,6 +58,8 @@ public class GUI_Prestiti_Pannello extends JPanel {
                 + "fondi o il giro di AAVE versione 3), le restituzioni e le liquidazioni che li chiudono."
                 + "\nUna chiusura vale quanto valevano i fondi del prestito per il capitale che chiude, e il valore di mercato per interessi e per "
                 + "la parte oltre il capitale."
+                + "\nIl costo di carico lo decide il LiFo: scarica i lotti più recenti della moneta, non per forza quelli del prestito che la riga chiude."
+                + "\nLa plusvalenza è la differenza fra corrispettivo e costo di carico."
                 + "\nSelezionando una riga, sotto le tabelle compare la sua spiegazione."
                 + "\nLe correzioni si fanno con Correggi la chiusura, sulle righe classificate a mano.");
         JPanel Filtri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -98,14 +101,17 @@ public class GUI_Prestiti_Pannello extends JPanel {
                 "Valore di quel capitale quando sono arrivati i fondi",
                 "Corrispettivo di tutto il movimento, compresi altri prestiti e interessi", null);
         MChiusure = Modello("Data", "Gruppo wallet", "Tipo", "Esce", "Moneta del prestito", "Debito estinto", "Capitale chiuso",
-                "Interessi e oltre il capitale", "Valore al prestito €", "Corrispettivo €", "Valore di mercato €", "Note", "ID");
-        TChiusure = Tabella(MChiusure, 12);
+                "Interessi e oltre il capitale", "Valore al prestito €", "Corrispettivo €", "Costo di carico €", "Plusvalenza €", "Valore di mercato €",
+                "Note", "ID");
+        TChiusure = Tabella(MChiusure, 14);
         Tabelle.TooltipHeaderColonne(TChiusure, "Data e ora del movimento", GRUPPO, "Restituzione, liquidazione o rinnovo",
                 "Quantità e moneta uscite con il movimento", "Moneta dei prestiti che il movimento chiude",
                 "Capitale più interessi estinti, nella moneta del prestito", "Capitale dei prestiti chiuso, nella moneta del prestito",
                 "Interessi e quantità oltre il capitale dei prestiti aperti: valgono il valore di mercato",
                 "Valore del capitale chiuso quando sono arrivati i fondi",
                 "Corrispettivo usato dal calcolo delle plusvalenze: valore al prestito più la parte al mercato",
+                "Costo dei lotti che il LiFo ha scaricato con il movimento, non per forza quelli del prestito chiuso",
+                "Corrispettivo meno costo di carico: nasce dalla differenza fra il valore del prestito e il costo dei lotti scaricati",
                 "Valore di mercato del movimento", "Prestiti scelti, interessi prima, interessi rimasti aperti, avvisi", null);
         MProblemi = Modello("Data", "Gruppo wallet", "Tipo", "Gravità", "Problema", "ID");
         TProblemi = Tabella(MProblemi, 5);
@@ -113,7 +119,7 @@ public class GUI_Prestiti_Pannello extends JPanel {
                 "Da correggere: la riga non è calcolata come indicato o non trova il prestito. Avviso: calcolata come scelta, da controllare",
                 "Cosa non torna", null);
         //Larghezze di partenza (colonne di vista, l'ID è tolto): le intestazioni lunghe restano intere, le note si stringono
-        int[] Larghezze = {120, 90, 90, 100, 150, 105, 115, 200, 150, 115, 150, 170};
+        int[] Larghezze = {125, 90, 90, 110, 80, 105, 110, 150, 130, 115, 125, 105, 120, 110};
         for (int i = 0; i < Larghezze.length; i++) TChiusure.getColumnModel().getColumn(i).setPreferredWidth(Larghezze[i]);
         TProblemi.getColumnModel().getColumn(4).setPreferredWidth(600);
 
@@ -132,9 +138,9 @@ public class GUI_Prestiti_Pannello extends JPanel {
         JScrollPane SD = new JScrollPane(Dettaglio);
         SD.getVerticalScrollBar().setUnitIncrement(16);
         SD.setBorder(BorderFactory.createTitledBorder("Dettaglio della riga selezionata"));
-        SD.setPreferredSize(new Dimension(100, 210));
+        SD.setPreferredSize(new Dimension(100, 330));
         JSplitPane DivisioneDettaglio = new JSplitPane(JSplitPane.VERTICAL_SPLIT, Schede, SD);
-        DivisioneDettaglio.setResizeWeight(0.6);
+        DivisioneDettaglio.setResizeWeight(0.5);
         add(DivisioneDettaglio, BorderLayout.CENTER);
 
         Aggiorna.addActionListener(e -> Ricarica());
@@ -163,7 +169,14 @@ public class GUI_Prestiti_Pannello extends JPanel {
         Correggi.addActionListener(e -> Correggi());
         Guida.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.PRESTITI, "sezione-prestiti"));
         addHierarchyListener(e -> {
-            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) Ricarica();
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                Ricarica();
+                //Alla prima apertura il dettaglio prende più spazio delle tabelle: con i lotti del LiFo la riga Plusvalenza deve vedersi senza scorrere
+                if (!DivisoreImpostato) {
+                    DivisoreImpostato = true;
+                    SwingUtilities.invokeLater(() -> DivisioneDettaglio.setDividerLocation(0.4));
+                }
+            }
         });
         //Il pannello nasce dopo initComponents: le icone nere vanno adattate al tema qui (Icone è idempotente)
         Icone.AdattaIconeAlTema(this);
@@ -236,7 +249,8 @@ public class GUI_Prestiti_Pannello extends JPanel {
         for (Principale_Prestiti.RigaChiusura c : Quadro.Chiusure()) {
             if (!DelGruppo(c.Gruppo())) continue;
             MChiusure.addRow(new Object[]{c.Data(), c.Gruppo(), c.Tipo(), c.Esce(), c.Moneta(), Q(c.Debito()), Q(c.Capitale()), Q(c.AlMercato()),
-                E(c.ValorePrestiti()), E(c.Corrispettivo()), E(c.Mercato()), c.Note(), c.Id()});
+                E(c.ValorePrestiti()), E(c.Corrispettivo()), c.CostoCarico() == null ? "" : E(c.CostoCarico()),
+                c.Plusvalenza() == null ? "" : E(c.Plusvalenza()), E(c.Mercato()), c.Note(), c.Id()});
         }
         MProblemi.setRowCount(0);
         int Errori = 0;

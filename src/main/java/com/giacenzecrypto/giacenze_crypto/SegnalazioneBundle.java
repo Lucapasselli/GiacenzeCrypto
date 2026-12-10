@@ -48,7 +48,7 @@ public final class SegnalazioneBundle {
      *         Lista vuota se non ne esiste nessuno.
      */
     public static List<File> fileLog() {
-        File cartella = new File(VarStatiche.getWorkingDirectory());
+        File cartella = new File(VarStatiche.getCartellaProfilo());
         File[] trovati = cartella.listFiles((dir, nome) -> nome.startsWith("GiacenzeCrypto.log"));
         if (trovati == null || trovati.length == 0) {
             return List.of();
@@ -81,7 +81,7 @@ public final class SegnalazioneBundle {
      *         file non esiste.
      */
     private static String dimensioneDbPrezzi() {
-        File f = new File(VarStatiche.getWorkingDirectory() + "prezzi.mv.db");
+        File f = new File(VarStatiche.getCartellaDatabase(RecuperoDatabase.FILE_PREZZI) + "prezzi.mv.db");
         if (!f.exists()) {
             return "n.d.";
         }
@@ -99,7 +99,7 @@ public final class SegnalazioneBundle {
         sb.append("=== SEGNALAZIONE GIACENZE CRYPTO — LOG COMPLETO (REDATTO) ===\n");
         sb.append(intestazione()).append("\n");
         if (files.isEmpty()) {
-            sb.append("(nessun file di log trovato in ").append(VarStatiche.getWorkingDirectory()).append(")\n");
+            sb.append("(nessun file di log trovato in ").append(VarStatiche.getCartellaProfilo()).append(")\n");
             return sb.toString();
         }
         for (int i = 0; i < files.size(); i++) {

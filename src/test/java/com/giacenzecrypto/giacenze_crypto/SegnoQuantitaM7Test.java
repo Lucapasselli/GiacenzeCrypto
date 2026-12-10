@@ -168,4 +168,29 @@ class SegnoQuantitaM7Test {
 
         assertEquals("Deposito", Trans.IdentificaTipoTransazioneCEX());
     }
+
+    // =============================================================================================
+    // Punti rimasti dopo M7 (B18, 2026-12-08)
+    // =============================================================================================
+
+    @Test
+    void togliSegnoLasciaIntattoLEsponente_B18() {
+        assertEquals("1.5E-8", Funzioni.TogliSegno("-1.5E-8"));
+        assertEquals("1.5E-8", Funzioni.TogliSegno("1.5E-8"));
+        assertEquals("2.5", Funzioni.TogliSegno(" -2.5 "));
+        assertEquals("3", Funzioni.TogliSegno("+3"));
+        assertNull(Funzioni.TogliSegno(null));
+    }
+
+    @Test
+    void quadroRwUnLottoPositivoInNotazioneScientificaEntraNellaPila_B18() {
+        java.util.Map<String, java.util.ArrayDeque<Calcoli_RW.ElementiStack>> pile = new java.util.HashMap<>();
+        Calcoli_RW.ElementiStack el = new Calcoli_RW.ElementiStack();
+        el.Moneta = "PEPE";
+        el.Qta = "2.5E-9";
+        //Col vecchio contains("-") finiva fra gli errori di giacenza negativa invece che nella pila
+        Calcoli_RW.StackLIFO_InserisciValoreFR(pile, "Wallet 01", el);
+        assertNotNull(pile.get("PEPE"));
+        assertEquals(1, pile.get("PEPE").size());
+    }
 }

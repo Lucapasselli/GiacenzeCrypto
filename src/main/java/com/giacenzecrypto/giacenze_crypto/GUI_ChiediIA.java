@@ -31,9 +31,9 @@ public class GUI_ChiediIA extends javax.swing.JDialog {
     private static final long serialVersionUID = 1L;
 
     private static final String OPZ_AVVISO = "IA_AvvisoPrivacy";
-    private static final String OPZ_CHATBOT = "IA_Chatbot";
-    private static final String OPZ_PROFILO = "IA_Profilo";
-    private static final String OPZ_FISCALE = "IA_Fiscale";
+    static final String OPZ_CHATBOT = "IA_Chatbot";
+    static final String OPZ_PROFILO = "IA_Profilo";
+    static final String OPZ_FISCALE = "IA_Fiscale";
 
     private final String ID;
 

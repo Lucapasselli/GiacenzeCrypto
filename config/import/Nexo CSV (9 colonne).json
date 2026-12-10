@@ -5,11 +5,11 @@
   "_commentoValuta": "Il controvalore nel file e' in USD ('USD Equivalent'), non in EUR: la colonna NON e' mappata, il prezzo storico in EUR lo recupera l'app (come per Binance). 'rinominaMonete' EURX->EUR: EURX e' il token euro di Nexo, cosi' 'Deposit To Exchange' (EUR->EURX) collassa a un semplice deposito di EUR. EURX infatti non è una crypto ma una rappresentazione dell'euro di Nexo",
   "_commentoData": "'Date / Time (UTC)' -> pattern 'yyyy-MM-dd HH:mm:ss', fuso UTC come dichiara l'intestazione. In questo formato le ore da 0 a 9 hanno sempre lo zero davanti ('06:00:00'), quindi 'HH' rigido va bene; nel formato a 11 colonne non e' cosi' (vedi il commento data della config gemella).",
   "_commentoNote": "'note': 7 -> la colonna Details finisce nel campo note del movimento (per i 'Top up' esterni e' l'hash della transazione on-chain). 'causalePerNota': i 'Top up Crypto' il cui Details indica un premio promozionale ('Campaign Rewards', 'Welcome Bonus', 'Cash-back Promo') sono reddito, non un semplice deposito: vengono riclassificati come REWARD/CASHBACK (categoria RW) invece che come deposito cripto a costo di carico pari al valore di mercato.",
-  "versione": "1.002",
+  "versione": "1.003",
   "centralizzato": true,
   "nomeExchange": "Nexo",
   "estrazione": "CSV 9 colonne (ATTENZIONE : in fase ALFA)",
-  "descrizione": "<html><div style='width:380px'>Nexo &ndash; export CSV delle transazioni, formato precedente al 2026-09 (senza le colonne Fee/Fee Currency, 9 in totale). Interessi (anche a termine) come EARN, <i>Exchange</i> come scambio cripto&ndash;cripto, il cashback 0,5% come CASHBACK, top&ndash;up e prelievi come trasferimento cripto. Il controvalore &egrave; ricavato in euro dall'app (nel file &egrave; in USD). I movimenti tra Savings e Term Wallet sono interni e non vengono importati; i trasferimenti verso e dal Nexo Pro sono importati come prelievi e depositi. Per un export piu&#39; recente a 11 colonne (con Fee/Fee Currency) usare invece la voce &quot;CSV 11 colonne&quot;.</div></html>",
+  "descrizione": "<html><div style='width:380px'>Nexo &ndash; export CSV delle transazioni, formato precedente al 2026-09 (senza le colonne Fee/Fee Currency, 9 in totale). Interessi (anche a termine) come EARN, <i>Exchange</i> come scambio cripto&ndash;cripto, il cashback 0,5% come CASHBACK, top&ndash;up e prelievi come trasferimento cripto. Il controvalore &egrave; ricavato in euro dall'app (nel file &egrave; in USD). I movimenti tra Savings e Term Wallet sono interni e non vengono importati; i trasferimenti verso e dal Nexo Pro sono importati come prelievi e depositi. Con la Credit Line e la carta in modalit&agrave; credito si importano il cashback in NEXO, gli scambi sulla garanzia, i fondi di un prestito e gli euro con cui si salda il debito, non le singole spese della carta. Per un export piu&#39; recente a 11 colonne (con Fee/Fee Currency) usare invece la voce &quot;CSV 11 colonne&quot;.</div></html>",
   "nomeWallet": "Principale",
   "separatore": ",",
   "encoding": "UTF-8",
@@ -32,6 +32,15 @@
   "consolidaRigheStessaData": false,
   "tolleranzaSecondiConsolidamento": 0,
   "causaliDifferite": [],
+  "_commentoCreditLine": "Credit Line e Nexo Card in modalita' credito (config a 11 colonne dalla v1.004, a 9 colonne dalla v1.003, segnalazione del 2026-12-09 su un export 2025). Il fido e' un debito in dollari tenuto da Nexo in unita' proprie, USDX e poi xUSD: non sono cripto e l'app non tiene il debito. Ogni riga che ha USDX o xUSD come Input Currency e' contabilita' del fido (prelievo dal fido della carta 'Credit Card Withdrawal Credit', cambio USDX->EURX della spesa, 'Nexo Card Purchase' in credito, commissione di cambio della carta, 'Manual Repayment', 'Interest Additional', 'Assimilation', 'Loan Withdrawal'): la prima 'regoleRiga' la rinomina 'Credit Line' -> IGNORA. Le causali vere restano fuori da mappaCausali, cosi' una loro forma diversa (la carta in modalita' debito, che spende EURX o cripto) torna fuori come CAUSALE SCONOSCIUTA invece di sparire. Eccezione: un cambio dal fido verso una moneta ('Exchange xUSD to USDC', i fondi di un prestito) diventa 'Fondi Credit Line', deposito della sola moneta ricevuta (la colonna 3 messa a 0 toglie la gamba in xUSD), da classificare. Gli euro escono solo quando l'utente salda il debito: 'Manual Sell Order' con Details 'Crypto Repayment' -> PRELIEVO FIAT (una cripto ceduta allo stesso modo diventa un prelievo cripto, 'tipoSeCrypto'); le sue gemelle 'Exchange Liquidation' EURX->USDX e 'Exchange Credit' EURX->EUR della spesa raccontano gli stessi euro -> IGNORA per Details. Le spese della carta (acquisti, rimborsi degli esercenti, storni del cashback) non sono movimenti: si leggono a parte. Il cashback in NEXO di ogni spesa ('Cashback') e' un CASHBACK come 'Exchange Cashback'. 'Transfer In/Out' fra Savings e Credit Line Wallet sono giroconti interni (la garanzia del fido) -> IGNORA per Details; 'Exchange Collateral' sono scambi veri fatti sulla garanzia. Le righe con Details 'rejected' non sono avvenute: l'ultima regola le rinomina 'Rifiutata' -> IGNORA.",
+  "regoleRiga": [
+    { "colonna": 2, "uguale": "USDX", "imposta": { "colonna": 1, "valore": "Credit Line" } },
+    { "colonna": 2, "uguale": "xUSD", "imposta": { "colonna": 1, "valore": "Credit Line" } },
+    { "colonna": 7, "contiene": "Exchange xUSD to", "imposta": { "colonna": 1, "valore": "Fondi Credit Line" } },
+    { "colonna": 7, "contiene": "Exchange USDX to", "imposta": { "colonna": 1, "valore": "Fondi Credit Line" } },
+    { "colonna": 1, "uguale": "Fondi Credit Line", "imposta": { "colonna": 3, "valore": "0" } },
+    { "colonna": 7, "contiene": "rejected", "imposta": { "colonna": 1, "valore": "Rifiutata" } }
+  ],
   "_commentoCausali": "I term deposit (Locking/Unlocking) sono giroconti interni tra Savings e Term Wallet -> IGNORA. 'Transfer From/To Pro Wallet' NON sono interni: il Nexo Pro e' un altro prodotto e i suoi scambi (es. USDT -> BTC) non compaiono in questo export, quindi chi manda USDT al Pro e ne riceve BTC avrebbe saldi sbagliati. Sono importati come prelievo/deposito cripto (TRASFERIMENTO-CRYPTO), da classificare a mano se serve. 'Exchange Deposited On' e' la riga gemella di 'Deposit To Exchange' (stesso EUR->EURX, stesso istante) -> IGNORA per non contare due volte. 'Exchange Cashback' e' il rimborso 0,5% sullo swap -> CASHBACK. 'Fixed Term Interest' e 'Interest' -> EARN. 'Top up Crypto'/'Withdrawal' -> deposito/prelievo cripto, MA un 'Top up Crypto' con Details promozionale ('Campaign Rewards', 'Welcome Bonus', 'Cash-back Promo') e' un premio -> REWARD/CASHBACK (vedi 'causalePerNota').",
   "mappaCausali": {
     "Interest":                 "EARN",
@@ -46,12 +55,27 @@
     "Locking Term Deposit":     "IGNORA",
     "Unlocking Term Deposit":   "IGNORA",
     "Transfer From Pro Wallet": "TRASFERIMENTO-CRYPTO",
-    "Transfer To Pro Wallet":   "TRASFERIMENTO-CRYPTO"
+    "Transfer To Pro Wallet":   "TRASFERIMENTO-CRYPTO",
+    "Cashback":                 "CASHBACK",
+    "Exchange Collateral":      "SCAMBIO CRYPTO-CRYPTO",
+    "Manual Sell Order":        "PRELIEVO FIAT",
+    "Nexo Card Refund":         "IGNORA",
+    "Nexo Card Cashback Reversal": "IGNORA",
+    "Credit Line":              "IGNORA",
+    "Fondi Credit Line":        "TRASFERIMENTO-CRYPTO",
+    "Rifiutata":                "IGNORA"
+  },
+  "tipoSeCrypto": {
+    "Manual Sell Order":        "TRASFERIMENTO-CRYPTO"
   },
   "causalePerNota": [
     { "causale": "Top up Crypto", "notaContiene": "Campaign Rewards", "tipo": "REWARD" },
     { "causale": "Top up Crypto", "notaContiene": "Welcome Bonus",    "tipo": "REWARD" },
-    { "causale": "Top up Crypto", "notaContiene": "Cash-back Promo",   "tipo": "CASHBACK" }
+    { "causale": "Top up Crypto", "notaContiene": "Cash-back Promo",   "tipo": "CASHBACK" },
+    { "causale": "Exchange Credit",      "notaContiene": "Nexo Card Loan Withdrawal", "tipo": "IGNORA" },
+    { "causale": "Exchange Liquidation", "notaContiene": "Exchange EURX to",          "tipo": "IGNORA" },
+    { "causale": "Transfer Out",         "notaContiene": "Credit Line Wallet",        "tipo": "IGNORA" },
+    { "causale": "Transfer In",          "notaContiene": "Credit Line Wallet",        "tipo": "IGNORA" }
   ],
   "causaliUscita": [],
   "causaliEntrata": [],

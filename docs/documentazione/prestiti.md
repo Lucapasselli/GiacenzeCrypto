@@ -97,8 +97,8 @@ La tabella riassume come il programma tratta ogni passaggio. Le sezioni che segu
 | Rinnovo (swapDebt) | deposito *RINNOVO PRESTITO* più il burn del debito vecchio | nessuno sui fondi | no, il prestito nuovo prende il valore del vecchio |
 | Sblocco del collaterale | deposito *SBLOCCO COLLATERALE* | le cripto tornano dal *Collaterale Bloccato*, con il loro costo | no |
 
-Nella *Dashboard* i fondi ricevuti non contano come capitale investito, e restituzioni e liquidazioni non contano come
-cashout, perché nessun euro entra o esce.
+Nella *Dashboard* i fondi ricevuti non contano come capitale investito, e restituzioni e liquidazioni in cripto non
+contano come cashout, perché nessun euro entra o esce. Per una restituzione pagata in euro vedi più sotto.
 
 ### Messa a collaterale {#collaterale}
 
@@ -187,6 +187,41 @@ in proporzione. Esempio:
 Senza il debito indicato il corrispettivo sarebbe il valore di mercato dei BTC, 4.725 €, e la plusvalenza 1.725 €.
 
 Nella stessa moneta il debito estinto è la quantità che esce e non si scrive.
+
+#### Restituzione pagata in euro {#restituzione-euro}
+
+Sulle piattaforme centralizzate un prestito in cripto si rimborsa spesso in euro: la piattaforma toglie gli euro dal
+saldo, o li riceve con un bonifico. Il prelievo di euro si classifica come *PRESTITO - RESTITUZIONE pagata in euro*.
+
+- Escono euro: il prelievo **non ha corrispettivo e non dà plusvalenza**, come ogni prelievo di euro.
+- Nella finestra di chiusura si indicano la moneta del prestito e il **debito estinto** in quella moneta. Gli euro non
+  possono essere la moneta del prestito.
+- La proposta sono gli euro pagati convertiti al prezzo della moneta del prestito di quel momento, al massimo il residuo
+  aperto. Con prestiti aperti in più monete la moneta la sceglie l'utente.
+- Senza debito estinto la restituzione non chiude niente e compare negli *Errori*, alla voce *Restituzioni e
+  liquidazioni senza prestito*.
+- Nella *Dashboard* è cashout solo la parte che non paga il prestito: gli euro meno quanto valevano i fondi del prestito
+  chiuso quando sono arrivati. La parte del prestito, insieme ai fondi ricevuti, vale come un acquisto di cripto pagato
+  con euro già depositati. Il resto, per esempio le spese di una carta pagate con lo stesso saldo, resta cashout.
+
+Esempio:
+
+1. 14 aprile, *PRESTITO - RICEZIONE FONDI* di 500 USDC del valore di 460 €. Gli USDC entrano nel LiFo con costo 460 €.
+2. 6 maggio la piattaforma prende 95 € dal saldo per rimborsare. Il prelievo di euro si classifica come *PRESTITO -
+   RESTITUZIONE pagata in euro*. Quel giorno 1 USDC vale 0,95 €: la finestra propone USDC e 100 di debito estinto
+   (95 / 0,95), con zero interessi.
+3. Plusvalenza zero, perché escono euro. Il prestito di aprile scende a 400 USDC aperti.
+4. 20 maggio si restituiscono 400 USDC del valore di 380 €, classificati come *PRESTITO - RESTITUZIONE*. Chiudono i 400
+   USDC rimasti al valore del prestito: 460 × 400 / 500 = 368 €. Se escono dal LiFo gli USDC del prestito, il costo è
+   anch'esso 368 € e la plusvalenza zero. Il prestito è chiuso.
+
+Se al punto 2 si scrivesse 500 come debito estinto, il prestito sarebbe già chiuso, e la restituzione del 20 maggio
+non troverebbe prestiti: varrebbe il valore di mercato, 380 €, e comparirebbe negli *Errori*.
+
+Alcune piattaforme usano lo stesso pagamento in euro per più debiti, per esempio il prestito e le spese di una carta di
+credito. Il debito estinto del prestito allora è solo una parte: la proposta, che converte tutti gli euro, va corretta.
+Per la Credit Line di Nexo il programma classifica da solo fondi e restituzioni, con la regola del debito più vecchio
+saldato per primo: vedi le [particolarità degli exchange](particolarita-exchange.html#nexo).
 
 Una restituzione che non trova prestiti aperti, e non paga interessi, vale il valore di mercato e compare nel pulsante
 *Errori*, alla voce *Restituzioni e liquidazioni senza prestito*. La correzione apre la
@@ -360,6 +395,9 @@ del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capi
   - *Capitale chiuso* e *Valore al prestito*: la parte che chiude i prestiti e quanto valevano i fondi.
   - *Interessi e oltre il capitale*: la parte che vale il valore di mercato.
   - *Corrispettivo*: quello che usa il calcolo delle plusvalenze, accanto al *Valore di mercato* del movimento.
+  - *Costo di carico* e *Plusvalenza*: il costo dei lotti che il LiFo ha scaricato con il movimento e la differenza con il
+    corrispettivo, gli stessi numeri della riga in *Transazioni Crypto*. Il costo non è quello del prestito che la riga
+    chiude: lo decide il LiFo, vedi [Perché una restituzione ha una plusvalenza](#plus-restituzione).
   - *Note*: prestiti scelti, interessi prima, interessi rimasti aperti, avvisi.
 - **Scheda *Problemi***: chiusure senza prestito o senza debito estinto, scelte non più valide (prestito scelto non più
   presente, successivo alla restituzione, capitale oltre il residuo) e avvisi.
@@ -367,7 +405,10 @@ del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capi
   - Per un prestito: a sinistra piattaforma, origine e fondi ricevuti con il loro valore, a destra capitale aperto, già
     restituito e le chiusure che lo consumano.
   - Per una restituzione o liquidazione: a sinistra cosa esce, moneta del prestito, debito estinto, note e problemi, a
-    destra i passi fino al corrispettivo (interessi, capitale di ogni prestito, parte oltre il capitale).
+    destra i passi fino al corrispettivo (interessi, capitale di ogni prestito, parte oltre il capitale). Sotto, la parte
+    *Cosa scarica il LiFo*: i lotti scaricati dal più recente, con quantità, costo e il movimento da cui arrivano (un
+    prestito che la riga chiude, un altro prestito o un movimento che non è un prestito), poi il costo di carico e la
+    plusvalenza. Se il motore non ha ancora calcolato la riga, questa parte manca.
   - Per un problema: in testa il problema e la sua gravità, poi i dati e il calcolo della chiusura.
 
   Il passaggio del mouse sulle intestazioni delle colonne dice cosa contengono.
@@ -377,6 +418,24 @@ del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capi
 - **Guida**: apre questa pagina.
 
 Con il tasto destro su una riga si apre il menu dei movimenti.
+
+### Perché una restituzione ha una plusvalenza {#plus-restituzione}
+
+Il corrispettivo lo dice il registro dei prestiti, il costo lo dice il LiFo, e sono due cose indipendenti. Il registro
+chiude il prestito indicato (o il più vecchio). Il LiFo scarica invece i lotti più recenti della moneta nel gruppo wallet,
+e fra questi ci sono anche i fondi di altri prestiti, anche presi su un'altra rete.
+
+Esempio. Il 1° gennaio si ricevono 5 SMOL del valore di 5.000 € (1.000 € l'uno), il 2 gennaio altri 2,5 SMOL del valore
+di 2.625 € (1.050 € l'uno). Il 1° febbraio se ne restituisce 1.
+
+1. Il registro chiude il prestito del 1° gennaio: corrispettivo 1.000 €.
+2. Il LiFo scarica il lotto più recente, quello del 2 gennaio: costo di carico 1.050 €.
+3. Plusvalenza: 1.000 − 1.050 = −50 €. Nel dettaglio il lotto compare come *fondi del prestito del 2 gennaio, non fra
+   quelli che la riga chiude*.
+
+Se di quella moneta non ci sono altri movimenti e alla fine tutti i prestiti sono chiusi, le differenze delle singole righe
+si annullano: il costo totale scaricato è la somma dei valori dei prestiti, come il corrispettivo totale. Con un solo
+prestito, o con prestiti allo stesso prezzo, ogni restituzione ha plusvalenza zero.
 
 ## AAVE versione 3: il giro classificato da solo {#aave-v3}
 
@@ -525,6 +584,7 @@ prezzo cercato per la sua moneta).
 | deposito dei fondi | *PRESTITO - RICEZIONE FONDI* | fondi a costo = valore, apre il prestito. Senza valore il programma lo chiede |
 | prelievo del collaterale | *PRESTITO - MESSA A COLLATERALE* | sposta le cripto sul *Collaterale Bloccato*, senza plusvalenza |
 | prelievo per rimborsare | *PRESTITO - RESTITUZIONE (rimborso dei fondi presi in prestito, interessi compresi)* | apre la finestra di chiusura: interessi al valore di mercato, capitale al valore dei prestiti chiusi. Si può usare su più prelievi selezionati insieme |
+| prelievo di euro per rimborsare | *PRESTITO - RESTITUZIONE pagata in euro (chiude il debito di un prestito ricevuto in cripto)* | apre la finestra di chiusura con moneta e debito estinto da indicare. Nessuna plusvalenza. Anche su più prelievi di euro ([restituzione pagata in euro](#restituzione-euro)) |
 | prelievo del collaterale liquidato | *PRESTITO - LIQUIDAZIONE FORZATA* | apre la finestra di chiusura con il debito estinto. Anche su più prelievi |
 | deposito del collaterale restituito | *PRESTITO - SBLOCCO COLLATERALE (Chiusura del prestito)* | riporta le cripto dal *Collaterale Bloccato*, senza plusvalenza |
 | conio di un token di debito non riconosciuto | *DEPOSITO CON COSTO DI CARICO A ZERO* | entra a costo zero, senza plusvalenza |
@@ -539,7 +599,8 @@ aperti del gruppo wallet prima del movimento:
 - **Moneta del prestito** e **Debito estinto totale**: si scrivono solo quando esce un'altra moneta o per una
   liquidazione, nella moneta del prestito (capitale più interessi). Nella stessa moneta il debito è la quantità che esce.
   Per AAVE la proposta è la quantità del token di debito bruciato nella stessa transazione, altrimenti il residuo
-  dell'unica moneta con prestiti aperti.
+  dell'unica moneta con prestiti aperti. Per una restituzione pagata in euro la proposta sono gli euro convertiti al
+  prezzo della moneta del prestito, al massimo il residuo, e l'anteprima non mostra un corrispettivo.
 - **Interessi maturati e non pagati**: la proposta sono gli interessi rimasti aperti dalle chiusure precedenti. Il
   programma non può sapere quanti interessi sono maturati: li scrive l'utente, anche zero. La parte del debito oltre il
   capitale disponibile vale comunque il valore di mercato, anche se non la si scrive fra gli interessi, e se più tardi si

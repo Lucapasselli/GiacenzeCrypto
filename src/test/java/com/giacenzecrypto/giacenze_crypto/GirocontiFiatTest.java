@@ -240,8 +240,12 @@ class GirocontiFiatTest {
 
     @Test
     void ilDialogoOffreAiFiatSoloIlGiroconto() {
-        assertArrayEquals(new String[]{GUI_ClassificazioneMovimento.CB_NESSUNASELEZIONE, GUI_ClassificazioneMovimento.CB_PF_TRASFERIMENTO},
+        //Dal 10/12/2026 ai prelievi anche la restituzione di un prestito pagata in euro (PrestitiRestituzioneValutaTest)
+        assertArrayEquals(new String[]{GUI_ClassificazioneMovimento.CB_NESSUNASELEZIONE, GUI_ClassificazioneMovimento.CB_PF_TRASFERIMENTO,
+            GUI_ClassificazioneMovimento.CB_PF_RESTITUZIONEPRESTITO},
                 GUI_ClassificazioneMovimento.OpzioniSingolo("20211012100041_Coinbase_001_001_PF"));
+        assertFalse(GUI_ClassificazioneMovimento.CB_PF_RESTITUZIONEPRESTITO.contains("TRASFERIMENTO TRA WALLET"),
+                "la restituzione non deve aprire la tabella dei movimenti abbinabili");
         assertArrayEquals(new String[]{GUI_ClassificazioneMovimento.CB_NESSUNASELEZIONE, GUI_ClassificazioneMovimento.CB_DF_TRASFERIMENTO},
                 GUI_ClassificazioneMovimento.OpzioniSingolo("20211012100044_Coinbase Pro_000_001_DF"));
         assertSame(GUI_ClassificazioneMovimento.CB_DC_SINGOLO, GUI_ClassificazioneMovimento.OpzioniSingolo("20211012100044_Binance_000_001_DC"));

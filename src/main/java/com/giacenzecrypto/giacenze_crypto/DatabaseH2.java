@@ -2647,7 +2647,30 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         }
         return Risultato;
     }
-    
+
+    /**
+     * Le opzioni del database principale il cui nome comincia con {@code Prefisso} (per esempio {@code ApiKey_}, le chiavi
+     * degli explorer da copiare in un profilo nuovo, {@link ProfiliUtente}). Solo i valori non nulli.
+     *
+     * @return nome → valore, in ordine di nome. Vuota se non ce n'è nessuna o in caso di errore (che va nel log)
+     */
+    static Map<String, String> Opzioni_LeggiConPrefisso(String Prefisso) {
+        Map<String, String> trovate = new TreeMap<>();
+        try (PreparedStatement ps = connection.prepareStatement("SELECT Opzione, Valore FROM OPZIONI WHERE Opzione LIKE ? ESCAPE '\\'")) {
+            ps.setString(1, Prefisso.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (rs.getString(2) != null) {
+                        trovate.put(rs.getString(1), rs.getString(2));
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return trovate;
+    }
+
     //A1: cache in memoria delle opzioni personali, per evitare di rieseguire la stessa query
     //migliaia di volte dentro il loop del calcolo plusvalenze. La mappa non ammette null,
     //quindi le opzioni assenti dal DB vengono memorizzate con il segnaposto CACHE_OPZIONE_ASSENTE.
@@ -3392,7 +3415,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         }
         if (chiuso) {
             try {
-                String cartella = VarStatiche.getWorkingDirectory();
+                String cartella = VarStatiche.getCartellaDatabase(file);
                 RecuperoDatabase.creaCopiaPrecompattazione(cartella, file);
                 //Solo database.mv.db (dati dell'utente, meno di un secondo): la copia deve coincidere con l'originale
                 //chiuso prima di compattare, altrimenti la si scarta e non si compatta

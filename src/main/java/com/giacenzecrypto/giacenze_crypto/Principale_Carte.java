@@ -277,6 +277,115 @@ final class Principale_Carte {
         return voci;
     }
 
+    // ===================================================================================================================
+    // Nexo Card (CSV di Nexo conservati fra i documenti di origine)
+    // ===================================================================================================================
+
+    /** Nome della carta Nexo nell'elenco. */
+    static final String CARTA_NEXO = "Nexo";
+
+    /**
+     * Le righe della Nexo Card, dai CSV di Nexo ({@link NexoCreditLine#LeggiCsv}). In modalità credito le spese non sono movimenti
+     * (il debito del fido resta fuori dall'app, gli euro escono al saldo), quindi si leggono da qui, come la carta Crypto.com.
+     * <ul>
+     * <li>{@code Nexo Card Purchase}: spesa, importo in euro dalla colonna di uscita ({@code Output Amount} in EUR).</li>
+     * <li>{@code Nexo Card Refund}: rimborso dell'esercente, in euro.</li>
+     * <li>{@code Nexo Card Cashback Reversal}: storno del cashback, in euro, come «altro movimento». Gli storni a zero non si mostrano.</li>
+     * <li>{@code Nexo Card Transaction Fee}: commissione di cambio, che Nexo dà solo in dollari. Si converte con il cambio della spesa più
+     * vicina nel tempo (quella riga ha dollari ed euro). Senza nessuna spesa con il cambio si conta fra le righe senza euro.</li>
+     * <li>Le righe rifiutate ({@code rejected}) non sono avvenute, le righe ripetute (stesso id) contano una volta. Una riga che è già un
+     * movimento {@code SPESA CON CARTA} (stesso id in {@code [24]}) non si ripete.</li>
+     * </ul>
+     * Le date sono nel fuso del programma (Europe/Rome), come i movimenti.
+     *
+     * @param righe le righe dei CSV di Nexo
+     * @param giaNeiMovimenti gli id delle righe già nei movimenti come spese o rimborsi di carta
+     */
+    static Esito DaNexo(Collection<NexoCreditLine.Riga> righe, java.util.Set<String> giaNeiMovimenti) {
+        Map<String, NexoCreditLine.Riga> perId = new java.util.LinkedHashMap<>();
+        for (NexoCreditLine.Riga r : righe) {
+            if (r.Dettagli().toLowerCase(java.util.Locale.ROOT).contains("rejected")) continue;
+            if (giaNeiMovimenti != null && giaNeiMovimenti.contains(r.Id())) continue;
+            perId.putIfAbsent(r.Id(), r);
+        }
+        //Cambio euro per dollaro delle spese, per le commissioni che Nexo dà solo in dollari
+        TreeMap<Long, BigDecimal> cambi = new TreeMap<>();
+        for (NexoCreditLine.Riga r : perId.values()) {
+            if (r.Tipo().equalsIgnoreCase("Nexo Card Purchase") && "EUR".equalsIgnoreCase(r.MonetaOut()) && r.QtaIn().signum() != 0
+                    && r.QtaOut().signum() != 0 && r.MonetaIn().toUpperCase(java.util.Locale.ROOT).matches("USDX|XUSD|USD")) {
+                cambi.put(r.Istante(), r.QtaOut().abs().divide(r.QtaIn().abs(), java.math.MathContext.DECIMAL64));
+            }
+        }
+        List<Voce> voci = new ArrayList<>();
+        int senzaEuro = 0;
+        java.time.format.DateTimeFormatter formato = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        for (NexoCreditLine.Riga r : perId.values()) {
+            String tipo = r.Tipo();
+            Tipo t;
+            BigDecimal importo;
+            if (tipo.equalsIgnoreCase("Nexo Card Purchase") || tipo.equalsIgnoreCase("Nexo Card Refund")
+                    || tipo.equalsIgnoreCase("Nexo Card Cashback Reversal")) {
+                if (!"EUR".equalsIgnoreCase(r.MonetaOut())) {
+                    senzaEuro++;
+                    continue;
+                }
+                BigDecimal euro = r.QtaOut().abs().setScale(2, java.math.RoundingMode.HALF_UP);
+                if (tipo.equalsIgnoreCase("Nexo Card Purchase")) {
+                    t = Tipo.SPESA;
+                    importo = euro.negate();
+                } else if (tipo.equalsIgnoreCase("Nexo Card Refund")) {
+                    t = Tipo.RIMBORSO;
+                    importo = euro;
+                } else {
+                    if (euro.signum() == 0) continue;
+                    t = Tipo.ALTRO;
+                    importo = euro.negate();
+                }
+            } else if (tipo.equalsIgnoreCase("Nexo Card Transaction Fee")) {
+                Map.Entry<Long, BigDecimal> prima = cambi.floorEntry(r.Istante()), dopo = cambi.ceilingEntry(r.Istante());
+                Map.Entry<Long, BigDecimal> vicino = prima == null ? dopo : dopo == null ? prima
+                        : r.Istante() - prima.getKey() <= dopo.getKey() - r.Istante() ? prima : dopo;
+                if (vicino == null) {
+                    senzaEuro++;
+                    continue;
+                }
+                t = Tipo.COMMISSIONE;
+                importo = r.QtaIn().abs().multiply(vicino.getValue()).setScale(2, java.math.RoundingMode.HALF_UP).negate();
+            } else {
+                continue;
+            }
+            String[] d = DescrizioneNexo(r.Dettagli());
+            if (t == Tipo.ALTRO) d = new String[]{"Storno del cashback", d[1]};
+            if (t == Tipo.COMMISSIONE) d = new String[]{"Commissione di cambio " + d[0], "addebitata in dollari: " + r.QtaIn().abs().stripTrailingZeros().toPlainString()
+                    + " " + r.MonetaIn() + ", in euro al cambio della spesa più vicina"};
+            String data = java.time.LocalDateTime.ofEpochSecond(r.Istante(), 0, java.time.ZoneOffset.UTC).atZone(java.time.ZoneOffset.UTC)
+                    .withZoneSameInstant(java.time.ZoneId.systemDefault()).format(formato);
+            voci.add(new Voce(CARTA_NEXO, data, t, d[0], importo, d[1], null));
+        }
+        voci.sort(Comparator.comparing(Voce::data));
+        return new Esito(voci, senzaEuro);
+    }
+
+    /** I dettagli di Nexo ({@code approved / ESERCENTE | Città | Paese}): l'esercente e il resto, senza lo stato. */
+    static String[] DescrizioneNexo(String dettagli) {
+        String d = dettagli == null ? "" : dettagli.trim();
+        int barra = d.indexOf(" / ");
+        if (barra >= 0 && d.substring(0, barra).trim().matches("(?i)approved|pending|completed")) d = d.substring(barra + 3).trim();
+        else if (d.equalsIgnoreCase("approved")) d = "";
+        int sep = d.indexOf(" | ");
+        return sep < 0 ? new String[]{d, ""} : new String[]{d.substring(0, sep).trim(), d.substring(sep + 3).trim()};
+    }
+
+    /** Gli id del CSV ({@code [24]}) delle righe Nexo che sono già nei movimenti come spese o rimborsi di carta. */
+    static java.util.Set<String> IdNexoNeiMovimenti(Collection<String[]> movimenti) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (String[] v : movimenti) {
+            if (RigaDiCarta(v) && v.length > 24 && v[24] != null && !v[24].isBlank() && v[3] != null
+                    && NexoCreditLine.EXCHANGE.equalsIgnoreCase(v[3].trim())) ids.add(v[24].trim());
+        }
+        return ids;
+    }
+
     /** @return {@code true} se la riga è una spesa o un rimborso di carta */
     static boolean RigaDiCarta(String[] v) {
         return v != null && v.length > 18 && v[0] != null && (Spesa(v) || Rimborso(v));

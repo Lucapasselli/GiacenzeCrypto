@@ -277,6 +277,12 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
                         //Se arrivo qua vuol dire che ho dei nativeSOL da gestire
                         //Il totale dei NativeSol Movimentati sarà quindi quello che vedo nel change meno le fee
                         NativeSOL = nativeSolAmount.add(fee).add(SolContiPropri);
+                        if (ResiduoDaCommissione(NativeSOL, tx, walletAddress)) {
+                            //Resto minuscolo di una transazione di posizione: costo della transazione, non moneta scambiata
+                            fee = fee.subtract(NativeSOL);
+                            trans.QtaCommissioni = "-" + fee.toPlainString();
+                            NativeSOL = BigDecimal.ZERO;
+                        }
                         if (NativeSOL.compareTo(BigDecimal.ZERO) != 0) {
                             numMovimenti++;
                             trans.InserisciMonete("SOL", "SOL", "SOL", AddressNoWallet, NativeSOL.toPlainString(), "Crypto");
@@ -362,6 +368,8 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
     static BigDecimal VariazioneSolContiTokenPropri(JSONObject tx, String walletAddress) {
         if (!tx.optString("feePayer", "").equalsIgnoreCase(walletAddress)) return BigDecimal.ZERO;
         Set<String> conti = ContiTokenDelWallet(tx, walletAddress);
+        //Stessa cosa per i conti di una posizione di liquidità: l'affitto torna al wallet quando la posizione si chiude
+        conti.addAll(ContiPosizioniLiquidita(tx, walletAddress));
         JSONArray AccountChanges = tx.optJSONArray("accountData");
         if (conti.isEmpty() || AccountChanges == null) return BigDecimal.ZERO;
         BigDecimal lamport = BigDecimal.ZERO;
@@ -410,6 +418,111 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
         conti.remove("");
         conti.removeIf(c -> c.equalsIgnoreCase(walletAddress));
         return conti;
+    }
+
+    /** Programma delle pool a liquidità concentrata di Orca (Whirlpool). */
+    static final String PROGRAMMA_WHIRLPOOL = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
+
+    /**
+     * Istruzioni Whirlpool (discriminatore Anchor, primi 8 byte dei dati, in esadecimale) e posizione dei conti il cui affitto
+     * torna al wallet: conto della posizione e mint dell'NFT all'apertura e alla chiusura, tick array nelle variazioni di
+     * liquidità (i tick array dinamici crescono quando si apre un tick e restituiscono l'affitto quando si svuota). Il conto
+     * dei metadati di {@code open_position_with_metadata} (posizione 4) non c'è di proposito: Orca non lo chiude, quel SOL è
+     * speso davvero. Il conto token dell'NFT è già fra i conti token del wallet.
+     */
+    private static final Map<String, int[]> CONTI_RIMBORSABILI_WHIRLPOOL = Map.of(
+            "87802f4d0f98f031", new int[]{2, 3},    //open_position
+            "f21d86303a6e0e3c", new int[]{2, 3},    //open_position_with_metadata
+            "d42f5f5c726683fa", new int[]{2, 3},    //open_position_with_token_extensions
+            "7b86510031446262", new int[]{2, 3},    //close_position
+            "01b6873b9b1963df", new int[]{2, 3},    //close_position_with_token_extensions
+            "2e9cf3760dcdfbb2", new int[]{9, 10},   //increase_liquidity
+            "a026d06f685b2c01", new int[]{9, 10},   //decrease_liquidity
+            "851d59df45eeb00a", new int[]{13, 14},  //increase_liquidity_v2
+            "3a7fbc3e4f52c460", new int[]{13, 14},  //decrease_liquidity_v2
+            "effb097cd2c6352b", new int[]{13, 14}); //increase_liquidity_by_token_amounts_v2
+
+    /**
+     * Conti di una posizione di liquidità Orca toccati dalla transazione il cui affitto resta del wallet (vedi
+     * {@link #CONTI_RIMBORSABILI_WHIRLPOOL}). All'apertura di una posizione il wallet paga ~0,0069 SOL di affitto che la
+     * chiusura gli restituisce: Helius li riporta nella variazione del wallet, e finivano nella gamba SOL dello scambio contro
+     * l'NFT della posizione (una terza gamba sulle pool senza SOL), quindi ceduti all'apertura e ricomprati alla chiusura.
+     * Istruzioni dirette o interne (chiamate da un altro programma).
+     * @param tx transazione nel formato "enhanced" di Helius
+     * @param walletAddress indirizzo del wallet
+     * @return i conti, vuoto se la transazione non tocca posizioni Orca
+     */
+    static Set<String> ContiPosizioniLiquidita(JSONObject tx, String walletAddress) {
+        Set<String> conti = new HashSet<>();
+        JSONArray istruzioni = tx.optJSONArray("instructions");
+        if (istruzioni == null) return conti;
+        for (int i = 0; i < istruzioni.length(); i++) {
+            JSONObject istruzione = istruzioni.getJSONObject(i);
+            AggiungiContiPosizione(istruzione, conti);
+            JSONArray interne = istruzione.optJSONArray("innerInstructions");
+            if (interne == null) continue;
+            for (int k = 0; k < interne.length(); k++) AggiungiContiPosizione(interne.getJSONObject(k), conti);
+        }
+        conti.remove("");
+        conti.removeIf(c -> c.equalsIgnoreCase(walletAddress));
+        return conti;
+    }
+
+    /** Sotto questa uscita di SOL (0,0001) il resto di una transazione di posizione va nella commissione. */
+    static final BigDecimal SOGLIA_RESIDUO_POSIZIONE = new BigDecimal("0.0001");
+
+    /**
+     * Tolto l'affitto dei conti della posizione, nelle aperture e chiusure Orca vere resta spesso un'uscita di pochi
+     * lamport (1.000-9.000: mancia o contributo a un conto di servizio). Da sola diventava una gamba SOL dello scambio,
+     * che si divideva in quattro righe con una frazione d'NFT a valore zero. È un costo della transazione: va nella
+     * commissione. Solo per le uscite, solo sotto {@link #SOGLIA_RESIDUO_POSIZIONE}, solo se la transazione tocca una
+     * posizione e il wallet la paga (altrimenti non c'è commissione a cui sommarla), e mai se il wallet versa WSOL
+     * ({@link #WsolDalWallet}): allora il SOL entra davvero nella pool, anche se è pochissimo, e resta nello scambio.
+     * @param NativeSOL gamba SOL già calcolata (variazione del wallet + commissione + conti propri)
+     * @param tx transazione nel formato "enhanced" di Helius
+     * @param walletAddress indirizzo del wallet
+     * @return vero se la gamba va sommata alla commissione
+     */
+    static boolean ResiduoDaCommissione(BigDecimal NativeSOL, JSONObject tx, String walletAddress) {
+        if (NativeSOL.signum() >= 0 || NativeSOL.negate().compareTo(SOGLIA_RESIDUO_POSIZIONE) >= 0) return false;
+        if (!tx.optString("feePayer", "").equalsIgnoreCase(walletAddress)) return false;
+        if (WsolDalWallet(tx, walletAddress)) return false;
+        return !ContiPosizioniLiquidita(tx, walletAddress).isEmpty();
+    }
+
+    /**
+     * Vero se nella transazione esce WSOL dal wallet: il SOL versato in una pool che lo contiene passa sempre da un trasferimento
+     * di WSOL (verificato su transazioni vere di Helius l'08/12/2026: aperture su pool con SOL col trasferimento, su pool senza
+     * SOL o con il solo altro token versato nessun WSOL, e lì il resto è una mancia).
+     * @param tx transazione nel formato "enhanced" di Helius
+     * @param walletAddress indirizzo del wallet
+     */
+    static boolean WsolDalWallet(JSONObject tx, String walletAddress) {
+        JSONArray trasferimenti = tx.optJSONArray("tokenTransfers");
+        if (trasferimenti == null) return false;
+        for (int i = 0; i < trasferimenti.length(); i++) {
+            JSONObject t = trasferimenti.optJSONObject(i);
+            if (t != null && MINT_WSOL.equals(t.optString("mint", ""))
+                    && t.optString("fromUserAccount", "").equalsIgnoreCase(walletAddress)
+                    && t.optBigDecimal("tokenAmount", BigDecimal.ZERO).signum() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void AggiungiContiPosizione(JSONObject istruzione, Set<String> conti) {
+        if (!PROGRAMMA_WHIRLPOOL.equals(istruzione.optString("programId", ""))) return;
+        JSONArray account = istruzione.optJSONArray("accounts");
+        byte[] dati = DecodificaBase58(istruzione.optString("data", ""));
+        if (account == null || dati == null || dati.length < 8) return;
+        StringBuilder discriminatore = new StringBuilder();
+        for (int b = 0; b < 8; b++) discriminatore.append(String.format("%02x", dati[b]));
+        int[] posizioni = CONTI_RIMBORSABILI_WHIRLPOOL.get(discriminatore.toString());
+        if (posizioni == null) return;
+        for (int p : posizioni) {
+            if (p < account.length()) conti.add(account.optString(p));
+        }
     }
 
     private static void AggiungiContoDaIstruzione(JSONObject istruzione, String walletAddress, byte[] walletBytes, Set<String> conti) {

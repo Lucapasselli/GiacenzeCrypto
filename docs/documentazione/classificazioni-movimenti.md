@@ -379,6 +379,119 @@ programma chiede di annullare prima la classificazione della transazione.
 Altri esempi del giro, uno per ogni forma riconosciuta, e cosa fare quando la classificazione automatica non parte sono
 nel manuale [Prestiti in cripto](prestiti.html#aave-v3).
 
+### Posizioni di liquidità di Uniswap versione 3 {#posizioni-uniswap-v3}
+
+Su Uniswap versione 3, e sui protocolli che ne usano lo stesso meccanismo (PancakeSwap, SushiSwap e Aerodrome
+nelle loro versioni a liquidità concentrata), chi fornisce liquidità riceve un **NFT** che rappresenta la
+posizione. L'apertura arriva già come scambio dei due token contro l'NFT. Le operazioni successive invece
+non muovono l'NFT, che resta nel wallet anche a posizione vuota: aggiunte, ritiri e raccolta delle
+commissioni arrivano come prelievi e depositi da classificare.
+
+Il programma le classifica da solo leggendo dalla blockchain gli eventi di ogni transazione (nodi pubblici,
+senza chiavi), quando si importa il wallet e con **Assegnazione Automatica** per i movimenti importati prima:
+- **raccolta delle commissioni**: i depositi diventano *REWARD POOL DI LIQUIDITA'*. Seguono la casella
+  *Reward* di *Opzioni – Opzioni Rewards*
+- **ritiro**: i token ricevuti diventano uno scambio dell'NFT contro i token, *RITIRO DA POSIZIONE DI
+  LIQUIDITA'*. Le commissioni raccolte nella stessa transazione si separano e diventano una reward
+- **aggiunta** a una posizione aperta: i token versati diventano uno scambio contro l'NFT, *VERSAMENTO IN
+  POSIZIONE DI LIQUIDITA'*.
+
+Nei libri del programma l'NFT vale 1 finché la posizione è aperta, come sulla blockchain. Le aggiunte e i
+ritiri parziali non cambiano la quantità dell'NFT. Il costo invece si muove con il LIFO, come per ogni altra moneta,
+contando le **quote della posizione**:
+- l'**apertura** vale 1 quota. Se i token versati sono due, ogni riga riceve la sua parte in proporzione al valore
+- un'**aggiunta** ha l'NFT a quantità zero e porta quote in proporzione al valore versato rispetto al valore della
+  posizione subito prima: versando 200 € in una posizione che vale 600 € entrano 1 × 200 / 600 = 0,3333 quote, con il
+  loro costo
+- un **ritiro parziale** ha l'NFT a quantità zero e fa uscire la stessa parte delle quote che ha la liquidità
+  ritirata: ritirando metà della liquidità esce metà delle quote. Se i token ricevuti sono due, le quote si dividono
+  fra le righe in proporzione al loro valore, e ogni riga scarica le sue in LIFO: prima i lotti più recenti
+- il **ritiro di tutto**, o la chiusura, fa uscire l'NFT con tutte le quote e tutto il costo che resta. Se più avanti
+  si rimette liquidità nello stesso NFT (si può solo sulla stessa pool e con lo stesso intervallo di prezzo),
+  quell'aggiunta riapre la posizione e l'NFT rientra con quantità 1. Un NFT bruciato dopo un ritiro di tutto
+  esce con quantità zero, senza effetto.
+
+Il valore della posizione prima di un'aggiunta viene, in quest'ordine:
+- dalla liquidità letta dalla blockchain, quando il programma classifica l'aggiunta da solo: è esatto
+- dalla **valutazione automatica** della posizione un istante prima dell'aggiunta, la stessa del paragrafo
+  [Il valore della posizione a una data](#valore-posizione)
+- se la valutazione non riesce, dal costo che la posizione ha nei libri
+- se manca anche quello, dal valore versato nella posizione fino a quel momento (aperture e aggiunte al valore del
+  giorno, meno la parte ritirata).
+
+Quando nella stessa transazione entrano o escono più token, gli E-Money token (o, se non ce ne sono, le
+stablecoin) entrano per ultimi nella posizione ed escono per primi: la loro riga carica il lotto più recente della pila
+dell'NFT e lo scarica per prima. Il programma mette le righe in quest'ordine quando importa il wallet o classifica la
+transazione, quindi nella tabella la riga degli USDC di una chiusura compare prima di quella dell'ETH. Vale dalla
+versione 1.0.67: le righe già in archivio restano nell'ordine che avevano. Esempi nel manuale
+[Calcolo delle plusvalenze](calcolo-plusvalenze-opzioni.html#nft-posizioni-liquidita).
+
+Nella tabella dei movimenti, al posto dello zero, la cella della quantità dell'NFT dice di quanto l'aggiunta fa
+crescere la posizione, in percentuale delle quote che c'erano prima: aggiungendo metà della liquidità con due token di
+uguale valore ogni riga dice *quota +25%*, perché insieme fanno crescere la posizione del 50%. La percentuale non è la
+parte del costo che si aggiunge, che dipende dai prezzi del momento. Sul ritiro parziale dice la parte della posizione che esce con quella riga:
+ritirando il 50% della liquidità in ETH per 300 € e in USDC per 100 €, la riga dell'ETH dice *quota 37,5%* e
+quella degli USDC *quota 12,5%*, perché le quote che escono si dividono fra le righe in proporzione al valore.
+Passando con il mouse sulla cella una nota spiega l'effetto, con le quote della riga e da dove viene il valore della
+posizione prima di un'aggiunta. Lo stesso si vede nel dettaglio di *Giacenze a data*. Il dettaglio LIFO del movimento
+mostra le quote e il costo che escono da ogni lotto, e *Mostra il giro del movimento* elenca tutte le righe della
+posizione, dall'apertura alla chiusura, ciascuna con una frase.
+
+Esempio: apertura con 0,1 ETH e 250 USDC, costo 500 €. Nella pila LIFO dell'NFT c'è 1 quota, 500 €.
+Un mese dopo si aggiunge metà della liquidità con 0,05 ETH e 125 USDC, costo 250 €: l'NFT resta 1 e nella
+pila entra un secondo lotto, 0,5 quote, 250 €. In tutto la posizione ha 1,5 quote e costa 750 €. Poi si ritira metà
+della liquidità: escono 0,75 quote. Con il LIFO escono prima le 0,5 quote dell'aggiunta (250 €), poi 0,25 quote
+dell'apertura (125 €), in tutto 375 €. Restano 0,75 quote, 375 €. Il ritiro finale fa uscire l'NFT con i 375 €
+rimasti. In totale esce il costo di 750 €, quanto si era versato.
+
+Non si toccano le transazioni con la data in un anno che ha una dichiarazione definitiva, quelle con un
+movimento già classificato, quelle che toccano più posizioni insieme e quelle per cui la blockchain non
+risponde: restano da classificare a mano. L'annullamento funziona come per AAVE: annullando uno dei movimenti
+della transazione tutti tornano com'erano all'importazione. Su uno scambio nato da questa classificazione
+*Classifica Movimento* offre solo l'annullamento.
+
+**A mano.** Per i protocolli che il programma non legge da solo (Orca con ritiri parziali, Meteora, Raydium) o
+quando la blockchain non risponde, ci sono due voci:
+- per un deposito, *RITIRO DA POSIZIONE DI LIQUIDITA'*: si sceglie la posizione fra quelle aperte del wallet
+  (prima quelle sulla stessa pool) e la quota ritirata, 100% se si ritira tutto. Le commissioni raccolte nella
+  stessa transazione restano nel capitale
+- per un prelievo, *VERSAMENTO IN POSIZIONE DI LIQUIDITA'*: si sceglie la posizione e si indica il valore della
+  posizione subito prima del versamento. Il programma lo propone con la valutazione automatica, o con il costo nei
+  libri se la valutazione non riesce, e si può cambiare. L'NFT resta 1 e il valore dei token versati si somma al
+  suo costo.
+
+Si classificano insieme tutti i depositi, o tutti i prelievi, della stessa transazione.
+
+Esempio: posizione aperta con 62 €, la pila dell'NFT ha 1 quota, 62 €. Si aggiungono 30 € quando la posizione vale
+62 €: entrano 30 / 62 = 0,4839 quote, 30 €. La posizione ha 1,4839 quote e costa 92 €. Poi si ritira il 50%: escono
+0,7419 quote, tutte le 0,4839 dell'aggiunta (30 €) e 0,2581 dell'apertura (16 €), in tutto 46 €. Restano 0,7419 quote,
+46 €. Alla chiusura escono l'NFT e i 46 € rimasti. In totale 92 €, quanto si era versato.
+
+Di default ogni scambio fra l'NFT di una posizione e una cripto-attività è rilevante, perché l'NFT è un tipo diverso. Con la casella *NFT delle posizioni di liquidità* in **Opzioni – Calcolo Plusvalenze** l'NFT conta come una crypto "generica" negli scambi: versare o ritirare cripto non è rilevante e il costo passa, versare o ritirare E-Money token resta rilevante. Spiegazione ed esempio nel manuale [Calcolo delle plusvalenze](calcolo-plusvalenze-opzioni.html#nft-posizioni-liquidita).
+
+### Il valore della posizione a una data {#valore-posizione}
+
+Quando per l'NFT di una posizione non c'è un prezzo messo a mano, il programma ne calcola il valore. Lo usa in
+*Giacenze a data*, nel quadro W/RW e nel quadro RT (valori di fine anno e controllo della soglia per gli anni fino al
+2022). Il prezzo messo a mano vince sempre, anche se è zero.
+
+Dalle transazioni della posizione il programma legge la liquidità e l'intervallo di prezzo. Con il prezzo dei due token
+alla data calcola quanti token c'erano nella posizione, e il valore è quella quantità per i prezzi dei token. La nota
+del prezzo dice da cosa viene, ad esempio *posizione: 0,5 ETH + 1.250 USDC, commissioni non raccolte comprese*.
+
+- **Orca** (Solana): le commissioni maturate e non ancora raccolte non sono comprese, perché Solana non permette di
+  leggere com'era la posizione a una data passata. Serve la ApiKey Helius, come per importare i wallet Solana.
+- **Uniswap versione 3 e simili**: il programma legge la posizione com'era alla data dai nodi con lo storico (gli
+  stessi della colonna *Qta Blockchain*), commissioni non raccolte comprese. Se i nodi non rispondono, il valore è
+  calcolato senza le commissioni e la nota lo dice.
+
+Se manca un dato (la transazione di apertura, il prezzo di uno dei due token, la rete) il valore non c'è e la riga
+resta *Token senza prezzo*, come prima. I dati letti dalla blockchain restano salvati, quindi la volta dopo non
+servono di nuovo.
+
+Esempio: al 31 dicembre la posizione contiene 0,5 ETH e 1.250 USDC. Con ETH a 3.000 € e USDC a 0,95 € il valore è
+0,5 × 3.000 + 1.250 × 0,95 = 1.500 + 1.187,50 = 2.687,50 €.
+
 ## Classificazione dei movimenti di PRELIEVO {#classificazione-dei-movimenti-di-prelievo}
 
 Selezionando un movimento di prelievo le opzioni sono quelle visualizzate di seguito:

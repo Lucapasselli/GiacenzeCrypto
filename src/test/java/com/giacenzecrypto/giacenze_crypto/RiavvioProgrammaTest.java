@@ -36,6 +36,24 @@ class RiavvioProgrammaTest {
     }
 
     @Test
+    void ilProfiloSiAggiungeAncheAlLanciatoreJpackage() {
+        // Il lanciatore non riceve gli argomenti di avvio: senza questo, un riavvio per tema o per cambio di profilo
+        // aprirebbe l'ultimo profilo usato invece di quello voluto
+        List<String> c = RiavvioProgramma.Comando("/opt/GC/bin/Giacenze_Crypto", Path.of("/opt/GC/lib/app/Giacenze_Crypto.jar"),
+                "/opt/GC/lib/runtime", "Linux", List.of(), ARGOMENTI, "Principale", 4242, "p-20261206-abcd");
+        assertEquals(List.of("/opt/GC/bin/Giacenze_Crypto", "--profilo", "p-20261206-abcd", "--attendiPid", "4242"), c);
+    }
+
+    @Test
+    void ilProfiloPrecedenteNonSiRipeteFraGliArgomenti() {
+        String[] conProfilo = {"--workdir", "/dati/", "--profilo", "vecchio", "--debug"};
+        List<String> c = RiavvioProgramma.Comando(null, Path.of("/prog/Giacenze_Crypto.jar"), "/jdk", "Linux",
+                List.of(), conProfilo, "Principale", 7, "nuovo");
+        assertEquals(List.of("--workdir", "/dati/", "--debug", "--profilo", "nuovo", "--attendiPid", "7"), c.subList(3, c.size()));
+        assertEquals(1, c.stream().filter(a -> a.equals("--profilo")).count());
+    }
+
+    @Test
     void suWindowsSiUsaJavaw() {
         List<String> c = RiavvioProgramma.Comando(null, Path.of("C:/GC/Giacenze_Crypto.jar"), "C:/jdk", "Windows 11",
                 List.of(), new String[0], "Principale", 1);

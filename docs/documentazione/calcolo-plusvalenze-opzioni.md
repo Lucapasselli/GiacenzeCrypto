@@ -126,6 +126,92 @@ ha acquisito la licenza (1° luglio 2024), sia da considerarsi EMT.
 
 > **NB** — di default la tabella è **vuota**: va quindi compilata autonomamente.
 
+### NFT delle posizioni di liquidità {#nft-posizioni-liquidita}
+
+Chi fornisce liquidità a una pool riceve in cambio un token che rappresenta la sua quota. Su molte pool
+(Uniswap versione 2, Curve, i vault, gli aToken di AAVE) è un token ordinario, e il programma lo tratta come
+una **crypto "generica"**. Sulle pool a liquidità concentrata (Orca su Solana, Uniswap versione 3 e i
+protocolli che ne usano lo stesso meccanismo) è invece un **NFT**. Con le regole viste sopra lo stesso
+versamento dà quindi due risultati diversi:
+
+- ETH verso il token di una pool di Uniswap versione 2: crypto ↔ crypto, **non rilevante**
+- ETH verso l'NFT di una posizione di Uniswap versione 3: crypto ↔ NFT, **rilevante**
+
+Di default il programma segue la regola dei tipi e tratta come rilevante ogni scambio fra l'NFT di una
+posizione e una cripto-attività. In **Opzioni – Calcolo Plusvalenze** la casella **NFT delle posizioni di
+liquidità** (non attiva di default) tratta invece l'NFT di una posizione come una crypto "generica",
+**solo negli scambi**. Le posizioni con l'NFT si allineano così a quelle con il token:
+
+- crypto ↔ NFT della posizione: **non rilevante**, il costo di carico della cripto versata passa alla posizione
+  e, alla chiusura, dalla posizione a quello che si riceve
+- E-Money ↔ NFT della posizione: **rilevante**
+- FIAT ↔ NFT della posizione: **rilevante**
+
+Restano valide le altre opzioni sugli scambi. Con *Scambi cripto-cripto* attiva anche questi scambi sono
+rilevanti, e prima del 2023 lo sono se gli scambi di quegli anni sono considerati rilevanti. Un NFT che non è una
+posizione (un'opera, una collezione) resta un NFT: lo scambio fra l'NFT di una posizione e un NFT qualunque, oggi
+non rilevante, con l'opzione attiva diventa rilevante.
+
+Il programma riconosce le posizioni di Orca dal simbolo (*OWP*) e quelle di Uniswap versione 3, PancakeSwap,
+SushiSwap e Aerodrome dal nome del contratto che le emette.
+
+**Perché non c'è la scelta «mai rilevante».** Rendere sempre neutro lo scambio con l'NFT di una posizione porterebbe
+a un paradosso: si potrebbe passare da una cripto-attività a un E-Money token senza nessun evento rilevante. Basterebbe
+versare ETH in una posizione ETH/USDC e ritirarla tutta in USDC, due scambi entrambi neutri, quando lo scambio diretto
+ETH verso USDC è rilevante. Per questo lo scambio con un E-Money token resta rilevante, esattamente come per i token
+delle pool.
+
+**Ordine delle righe di una stessa transazione.** Quando in una transazione entrano o escono più token, il costo della
+posizione si carica e si scarica in LIFO riga per riga, sulle **quote della posizione** (spiegate nel manuale
+[Classificazioni dei movimenti](classificazioni-movimenti.html#posizioni-uniswap-v3)): l'apertura vale 1 quota, ogni riga
+riceve la sua parte per valore. Il programma applica questa regola con l'opzione attiva o no:
+gli **E-Money token**, o se nella transazione non ce ne sono le **stablecoin**, entrano per ultimi nella posizione ed escono
+per primi. La regola vale per le transazioni importate o classificate dalla versione 1.0.67 in avanti, nel momento in cui
+il programma le scrive. Le righe già in archivio restano nell'ordine che avevano, così i calcoli degli anni passati non
+cambiano. Così la stablecoin che esce porta con sé il costo con cui era entrata, e non quello delle cripto versate
+insieme. Sono E-Money i token indicati in **Opzioni – E-Money Token**, dalla loro data. Sono stablecoin quelle dell'elenco
+usato dal pulsante dei token standard della stessa scheda (USDC, EURC, USDT, DAI e le altre), anche se non sono indicate
+come E-Money.
+
+Esempio, con l'opzione attiva e USDC indicato come E-Money:
+
+1. Si apre una posizione versando 0,1 ETH (valore 300 €, costo di carico 200 €) e 300 USDC (valore 300 €, costo di
+   carico 300 €). Ogni riga riceve metà della posizione (0,5 NFT). Entra prima l'ETH: la riga non è rilevante e nella
+   pila dell'NFT entra il lotto 0,5 NFT a 200 €. Poi gli USDC: la riga è rilevante e realizza 300 − 300 = 0 €, e nella
+   pila entra il lotto 0,5 NFT a 300 €. La posizione costa 500 €.
+2. Si chiude la posizione ricevendo 0,12 ETH (valore 360 €, 0,6 NFT) e 240 USDC (valore 240 €, 0,4 NFT). Escono prima gli
+   USDC: la riga scarica 0,4 NFT dal lotto più recente, quello da 300 €, cioè 240 €. È rilevante e realizza
+   240 − 240 = 0 €.
+3. Poi l'ETH: la riga scarica gli altri 0,1 NFT del lotto da 300 € (60 €) e il lotto da 200 €, in tutto 260 €. Non è
+   rilevante: i 0,12 ETH ricevuti hanno costo di carico 260 €.
+
+Esempio con un'aggiunta, con l'opzione attiva e USDC indicato come E-Money:
+
+1. Si apre la posizione come sopra: 0,1 ETH (valore 300 €, costo 200 €) e 300 USDC (valore 300 €). Nella pila dell'NFT
+   entrano il lotto ETH, 0,5 quote a 200 €, e poi il lotto USDC, 0,5 quote a 300 €.
+2. Quando la posizione vale 600 € si aggiungono ETH per 100 € (costo 80 €) e 100 USDC. Il versamento vale 200 € su
+   600 €, quindi porta 1 × 200 / 600 = 0,3333 quote, metà per riga. Entra prima l'ETH, neutro: lotto 0,1667 quote a
+   80 €. Poi gli USDC, rilevanti (100 − 100 = 0 €): lotto 0,1667 quote a 100 €. La posizione ha 1,3333 quote e costa
+   680 €.
+3. Si chiude ricevendo ETH per 450 € e 350 USDC, 800 € in tutto. Gli USDC sono 350 / 800 della posizione, cioè 0,5833
+   quote, ed escono per primi. In LIFO scaricano il lotto USDC dell'aggiunta (0,1667 quote, 100 €), il lotto ETH
+   dell'aggiunta (0,1667 quote, 80 €) e 0,25 quote del lotto USDC dell'apertura (150 €): 330 €. La riga è rilevante e
+   realizza 350 − 330 = +20 €.
+4. L'ETH scarica le 0,75 quote che restano: 0,25 del lotto USDC dell'apertura (150 €) e il lotto ETH dell'apertura
+   (200 €), in tutto 350 €. Non è rilevante: l'ETH ricevuto ha costo di carico 350 €.
+
+Senza l'opzione tutte e quattro le righe sarebbero rilevanti, e la riga dell'ETH all'apertura realizzerebbe
+300 − 200 = +100 €. Alla chiusura l'NFT, entrato tutto al valore (600 €), uscirebbe con 240 € sulla riga degli USDC e
+360 € su quella dell'ETH, senza plusvalenza.
+
+Nel quadro W/RW l'opzione conta con il metodo che chiude il periodo sugli scambi fiscalmente rilevanti. Le aggiunte
+di liquidità a una posizione aperta e i ritiri parziali chiudono comunque il periodo della moneta versata e aprono
+quello della moneta ricevuta, perché nel quadro l'NFT resta un rigo solo con quantità 1.
+
+L'opzione vale per tutti gli anni, quindi cambia i valori anche degli anni già dichiarati che hanno scambi con le
+posizioni. Quando è attiva e ci sono scambi con le posizioni fino all'anno della dichiarazione, compare fra le opzioni
+stampate nei quadri T/RT e W/RW e fra quelle archiviate con la dichiarazione.
+
 ### Acquisto di beni o servizi utilizzando cripto-attività {#acquisto-di-beni-o-servizi-utilizzando-cripto-attività}
 
 Cessione a titolo oneroso.
@@ -222,6 +308,64 @@ Due eccezioni:
 > movimenti già presenti mantengono il valore calcolato in precedenza, che sceglieva la moneta con il
 > prezzo ritenuto più affidabile (valuta, stablecoin, cripto-attività ad alta capitalizzazione). Chi vuole
 > applicare la regola anche a quelli può rigenerarne i prezzi.
+
+### Prezzi dalle pool DEX {#prezzi-pool-dex}
+
+Un token DeFi (cercato per indirizzo di contratto) prende il prezzo da DefiLlama e, se è nell'elenco di
+CoinGecko, da CoinGecko e dagli exchange. Molti token minori non sono in nessuna di queste fonti, oppure
+DefiLlama li quota con un'affidabilità troppo bassa perché il programma accetti il prezzo: restano senza
+prezzo anche se sulla blockchain hanno una pool con monete vere.
+
+L'opzione **Prezzi dei token DeFi anche dalle pool DEX** (*Opzioni*, opzioni di calcolo, spenta di
+default) aggiunge un'ultima fonte. Quando tutte le altre non hanno il prezzo, il programma legge
+direttamente dalla blockchain le pool del token sui DEX principali della rete, allo stato dell'ultimo
+blocco prima dell'istante cercato:
+
+- cerca le pool del token contro le monete di quotazione della rete (la moneta della rete, come WETH o
+  WBNB, e le stablecoin principali) su Uniswap, PancakeSwap, SushiSwap, Aerodrome, Velodrome, Camelot,
+  QuickSwap e gli altri DEX elencati nel file `config/varie/PoolDex.json`. Reti: Ethereum, BSC, Base,
+  Arbitrum, Optimism, Polygon, Avalanche, Cronos, Berachain e Celo.
+- per ogni pool ricava il prezzo del token nella moneta di quotazione e la **liquidità**, cioè il doppio
+  del valore in euro delle monete di quotazione che la pool contiene. La liquidità si misura solo da
+  quel lato: una pool truffa con poche monete vere e un prezzo inventato resta quindi senza liquidità.
+- vale solo una pool con almeno **10.000 euro** di liquidità, e fra queste quella che ne ha di più. Se
+  nessuna arriva alla soglia il token resta senza prezzo.
+
+La moneta di quotazione si prezza come ogni altra moneta, quindi il prezzo in euro del token è il prezzo
+nella pool per il prezzo in euro della moneta di quotazione allo stesso istante.
+
+Esempio: alle 12:00 del 31/12/2025 un token ha una pool contro WBNB con 2.000.000 di token e 10 WBNB, e
+una pool contro USDT con 1.000 token e 0,50 USDT. Alle 12:00 WBNB vale 600 euro e USDT 0,85 euro.
+
+| Pool | Prezzo nella pool | Prezzo in euro | Liquidità |
+|---|---|---|---|
+| token/WBNB | 10 / 2.000.000 = 0,000005 WBNB | 0,000005 × 600 = 0,003 euro | 2 × 10 × 600 = 12.000 euro |
+| token/USDT | 0,50 / 1.000 = 0,0005 USDT | 0,0005 × 0,85 = 0,000425 euro | 2 × 0,50 × 0,85 = 0,85 euro |
+
+La pool contro USDT ha un prezzo diverso, ma la sua liquidità (0,85 euro) è sotto la soglia e non conta.
+Il token vale 0,003 euro, dalla pool contro WBNB (12.000 euro di liquidità).
+
+Alcune cose da sapere:
+
+- la fonte si usa solo dove il programma resterebbe senza prezzo: accenderla non cambia il prezzo di un
+  token che DefiLlama, CoinGecko o gli exchange già quotano. Anche un prezzo dalle pool già scaricato
+  non batte mai il prezzo di un'altra fonte.
+- un token già segnato come senza prezzo a un certo istante resta tale anche con l'opzione accesa. Per
+  fargli cercare di nuovo il prezzo si cancellano quei segni: per i movimenti con la voce *Ricalcola
+  Prezzi* del menu dei movimenti, per qualunque istante di un periodo (per esempio il 31/12 dei valori di
+  fine anno) con *Opzioni – Pulizie – Pulizia PrezziKO*. Il pulsante *Riscarica tutti i prezzi dalle
+  fonti* della maschera dei prezzi legge invece le pool anche per un token già segnato.
+- con l'opzione attiva i valori di fine anno del quadro W/RW e le giacenze a data possono cambiare per i
+  token che oggi non hanno prezzo. L'opzione compare fra le opzioni della dichiarazione archiviata solo
+  negli anni in cui le pool hanno dato almeno un prezzo.
+- il pulsante **Riscarica tutti i prezzi dalle fonti** della maschera dei prezzi legge le pool sempre,
+  anche con l'opzione spenta. Da spenta, il prezzo si vede nella tabella con fonte *pooldex*, ed entra
+  nei calcoli solo se lo si applica al movimento.
+- il pulsante **Pool e liquidità** della stessa maschera mostra tutte le pool trovate per i token del
+  movimento, con DEX, tipo, prezzo, liquidità ed esito, e quale pool darebbe il prezzo. Non salva nulla.
+  Con un doppio clic su una riga si apre la pool nell'explorer della rete.
+- se un nodo pubblico non risponde il token non viene segnato come senza prezzo: si riprova la volta
+  successiva.
 
 ## Metodo di valutazione: LIFO {#metodo-di-valutazione-lifo}
 

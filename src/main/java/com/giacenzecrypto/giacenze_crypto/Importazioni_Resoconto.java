@@ -134,6 +134,11 @@ private static final long serialVersionUID = 8L;
         //Informativo, non un errore : i giroconti FIAT abbinati (GirocontiFiat), che su un reimport sono
         //l'unico effetto visibile dell'importazione
         String notaGiroconti = GirocontiFiat.TestoResoconto();
+        //Prestiti e restituzioni della Credit Line di Nexo classificati da soli (NexoCreditLine)
+        String notaNexo = NexoCreditLine.TestoResoconto();
+        if (!notaNexo.isEmpty()) {
+            notaGiroconti = notaGiroconti.isEmpty() ? notaNexo : notaGiroconti + "<br><br>" + notaNexo;
+        }
         //Anche questa informativa: i movimenti classificati che «sovrascrivi esistenti» ha riportato da classificare
         String notaClassificazioni = Importazioni.TestoClassificazioniAnnullate();
         if (!notaClassificazioni.isEmpty()) {

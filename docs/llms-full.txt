@@ -130,6 +130,92 @@ ha acquisito la licenza (1° luglio 2024), sia da considerarsi EMT.
 
 > **NB** — di default la tabella è **vuota**: va quindi compilata autonomamente.
 
+### NFT delle posizioni di liquidità
+
+Chi fornisce liquidità a una pool riceve in cambio un token che rappresenta la sua quota. Su molte pool
+(Uniswap versione 2, Curve, i vault, gli aToken di AAVE) è un token ordinario, e il programma lo tratta come
+una **crypto "generica"**. Sulle pool a liquidità concentrata (Orca su Solana, Uniswap versione 3 e i
+protocolli che ne usano lo stesso meccanismo) è invece un **NFT**. Con le regole viste sopra lo stesso
+versamento dà quindi due risultati diversi:
+
+- ETH verso il token di una pool di Uniswap versione 2: crypto ↔ crypto, **non rilevante**
+- ETH verso l'NFT di una posizione di Uniswap versione 3: crypto ↔ NFT, **rilevante**
+
+Di default il programma segue la regola dei tipi e tratta come rilevante ogni scambio fra l'NFT di una
+posizione e una cripto-attività. In **Opzioni – Calcolo Plusvalenze** la casella **NFT delle posizioni di
+liquidità** (non attiva di default) tratta invece l'NFT di una posizione come una crypto "generica",
+**solo negli scambi**. Le posizioni con l'NFT si allineano così a quelle con il token:
+
+- crypto ↔ NFT della posizione: **non rilevante**, il costo di carico della cripto versata passa alla posizione
+  e, alla chiusura, dalla posizione a quello che si riceve
+- E-Money ↔ NFT della posizione: **rilevante**
+- FIAT ↔ NFT della posizione: **rilevante**
+
+Restano valide le altre opzioni sugli scambi. Con *Scambi cripto-cripto* attiva anche questi scambi sono
+rilevanti, e prima del 2023 lo sono se gli scambi di quegli anni sono considerati rilevanti. Un NFT che non è una
+posizione (un'opera, una collezione) resta un NFT: lo scambio fra l'NFT di una posizione e un NFT qualunque, oggi
+non rilevante, con l'opzione attiva diventa rilevante.
+
+Il programma riconosce le posizioni di Orca dal simbolo (*OWP*) e quelle di Uniswap versione 3, PancakeSwap,
+SushiSwap e Aerodrome dal nome del contratto che le emette.
+
+**Perché non c'è la scelta «mai rilevante».** Rendere sempre neutro lo scambio con l'NFT di una posizione porterebbe
+a un paradosso: si potrebbe passare da una cripto-attività a un E-Money token senza nessun evento rilevante. Basterebbe
+versare ETH in una posizione ETH/USDC e ritirarla tutta in USDC, due scambi entrambi neutri, quando lo scambio diretto
+ETH verso USDC è rilevante. Per questo lo scambio con un E-Money token resta rilevante, esattamente come per i token
+delle pool.
+
+**Ordine delle righe di una stessa transazione.** Quando in una transazione entrano o escono più token, il costo della
+posizione si carica e si scarica in LIFO riga per riga, sulle **quote della posizione** (spiegate nel manuale
+[Classificazioni dei movimenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#posizioni-uniswap-v3)): l'apertura vale 1 quota, ogni riga
+riceve la sua parte per valore. Il programma applica questa regola con l'opzione attiva o no:
+gli **E-Money token**, o se nella transazione non ce ne sono le **stablecoin**, entrano per ultimi nella posizione ed escono
+per primi. La regola vale per le transazioni importate o classificate dalla versione 1.0.67 in avanti, nel momento in cui
+il programma le scrive. Le righe già in archivio restano nell'ordine che avevano, così i calcoli degli anni passati non
+cambiano. Così la stablecoin che esce porta con sé il costo con cui era entrata, e non quello delle cripto versate
+insieme. Sono E-Money i token indicati in **Opzioni – E-Money Token**, dalla loro data. Sono stablecoin quelle dell'elenco
+usato dal pulsante dei token standard della stessa scheda (USDC, EURC, USDT, DAI e le altre), anche se non sono indicate
+come E-Money.
+
+Esempio, con l'opzione attiva e USDC indicato come E-Money:
+
+1. Si apre una posizione versando 0,1 ETH (valore 300 €, costo di carico 200 €) e 300 USDC (valore 300 €, costo di
+   carico 300 €). Ogni riga riceve metà della posizione (0,5 NFT). Entra prima l'ETH: la riga non è rilevante e nella
+   pila dell'NFT entra il lotto 0,5 NFT a 200 €. Poi gli USDC: la riga è rilevante e realizza 300 − 300 = 0 €, e nella
+   pila entra il lotto 0,5 NFT a 300 €. La posizione costa 500 €.
+2. Si chiude la posizione ricevendo 0,12 ETH (valore 360 €, 0,6 NFT) e 240 USDC (valore 240 €, 0,4 NFT). Escono prima gli
+   USDC: la riga scarica 0,4 NFT dal lotto più recente, quello da 300 €, cioè 240 €. È rilevante e realizza
+   240 − 240 = 0 €.
+3. Poi l'ETH: la riga scarica gli altri 0,1 NFT del lotto da 300 € (60 €) e il lotto da 200 €, in tutto 260 €. Non è
+   rilevante: i 0,12 ETH ricevuti hanno costo di carico 260 €.
+
+Esempio con un'aggiunta, con l'opzione attiva e USDC indicato come E-Money:
+
+1. Si apre la posizione come sopra: 0,1 ETH (valore 300 €, costo 200 €) e 300 USDC (valore 300 €). Nella pila dell'NFT
+   entrano il lotto ETH, 0,5 quote a 200 €, e poi il lotto USDC, 0,5 quote a 300 €.
+2. Quando la posizione vale 600 € si aggiungono ETH per 100 € (costo 80 €) e 100 USDC. Il versamento vale 200 € su
+   600 €, quindi porta 1 × 200 / 600 = 0,3333 quote, metà per riga. Entra prima l'ETH, neutro: lotto 0,1667 quote a
+   80 €. Poi gli USDC, rilevanti (100 − 100 = 0 €): lotto 0,1667 quote a 100 €. La posizione ha 1,3333 quote e costa
+   680 €.
+3. Si chiude ricevendo ETH per 450 € e 350 USDC, 800 € in tutto. Gli USDC sono 350 / 800 della posizione, cioè 0,5833
+   quote, ed escono per primi. In LIFO scaricano il lotto USDC dell'aggiunta (0,1667 quote, 100 €), il lotto ETH
+   dell'aggiunta (0,1667 quote, 80 €) e 0,25 quote del lotto USDC dell'apertura (150 €): 330 €. La riga è rilevante e
+   realizza 350 − 330 = +20 €.
+4. L'ETH scarica le 0,75 quote che restano: 0,25 del lotto USDC dell'apertura (150 €) e il lotto ETH dell'apertura
+   (200 €), in tutto 350 €. Non è rilevante: l'ETH ricevuto ha costo di carico 350 €.
+
+Senza l'opzione tutte e quattro le righe sarebbero rilevanti, e la riga dell'ETH all'apertura realizzerebbe
+300 − 200 = +100 €. Alla chiusura l'NFT, entrato tutto al valore (600 €), uscirebbe con 240 € sulla riga degli USDC e
+360 € su quella dell'ETH, senza plusvalenza.
+
+Nel quadro W/RW l'opzione conta con il metodo che chiude il periodo sugli scambi fiscalmente rilevanti. Le aggiunte
+di liquidità a una posizione aperta e i ritiri parziali chiudono comunque il periodo della moneta versata e aprono
+quello della moneta ricevuta, perché nel quadro l'NFT resta un rigo solo con quantità 1.
+
+L'opzione vale per tutti gli anni, quindi cambia i valori anche degli anni già dichiarati che hanno scambi con le
+posizioni. Quando è attiva e ci sono scambi con le posizioni fino all'anno della dichiarazione, compare fra le opzioni
+stampate nei quadri T/RT e W/RW e fra quelle archiviate con la dichiarazione.
+
 ### Acquisto di beni o servizi utilizzando cripto-attività
 
 Cessione a titolo oneroso.
@@ -226,6 +312,64 @@ Due eccezioni:
 > movimenti già presenti mantengono il valore calcolato in precedenza, che sceglieva la moneta con il
 > prezzo ritenuto più affidabile (valuta, stablecoin, cripto-attività ad alta capitalizzazione). Chi vuole
 > applicare la regola anche a quelli può rigenerarne i prezzi.
+
+### Prezzi dalle pool DEX
+
+Un token DeFi (cercato per indirizzo di contratto) prende il prezzo da DefiLlama e, se è nell'elenco di
+CoinGecko, da CoinGecko e dagli exchange. Molti token minori non sono in nessuna di queste fonti, oppure
+DefiLlama li quota con un'affidabilità troppo bassa perché il programma accetti il prezzo: restano senza
+prezzo anche se sulla blockchain hanno una pool con monete vere.
+
+L'opzione **Prezzi dei token DeFi anche dalle pool DEX** (*Opzioni*, opzioni di calcolo, spenta di
+default) aggiunge un'ultima fonte. Quando tutte le altre non hanno il prezzo, il programma legge
+direttamente dalla blockchain le pool del token sui DEX principali della rete, allo stato dell'ultimo
+blocco prima dell'istante cercato:
+
+- cerca le pool del token contro le monete di quotazione della rete (la moneta della rete, come WETH o
+  WBNB, e le stablecoin principali) su Uniswap, PancakeSwap, SushiSwap, Aerodrome, Velodrome, Camelot,
+  QuickSwap e gli altri DEX elencati nel file `config/varie/PoolDex.json`. Reti: Ethereum, BSC, Base,
+  Arbitrum, Optimism, Polygon, Avalanche, Cronos, Berachain e Celo.
+- per ogni pool ricava il prezzo del token nella moneta di quotazione e la **liquidità**, cioè il doppio
+  del valore in euro delle monete di quotazione che la pool contiene. La liquidità si misura solo da
+  quel lato: una pool truffa con poche monete vere e un prezzo inventato resta quindi senza liquidità.
+- vale solo una pool con almeno **10.000 euro** di liquidità, e fra queste quella che ne ha di più. Se
+  nessuna arriva alla soglia il token resta senza prezzo.
+
+La moneta di quotazione si prezza come ogni altra moneta, quindi il prezzo in euro del token è il prezzo
+nella pool per il prezzo in euro della moneta di quotazione allo stesso istante.
+
+Esempio: alle 12:00 del 31/12/2025 un token ha una pool contro WBNB con 2.000.000 di token e 10 WBNB, e
+una pool contro USDT con 1.000 token e 0,50 USDT. Alle 12:00 WBNB vale 600 euro e USDT 0,85 euro.
+
+| Pool | Prezzo nella pool | Prezzo in euro | Liquidità |
+|---|---|---|---|
+| token/WBNB | 10 / 2.000.000 = 0,000005 WBNB | 0,000005 × 600 = 0,003 euro | 2 × 10 × 600 = 12.000 euro |
+| token/USDT | 0,50 / 1.000 = 0,0005 USDT | 0,0005 × 0,85 = 0,000425 euro | 2 × 0,50 × 0,85 = 0,85 euro |
+
+La pool contro USDT ha un prezzo diverso, ma la sua liquidità (0,85 euro) è sotto la soglia e non conta.
+Il token vale 0,003 euro, dalla pool contro WBNB (12.000 euro di liquidità).
+
+Alcune cose da sapere:
+
+- la fonte si usa solo dove il programma resterebbe senza prezzo: accenderla non cambia il prezzo di un
+  token che DefiLlama, CoinGecko o gli exchange già quotano. Anche un prezzo dalle pool già scaricato
+  non batte mai il prezzo di un'altra fonte.
+- un token già segnato come senza prezzo a un certo istante resta tale anche con l'opzione accesa. Per
+  fargli cercare di nuovo il prezzo si cancellano quei segni: per i movimenti con la voce *Ricalcola
+  Prezzi* del menu dei movimenti, per qualunque istante di un periodo (per esempio il 31/12 dei valori di
+  fine anno) con *Opzioni – Pulizie – Pulizia PrezziKO*. Il pulsante *Riscarica tutti i prezzi dalle
+  fonti* della maschera dei prezzi legge invece le pool anche per un token già segnato.
+- con l'opzione attiva i valori di fine anno del quadro W/RW e le giacenze a data possono cambiare per i
+  token che oggi non hanno prezzo. L'opzione compare fra le opzioni della dichiarazione archiviata solo
+  negli anni in cui le pool hanno dato almeno un prezzo.
+- il pulsante **Riscarica tutti i prezzi dalle fonti** della maschera dei prezzi legge le pool sempre,
+  anche con l'opzione spenta. Da spenta, il prezzo si vede nella tabella con fonte *pooldex*, ed entra
+  nei calcoli solo se lo si applica al movimento.
+- il pulsante **Pool e liquidità** della stessa maschera mostra tutte le pool trovate per i token del
+  movimento, con DEX, tipo, prezzo, liquidità ed esito, e quale pool darebbe il prezzo. Non salva nulla.
+  Con un doppio clic su una riga si apre la pool nell'explorer della rete.
+- se un nodo pubblico non risponde il token non viene segnato come senza prezzo: si riprova la volta
+  successiva.
 
 ## Metodo di valutazione: LIFO
 
@@ -1184,6 +1328,11 @@ Si può:
 - ricaricare i prezzi con *Riscarica tutti i prezzi dalle fonti*.
 
 Il prezzo scelto o inserito vale per quel token a quella data e sostituisce quello di prima.
+
+L'NFT di una **posizione di liquidità** (Orca, Uniswap versione 3 e simili) senza prezzo messo a mano prende il valore
+calcolato dalla posizione: i token che conteneva alla data per i loro prezzi. La nota del prezzo dice quali token e
+se le commissioni non raccolte sono comprese (vedi
+[Il valore della posizione a una data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#valore-posizione)).
 
 **Conferma prezzo ZERO** è abilitato solo sulle righe con *Token senza prezzo*. Chiede conferma e, se la si dà, assegna il
 valore zero a quel token a quella data. Va usato per i token che davvero non valgono nulla (per esempio un airdrop spam), perché
@@ -3408,6 +3557,119 @@ programma chiede di annullare prima la classificazione della transazione.
 Altri esempi del giro, uno per ogni forma riconosciuta, e cosa fare quando la classificazione automatica non parte sono
 nel manuale [Prestiti in cripto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#aave-v3).
 
+### Posizioni di liquidità di Uniswap versione 3
+
+Su Uniswap versione 3, e sui protocolli che ne usano lo stesso meccanismo (PancakeSwap, SushiSwap e Aerodrome
+nelle loro versioni a liquidità concentrata), chi fornisce liquidità riceve un **NFT** che rappresenta la
+posizione. L'apertura arriva già come scambio dei due token contro l'NFT. Le operazioni successive invece
+non muovono l'NFT, che resta nel wallet anche a posizione vuota: aggiunte, ritiri e raccolta delle
+commissioni arrivano come prelievi e depositi da classificare.
+
+Il programma le classifica da solo leggendo dalla blockchain gli eventi di ogni transazione (nodi pubblici,
+senza chiavi), quando si importa il wallet e con **Assegnazione Automatica** per i movimenti importati prima:
+- **raccolta delle commissioni**: i depositi diventano *REWARD POOL DI LIQUIDITA'*. Seguono la casella
+  *Reward* di *Opzioni – Opzioni Rewards*
+- **ritiro**: i token ricevuti diventano uno scambio dell'NFT contro i token, *RITIRO DA POSIZIONE DI
+  LIQUIDITA'*. Le commissioni raccolte nella stessa transazione si separano e diventano una reward
+- **aggiunta** a una posizione aperta: i token versati diventano uno scambio contro l'NFT, *VERSAMENTO IN
+  POSIZIONE DI LIQUIDITA'*.
+
+Nei libri del programma l'NFT vale 1 finché la posizione è aperta, come sulla blockchain. Le aggiunte e i
+ritiri parziali non cambiano la quantità dell'NFT. Il costo invece si muove con il LIFO, come per ogni altra moneta,
+contando le **quote della posizione**:
+- l'**apertura** vale 1 quota. Se i token versati sono due, ogni riga riceve la sua parte in proporzione al valore
+- un'**aggiunta** ha l'NFT a quantità zero e porta quote in proporzione al valore versato rispetto al valore della
+  posizione subito prima: versando 200 € in una posizione che vale 600 € entrano 1 × 200 / 600 = 0,3333 quote, con il
+  loro costo
+- un **ritiro parziale** ha l'NFT a quantità zero e fa uscire la stessa parte delle quote che ha la liquidità
+  ritirata: ritirando metà della liquidità esce metà delle quote. Se i token ricevuti sono due, le quote si dividono
+  fra le righe in proporzione al loro valore, e ogni riga scarica le sue in LIFO: prima i lotti più recenti
+- il **ritiro di tutto**, o la chiusura, fa uscire l'NFT con tutte le quote e tutto il costo che resta. Se più avanti
+  si rimette liquidità nello stesso NFT (si può solo sulla stessa pool e con lo stesso intervallo di prezzo),
+  quell'aggiunta riapre la posizione e l'NFT rientra con quantità 1. Un NFT bruciato dopo un ritiro di tutto
+  esce con quantità zero, senza effetto.
+
+Il valore della posizione prima di un'aggiunta viene, in quest'ordine:
+- dalla liquidità letta dalla blockchain, quando il programma classifica l'aggiunta da solo: è esatto
+- dalla **valutazione automatica** della posizione un istante prima dell'aggiunta, la stessa del paragrafo
+  [Il valore della posizione a una data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#valore-posizione)
+- se la valutazione non riesce, dal costo che la posizione ha nei libri
+- se manca anche quello, dal valore versato nella posizione fino a quel momento (aperture e aggiunte al valore del
+  giorno, meno la parte ritirata).
+
+Quando nella stessa transazione entrano o escono più token, gli E-Money token (o, se non ce ne sono, le
+stablecoin) entrano per ultimi nella posizione ed escono per primi: la loro riga carica il lotto più recente della pila
+dell'NFT e lo scarica per prima. Il programma mette le righe in quest'ordine quando importa il wallet o classifica la
+transazione, quindi nella tabella la riga degli USDC di una chiusura compare prima di quella dell'ETH. Vale dalla
+versione 1.0.67: le righe già in archivio restano nell'ordine che avevano. Esempi nel manuale
+[Calcolo delle plusvalenze](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#nft-posizioni-liquidita).
+
+Nella tabella dei movimenti, al posto dello zero, la cella della quantità dell'NFT dice di quanto l'aggiunta fa
+crescere la posizione, in percentuale delle quote che c'erano prima: aggiungendo metà della liquidità con due token di
+uguale valore ogni riga dice *quota +25%*, perché insieme fanno crescere la posizione del 50%. La percentuale non è la
+parte del costo che si aggiunge, che dipende dai prezzi del momento. Sul ritiro parziale dice la parte della posizione che esce con quella riga:
+ritirando il 50% della liquidità in ETH per 300 € e in USDC per 100 €, la riga dell'ETH dice *quota 37,5%* e
+quella degli USDC *quota 12,5%*, perché le quote che escono si dividono fra le righe in proporzione al valore.
+Passando con il mouse sulla cella una nota spiega l'effetto, con le quote della riga e da dove viene il valore della
+posizione prima di un'aggiunta. Lo stesso si vede nel dettaglio di *Giacenze a data*. Il dettaglio LIFO del movimento
+mostra le quote e il costo che escono da ogni lotto, e *Mostra il giro del movimento* elenca tutte le righe della
+posizione, dall'apertura alla chiusura, ciascuna con una frase.
+
+Esempio: apertura con 0,1 ETH e 250 USDC, costo 500 €. Nella pila LIFO dell'NFT c'è 1 quota, 500 €.
+Un mese dopo si aggiunge metà della liquidità con 0,05 ETH e 125 USDC, costo 250 €: l'NFT resta 1 e nella
+pila entra un secondo lotto, 0,5 quote, 250 €. In tutto la posizione ha 1,5 quote e costa 750 €. Poi si ritira metà
+della liquidità: escono 0,75 quote. Con il LIFO escono prima le 0,5 quote dell'aggiunta (250 €), poi 0,25 quote
+dell'apertura (125 €), in tutto 375 €. Restano 0,75 quote, 375 €. Il ritiro finale fa uscire l'NFT con i 375 €
+rimasti. In totale esce il costo di 750 €, quanto si era versato.
+
+Non si toccano le transazioni con la data in un anno che ha una dichiarazione definitiva, quelle con un
+movimento già classificato, quelle che toccano più posizioni insieme e quelle per cui la blockchain non
+risponde: restano da classificare a mano. L'annullamento funziona come per AAVE: annullando uno dei movimenti
+della transazione tutti tornano com'erano all'importazione. Su uno scambio nato da questa classificazione
+*Classifica Movimento* offre solo l'annullamento.
+
+**A mano.** Per i protocolli che il programma non legge da solo (Orca con ritiri parziali, Meteora, Raydium) o
+quando la blockchain non risponde, ci sono due voci:
+- per un deposito, *RITIRO DA POSIZIONE DI LIQUIDITA'*: si sceglie la posizione fra quelle aperte del wallet
+  (prima quelle sulla stessa pool) e la quota ritirata, 100% se si ritira tutto. Le commissioni raccolte nella
+  stessa transazione restano nel capitale
+- per un prelievo, *VERSAMENTO IN POSIZIONE DI LIQUIDITA'*: si sceglie la posizione e si indica il valore della
+  posizione subito prima del versamento. Il programma lo propone con la valutazione automatica, o con il costo nei
+  libri se la valutazione non riesce, e si può cambiare. L'NFT resta 1 e il valore dei token versati si somma al
+  suo costo.
+
+Si classificano insieme tutti i depositi, o tutti i prelievi, della stessa transazione.
+
+Esempio: posizione aperta con 62 €, la pila dell'NFT ha 1 quota, 62 €. Si aggiungono 30 € quando la posizione vale
+62 €: entrano 30 / 62 = 0,4839 quote, 30 €. La posizione ha 1,4839 quote e costa 92 €. Poi si ritira il 50%: escono
+0,7419 quote, tutte le 0,4839 dell'aggiunta (30 €) e 0,2581 dell'apertura (16 €), in tutto 46 €. Restano 0,7419 quote,
+46 €. Alla chiusura escono l'NFT e i 46 € rimasti. In totale 92 €, quanto si era versato.
+
+Di default ogni scambio fra l'NFT di una posizione e una cripto-attività è rilevante, perché l'NFT è un tipo diverso. Con la casella *NFT delle posizioni di liquidità* in **Opzioni – Calcolo Plusvalenze** l'NFT conta come una crypto "generica" negli scambi: versare o ritirare cripto non è rilevante e il costo passa, versare o ritirare E-Money token resta rilevante. Spiegazione ed esempio nel manuale [Calcolo delle plusvalenze](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#nft-posizioni-liquidita).
+
+### Il valore della posizione a una data
+
+Quando per l'NFT di una posizione non c'è un prezzo messo a mano, il programma ne calcola il valore. Lo usa in
+*Giacenze a data*, nel quadro W/RW e nel quadro RT (valori di fine anno e controllo della soglia per gli anni fino al
+2022). Il prezzo messo a mano vince sempre, anche se è zero.
+
+Dalle transazioni della posizione il programma legge la liquidità e l'intervallo di prezzo. Con il prezzo dei due token
+alla data calcola quanti token c'erano nella posizione, e il valore è quella quantità per i prezzi dei token. La nota
+del prezzo dice da cosa viene, ad esempio *posizione: 0,5 ETH + 1.250 USDC, commissioni non raccolte comprese*.
+
+- **Orca** (Solana): le commissioni maturate e non ancora raccolte non sono comprese, perché Solana non permette di
+  leggere com'era la posizione a una data passata. Serve la ApiKey Helius, come per importare i wallet Solana.
+- **Uniswap versione 3 e simili**: il programma legge la posizione com'era alla data dai nodi con lo storico (gli
+  stessi della colonna *Qta Blockchain*), commissioni non raccolte comprese. Se i nodi non rispondono, il valore è
+  calcolato senza le commissioni e la nota lo dice.
+
+Se manca un dato (la transazione di apertura, il prezzo di uno dei due token, la rete) il valore non c'è e la riga
+resta *Token senza prezzo*, come prima. I dati letti dalla blockchain restano salvati, quindi la volta dopo non
+servono di nuovo.
+
+Esempio: al 31 dicembre la posizione contiene 0,5 ETH e 1.250 USDC. Con ETH a 3.000 € e USDC a 0,95 € il valore è
+0,5 × 3.000 + 1.250 × 0,95 = 1.500 + 1.187,50 = 2.687,50 €.
+
 ## Classificazione dei movimenti di PRELIEVO
 
 Selezionando un movimento di prelievo le opzioni sono quelle visualizzate di seguito:
@@ -3672,8 +3934,8 @@ La tabella riassume come il programma tratta ogni passaggio. Le sezioni che segu
 | Rinnovo (swapDebt) | deposito *RINNOVO PRESTITO* più il burn del debito vecchio | nessuno sui fondi | no, il prestito nuovo prende il valore del vecchio |
 | Sblocco del collaterale | deposito *SBLOCCO COLLATERALE* | le cripto tornano dal *Collaterale Bloccato*, con il loro costo | no |
 
-Nella *Dashboard* i fondi ricevuti non contano come capitale investito, e restituzioni e liquidazioni non contano come
-cashout, perché nessun euro entra o esce.
+Nella *Dashboard* i fondi ricevuti non contano come capitale investito, e restituzioni e liquidazioni in cripto non
+contano come cashout, perché nessun euro entra o esce. Per una restituzione pagata in euro vedi più sotto.
 
 ### Messa a collaterale
 
@@ -3762,6 +4024,41 @@ in proporzione. Esempio:
 Senza il debito indicato il corrispettivo sarebbe il valore di mercato dei BTC, 4.725 €, e la plusvalenza 1.725 €.
 
 Nella stessa moneta il debito estinto è la quantità che esce e non si scrive.
+
+#### Restituzione pagata in euro
+
+Sulle piattaforme centralizzate un prestito in cripto si rimborsa spesso in euro: la piattaforma toglie gli euro dal
+saldo, o li riceve con un bonifico. Il prelievo di euro si classifica come *PRESTITO - RESTITUZIONE pagata in euro*.
+
+- Escono euro: il prelievo **non ha corrispettivo e non dà plusvalenza**, come ogni prelievo di euro.
+- Nella finestra di chiusura si indicano la moneta del prestito e il **debito estinto** in quella moneta. Gli euro non
+  possono essere la moneta del prestito.
+- La proposta sono gli euro pagati convertiti al prezzo della moneta del prestito di quel momento, al massimo il residuo
+  aperto. Con prestiti aperti in più monete la moneta la sceglie l'utente.
+- Senza debito estinto la restituzione non chiude niente e compare negli *Errori*, alla voce *Restituzioni e
+  liquidazioni senza prestito*.
+- Nella *Dashboard* è cashout solo la parte che non paga il prestito: gli euro meno quanto valevano i fondi del prestito
+  chiuso quando sono arrivati. La parte del prestito, insieme ai fondi ricevuti, vale come un acquisto di cripto pagato
+  con euro già depositati. Il resto, per esempio le spese di una carta pagate con lo stesso saldo, resta cashout.
+
+Esempio:
+
+1. 14 aprile, *PRESTITO - RICEZIONE FONDI* di 500 USDC del valore di 460 €. Gli USDC entrano nel LiFo con costo 460 €.
+2. 6 maggio la piattaforma prende 95 € dal saldo per rimborsare. Il prelievo di euro si classifica come *PRESTITO -
+   RESTITUZIONE pagata in euro*. Quel giorno 1 USDC vale 0,95 €: la finestra propone USDC e 100 di debito estinto
+   (95 / 0,95), con zero interessi.
+3. Plusvalenza zero, perché escono euro. Il prestito di aprile scende a 400 USDC aperti.
+4. 20 maggio si restituiscono 400 USDC del valore di 380 €, classificati come *PRESTITO - RESTITUZIONE*. Chiudono i 400
+   USDC rimasti al valore del prestito: 460 × 400 / 500 = 368 €. Se escono dal LiFo gli USDC del prestito, il costo è
+   anch'esso 368 € e la plusvalenza zero. Il prestito è chiuso.
+
+Se al punto 2 si scrivesse 500 come debito estinto, il prestito sarebbe già chiuso, e la restituzione del 20 maggio
+non troverebbe prestiti: varrebbe il valore di mercato, 380 €, e comparirebbe negli *Errori*.
+
+Alcune piattaforme usano lo stesso pagamento in euro per più debiti, per esempio il prestito e le spese di una carta di
+credito. Il debito estinto del prestito allora è solo una parte: la proposta, che converte tutti gli euro, va corretta.
+Per la Credit Line di Nexo il programma classifica da solo fondi e restituzioni, con la regola del debito più vecchio
+saldato per primo: vedi le [particolarità degli exchange](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html#nexo).
 
 Una restituzione che non trova prestiti aperti, e non paga interessi, vale il valore di mercato e compare nel pulsante
 *Errori*, alla voce *Restituzioni e liquidazioni senza prestito*. La correzione apre la
@@ -3935,6 +4232,9 @@ del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capi
   - *Capitale chiuso* e *Valore al prestito*: la parte che chiude i prestiti e quanto valevano i fondi.
   - *Interessi e oltre il capitale*: la parte che vale il valore di mercato.
   - *Corrispettivo*: quello che usa il calcolo delle plusvalenze, accanto al *Valore di mercato* del movimento.
+  - *Costo di carico* e *Plusvalenza*: il costo dei lotti che il LiFo ha scaricato con il movimento e la differenza con il
+    corrispettivo, gli stessi numeri della riga in *Transazioni Crypto*. Il costo non è quello del prestito che la riga
+    chiude: lo decide il LiFo, vedi [Perché una restituzione ha una plusvalenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#plus-restituzione).
   - *Note*: prestiti scelti, interessi prima, interessi rimasti aperti, avvisi.
 - **Scheda *Problemi***: chiusure senza prestito o senza debito estinto, scelte non più valide (prestito scelto non più
   presente, successivo alla restituzione, capitale oltre il residuo) e avvisi.
@@ -3942,7 +4242,10 @@ del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capi
   - Per un prestito: a sinistra piattaforma, origine e fondi ricevuti con il loro valore, a destra capitale aperto, già
     restituito e le chiusure che lo consumano.
   - Per una restituzione o liquidazione: a sinistra cosa esce, moneta del prestito, debito estinto, note e problemi, a
-    destra i passi fino al corrispettivo (interessi, capitale di ogni prestito, parte oltre il capitale).
+    destra i passi fino al corrispettivo (interessi, capitale di ogni prestito, parte oltre il capitale). Sotto, la parte
+    *Cosa scarica il LiFo*: i lotti scaricati dal più recente, con quantità, costo e il movimento da cui arrivano (un
+    prestito che la riga chiude, un altro prestito o un movimento che non è un prestito), poi il costo di carico e la
+    plusvalenza. Se il motore non ha ancora calcolato la riga, questa parte manca.
   - Per un problema: in testa il problema e la sua gravità, poi i dati e il calcolo della chiusura.
 
   Il passaggio del mouse sulle intestazioni delle colonne dice cosa contengono.
@@ -3952,6 +4255,24 @@ del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capi
 - **Guida**: apre questa pagina.
 
 Con il tasto destro su una riga si apre il menu dei movimenti.
+
+### Perché una restituzione ha una plusvalenza
+
+Il corrispettivo lo dice il registro dei prestiti, il costo lo dice il LiFo, e sono due cose indipendenti. Il registro
+chiude il prestito indicato (o il più vecchio). Il LiFo scarica invece i lotti più recenti della moneta nel gruppo wallet,
+e fra questi ci sono anche i fondi di altri prestiti, anche presi su un'altra rete.
+
+Esempio. Il 1° gennaio si ricevono 5 SMOL del valore di 5.000 € (1.000 € l'uno), il 2 gennaio altri 2,5 SMOL del valore
+di 2.625 € (1.050 € l'uno). Il 1° febbraio se ne restituisce 1.
+
+1. Il registro chiude il prestito del 1° gennaio: corrispettivo 1.000 €.
+2. Il LiFo scarica il lotto più recente, quello del 2 gennaio: costo di carico 1.050 €.
+3. Plusvalenza: 1.000 − 1.050 = −50 €. Nel dettaglio il lotto compare come *fondi del prestito del 2 gennaio, non fra
+   quelli che la riga chiude*.
+
+Se di quella moneta non ci sono altri movimenti e alla fine tutti i prestiti sono chiusi, le differenze delle singole righe
+si annullano: il costo totale scaricato è la somma dei valori dei prestiti, come il corrispettivo totale. Con un solo
+prestito, o con prestiti allo stesso prezzo, ogni restituzione ha plusvalenza zero.
 
 ## AAVE versione 3: il giro classificato da solo
 
@@ -4100,6 +4421,7 @@ prezzo cercato per la sua moneta).
 | deposito dei fondi | *PRESTITO - RICEZIONE FONDI* | fondi a costo = valore, apre il prestito. Senza valore il programma lo chiede |
 | prelievo del collaterale | *PRESTITO - MESSA A COLLATERALE* | sposta le cripto sul *Collaterale Bloccato*, senza plusvalenza |
 | prelievo per rimborsare | *PRESTITO - RESTITUZIONE (rimborso dei fondi presi in prestito, interessi compresi)* | apre la finestra di chiusura: interessi al valore di mercato, capitale al valore dei prestiti chiusi. Si può usare su più prelievi selezionati insieme |
+| prelievo di euro per rimborsare | *PRESTITO - RESTITUZIONE pagata in euro (chiude il debito di un prestito ricevuto in cripto)* | apre la finestra di chiusura con moneta e debito estinto da indicare. Nessuna plusvalenza. Anche su più prelievi di euro ([restituzione pagata in euro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#restituzione-euro)) |
 | prelievo del collaterale liquidato | *PRESTITO - LIQUIDAZIONE FORZATA* | apre la finestra di chiusura con il debito estinto. Anche su più prelievi |
 | deposito del collaterale restituito | *PRESTITO - SBLOCCO COLLATERALE (Chiusura del prestito)* | riporta le cripto dal *Collaterale Bloccato*, senza plusvalenza |
 | conio di un token di debito non riconosciuto | *DEPOSITO CON COSTO DI CARICO A ZERO* | entra a costo zero, senza plusvalenza |
@@ -4114,7 +4436,8 @@ aperti del gruppo wallet prima del movimento:
 - **Moneta del prestito** e **Debito estinto totale**: si scrivono solo quando esce un'altra moneta o per una
   liquidazione, nella moneta del prestito (capitale più interessi). Nella stessa moneta il debito è la quantità che esce.
   Per AAVE la proposta è la quantità del token di debito bruciato nella stessa transazione, altrimenti il residuo
-  dell'unica moneta con prestiti aperti.
+  dell'unica moneta con prestiti aperti. Per una restituzione pagata in euro la proposta sono gli euro convertiti al
+  prezzo della moneta del prestito, al massimo il residuo, e l'anteprima non mostra un corrispettivo.
 - **Interessi maturati e non pagati**: la proposta sono gli interessi rimasti aperti dalle chiusure precedenti. Il
   programma non può sapere quanti interessi sono maturati: li scrive l'utente, anche zero. La parte del debito oltre il
   capitale disponibile vale comunque il valore di mercato, anche se non la si scrive fra gli interessi, e se più tardi si
@@ -5462,6 +5785,43 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
 - **Il controvalore** del file è in dollari: il programma non lo usa e ricava il valore in euro da sé.
 - **I trasferimenti verso e dal Nexo Pro** diventano prelievi e depositi: i movimenti del Pro stanno nei
   suoi file, descritti [più sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html#nexo-pro).
+- **La Credit Line e la carta in modalità credito**: il fido di Nexo è un debito in dollari (nel file USDX,
+  poi xUSD) che il programma non registra. Le righe che lo muovono non diventano movimenti: i prelievi
+  dal fido, le singole spese della carta, i rimborsi degli esercenti, gli storni del cashback, le
+  commissioni di cambio della carta e gli interessi del fido. Gli euro escono quando si salda il debito
+  (*Manual Sell Order*) e diventano un prelievo in euro.
+- **Le spese della carta** si vedono nella scheda *Carte*, lette dai file Nexo importati: spese e
+  rimborsi degli esercenti in euro, storni del cashback, commissioni di cambio. Nexo dà le commissioni
+  solo in dollari: il programma le converte con il cambio della spesa più vicina nel tempo. Le righe
+  rifiutate non compaiono. La scheda è informativa e non entra in nessun calcolo.
+- **Il cashback della carta** in NEXO, uno per spesa, è una ricompensa.
+- **La garanzia del fido**: gli spostamenti fra Savings Wallet e Credit Line Wallet sono interni e non
+  vengono importati. Gli scambi fatti sulla garanzia (*Exchange Collateral*) sono scambi fra cripto.
+- **I prestiti presi dal fido** si classificano da soli. Il deposito dei fondi, per esempio USDC,
+  diventa *PRESTITO - RICEZIONE FONDI*. Gli euro che saldano il debito (*Manual Sell Order*) diventano
+  una [restituzione pagata in euro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#restituzione-euro) solo per la parte che tocca ai
+  prestiti. Gli altri restano prelievi in euro, perché pagano le spese della carta.
+- **Come si divide il saldo.** Nexo usa lo stesso debito in dollari per le spese della carta, le
+  commissioni della carta, gli interessi e i prestiti, e il file non dice cosa salda ogni rimborso. Il
+  programma mette tutto in fila per data, USDX e xUSD insieme, e ogni rimborso salda prima il debito più
+  vecchio. Un debito che c'era già prima del file si stima come il minimo che non fa mai scendere il
+  saldo sotto zero, e si salda per primo. Per questo un prestito può risultare aperto a fine anno e
+  chiudersi l'anno dopo, quando si importa il file dell'anno successivo.
+- Il calcolo legge tutti i file Nexo conservati fra i documenti di origine, e a ogni importazione Nexo
+  ricalcola le restituzioni che ha scritto lui: se arriva un file più vecchio con altro debito, la parte
+  di ogni rimborso cambia, e un rimborso che non tocca più nessun prestito torna un prelievo. Così
+  l'ordine in cui si importano i file non cambia il risultato. Reimportare un file classifica anche i
+  movimenti che erano già in archivio.
+- Non si toccano i movimenti classificati a mano, quelli degli anni con una dichiarazione definitiva e
+  le restituzioni corrette nella finestra di chiusura. Una restituzione si scrive solo se i fondi del
+  prestito sono classificati come prestito. Se si annulla una classificazione automatica, la successiva
+  importazione Nexo la rifà.
+- Classificando a mano un *Manual Sell Order* come restituzione, la finestra di chiusura propone la
+  parte calcolata con la stessa regola.
+- **Le righe rifiutate** (*rejected*) non vengono importate.
+- Una riga del fido in una forma che il programma non conosce, per esempio una spesa della carta in
+  modalità debito (pagata con euro o cripto) o la vendita della garanzia, compare fra le righe scartate:
+  così un movimento vero non sparisce.
 
 ## Nexo Pro
 
@@ -6627,6 +6987,225 @@ media ponderata che chiudono il rigo agli scambi rilevanti: un rimborso senza pl
 - **Movimenti della piattaforma dopo la data della domanda**: dopo il blocco la piattaforma ha giacenza zero,
   quindi un movimento successivo (per esempio un interesse accreditato dopo la domanda) dà una giacenza
   negativa da sistemare.
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html
+================================================================================
+
+# Profili, più contribuenti nello stesso programma
+
+- [A cosa servono](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#a-cosa-servono)
+- [Cosa ha ogni profilo e cosa è in comune](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#comune-e-profilo)
+- [La scheda Profili](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#scheda-profili)
+- [Creare un profilo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#creare)
+- [Aprire un altro profilo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#aprire)
+- [Modificare e togliere dall'elenco](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#rinominare-togliere)
+- [Backup e ripristino con più profili](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#backup)
+- [Dichiarazioni archiviate](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#dichiarazioni)
+- [I prezzi in comune e gli anni già dichiarati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#prezzi-comuni)
+- [Riservatezza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#riservatezza)
+- [Dove stanno i file](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#file)
+
+## A cosa servono
+
+Un profilo è un contribuente. Con più profili lo stesso programma tiene separati i movimenti, le opzioni, i
+wallet, i documenti di origine, le dichiarazioni archiviate e i backup di persone diverse, per esempio i
+componenti di una famiglia.
+
+I prezzi di mercato già scaricati restano invece in comune: un profilo nuovo non riscarica i prezzi che un
+altro ha già trovato, e la cache dei prezzi, che è la parte più grande dell'archivio, non si duplica.
+
+Si apre **un profilo per volta**. Chi non crea profili non vede nessuna differenza: l'archivio di sempre è il
+*Profilo principale*.
+
+## Cosa ha ogni profilo e cosa è in comune
+
+| Di ogni profilo | In comune fra tutti i profili |
+|---|---|
+| Movimenti, wallet, gruppi wallet e periodi di detenzione | Prezzi di mercato scaricati e prezzi irrecuperabili |
+| Opzioni di calcolo e preferenze | Configurazioni di importazione (anche quelle scritte a mano) |
+| Prezzi inseriti a mano | Node.js e le librerie per gli exchange |
+| EMoney Token, token rinominati e token SCAM | Archivio della normativa |
+| Chiavi API degli exchange e degli explorer | Elenco dei chatbot di *Chiedi a IA* |
+| Documenti di origine, dichiarazioni archiviate, backup | |
+| Dati di Crypto.com (Fiat Wallet e carta) | |
+| Tema, dimensioni delle finestre, colonne delle tabelle | |
+| Log del programma | |
+
+Un prezzo inserito a mano resta del suo profilo: è una scelta di quel contribuente e non entra nei calcoli
+degli altri.
+
+## La scheda Profili
+
+I profili si gestiscono da *Opzioni*, scheda *Profili*.
+
+![La scheda Profili: l'elenco dei profili con cartella, data di creazione, ultima apertura e il profilo aperto, e i pulsanti Apri il profilo, Nuovo profilo, Modifica e Togli dall'elenco](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/profili/01.png)
+
+La tabella mostra per ogni profilo il nome, il contribuente (cognome e nome), il codice fiscale, le note, la
+cartella, la data di creazione, l'ultima apertura e quale profilo è aperto. Un doppio clic su una riga apre quel profilo.
+
+Con più di un profilo il nome di quello aperto compare anche nel titolo della finestra principale, dopo il
+nome del programma.
+
+## Creare un profilo
+
+*Nuovo profilo* chiede prima da cosa parte il nuovo profilo:
+
+- **Profilo vuoto**: senza movimenti, wallet e documenti, con le preferenze scelte dal profilo aperto (qui
+  sotto).
+- **Copia del profilo aperto**: una copia completa, per esempio per provare un'opzione senza toccare l'archivio
+  vero (vedi [la copia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#copia)).
+- **Da un backup**: un archivio di backup, anche di un altro profilo o di un'altra installazione (vedi
+  [il profilo da un backup](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#da-backup)).
+
+### Il profilo vuoto
+
+Il dialogo chiede il nome e cosa copiare dal profilo aperto.
+
+![Il dialogo del profilo vuoto: il campo del nome e le quattro caselle per copiare aspetto, impostazioni, EMoney Token e chiavi API degli explorer](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/profili/02.png)
+
+Le quattro caselle decidono cosa prendere dal profilo aperto:
+
+- **Aspetto**: il tema, le dimensioni delle finestre, le colonne scelte nelle tabelle, la disposizione della
+  *Dashboard* e il canale degli aggiornamenti (stabile o beta).
+- **Impostazioni**: le opzioni di calcolo delle plusvalenze, dei rewards e dei quadri W/RW e T/RT, e le
+  preferenze delle schede (per esempio i microsaldi di *Giacenze a data* o la tolleranza della
+  classificazione).
+- **EMoney Token**: l'elenco dei token di moneta elettronica con le loro date.
+- **Chiavi API degli explorer**: le chiavi di Etherscan, Helius, Moralis e degli altri fornitori di dati.
+
+Quello che non si copia parte dai valori predefiniti, come in un'installazione nuova. Un profilo creato senza
+copiare gli EMoney Token, alla prima apertura, avvisa che la tabella degli EMoney Token è vuota.
+
+Non si copiano mai le chiavi degli exchange, i wallet, i gruppi wallet, le cartelle scelte per il backup
+esterno e le esportazioni, e gli stati legati all'archivio di un contribuente (per esempio il punto da cui
+riprende lo scaricamento dei movimenti di OKX).
+
+Le preferenze scelte vengono applicate alla prima apertura del nuovo profilo. Alla fine il programma chiede se
+aprirlo subito.
+
+### La copia del profilo aperto
+
+La copia contiene quello che contiene un backup del profilo aperto: movimenti, opzioni di calcolo, wallet e
+gruppi wallet, periodi di detenzione, prezzi inseriti a mano, EMoney Token, token SCAM, documenti di origine,
+dichiarazioni archiviate, categorie delle spese con carta e saldi ISEE scritti a mano. Una casella decide se copiare anche le chiavi API degli exchange e degli explorer.
+L'aspetto (tema, finestre, colonne delle tabelle) si copia sempre.
+
+Il programma fa il backup del profilo aperto e lo mette nella cartella del nuovo profilo: i dati entrano alla
+prima apertura della copia. Se ci sono movimenti non salvati, il dialogo avvisa che la copia prende quelli
+salvati sul disco.
+
+Le dichiarazioni archiviate della copia restano segnate come generate nel profilo di origine (vedi
+[Dichiarazioni archiviate](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#dichiarazioni)).
+
+### Il profilo da un backup
+
+Si sceglie il file del backup (la cartella proposta è quella dei backup del profilo aperto). Il programma
+controlla che il backup si possa ripristinare su questa versione, poi chiede il nome e se copiare dal profilo
+aperto l'aspetto e le chiavi degli explorer. Le chiavi contenute nel backup hanno la precedenza su quelle
+copiate.
+
+Il file del backup resta dov'è: il programma ne mette una copia nella cartella del nuovo profilo e la ripristina
+alla prima apertura, con tutto quello che contiene.
+
+Se il ripristino alla prima apertura non riesce, il profilo si apre vuoto con un avviso, e il backup resta nella
+sua cartella come `ripristino-iniziale.non-riuscito.zip`, da ripristinare a mano da *Backup / Ripristino*.
+
+## Aprire un altro profilo
+
+*Apri il profilo* chiude il programma e lo riapre con il profilo scelto. Prima della chiusura, se ci sono
+movimenti non salvati, il programma chiede se salvarli, come alla chiusura con la X della finestra.
+
+Alla riapertura successiva si torna all'ultimo profilo usato.
+
+Nelle versioni flatpak e Microsoft Store il programma non può riaprirsi da solo: dopo la scelta va chiuso e
+riaperto a mano, e si apre il profilo scelto.
+
+Se si prova ad avviare il programma una seconda volta mentre è già aperto, un messaggio lo dice, anche quando
+la seconda copia userebbe un altro profilo.
+
+## Modificare e togliere dall'elenco
+
+*Modifica* cambia il nome mostrato del profilo e i dati del contribuente: nome, cognome, codice fiscale e note.
+La cartella del profilo resta la stessa. Anche il *Profilo principale* si può modificare.
+
+Nome, cognome, codice fiscale e note si possono scrivere anche quando si crea il profilo, in tutti e tre i modi
+(vuoto, copia del profilo aperto, da un backup). Nella copia sono già compilati con i dati del profilo aperto:
+si cambiano se la copia è per un'altra persona.
+
+Nome, cognome, codice fiscale e note sono facoltativi e servono a riconoscere il contribuente a cui appartiene
+il profilo. Nessun calcolo li usa e non entrano nei backup. Il codice fiscale si scrive senza spazi, in maiuscolo
+o minuscolo, e il programma lo salva in maiuscolo.
+
+Se il profilo aperto ha nome e cognome, o il codice fiscale, i dati compaiono anche nelle dichiarazioni che si
+generano da quel momento:
+- nella copertina dei PDF dei quadri W, RW e del prospetto DSU, e nel piede di ogni pagina di quei PDF
+- nella prima pagina del PDF dei quadri T e RT
+- nel titolo del foglio di riepilogo degli Excel dei quadri W/RW e T/RT, e in un foglio *Contribuente* dell'Excel della DSU
+- nella scheda della dichiarazione archiviata, che li ricorda come erano al momento della stampa
+
+Le note non compaiono mai nelle dichiarazioni. Una dichiarazione già archiviata non cambia se si modificano i
+dati del profilo: per avere i dati nuovi bisogna generarla di nuovo.
+
+*Togli dall'elenco* toglie un profilo dalla tabella ma **non cancella la sua cartella**, che resta sul disco con
+tutti i dati e si può cancellare a mano. Il *Profilo principale* e il profilo aperto non si tolgono.
+
+## Backup e ripristino con più profili
+
+Il backup (*Opzioni*, *Backup / Ripristino*) salva il profilo aperto, compresi i prezzi che servono ai suoi
+calcoli.
+
+Ripristinare il backup di un profilo non toglie niente agli altri:
+
+- i prezzi di mercato e i prezzi irrecuperabili del backup si aggiungono a quelli già presenti
+- con più di un profilo, le configurazioni di importazione e l'elenco dei chatbot già presenti non vengono
+  sovrascritti, si aggiungono solo quelli mancanti
+
+Per spostare un archivio in un profilo nuovo si usa [il profilo da un backup](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/profili.html#da-backup).
+
+## Dichiarazioni archiviate
+
+Ogni dichiarazione archiviata ricorda in quale profilo è stata generata, e il dettaglio nella scheda
+*Dichiarazioni* lo mostra.
+
+Una dichiarazione arrivata da un altro profilo, per esempio col ripristino del backup di un altro
+contribuente, è segnalata:
+
+- nel dettaglio della dichiarazione, con la scritta *diverso dal profilo aperto*
+- alla fine del ripristino, con il numero di dichiarazioni generate in un altro profilo
+- nel confronto con la dichiarazione definitiva, quando la definitiva è stata generata in un altro profilo
+
+Le dichiarazioni archiviate prima dei profili valgono come generate nel *Profilo principale*.
+
+## I prezzi in comune e gli anni già dichiarati
+
+I valori già scritti nei movimenti non si ricalcolano. Alcuni calcoli però leggono i prezzi al momento, per
+esempio il valore al 31/12 dei quadri W/RW e T/RT. Se un profilo scarica un prezzo che prima mancava, un quadro
+di un altro profilo ricalcolato dopo può cambiare, esattamente come se quel prezzo l'avesse scaricato il
+profilo stesso.
+
+Per gli anni con una dichiarazione definitiva l'etichetta rossa del quadro dice quali valori sono diversi
+dalla definitiva.
+
+## Riservatezza
+
+I profili separano gli archivi, ma **non li proteggono** l'uno dall'altro: non c'è una password, e chi apre la
+cartella del programma può leggere tutti i profili. Una password senza cifrare movimenti, documenti e backup
+sarebbe solo apparente.
+
+Per tenere davvero separati i dati di persone diverse si usa un utente del sistema operativo per persona.
+
+## Dove stanno i file
+
+Il *Profilo principale* è la cartella di lavoro di sempre. I profili aggiunti stanno nella sottocartella
+`Profili`, una cartella per profilo con un nome generato dal programma (per esempio `p-20261206-1a2b`), non con
+il nome scelto. Il nome sta nel file `profili.json` della cartella di lavoro.
+
+I prezzi (`prezzi.mv.db`), le configurazioni di importazione e Node.js restano nella cartella di lavoro.
+
+All'avvio si può scegliere il profilo con l'argomento `--profilo` seguito dal nome della sua cartella (per il
+*Profilo principale* `--profilo predefinito`). Un profilo che non esiste ferma il programma invece di aprirne
+un altro.
 
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/creazione-json-importazioni-personalizzate.html

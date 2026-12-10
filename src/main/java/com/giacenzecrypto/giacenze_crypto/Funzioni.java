@@ -186,7 +186,9 @@ public class Funzioni {
                 if (Principale.MappaCryptoWallet.get(ID) != v) continue;
                 //Transazione AAVE classificata in automatico (AaveAutomatico) cancellata per intero: le sue righe si tolgono senza
                 //rimettere quelle dell'importazione, che hanno altri ID e resterebbero in archivio. In parte: annullamento come sempre
+                //Stessa cosa per le transazioni delle posizioni di liquidità classificate in automatico (PosizioniLiquidita)
                 java.util.List<String> GruppoAave = AaveAutomatico.Gruppo(v, Principale.MappaCryptoWallet);
+                if (GruppoAave == null) GruppoAave = PosizioniLiquidita.Gruppo(v, Principale.MappaCryptoWallet);
                 if (GruppoAave != null) {
                     boolean Tutte = true;
                     for (String g : GruppoAave) {
@@ -716,7 +718,9 @@ public class Funzioni {
                     PopUp_abilitaMenuDaTesto(pop,"Apri documento di origine");
                 }else PopUp_disabilitaMenuDatesto(pop,"Apri documento di origine");
 
-                if (isDepositoPrelievoClassificabile(ID, null,true)){//i FIAT: solo giroconto tra wallet
+                //Anche gli scambi nati dalla classificazione di una posizione di liquidità: la finestra offre solo l'annullamento
+                if (isDepositoPrelievoClassificabile(ID, null,true)
+                        || PosizioniLiquidita.Gruppo(Principale.MappaCryptoWallet.get(ID), Principale.MappaCryptoWallet) != null){//i FIAT: solo giroconto tra wallet
                    PopUp_abilitaMenuDaTesto(pop,"Classifica Movimento"); 
                 }else PopUp_disabilitaMenuDatesto(pop,"Classifica Movimento");
                 
@@ -883,6 +887,20 @@ public class Funzioni {
         if (valore == null) return false;
         if (!isNumeric(valore, false)) return valore.contains("-");
         return new BigDecimal(valore).signum() < 0;
+    }
+
+    /**
+     * La quantità senza il segno iniziale ({@code -} o {@code +}), il resto del testo invariato. Da usare al posto di
+     * {@code replace("-","")}, che su una quantità in notazione scientifica toglie anche il meno dell'esponente:
+     * {@code 1.5E-8} diventava {@code 1.5E8} (bug M7, punti rimasti corretti il 2026-12-08 come B18).
+     * @param Qta la quantità, anche non numerica
+     * @return la quantità senza segno iniziale, {@code null} se {@code Qta} è {@code null}
+     */
+    public static String TogliSegno(String Qta) {
+        if (Qta == null) return null;
+        String v = Qta.trim();
+        if (v.startsWith("-") || v.startsWith("+")) v = v.substring(1).trim();
+        return v;
     }
 
     /**
@@ -2554,8 +2572,10 @@ public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo
         }
         else if (IDTS[4].equals("SC"))//scambio Crypto
         {
-            String Tipo1 = RitornaTipoCrypto(m[0].Moneta, Data, m[0].Tipo);
-            String Tipo2 = RitornaTipoCrypto(m[1].Moneta, Data, m[1].Tipo);
+            //NFT di una posizione di liquidita' come cripto, stessa regola del motore (PosizioniLiquidita.TipoNelloScambio)
+            boolean PosizioniComeCripto = PosizioniLiquidita.ComeCripto() && !Mov[8].isBlank() && !Mov[11].isBlank();
+            String Tipo1 = PosizioniLiquidita.TipoNelloScambio(m[0].Moneta, Mov[25], m[0].Tipo, Data, PosizioniComeCripto);
+            String Tipo2 = PosizioniLiquidita.TipoNelloScambio(m[1].Moneta, Mov[27], m[1].Tipo, Data, PosizioniComeCripto);
             //Rimborso da fallimento trattato come permuta ordinaria: il credito ha il tipo della moneta depositata
             boolean RimborsoPermuta = FallimentiPiattaforme.Realizza(Mov[18]) && FallimentiPiattaforme.RimborsoComePermuta();
             if (RimborsoPermuta) Tipo1 = FallimentiPiattaforme.TipoNelRimborso(m[0].Moneta, Data, m[0].Tipo);

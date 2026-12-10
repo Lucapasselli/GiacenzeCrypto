@@ -7051,7 +7051,9 @@
                                                   <Component id="Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementale" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
                                                   <Component id="Prezzi_Opzioni_CheckBox_ServizioOnchain" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
                                                   <Component id="Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
+                                                  <Component id="Prezzi_Opzioni_CheckBox_PoolDex" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
                                                   <Component id="Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
+                                                  <Component id="Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
                                                   <Component id="Plusvalenze_Opzioni_CheckBox_ContoDerivati" alignment="0" min="-2" pref="989" max="-2" attributes="0"/>
                                               </Group>
                                               <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
@@ -7079,7 +7081,11 @@
                               <EmptySpace max="-2" attributes="0"/>
                               <Component id="Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama" min="-2" pref="69" max="-2" attributes="0"/>
                               <EmptySpace max="-2" attributes="0"/>
+                              <Component id="Prezzi_Opzioni_CheckBox_PoolDex" min="-2" pref="88" max="-2" attributes="0"/>
+                              <EmptySpace max="-2" attributes="0"/>
                               <Component id="Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti" min="-2" pref="54" max="-2" attributes="0"/>
+                              <EmptySpace max="-2" attributes="0"/>
+                              <Component id="Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto" min="-2" pref="88" max="-2" attributes="0"/>
                               <EmptySpace max="-2" attributes="0"/>
                               <Component id="Plusvalenze_Opzioni_CheckBox_ContoDerivati" min="-2" pref="72" max="-2" attributes="0"/>
                               <EmptySpace max="-2" attributes="0"/>
@@ -7234,12 +7240,29 @@
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Prezzi_Opzioni_CheckBox_DefiSoloDefiLlamaActionPerformed"/>
                       </Events>
                     </Component>
+                    <Component class="javax.swing.JCheckBox" name="Prezzi_Opzioni_CheckBox_PoolDex">
+                      <Properties>
+                        <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;b&gt;Prezzi dei token DeFi anche dalle pool DEX : &lt;/b&gt;Un token cercato per address che DefiLlama e le altre fonti non quotano prende il prezzo dalle pool dei DEX principali della rete, lette dalla blockchain all&apos;istante.&lt;br&gt;Vale solo una pool con almeno 10.000 euro di liquidit&#xe0;.&lt;br&gt;(Non attivo di default.&lt;br&gt;Con l&apos;opzione attiva token oggi senza prezzo possono ricevere un valore, e i valori di fine anno gi&#xe0; calcolati nel quadro RW possono cambiare.&lt;br&gt;Il pulsante &quot;Riscarica tutti i prezzi dalle fonti&quot; della maschera dei prezzi legge le pool anche con l&apos;opzione spenta)&lt;/html&gt;"/>
+                      </Properties>
+                      <Events>
+                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Prezzi_Opzioni_CheckBox_PoolDexActionPerformed"/>
+                      </Events>
+                    </Component>
                     <Component class="javax.swing.JCheckBox" name="Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti">
                       <Properties>
                         <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;b&gt;Scambi cripto-cripto : &lt;/b&gt;Considera sempre fiscalmente rilevante lo scambio tra cripto, anche tra monete con le medesime caratteristiche e funzioni (es. stablecoin verso stablecoin): calcola plusvalenza e nuovo costo di carico&lt;br&gt;(Non attivo di default: di norma lo scambio tra cripto con medesime caratteristiche e funzioni non genera plusvalenza)&lt;/html&gt;"/>
                       </Properties>
                       <Events>
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevantiActionPerformed"/>
+                      </Events>
+                    </Component>
+                    <Component class="javax.swing.JCheckBox" name="Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto">
+                      <Properties>
+                        <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;b&gt;NFT delle posizioni di liquidit&#xe0; : &lt;/b&gt;Negli scambi tratta l&apos;NFT di una posizione di liquidit&#xe0; (Orca, Uniswap V3 e simili) come una cripto-attivit&#xe0;, come gi&#xe0; avviene per i token delle pool (LP, aToken).&lt;br&gt;Lo scambio con una cripto-attivit&#xe0; non &#xe8; rilevante e il costo di carico passa a quello che si riceve.&lt;br&gt;Lo scambio con un E-Money token o con FIAT resta rilevante.&lt;br&gt;(Non attivo di default.&lt;br&gt;Cambia i valori anche degli anni gi&#xe0; dichiarati con scambi su posizioni di liquidit&#xe0;)&lt;/html&gt;"/>
+                        <Property name="toolTipText" type="java.lang.String" value="&lt;html&gt;Non c&apos;&#xe8; la scelta di rendere sempre non rilevante lo scambio con l&apos;NFT di una posizione.&lt;br&gt;Permetterebbe di passare da una cripto-attivit&#xe0; a un E-Money token senza nessun evento rilevante: prima cripto verso posizione, poi posizione verso E-Money.&lt;br&gt;Per questo lo scambio con un E-Money token resta rilevante, come per i token delle pool.&lt;/html&gt;"/>
+                      </Properties>
+                      <Events>
+                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Plusvalenze_Opzioni_CheckBox_PosizioniComeCriptoActionPerformed"/>
                       </Events>
                     </Component>
                     <Component class="javax.swing.JCheckBox" name="Plusvalenze_Opzioni_CheckBox_ContoDerivati">

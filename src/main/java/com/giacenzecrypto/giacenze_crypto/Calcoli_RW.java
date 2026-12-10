@@ -60,6 +60,15 @@ public class Calcoli_RW {
      * @return {@code true} se lo scambio è rilevante e deve quindi chiudere/aprire un rigo RW
      */
     public static boolean ScambioRilevante(Moneta[] m,String Data,String Rilevanza){
+        return ScambioRilevante(m, Data, Rilevanza, (String[]) null);
+    }
+
+    /**
+     * Come {@link #ScambioRilevante(Moneta[], String, String)}, con la riga del movimento ({@code null} se manca): con l'opzione degli
+     * NFT di posizione come cripto ({@link PosizioniLiquidita#OPZIONE_COME_CRIPTO}) l'NFT di una posizione ha il tipo Crypto, come
+     * nel motore. Il nome esteso della riga serve per riconoscere le posizioni EVM.
+     */
+    static boolean ScambioRilevante(Moneta[] m,String Data,String Rilevanza,String[] v){
 
         //Rilevanza A = Solo Valori iniziali e finali (righi da Calcoli_RW_Giacenze)
         //Rilevanza B = Solo scambi con FIAT
@@ -70,8 +79,10 @@ public class Calcoli_RW {
         } else if (Rilevanza.equalsIgnoreCase("B")) {
             return false;
         } else {
-            String Tipo1 = RitornaTipoCrypto(m[0].Moneta, Data, m[0].Tipo);
-            String Tipo2 = RitornaTipoCrypto(m[1].Moneta, Data, m[1].Tipo);
+            boolean PosizioniComeCripto = v != null && v.length > 27 && PosizioniLiquidita.ComeCripto()
+                    && !v[8].isBlank() && !v[11].isBlank();
+            String Tipo1 = PosizioniLiquidita.TipoNelloScambio(m[0].Moneta, v == null || v.length <= 27 ? null : v[25], m[0].Tipo, Data, PosizioniComeCripto);
+            String Tipo2 = PosizioniLiquidita.TipoNelloScambio(m[1].Moneta, v == null || v.length <= 27 ? null : v[27], m[1].Tipo, Data, PosizioniComeCripto);
             //Se Tipo1 è uguale a Tipo2 ritorna Falso altrimenti vero
             return !Tipo1.equalsIgnoreCase(Tipo2);
         }
@@ -84,6 +95,11 @@ public class Calcoli_RW {
      * tutti i metodi tranne il B (solo scambi con FIAT).
      */
     public static boolean ScambioRilevante(Moneta[] m,String Data,String Rilevanza,String Campo18){
+        return ScambioRilevante(m, Data, Rilevanza, Campo18, null);
+    }
+
+    /** Come {@link #ScambioRilevante(Moneta[], String, String, String)}, con la riga del movimento per gli NFT di posizione. */
+    public static boolean ScambioRilevante(Moneta[] m,String Data,String Rilevanza,String Campo18,String[] v){
         if (FallimentiPiattaforme.TrasferisceCosto(Campo18)) return false;
         if (FallimentiPiattaforme.Realizza(Campo18)) {
             if (!FallimentiPiattaforme.RimborsoComePermuta()) return !Rilevanza.equalsIgnoreCase("B");
@@ -94,7 +110,7 @@ public class Calcoli_RW {
             String Tipo2 = RitornaTipoCrypto(m[1].Moneta, Data, m[1].Tipo);
             return !Tipo1.equalsIgnoreCase(Tipo2);
         }
-        return ScambioRilevante(m, Data, Rilevanza);
+        return ScambioRilevante(m, Data, Rilevanza, v);
     }
    
        
@@ -118,7 +134,8 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
     
    // if (el.QtaOri.isBlank())System.out.println("Trovato inghippo");
 
-    if(!el.Qta.contains("-")){//Inserisco nello stack solo valori positivi, i token con giacenze negative ovviamente non li inserisco
+    //Il segno si legge in testa, mai con contains("-"): 2.5E-9 e' positivo (bug M7/B18)
+    if(!el.Qta.trim().startsWith("-")){//Inserisco nello stack solo valori positivi, i token con giacenze negative ovviamente non li inserisco
         if (CryptoStack.get(el.Moneta)==null){
             stack = new ArrayDeque<>();
             stack.push(el);
@@ -919,7 +936,7 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                     lista[15] = lista[15]+"Errore (Movimento di chiusura non Classificato) <br>";
                 }
                 //Se il valore iniziale o finale è negativo e non ho ancora segnalato il fatto che la giacenza è negativa allora aggiungo la segnalazione
-                if ((lista[8].contains("-")|lista[3].contains("-"))&&!lista[15].contains("Giacenza Negativa")) 
+                if ((lista[8].trim().startsWith("-")|lista[3].trim().startsWith("-"))&&!lista[15].contains("Giacenza Negativa")) 
                 {
                         lista[15]=lista[15]+"Errore (Giacenza Negativa) <br>";
                         
@@ -1329,7 +1346,12 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                             SpostaQta(GruppoWallet,ELem,ELem.GruppoWalletOri);
                         }}*/
                     //Adesso distinguo 2 casi, se scambio fiscalmente rilevante oppure no
-                    if (ScambioRilevante(Monete,Data,Rilevanza,v[18])){
+                    //Aggiunta a una posizione di liquidita' o ritiro parziale (gamba NFT a quantita' zero, PosizioniLiquidita.SoloCosto): nel
+                    //W/RW l'NFT resta 1 senza lotti di solo costo, quindi anche quando lo scambio non e' rilevante (opzione degli NFT di
+                    //posizione come cripto, che conta solo col metodo C) chiude e apre come uno scambio rilevante. Spostare i lotti su una
+                    //quantita' zero li perderebbe
+                    boolean SoloCostoPosizione = Rilevanza.equalsIgnoreCase("C") && PosizioniLiquidita.ComeCripto() && PosizioniLiquidita.SoloCosto(v);
+                    if (SoloCostoPosizione || ScambioRilevante(Monete,Data,Rilevanza,v[18],v)){
                         //Chiudo RW moneta uscente
                         //prima di chiudere RW recupero i movimenti e li sposto sul wallet di destinazione
 
@@ -1337,6 +1359,12 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                         ChiudiRWFR(Monete[0], CryptoStack, GruppoWallet, Data, Valore, Causale, IDTransazione);
                         
                         //Apro RW Moneta entrante
+                        //Aggiunta a una posizione di liquidità (NFT a quantità zero, PosizioniLiquidita): nessun lotto, l'NFT resta 1 e il suo
+                        //valore di fine anno è quello della posizione intera. Un lotto a quantità zero avrebbe sempre valore finale zero
+                        //e resterebbe segnalato come valore non valorizzato
+                        if (PosizioniLiquidita.Gamba(v, false) && new BigDecimal(Monete[1].Qta).signum() == 0) {
+                            //nulla da aprire
+                        } else {
                         ElementiStack el = new ElementiStack();
                         el.IDOri = IDTransazione;//ID del movimento da cui tutto ha avuto origine
                         el.CostoOri = Valore;//Costo di partenza della moneta originale
@@ -1352,6 +1380,7 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                         el.Data =Data;
                         //if (el.QtaOri.isBlank())System.out.println("SC : "+el.Data);
                         StackLIFO_InserisciValoreFR(CryptoStack,GruppoWallet,el);
+                        }
                         
 
                     }else{
@@ -1835,7 +1864,7 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                                 for(String GRWAL : listaDaConsolidare.keySet()){
                                     Moneta m2=listaDaConsolidare.get(GRWAL);
                                     ChiudiRWFR(m2, CryptoStackTemp, GRWAL, DataFineAnno, m2.Prezzo, "Fine Anno", "Giacenza Fine Anno");
-                                    if (m2.Qta.contains("-"))System.out.println(m2.Qta);
+                                    if (m2.Qta.trim().startsWith("-"))System.out.println(m2.Qta);
                                     if (Principale.Mappa_RW_GiacenzeFinePeriodo.get(m2.GruppoRW) == null) {
                                         List<Moneta> li = new ArrayList<>();
                                         li.add(m2);
@@ -1853,7 +1882,7 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                                 if (!(Rilevanza.equalsIgnoreCase("A"))) {
                                     //Lancio la funzione solo se la rimanenza è positiva, se è negativa non devo chiudere nulla
                                     //anzi se lo facessi creerei solo problemi in caso di giacenze negative
-                                    if (!m.Qta.contains("-")){
+                                    if (!m.Qta.trim().startsWith("-")){
                                     ChiudiRWFR(m, CryptoStackTemp, key, DataFineAnno, m.Prezzo, "Fine Anno", "Giacenza Fine Anno");
                                     }
                                 }

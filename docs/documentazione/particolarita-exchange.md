@@ -831,6 +831,43 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
 - **Il controvalore** del file è in dollari: il programma non lo usa e ricava il valore in euro da sé.
 - **I trasferimenti verso e dal Nexo Pro** diventano prelievi e depositi: i movimenti del Pro stanno nei
   suoi file, descritti [più sotto](#nexo-pro).
+- **La Credit Line e la carta in modalità credito**: il fido di Nexo è un debito in dollari (nel file USDX,
+  poi xUSD) che il programma non registra. Le righe che lo muovono non diventano movimenti: i prelievi
+  dal fido, le singole spese della carta, i rimborsi degli esercenti, gli storni del cashback, le
+  commissioni di cambio della carta e gli interessi del fido. Gli euro escono quando si salda il debito
+  (*Manual Sell Order*) e diventano un prelievo in euro.
+- **Le spese della carta** si vedono nella scheda *Carte*, lette dai file Nexo importati: spese e
+  rimborsi degli esercenti in euro, storni del cashback, commissioni di cambio. Nexo dà le commissioni
+  solo in dollari: il programma le converte con il cambio della spesa più vicina nel tempo. Le righe
+  rifiutate non compaiono. La scheda è informativa e non entra in nessun calcolo.
+- **Il cashback della carta** in NEXO, uno per spesa, è una ricompensa.
+- **La garanzia del fido**: gli spostamenti fra Savings Wallet e Credit Line Wallet sono interni e non
+  vengono importati. Gli scambi fatti sulla garanzia (*Exchange Collateral*) sono scambi fra cripto.
+- **I prestiti presi dal fido** si classificano da soli. Il deposito dei fondi, per esempio USDC,
+  diventa *PRESTITO - RICEZIONE FONDI*. Gli euro che saldano il debito (*Manual Sell Order*) diventano
+  una [restituzione pagata in euro](prestiti.html#restituzione-euro) solo per la parte che tocca ai
+  prestiti. Gli altri restano prelievi in euro, perché pagano le spese della carta.
+- **Come si divide il saldo.** Nexo usa lo stesso debito in dollari per le spese della carta, le
+  commissioni della carta, gli interessi e i prestiti, e il file non dice cosa salda ogni rimborso. Il
+  programma mette tutto in fila per data, USDX e xUSD insieme, e ogni rimborso salda prima il debito più
+  vecchio. Un debito che c'era già prima del file si stima come il minimo che non fa mai scendere il
+  saldo sotto zero, e si salda per primo. Per questo un prestito può risultare aperto a fine anno e
+  chiudersi l'anno dopo, quando si importa il file dell'anno successivo.
+- Il calcolo legge tutti i file Nexo conservati fra i documenti di origine, e a ogni importazione Nexo
+  ricalcola le restituzioni che ha scritto lui: se arriva un file più vecchio con altro debito, la parte
+  di ogni rimborso cambia, e un rimborso che non tocca più nessun prestito torna un prelievo. Così
+  l'ordine in cui si importano i file non cambia il risultato. Reimportare un file classifica anche i
+  movimenti che erano già in archivio.
+- Non si toccano i movimenti classificati a mano, quelli degli anni con una dichiarazione definitiva e
+  le restituzioni corrette nella finestra di chiusura. Una restituzione si scrive solo se i fondi del
+  prestito sono classificati come prestito. Se si annulla una classificazione automatica, la successiva
+  importazione Nexo la rifà.
+- Classificando a mano un *Manual Sell Order* come restituzione, la finestra di chiusura propone la
+  parte calcolata con la stessa regola.
+- **Le righe rifiutate** (*rejected*) non vengono importate.
+- Una riga del fido in una forma che il programma non conosce, per esempio una spesa della carta in
+  modalità debito (pagata con euro o cripto) o la vendita della garanzia, compare fra le righe scartate:
+  così un movimento vero non sparisce.
 
 ## Nexo Pro {#nexo-pro}
 

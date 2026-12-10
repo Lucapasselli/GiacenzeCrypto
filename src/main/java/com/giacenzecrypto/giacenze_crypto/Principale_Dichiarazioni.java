@@ -225,6 +225,12 @@ public final class Principale_Dichiarazioni {
         return !D.File.isEmpty();
     }
 
+    /** @return {@code " - Contribuente: ... - Codice fiscale: ..."} del profilo aperto per il titolo di un Excel, vuoto se non c'è */
+    private static String ConContribuente() {
+        String riga = ProfiliUtente.Aperto().dati().riga();
+        return riga.isEmpty() ? "" : " - " + riga;
+    }
+
     /**
      * Scrive l'Excel di dettaglio del quadro T/RT di un anno.
      *
@@ -253,7 +259,7 @@ public final class Principale_Dichiarazioni {
             Workbook wb = new Workbook(fos, "excel1", "1.0");
 
             Worksheet ws = wb.newWorksheet("Riepilogo " + Anno);
-            ws.value(0, 0, "Quadro T/RT - riepilogo anno " + Anno);
+            ws.value(0, 0, "Quadro T/RT - riepilogo anno " + Anno + ConContribuente());
             ScriviRiga(ws, 1, IntestazioneRiepilogo);
             ScriviRiga(ws, 2, RigaRiepilogo);
             int rn = 4;
@@ -359,7 +365,7 @@ public final class Principale_Dichiarazioni {
             Workbook wb = new Workbook(fos, "excel1", "1.0");
 
             Worksheet ws = wb.newWorksheet("Riepilogo " + Anno);
-            ws.value(0, 0, "Quadro W/RW - riepilogo anno " + Anno);
+            ws.value(0, 0, "Quadro W/RW - riepilogo anno " + Anno + ConContribuente());
             ScriviRiga(ws, 1, new Object[]{"Rigo", "Natura", "Periodo", "Valore iniziale", "Valore finale",
                 "Giorni di detenzione", "IC / IVAFE dovuta", "Bollo pagato", "Stato estero", "Errori"});
             for (int i = 0; i < Quadro.getRowCount(); i++) {
@@ -1084,6 +1090,9 @@ public final class Principale_Dichiarazioni {
     public static String TestoDifferenze(String Anno, Dichiarazioni.Dichiarazione Def, List<String[]> Diff) {
         StringBuilder sb = new StringBuilder("<b>").append(Anno).append("</b>, definitiva del ").append(Def.Creata)
                 .append(": ").append(Diff.size()).append(Diff.size() == 1 ? " differenza" : " differenze").append("<br>");
+        if (Dichiarazioni.DaAltroProfilo(Def)) {
+            sb.append("&nbsp;&nbsp;la definitiva è stata generata in un altro profilo<br>");
+        }
         int n = 0;
         for (String[] d : Diff) {
             if (n++ == 12) {
@@ -1226,6 +1235,18 @@ public final class Principale_Dichiarazioni {
                 ? D.Descrizione()
                 : D.Fam.Etichetta + " anno d'imposta " + D.Anno});
         righe.add(new Object[]{"Generata il", D.Creata + " (versione " + D.Versione + ")"});
+        if (Dichiarazioni.DaAltroProfilo(D)) {
+            righe.add(new Object[]{"Profilo", (D.ProfiloNome.isBlank() ? ProfiliUtente.NOME_PREDEFINITO : D.ProfiloNome)
+                    + ", diverso dal profilo aperto"});
+        } else if (!D.ProfiloNome.isBlank()) {
+            righe.add(new Object[]{"Profilo", D.ProfiloNome});
+        }
+        if (!D.Contribuente.isBlank()) {
+            righe.add(new Object[]{"Contribuente", D.Contribuente});
+        }
+        if (!D.CodiceFiscale.isBlank()) {
+            righe.add(new Object[]{"Codice fiscale", D.CodiceFiscale});
+        }
         righe.add(new Object[]{"Stato", D.Definitiva ? "Definitiva dal " + D.DefinitivaDal : "Non definitiva"});
         righe.add(new Object[]{"Errori al momento della stampa", D.Errori.isBlank() ? "nessuno" : D.Errori});
         if (!D.Nota.isBlank()) {

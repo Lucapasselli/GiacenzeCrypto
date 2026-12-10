@@ -383,7 +383,7 @@ private static final long serialVersionUID = 3L;
         ToolTipManager.sharedInstance().setDismissDelay(10000); // 10 secondi
             //Lo splash di avvio è già a video: viene mostrato da Giacenze_Crypto.main() prima ancora
             //dell'apertura del database e chiuso da lì quando questa finestra è pronta.
-            this.setTitle(VarStatiche.Titolo);
+            Funzioni_AggiornaTitoloProfilo();
             ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
             this.setIconImage(icon.getImage());
             
@@ -564,6 +564,9 @@ private static final long serialVersionUID = 3L;
         AnalisiCrypto_Prestiti_Pannello = new GUI_Prestiti_Pannello(this::Funzioni_AggiornaTutto);
         AnalisiCrypto.insertTab("Prestiti", null, AnalisiCrypto_Prestiti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Fallimenti_Pannello) + 1);
+        //Opzioni, scheda "Profili" (scritta a mano): i contribuenti dell'installazione, uno aperto per volta (ProfiliUtente, 06/12/2026)
+        Opzioni_Profili_Pannello = new GUI_Profili(this::Funzioni_ApriProfilo, this::Funzioni_AggiornaTitoloProfilo);
+        Opzioni_TabbedPane.addTab("Profili", Opzioni_Profili_Pannello);
         //Scheda "Grafico" del dettaglio di Giacenze a data: il clic su un marcatore mostra il movimento nella tabella
         GiacenzeaData_Grafico = new GiacenzeaData_Grafico();
         GiacenzeaData_Grafico.setAlClicMovimento(this::GiacenzeaData_MostraMovimentoInTabella);
@@ -814,6 +817,11 @@ private static final long serialVersionUID = 3L;
      */
     private void AvvisiAvvio() {
         try {
+            //Profilo diverso dall'ultimo usato (cartella sparita) o registro dei profili illeggibile: va detto per primo
+            String avvisoProfilo = ProfiliUtente.PrendiAvvisoAvvio();
+            if (avvisoProfilo != null) {
+                Messaggi.WarningMessage("Profilo", avvisoProfilo, this);
+            }
             //Prima delle novità: se l'aggiornamento automatico non è riuscito, l'utente lo deve sapere per primo
             GUI_Aggiornamento.ControllaEsitoInstallazione(this);
             GUI_NovitaVersione.MostraSeNuovaVersione(this, MappaCryptoWallet.isEmpty());
@@ -1189,7 +1197,9 @@ private static final long serialVersionUID = 3L;
         Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementale = new javax.swing.JCheckBox();
         Prezzi_Opzioni_CheckBox_ServizioOnchain = new javax.swing.JCheckBox();
         Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama = new javax.swing.JCheckBox();
+        Prezzi_Opzioni_CheckBox_PoolDex = new javax.swing.JCheckBox();
         Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti = new javax.swing.JCheckBox();
+        Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto = new javax.swing.JCheckBox();
         Plusvalenze_Opzioni_CheckBox_ContoDerivati = new javax.swing.JCheckBox();
         Opzioni_RW_Pannello = new javax.swing.JPanel();
         RW_Opzioni_CheckBox_LiFoComplessivo = new javax.swing.JCheckBox();
@@ -5719,10 +5729,25 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        Prezzi_Opzioni_CheckBox_PoolDex.setText("<html><b>Prezzi dei token DeFi anche dalle pool DEX : </b>Un token cercato per address che DefiLlama e le altre fonti non quotano prende il prezzo dalle pool dei DEX principali della rete, lette dalla blockchain all'istante.<br>Vale solo una pool con almeno 10.000 euro di liquidità.<br>(Non attivo di default.<br>Con l'opzione attiva token oggi senza prezzo possono ricevere un valore, e i valori di fine anno già calcolati nel quadro RW possono cambiare.<br>Il pulsante \"Riscarica tutti i prezzi dalle fonti\" della maschera dei prezzi legge le pool anche con l'opzione spenta)</html>");
+        Prezzi_Opzioni_CheckBox_PoolDex.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Prezzi_Opzioni_CheckBox_PoolDexActionPerformed(evt);
+            }
+        });
+
         Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti.setText("<html><b>Scambi cripto-cripto : </b>Considera sempre fiscalmente rilevante lo scambio tra cripto, anche tra monete con le medesime caratteristiche e funzioni (es. stablecoin verso stablecoin): calcola plusvalenza e nuovo costo di carico<br>(Non attivo di default: di norma lo scambio tra cripto con medesime caratteristiche e funzioni non genera plusvalenza)</html>");
         Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevantiActionPerformed(evt);
+            }
+        });
+
+        Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto.setText("<html><b>NFT delle posizioni di liquidità : </b>Negli scambi tratta l'NFT di una posizione di liquidità (Orca, Uniswap V3 e simili) come una cripto-attività, come già avviene per i token delle pool (LP, aToken).<br>Lo scambio con una cripto-attività non è rilevante e il costo di carico passa a quello che si riceve.<br>Lo scambio con un E-Money token o con FIAT resta rilevante.<br>(Non attivo di default.<br>Cambia i valori anche degli anni già dichiarati con scambi su posizioni di liquidità)</html>");
+        Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto.setToolTipText("<html>Non c'è la scelta di rendere sempre non rilevante lo scambio con l'NFT di una posizione.<br>Permetterebbe di passare da una cripto-attività a un E-Money token senza nessun evento rilevante: prima cripto verso posizione, poi posizione verso E-Money.<br>Per questo lo scambio con un E-Money token resta rilevante, come per i token delle pool.</html>");
+        Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Plusvalenze_Opzioni_CheckBox_PosizioniComeCriptoActionPerformed(evt);
             }
         });
 
@@ -5762,7 +5787,9 @@ private static final long serialVersionUID = 3L;
                                     .addComponent(Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementale, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addComponent(Prezzi_Opzioni_CheckBox_ServizioOnchain, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addComponent(Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(Prezzi_Opzioni_CheckBox_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addComponent(Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addComponent(Plusvalenze_Opzioni_CheckBox_ContoDerivati, javax.swing.GroupLayout.PREFERRED_SIZE, 989, javax.swing.GroupLayout.PREFERRED_SIZE))
                                 .addGap(0, 0, Short.MAX_VALUE)))))
                 .addContainerGap())
@@ -5783,7 +5810,11 @@ private static final long serialVersionUID = 3L;
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama, javax.swing.GroupLayout.PREFERRED_SIZE, 69, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(Prezzi_Opzioni_CheckBox_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Plusvalenze_Opzioni_CheckBox_ContoDerivati, javax.swing.GroupLayout.PREFERRED_SIZE, 72, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -7629,6 +7660,9 @@ private void SettaIcone(){
         //Token DeFi senza ripiego sugli exchange: spenta salvo esplicito "SI" (Prezzi.OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO)
         Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama.setSelected(Prezzi.DefiSoloDefiLlamaCoingecko());
 
+        //Prezzi dalle pool DEX: spenta salvo esplicito "SI" (PrezziPoolDex.OPZIONE)
+        Prezzi_Opzioni_CheckBox_PoolDex.setSelected(PrezziPoolDex.Attiva());
+
         String Plusvalenze_NoPlusvalenzeCommissioni=DatabaseH2.Pers_Opzioni_Leggi("Plusvalenze_NoPlusvalenzeCommissioni");
         if(Plusvalenze_NoPlusvalenzeCommissioni==null)
         {
@@ -7666,6 +7700,10 @@ private void SettaIcone(){
             Plusvalenze_ScambiSempreRilevanti="NO";
         }
         Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti.setSelected("SI".equalsIgnoreCase(Plusvalenze_ScambiSempreRilevanti));
+
+        //NFT delle posizioni di liquidita' come cripto negli scambi: default "NO", senza opzione l'NFT resta un NFT e ogni scambio
+        //con una cripto e' rilevante
+        Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto.setSelected(PosizioniLiquidita.ComeCripto());
 
         //Conto derivati rilevante (P2 di D15): dal 24/11/2026 e' l'unico metodo valido, la casella non si vede (vedi ContoDerivati.P1Disponibile)
         Plusvalenze_Opzioni_CheckBox_ContoDerivati.setSelected(ContoDerivati.Attivo());
@@ -10336,6 +10374,45 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
         List<String> IDAave = new ArrayList<>(soloSelezionati != null ? soloSelezionati : MappaCryptoWallet.keySet());
         AaveAutomatico.Esito Aave = esito.protetto("FASE 0, giro AAVE", () -> AaveAutomatico.Classifica(IDAave, MappaCryptoWallet, esito), null);
         if (Aave != null) numeromodifiche += Aave.Righe;
+        //FASE 0 bis : posizioni di liquidità EVM (PosizioniLiquidita). Anche sull'archivio gli eventi si leggono dalle ricevute
+        //(decisione dell'utente del 06/12/2026: senza eventi una raccolta di commissioni e un ritiro non si distinguono), in una
+        //finestra di avanzamento fuori dal thread grafico. Una transazione senza risposta dal nodo resta da classificare
+        java.util.LinkedHashMap<String, List<String[]>> CandPos = esito.protetto("FASE 0, posizioni di liquidità",
+                () -> PosizioniLiquidita.Candidate(IDAave, MappaCryptoWallet), null);
+        if (CandPos != null && !CandPos.isEmpty()) {
+            java.util.Map<String, com.google.gson.JsonObject> Ricevute = new java.util.concurrent.ConcurrentHashMap<>();
+            Download progressPos = new Download();
+            progressPos.setLocationRelativeTo(this);
+            progressPos.EseguiBloccante(() -> {
+                progressPos.Titolo("Posizioni di liquidità");
+                progressPos.SetLabel("Lettura delle transazioni dal nodo");
+                Ricevute.putAll(PosizioniLiquidita.LeggiRicevute(CandPos, progressPos));
+            });
+            PosizioniLiquidita.Esito Pos = esito.protetto("FASE 0, posizioni di liquidità",
+                    () -> PosizioniLiquidita.Classifica(CandPos, new java.util.HashMap<>(Ricevute), MappaCryptoWallet, esito), null);
+            if (Pos != null) numeromodifiche += Pos.Righe;
+            //Aggiunte senza la liquidità degli eventi: il valore della posizione prima (valutazione automatica, che può usare la rete,
+            //o il costo nei libri), fuori dal thread grafico
+            if (Pos != null && Pos.Righe > 0) {
+                int[] ValoriPrima = {0};
+                Download progressVal = new Download();
+                progressVal.setLocationRelativeTo(this);
+                progressVal.EseguiBloccante(() -> {
+                    progressVal.Titolo("Posizioni di liquidità");
+                    progressVal.SetLabel("Valore delle posizioni prima delle aggiunte");
+                    ValoriPrima[0] = PosizioniLiquidita.CompletaValoriPrima(MappaCryptoWallet);
+                });
+                numeromodifiche += ValoriPrima[0];
+            }
+            //Il segno "nessun evento" in [47] non è una classificazione (niente ricalcolo, niente "coppie trovate"), ma va salvato:
+            //altrimenti, se nella sessione non si salva altro, alla riapertura le ricevute si rileggono dal nodo
+            if (Pos != null && Pos.SenzaEventi > 0) {
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    TransazioniCrypto_DaSalvare = true;
+                    TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+                });
+            }
+        }
         //Le tolleranze della fase 1 (finestra, differenza massima, tolleranza inversa) stanno in config/varie/Parametri.json
         //(ParametriAbbinamento), lette a ogni pressione del pulsante. Se non sono disponibili la fase 1 si salta: nessun
         //abbinamento automatico e' meglio di uno con tolleranze inventate
@@ -10803,6 +10880,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     //Scheda "Fallimenti piattaforme" di Analisi Crypto, aggiunta nel costruttore dopo initComponents
     private GUI_FallimentiPiattaforme_Pannello AnalisiCrypto_Fallimenti_Pannello;
     private GUI_Prestiti_Pannello AnalisiCrypto_Prestiti_Pannello;
+    //Scheda "Profili" di Opzioni, aggiunta nel costruttore dopo initComponents
+    private GUI_Profili Opzioni_Profili_Pannello;
 
     private void GestioneDocumentaleComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_GestioneDocumentaleComponentShown
         if (GestioneDocumentale_Pannello == null) {
@@ -13403,6 +13482,18 @@ if (result.isAction("delete-all")) {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevantiActionPerformed
 
+    private void Plusvalenze_Opzioni_CheckBox_PosizioniComeCriptoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Plusvalenze_Opzioni_CheckBox_PosizioniComeCriptoActionPerformed
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        //NFT delle posizioni di liquidita' come cripto negli scambi (PosizioniLiquidita.OPZIONE_COME_CRIPTO): l'opzione sta in
+        //OpzioniRicalcolo.Epoca(), il cambio forza da solo una passata completa
+        DatabaseH2.Pers_Opzioni_Scrivi(PosizioniLiquidita.OPZIONE_COME_CRIPTO, Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto.isSelected() ? "SI" : "NO");
+        Funzioni_AggiornaTutto();
+        if (RT_Tabella_Principale.getRowCount() > 0) RT_Label_Avviso.setVisible(true);
+        //Cambia anche il quadro W/RW col metodo degli scambi fiscalmente rilevanti (Calcoli_RW.ScambioRilevante)
+        if (RW_Tabella.getRowCount() > 0) RW_Label_SegnalaRicalcolo.setVisible(true);
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+    }//GEN-LAST:event_Plusvalenze_Opzioni_CheckBox_PosizioniComeCriptoActionPerformed
+
     private void Plusvalenze_Opzioni_CheckBox_ContoDerivatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Plusvalenze_Opzioni_CheckBox_ContoDerivatiActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         //P2 di D15 (ContoDerivati): l'opzione sta in OpzioniRicalcolo.Epoca(), il cambio forza da solo una passata completa
@@ -14372,7 +14463,16 @@ if (result.isAction("delete-all")) {
         o.put("Token E-Money", emoney.isEmpty() ? "nessuno" : String.join(", ", emoney));
         o.put("Token DeFi prezzati solo da DefiLlama e CoinGecko",
                 "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(Prezzi.OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO, "NO")) ? "Sì" : "No");
+        //Opzione del 09/12/2026, scritta solo se attiva e con quotazioni delle pool nell'anno: scritta sempre farebbe risultare
+        //diversa ogni definitiva archiviata prima
+        if (PrezziPoolDex.InfluisceSullAnno(Anno)) o.put(NOME_OPZIONE_POOL_DEX, "Sì");
+        //Opzione del 09/12/2026 (NFT delle posizioni di liquidita' come cripto), scritta solo se attiva e con scambi su posizioni fino
+        //all'anno (il costo passato da uno scambio non rilevante cambia anche gli anni dopo): vale per il T/RT e per il W/RW
+        if (PosizioniLiquidita.InfluisceFinoAllAnno(Anno)) o.put(PosizioniLiquidita.NOME_OPZIONE, PosizioniLiquidita.DESCRIZIONE_OPZIONE);
     }
+
+    /** Nome dell'opzione {@link PrezziPoolDex#OPZIONE} nel manifest delle dichiarazioni (W/RW, T/RT, ISEE). */
+    static final String NOME_OPZIONE_POOL_DEX = "Token DeFi prezzati anche dalle pool DEX";
 
     /**
      * Scrive il PDF del quadro W ({@code stampaW}) o RW dell'anno selezionato, dai valori di
@@ -14665,6 +14765,10 @@ if (result.isAction("delete-all")) {
                                     testo = testo+"→ → - <b>"+a+"</b> dal "+Data+cs+"<br>";  //NON-A-VIDEO: questo testo finisce nel PDF, non nell'interfaccia
                             }
                             if (i==0)testo = testo+"→ → - Nessun token è stato scelto come appartenente alla cateoria degli E-Money Token<br>";  //NON-A-VIDEO: questo testo finisce nel PDF, non nell'interfaccia
+                            if (PosizioniLiquidita.InfluisceFinoAllAnno(AnnoDiCompetenza)) {
+                                testo = testo + "Gli NFT delle posizioni di liquidità sono " + PosizioniLiquidita.DESCRIZIONE_OPZIONE
+                                        + ".<br>Aggiunte e ritiri parziali chiudono comunque il periodo della moneta versata e aprono quello della moneta ricevuta.<br>";
+                            }
                         }
                         if (RW_Opzioni_RilenvanteTuttigliScambi.isSelected()) {
                             testo = testo + """
@@ -15691,6 +15795,42 @@ if (result.isAction("delete-all")) {
             }
         });
     }
+    /**
+     * Titolo della finestra: con più profili aggiunge il nome di quello aperto ({@link ProfiliUtente#TitoloFinestra}).
+     * Solo la finestra: {@link VarStatiche#Titolo} finisce anche nel piede delle stampe e resta com'è.
+     */
+    private void Funzioni_AggiornaTitoloProfilo() {
+        this.setTitle(ProfiliUtente.TitoloFinestra(VarStatiche.Titolo, ProfiliUtente.Leggi(VarStatiche.getCartellaComune()),
+                ProfiliUtente.Aperto()));
+    }
+
+    /**
+     * Apre un altro profilo: chiusura ordinata (salvataggio dei movimenti se serve, backup, compattazione) e nuovo processo
+     * con {@value ProfiliUtente#ARGOMENTO}, come il riavvio per il tema. Flatpak e Store non si riavviano da qui: si segna
+     * il profilo come ultimo e si chiede di riaprire a mano.
+     */
+    private void Funzioni_ApriProfilo(String Id) {
+        if (Id == null || Id.equals(ProfiliUtente.Aperto().id())) {
+            return;
+        }
+        if (!RiavvioProgramma.Disponibile()) {
+            ProfiliUtente.PreparaRiaperturaAMano(VarStatiche.getCartellaComune(), Id);
+            Messaggi.InfoMessage("Cambio di profilo", "Chiudi il programma e riaprilo.\nSi aprirà il profilo scelto.", this);
+            return;
+        }
+        ChiudiProgramma(() -> {
+            try {
+                RiavvioProgramma.Avvia(Id);
+                return true;
+            } catch (java.io.IOException ex) {
+                LoggerGC.ScriviErrore(ex);
+                Messaggi.WarningMessage("Cambio di profilo", "Riavvio non riuscito",
+                        "Il programma resta aperto con il profilo attuale: " + ex.getMessage(), this);
+                return false;
+            }
+        });
+    }
+
     private void Funzioni_NuovaVersioneDisponibile(){
         //L'edizione Store si aggiorna dallo Store, e basta: interrogare GitHub e aprirne le pagine di download
         //e' una via di distribuzione esterna, cioe' il territorio delle policy 10.8.3 e 10.2.2 del Microsoft
@@ -15826,8 +15966,8 @@ if (result.isAction("delete-all")) {
     }
 
     /**
-     * Compila la scheda Carte: le righe del CSV della carta Crypto.com (con l'abbinamento delle ricariche al Fiat Wallet caricato) e
-     * le spese con carta dei movimenti. Le mappe sono non sincronizzate e un caricamento le può modificare: si lavora su copie e, se
+     * Compila la scheda Carte: le righe del CSV della carta Crypto.com (con l'abbinamento delle ricariche al Fiat Wallet caricato),
+     * le spese con carta dei movimenti e quelle della Nexo Card dai CSV di Nexo conservati. Le mappe sono non sincronizzate e un caricamento le può modificare: si lavora su copie e, se
      * una modifica è in corso, la scheda lo dice invece di mostrare un elenco a metà. La logica sta in {@link Principale_Carte}.
      */
     private void Carte_Aggiorna() {
@@ -15842,10 +15982,16 @@ if (result.isAction("delete-all")) {
             java.util.List<Principale_Carte.Voce> voci = new java.util.ArrayList<>(
                     Principale_Carte.AbbinaRicariche(cryptoCom.voci(), righeFiat));
             voci.addAll(Principale_Carte.DaMovimenti(movimenti));
+            //Nexo Card: dai CSV di Nexo conservati fra i documenti di origine (le spese in credito non sono movimenti)
+            Principale_Carte.Esito nexo = Principale_Carte.DaNexo(NexoCreditLine.RigheConservate(null), Principale_Carte.IdNexoNeiMovimenti(movimenti));
+            voci.addAll(nexo.voci());
 
             java.util.List<String> note = new java.util.ArrayList<>();
             if (cryptoCom.righeSenzaEuro() > 0) {
                 note.add(cryptoCom.righeSenzaEuro() + " righe del file della carta Crypto.com non hanno un importo in euro e non sono contate.");
+            }
+            if (nexo.righeSenzaEuro() > 0) {
+                note.add(nexo.righeSenzaEuro() + " righe della Nexo Card non hanno un importo in euro e non sono contate.");
             }
             String nonAbbinate = Principale_Carte.AvvisoRicaricheNonAbbinate(voci);
             if (nonAbbinate != null) note.add(nonAbbinate);
@@ -17317,6 +17463,12 @@ if (erroreScelto != null) {
         //Il quadro RW valorizza dal vivo: quello a video e' stato calcolato con l'altra regola
         if (RW_Tabella.getRowCount() > 0) RW_Label_SegnalaRicalcolo.setVisible(true);
     }//GEN-LAST:event_Prezzi_Opzioni_CheckBox_DefiSoloDefiLlamaActionPerformed
+
+    private void Prezzi_Opzioni_CheckBox_PoolDexActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Prezzi_Opzioni_CheckBox_PoolDexActionPerformed
+        DatabaseH2.Pers_Opzioni_Scrivi(PrezziPoolDex.OPZIONE, Prezzi_Opzioni_CheckBox_PoolDex.isSelected() ? "SI" : "NO");
+        //Il quadro RW valorizza dal vivo: quello a video e' stato calcolato con l'altra regola
+        if (RW_Tabella.getRowCount() > 0) RW_Label_SegnalaRicalcolo.setVisible(true);
+    }//GEN-LAST:event_Prezzi_Opzioni_CheckBox_PoolDexActionPerformed
 
     private void Plusvalenze_Opzioni_CheckBox_NoPlusvalenzeCommissioniActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Plusvalenze_Opzioni_CheckBox_NoPlusvalenzeCommissioniActionPerformed
         // TODO add your handling code here:
@@ -19357,6 +19509,8 @@ if (erroreScelto != null) {
             stampa.Piede(piede);
             stampa.ApriDocumento();
             stampa.AggiungiTestoCentrato("QUADRO "+quadro+" PER CRIPTO-ATTIVITA' ANNO "+AnnoDiCompetenza+"\n\n",Font.BOLD,12);
+            String rigaContribuente = ProfiliUtente.Aperto().dati().riga();
+            if (!rigaContribuente.isEmpty()) stampa.AggiungiTestoCentrato(rigaContribuente+"\n\n",Font.NORMAL,10);
             if (!AvvisoDerivatiT.isEmpty()) stampa.AggiungiHtml(AvvisoDerivatiT);
 
             String immagineT=VarStatiche.getPathImmagini()+"QuadroT_2024.jpg";
@@ -19459,6 +19613,9 @@ if (erroreScelto != null) {
                             if(FallimentiPiattaforme.RimborsiComePermutaNelAnno(String.valueOf(Anno))){
                                     testo = testo + "\u2022 I rimborsi da fallimento di una piattaforma sono " + FallimentiPiattaforme.DESCRIZIONE_RIMBORSO_PERMUTA
                                             + "<br><br>";
+                            }
+                            if (PosizioniLiquidita.InfluisceFinoAllAnno(String.valueOf(Anno))) {
+                                    testo = testo + "\u2022 Gli NFT delle posizioni di liquidità sono " + PosizioniLiquidita.DESCRIZIONE_OPZIONE + "<br><br>";
                             }
                                 testo = testo + """
                                     \u2022 Le tipologie di Reward scelte come fiscalmente rilevanti sono :<br>                                  
@@ -22636,11 +22793,10 @@ try {
         * un {@link SimpleDateFormat} a ogni chiamata costava circa 300 ms su 101.000 movimenti.
         * {@code SimpleDateFormat} non è thread-safe, da qui il {@link ThreadLocal}.
         * <p>
-        * <b>Attenzione, la differenza è voluta</b>: qui il fuso orario <b>non</b> viene impostato,
-        * quindi vale quello di default della JVM, mentre gli omonimi metodi di
-        * {@link FunzioniDate} fissano Europe/Rome. È il comportamento che il codice aveva già e
-        * viene mantenuto tale e quale: unificarlo cambierebbe i confronti fra date e va valutato
-        * a parte, non dentro una modifica di prestazioni.
+        * Qui il fuso orario <b>non</b> viene impostato, quindi vale quello di default della JVM,
+        * mentre gli omonimi metodi di {@link FunzioniDate} fissano Europe/Rome. Dal 2026-12-08 i due
+        * coincidono comunque: {@code Giacenze_Crypto.main} fissa Europe/Rome come fuso di default
+        * (bug M23). Nei test, che non passano dal main, vale ancora il fuso della macchina.
         */
        private static final ThreadLocal<SimpleDateFormat> SDF_DATA_FUSO_DEFAULT =
                ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd"));
@@ -23063,10 +23219,12 @@ try {
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementale;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_SogliaContoDerivati;
+    private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_ContoDerivati;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_NonConsiderareMovimentiNC;
     private javax.swing.JPopupMenu PopupMenu;
     private javax.swing.JCheckBox Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama;
+    private javax.swing.JCheckBox Prezzi_Opzioni_CheckBox_PoolDex;
     private javax.swing.JCheckBox Prezzi_Opzioni_CheckBox_ServizioOnchain;
     private javax.swing.JPanel RT;
     private javax.swing.JButton RT_Bottone_Calcola;

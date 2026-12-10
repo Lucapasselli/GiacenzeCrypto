@@ -749,7 +749,7 @@ public class TransazioneDefi {
               M2.SetRete(Rete);
               
               Moneta M1=new Moneta();
-              M1.InserisciValori(token.RitornaIDToken(),token.Qta.replace("-", ""),token.MonetaAddress,token.Tipo);
+              M1.InserisciValori(token.RitornaIDToken(),Funzioni.TogliSegno(token.Qta),token.MonetaAddress,token.Tipo);
               M1.SetNomeEsteso(token.MonetaName);
               M1.SetRete(Rete);
               

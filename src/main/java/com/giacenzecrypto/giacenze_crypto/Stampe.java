@@ -1136,6 +1136,8 @@ public class Stampe {
     public void AttivaVesteGrafica(String Quadro, String Anno) {
         CaricaFont();
         cornice = new CorniceReport(Quadro, Anno);
+        //Solo i report delle dichiarazioni: i manuali (AttivaVesteDocumento) non portano mai i dati del profilo aperto
+        cornice.Contribuente = ProfiliUtente.Aperto().dati().riga();
         writer.setPageEvent(cornice);
     }
 
@@ -1227,13 +1229,29 @@ public class Stampe {
             Linea(cb, 70, H - 446, 240, H - 446, VERDE, 2.5f);
             Testo(cb, EtichettaAnno + " " + Anno, bfRegular, 13, NERO, 70, H - 478, Element.ALIGN_LEFT, 0.5f);
 
-            float y = 250;
+            //Con i dati del contribuente (profilo aperto) le righe sono due in più: si sale per non finire sull'avvertenza
+            ProfiliUtente.DatiContribuente contribuente = ProfiliUtente.Aperto().dati();
+            boolean conIntestatario = !contribuente.intestatario().isEmpty();
+            boolean conCodiceFiscale = !contribuente.codiceFiscale().isEmpty();
+            float y = 250 + 26 * ((conIntestatario ? 1 : 0) + (conCodiceFiscale ? 1 : 0));
             Linea(cb, 70, y + 22, W - 70, y + 22, GRIGIO_FILO, 0.6f);
-            RigaDato(cb, "Documento", "Report " + Quadro + " - " + Sottotitolo, 70, y, W - 70);
-            RigaDato(cb, EtichettaAnno, Anno, 70, y - 26, W - 70);
-            RigaDato(cb, "Generato il", Generato, 70, y - 52, W - 70);
+            float yRiga = y;
+            RigaDato(cb, "Documento", "Report " + Quadro + " - " + Sottotitolo, 70, yRiga, W - 70);
+            yRiga -= 26;
+            if (conIntestatario) {
+                RigaDato(cb, "Contribuente", contribuente.intestatario(), 70, yRiga, W - 70);
+                yRiga -= 26;
+            }
+            if (conCodiceFiscale) {
+                RigaDato(cb, "Codice fiscale", contribuente.codiceFiscale(), 70, yRiga, W - 70);
+                yRiga -= 26;
+            }
+            RigaDato(cb, EtichettaAnno, Anno, 70, yRiga, W - 70);
+            yRiga -= 26;
+            RigaDato(cb, "Generato il", Generato, 70, yRiga, W - 70);
+            yRiga -= 26;
             //Titolo contiene gia' la versione (VarStatiche.componiTitolo).
-            RigaDato(cb, "Prodotto da", VarStatiche.Titolo, 70, y - 78, W - 70);
+            RigaDato(cb, "Prodotto da", VarStatiche.Titolo, 70, yRiga, W - 70);
 
             Testo(cb, "AVVERTENZA", bfBold, 7.5f, VERDE_SCURO, 70, 108, Element.ALIGN_LEFT, 2f);
             Testo(cb, "I documenti ottenuti e le informazioni presenti hanno sempre valenza informativa e meramente",
@@ -1668,6 +1686,8 @@ public class Stampe {
         final String Quadro;
         final String Anno;
         String Contesto = "";
+        /** Riga del contribuente ({@link ProfiliUtente.DatiContribuente#riga()}) stampata nel piede, vuota se non c'è. */
+        String Contribuente = "";
         boolean ModuloATuttaPagina = false;
         int PaginaCopertina = 0;
 
@@ -1752,6 +1772,9 @@ public class Stampe {
             Testo(cb, "Generato da " + VarStatiche.Titolo + VarStatiche.RiferimentoStampe(),
                     bfRegular, 6.5f, GRIGIO_TENUE, 46, 28, Element.ALIGN_LEFT, 0f);
             Testo(cb, "Pagina " + pagina, bfRegular, 7, GRIGIO_TESTO, W - 36, 28, Element.ALIGN_RIGHT, 0f);
+            if (!Contribuente.isEmpty()) {
+                Testo(cb, Contribuente, bfRegular, 6.5f, GRIGIO_TENUE, 46, 18, Element.ALIGN_LEFT, 0f);
+            }
         }
     }
 

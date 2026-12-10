@@ -26,7 +26,7 @@ class VersioneMinimaConfigTest {
     void usaUnaCartellaDiLavoroTemporanea() {
         Assumptions.assumeTrue(!VarStatiche.Versione.isBlank() && Character.isDigit(VarStatiche.Versione.charAt(0)),
                 "versione del programma non risolta (resource filtering): il controllo non si applica");
-        workdirPrima = VarStatiche.getWorkingDirectory();
+        workdirPrima = VarStatiche.getCartellaComune();
         VarStatiche.setWorkingDirectory(tempDir + "/");
     }
 

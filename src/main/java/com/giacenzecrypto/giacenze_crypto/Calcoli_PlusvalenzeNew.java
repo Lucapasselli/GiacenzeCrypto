@@ -217,6 +217,9 @@ public static void ImpostaDettagliLifoCompleti(boolean Attivi) {
             lifo.StackEntratoPreMovimento = new ArrayDeque<>();
             lifo.StackUscitoRimanenze = new ArrayDeque<>();
         }
+        //I dettagli tolti vanno rifatti alla prossima richiesta: senza, riaprendo il dettaglio LIFO (epoca di nuovo uguale a quella
+        //dell'ultima passata, nessun movimento cambiato) il ricalcolo non ripartiva e la pila rimasta dopo l'uscita era vuota
+        InvalidaStatoIncrementale();
     }
 }
 
@@ -344,6 +347,11 @@ public static String StackLIFO_TogliQta(Map<String, ArrayDeque<String[]>> Crypto
         AggiungiFlagAnomalia(mov, "E");
         return "";
     }
+
+    //Uscita dell'NFT di una posizione di liquidità con le quote della posizione (ritiro parziale, chiusura dopo aggiunte o ritiri):
+    //la pila dell'NFT si scarica in LIFO sulle quote, non sulla quantità (PosizioniLiquidita, decisione del 09/12/2026)
+    BigDecimal QuotePosizione = PosizioniLiquidita.Quote(mov, Moneta, true);
+    if (QuotePosizione != null) qtaRichiesta = QuotePosizione;
 
     //Se lo stack è vuoto salvo l'errore e ritorno 0.00 come costo di carico
     ArrayDeque<String[]> originalStack = CryptoStack.get(Moneta);
@@ -494,6 +502,10 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         AggiungiFlagAnomalia(MappaCryptoWallet.get(IDTransazione), "E");
         return;
     }
+    //Entrata dell'NFT di una posizione di liquidità con le quote della posizione (aggiunta, rientro dopo aggiunte o ritiri):
+    //il lotto porta le quote al posto della quantità, come le legge l'uscita
+    BigDecimal QuotePosizione = PosizioniLiquidita.Quote(MappaCryptoWallet.get(IDTransazione), Moneta, false);
+    if (QuotePosizione != null) qtaInserita = QuotePosizione;
 
    // ArrayDeque<String[]> stack;
     String valori[]=new String[4];
@@ -574,6 +586,11 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
            //Un nome che non si riesce a portare alla forma attuale non deve fermare il ricalcolo
            LoggerGC.ScriviErrore(e);
        }
+       //Quantità degli NFT delle posizioni di liquidità: seguono la liquidità, ricalcolate dagli ingressi delle righe prima delle
+       //impronte, così un ritiro annullato o riclassificato rimette a posto le righe successive (PosizioniLiquidita)
+       //L'ordine delle gambe (PosizioniLiquidita.OrdinaGambe) NON si fa qui: solo quando le righe nascono (importazione DeFi,
+       //classificazione delle posizioni), cosi' il motore non riordina mai il pregresso (decisione dell'utente del 10/12/2026)
+       PosizioniLiquidita.RicalcolaQuantita(MappaCryptoWallet.values());
        //Prestiti aperti e abbinamento di restituzioni e liquidazioni: dipendono solo dalle righe, si ricavano a ogni passata,
        //dopo le normalizzazioni dei nomi (il nome della moneta è la chiave della pila, anche del prestito)
        Prestiti.Ricostruisci(Opzioni.PlusXWallet);
@@ -797,6 +814,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         h = Mescola(h, v[4]);  h = Mescola(h, v.length > Derivati.CAMPO ? v[Derivati.CAMPO] : "");
         //Debito estinto da una liquidazione (Prestiti, nel campo dati): decide il corrispettivo della riga
         h = Mescola(h, Prestiti.DatiImpronta(v));
+        //Quote della posizione di una gamba NFT di una posizione di liquidità (nel campo dati): decidono cosa entra ed esce dalla pila
+        h = Mescola(h, PosizioniLiquidita.DatiImpronta(v));
         //Prestito riservato dalle scelte di restituzioni anche successive: cambiarle cambia il corrispettivo delle restituzioni
         //fra il prestito e la scelta, quindi si riparte dal prestito
         h = Mescola(h, Prestiti.RiservaImpronta(RiservePrestiti, v));
@@ -893,9 +912,11 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             CryptoStack = MappaGrWallet_CryptoStack.computeIfAbsent(ContoDerivati.ChiavePila(GruppoWallet), k -> new TreeMap<>());
         }
 
-        String TipoMU = Funzioni.RitornaTipoCrypto(v[8].trim(),v[1].trim(),v[9].trim());
-       // if (v[12]==null)System.out.println(v[11]+"_"+v[1]+"_"+v[12]);
-        String TipoME = Funzioni.RitornaTipoCrypto(v[11].trim(),v[1].trim(),v[12].trim());
+        //Con l'opzione degli NFT di posizione come cripto (PosizioniLiquidita.OPZIONE_COME_CRIPTO), negli scambi l'NFT di una
+        //posizione ha il tipo Crypto: contro una cripto e' neutro, contro E-Money o FIAT realizza. Il tipo della riga resta NFT
+        boolean PosizioniComeCripto = Opzioni.PosizioniComeCripto && !v[8].isBlank() && !v[11].isBlank();
+        String TipoMU = PosizioniLiquidita.TipoNelloScambio(v[8].trim(), v[25], v[9].trim(), v[1].trim(), PosizioniComeCripto);
+        String TipoME = PosizioniLiquidita.TipoNelloScambio(v[11].trim(), v[27], v[12].trim(), v[1].trim(), PosizioniComeCripto);
         String IDTransazione=v[0];
         String IDTS[]=IDTransazione.split("_");
         //C2/A3: tolgo le eventuali segnalazioni "errore dati" e "ID malformato" della
@@ -1199,7 +1220,7 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
                         //In teoria qua non ci dovrei mai entrare
                         NuovoPrezzoCarico = "";
                     } else {
-                        NuovoPrezzoCarico = StackLIFO_TogliQta(CryptoStack2, Mov[8], Mov[10], true,IDTransazione);
+                        NuovoPrezzoCarico = StackLIFO_TogliQta(CryptoStack2, Mov[8], PosizioniLiquidita.QtaPila(Mov, Mov[8], true, Mov[10]), true,IDTransazione);
                         StackLIFO_InserisciValore(CryptoStack, MonetaE, QtaE, NuovoPrezzoCarico,IDTransazione);
                     }
                     }
@@ -1479,6 +1500,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         final boolean ScambiSempreRilevanti;
         /** Se {@code true} i rimborsi da fallimento ({@code FRB}) seguono le regole ordinarie degli scambi ({@code Fallimenti_RimborsoComePermuta}). */
         final boolean RimborsoFallimentoComePermuta;
+        /** Se {@code true} negli scambi l'NFT di una posizione di liquidita' conta come una cripto ({@link PosizioniLiquidita#OPZIONE_COME_CRIPTO}). */
+        final boolean PosizioniComeCripto;
         /** Se {@code true} il conto derivati conta come derivato, opzione P2 di D15 ({@link ContoDerivati#OPZIONE}). */
         final boolean ContoDerivatiRilevante;
         /** 1 gennaio 2023 nel formato long dei minuti, soglia delle due regole qui sopra. */
@@ -1505,6 +1528,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             ScambiSempreRilevanti = (ScambiSempre != null && ScambiSempre.equalsIgnoreCase("SI"));
 
             RimborsoFallimentoComePermuta = FallimentiPiattaforme.RimborsoComePermuta();
+
+            PosizioniComeCripto = PosizioniLiquidita.ComeCripto();
 
             ContoDerivatiRilevante = ContoDerivati.Attivo();
 
@@ -1535,6 +1560,7 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             h = Mescola(h, Pre2023ScambiRilevanti ? "1" : "0");
             h = Mescola(h, ScambiSempreRilevanti ? "1" : "0");
             h = Mescola(h, RimborsoFallimentoComePermuta ? "1" : "0");
+            h = Mescola(h, PosizioniComeCripto ? "1" : "0");
             h = Mescola(h, ContoDerivatiRilevante ? "1" : "0");
             h = Mescola(h, Long.toString(long2023));
             //Lette dentro Funzioni.RewardRilevante

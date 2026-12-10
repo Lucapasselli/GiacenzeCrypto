@@ -122,6 +122,143 @@ class TransSolanaAffittoContiTest {
         assertEquals(BigDecimal.ZERO, Trans_Solana.VariazioneSolContiTokenPropri(tx, WALLET));
     }
 
+    // ---------------------------------------------------------------- posizioni Orca (Whirlpool)
+    //Apertura e chiusura nella forma di quelle di Orca (pool token/USDC e token/SOL): commissioni, mance e importi inventati, indirizzi
+    //inventati. Gli affitti sono i minimi standard di Solana per la dimensione dei conti, uguali per tutti
+
+    private static final String WHIRLPOOL = Trans_Solana.PROGRAMMA_WHIRLPOOL;
+    private static final String TOKEN2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+    private static final String POOL = indirizzo(20);
+    private static final String POSIZIONE = indirizzo(21);
+    private static final String MINT_POSIZIONE = indirizzo(22);
+    private static final String CONTO_NFT = indirizzo(23);
+    private static final String TICK_ARRAY = indirizzo(24);
+    private static final String VAULT_SOL = indirizzo(25);
+    private static final String MANCIA = indirizzo(26);
+    private static final String METADATI = indirizzo(27);
+    private static final String CONTO_TOKEN = indirizzo(28);
+
+    /** Dati di un'istruzione Anchor: discriminatore (esadecimale) seguito da qualche byte di argomenti. */
+    private static String anchor(String discriminatore) {
+        byte[] d = new byte[16];
+        for (int i = 0; i < 8; i++) d[i] = (byte) Integer.parseInt(discriminatore.substring(2 * i, 2 * i + 2), 16);
+        d[8] = 1;
+        return base58(d);
+    }
+
+    @Test
+    void aperturaPosizioneOrca_affittoDiPosizioneMintETickArrayNonEntraNelloScambio() {
+        JSONObject tx = tx(WALLET, 9871,
+                conto(WALLET, -8426524L, saldoToken(CONTO_USDC, WALLET, USDC, "-418250", 6)),
+                conto(MINT_POSIZIONE, 2941320L),
+                conto(MANCIA, 8213L),
+                conto(TICK_ARRAY, 1559040L),
+                conto(CONTO_NFT, 1513840L, saldoToken(CONTO_NFT, WALLET, MINT_POSIZIONE, "1", 0)),
+                conto(POSIZIONE, 2394240L))
+                .put("instructions", new JSONArray()
+                        //open_position_with_token_extensions: [funder, owner, posizione, mint, conto NFT, pool, ...]
+                        .put(istr(WHIRLPOOL, anchor("d42f5f5c726683fa"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, CONTO_NFT, POOL,
+                                TOKEN2022, SYSTEM, ATA, MANCIA))
+                        //increase_liquidity_by_token_amounts_v2: tick array alle posizioni 13 e 14
+                        .put(istr(WHIRLPOOL, anchor("effb097cd2c6352b"), POOL, TOKEN2022, TOKEN, indirizzo(29), WALLET, POSIZIONE,
+                                CONTO_NFT, indirizzo(30), USDC, CONTO_TOKEN, CONTO_USDC, indirizzo(31), indirizzo(32), TICK_ARRAY, TICK_ARRAY)));
+
+        assertEquals(java.util.Set.of(POSIZIONE, MINT_POSIZIONE, TICK_ARRAY), Trans_Solana.ContiPosizioniLiquidita(tx, WALLET));
+        //Resta solo il SOL andato davvero ad altri (prima la gamba SOL era -0,006902813)
+        assertEquals(new BigDecimal("-0.000008213"), gambaSol(tx));
+    }
+
+    @Test
+    void chiusuraPosizioneOrca_restaSoloIlSolUscitoDallaPool() {
+        JSONObject tx = tx(WALLET, 9659,
+                conto(WALLET, 21147212L),
+                conto(TICK_ARRAY, -1559040L),
+                conto(POSIZIONE, -2394240L),
+                conto(VAULT_SOL, -12750418L, saldoToken(VAULT_SOL, POOL, Trans_Solana.MINT_WSOL, "-12750418", 9)),
+                conto(CONTO_NFT, -1513840L, saldoToken(CONTO_NFT, WALLET, MINT_POSIZIONE, "-1", 0)),
+                conto(MANCIA, 1987L),
+                conto(MINT_POSIZIONE, -2941320L))
+                .put("instructions", new JSONArray()
+                        //decrease_liquidity_v2
+                        .put(istr(WHIRLPOOL, anchor("3a7fbc3e4f52c460"), POOL, TOKEN, TOKEN, indirizzo(29), WALLET, POSIZIONE, CONTO_NFT,
+                                Trans_Solana.MINT_WSOL, indirizzo(30), CONTO_TOKEN, indirizzo(33), VAULT_SOL, indirizzo(31), TICK_ARRAY, TICK_ARRAY))
+                        //close_position_with_token_extensions: [autorità, destinatario, posizione, mint, conto NFT, programma]
+                        .put(istr(WHIRLPOOL, anchor("01b6873b9b1963df"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, CONTO_NFT, TOKEN2022)));
+
+        //Prima la gamba SOL era 0,019643031: comprendeva i 0,0068946 SOL di affitto restituiti
+        assertEquals(new BigDecimal("0.012748431"), gambaSol(tx));
+    }
+
+    @Test
+    void aperturaConMetadati_ilContoDeiMetadatiRestaUnCosto() {
+        //open_position_with_metadata: [funder, owner, posizione, mint, metadati, conto NFT, pool, ...]: Orca non chiude i metadati
+        JSONObject tx = tx(WALLET, 5000,
+                conto(WALLET, -2394240L - 1461600L - 5616720L - 2039280L - 5000L),
+                conto(POSIZIONE, 2394240L),
+                conto(MINT_POSIZIONE, 1461600L),
+                conto(METADATI, 5616720L),
+                conto(CONTO_NFT, 2039280L, saldoToken(CONTO_NFT, WALLET, MINT_POSIZIONE, "1", 0)))
+                .put("instructions", new JSONArray()
+                        .put(istr(WHIRLPOOL, anchor("f21d86303a6e0e3c"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, METADATI, CONTO_NFT, POOL)));
+
+        assertFalse(Trans_Solana.ContiPosizioniLiquidita(tx, WALLET).contains(METADATI));
+        assertEquals(new BigDecimal("-0.00561672"), gambaSol(tx));
+    }
+
+    @Test
+    void restoMinuscoloDiUnaPosizioneVaNellaCommissione() {
+        //Apertura su pool senza SOL: tolto l'affitto restano 8.213 lamport usciti, un costo della transazione
+        JSONObject posizione = tx(WALLET, 9871, conto(WALLET, -9871L - 8213L))
+                .put("instructions", new JSONArray()
+                        .put(istr(WHIRLPOOL, anchor("d42f5f5c726683fa"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, CONTO_NFT, POOL)));
+        assertTrue(Trans_Solana.ResiduoDaCommissione(new BigDecimal("-0.000008213"), posizione, WALLET));
+        //Non un SOL versato davvero nella pool, non un'entrata, non fuori da una posizione, non se paga un altro
+        assertFalse(Trans_Solana.ResiduoDaCommissione(new BigDecimal("-0.00672315"), posizione, WALLET));
+        assertFalse(Trans_Solana.ResiduoDaCommissione(new BigDecimal("0.000001987"), posizione, WALLET));
+        JSONObject senzaPosizione = tx(WALLET, 5000, conto(WALLET, -13213L)).put("instructions", new JSONArray());
+        assertFalse(Trans_Solana.ResiduoDaCommissione(new BigDecimal("-0.000008213"), senzaPosizione, WALLET));
+        JSONObject pagaAltri = tx(ALTRO, 5000, conto(WALLET, -8213L))
+                .put("instructions", new JSONArray()
+                        .put(istr(WHIRLPOOL, anchor("d42f5f5c726683fa"), ALTRO, WALLET, POSIZIONE, MINT_POSIZIONE, CONTO_NFT, POOL)));
+        assertFalse(Trans_Solana.ResiduoDaCommissione(new BigDecimal("-0.000008213"), pagaAltri, WALLET));
+    }
+
+    @Test
+    void solVersatoDavveroInUnaPoolConSolRestaNelloScambioAnchePiccolissimo() {
+        //Aumento di liquidità su una pool con SOL: 50.000 lamport passano come WSOL dal wallet al vault della pool
+        JSONObject versamento = tx(WALLET, 10000, conto(WALLET, -10000L - 50000L))
+                .put("instructions", new JSONArray()
+                        .put(istr(WHIRLPOOL, anchor("2e9cf3760dcdfbb2"), POOL, WALLET, WALLET, POSIZIONE, CONTO_NFT, CONTO_TOKEN,
+                                CONTO_WSOL_TEMP, VAULT_SOL, VAULT_POOL, TICK_ARRAY, TICK_ARRAY)))
+                .put("tokenTransfers", new JSONArray().put(new JSONObject()
+                        .put("fromUserAccount", WALLET).put("toUserAccount", POOL).put("mint", Trans_Solana.MINT_WSOL)
+                        .put("tokenAmount", new BigDecimal("0.00005"))));
+        assertTrue(Trans_Solana.WsolDalWallet(versamento, WALLET));
+        assertFalse(Trans_Solana.ResiduoDaCommissione(new BigDecimal("-0.00005"), versamento, WALLET));
+        //Il WSOL che arriva al wallet (ritiro) o un altro token versato non contano: il resto torna una mancia
+        JSONObject altroToken = new JSONObject(versamento.toString()).put("tokenTransfers", new JSONArray().put(new JSONObject()
+                .put("fromUserAccount", WALLET).put("toUserAccount", POOL).put("mint", USDC).put("tokenAmount", new BigDecimal("0.5"))));
+        assertFalse(Trans_Solana.WsolDalWallet(altroToken, WALLET));
+        assertTrue(Trans_Solana.ResiduoDaCommissione(new BigDecimal("-0.000001024"), altroToken, WALLET));
+        JSONObject wsolAlWallet = new JSONObject(versamento.toString()).put("tokenTransfers", new JSONArray().put(new JSONObject()
+                .put("fromUserAccount", POOL).put("toUserAccount", WALLET).put("mint", Trans_Solana.MINT_WSOL)
+                .put("tokenAmount", new BigDecimal("0.0001"))));
+        assertFalse(Trans_Solana.WsolDalWallet(wsolAlWallet, WALLET));
+    }
+
+    @Test
+    void istruzioniWhirlpoolSconosciuteEAltriProgrammiNonToccanoNulla() {
+        JSONObject tx = tx(WALLET, 5000, conto(WALLET, -1005000L), conto(POSIZIONE, 1000000L))
+                .put("instructions", new JSONArray()
+                        //swap di Whirlpool: nessun conto di posizione
+                        .put(istr(WHIRLPOOL, anchor("f8c69e91e17587c8"), POOL, POSIZIONE, MINT_POSIZIONE))
+                        //stesso discriminatore dell'apertura ma su un altro programma
+                        .put(istr(SYSTEM, anchor("d42f5f5c726683fa"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE)));
+
+        assertTrue(Trans_Solana.ContiPosizioniLiquidita(tx, WALLET).isEmpty());
+        assertEquals(new BigDecimal("-0.001"), gambaSol(tx));
+    }
+
     @Test
     void decodificaBase58ConservaGliZeriIniziali() {
         assertArrayEquals(new byte[32], Trans_Solana.DecodificaBase58(SYSTEM));

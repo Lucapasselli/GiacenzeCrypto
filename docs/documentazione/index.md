@@ -22,6 +22,7 @@ scaricarla o stamparla.
 | **[ISEE, il patrimonio per la DSU](isee.html)** — il tab che prepara i rapporti del Quadro FC2: codice operatore, identificativo, date, valore al 31/12, giacenza media giornaliera dei rapporti 99 e prezzi mancanti | | [PDF](isee.pdf) |
 | **[I derivati nel programma](derivati.html)** — perpetui e futures, funzione in bozza: classificazione, doppio effetto, conto derivati, token del contratto e LIFO, quadri T/RT e W/RW (codice 9), scelte del programma e limiti | | [PDF](derivati.pdf) |
 | **[Fallimenti delle piattaforme](fallimenti-piattaforme.html)** — Celsius, FTX e simili: blocco del credito, rimborsi, chiusura e valore nel quadro W/RW, passo per passo | | [PDF](fallimenti-piattaforme.pdf) |
+| **[Profili, più contribuenti nello stesso programma](profili.html)** — cosa ha ogni profilo e cosa è in comune (i prezzi scaricati), creazione con aspetto, impostazioni, EMoney Token e chiavi copiate, apertura, backup e dichiarazioni con più profili | | [PDF](profili.pdf) |
 | **[Configurazione JSON per le importazioni personalizzate](creazione-json-importazioni-personalizzate.html)** — riferimento completo dei descrittori JSON | | [PDF](creazione-json-importazioni-personalizzate.pdf) |
 | **[Avvertenze e problemi noti](avvertenze-problemi-noti.html)** — limiti conosciuti e verifiche consigliate | | [PDF](avvertenze-problemi-noti.pdf) |
 | **[Disclaimer](disclaimer.html)** — termini d'uso del programma | | [PDF](disclaimer.pdf) |

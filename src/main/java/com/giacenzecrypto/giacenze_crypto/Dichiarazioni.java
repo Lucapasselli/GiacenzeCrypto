@@ -110,6 +110,19 @@ public final class Dichiarazioni {
         /** {@code yyyy-MM-dd HH:mm:ss}. */
         public String Creata = "";
         public String Versione = "";
+        /**
+         * Profilo utente in cui è stata generata ({@link ProfiliUtente}): id e nome. Vuoti nei manifest scritti prima dei
+         * profili, che vengono tutti dal profilo principale.
+         */
+        public String Profilo = "";
+        public String ProfiloNome = "";
+        /**
+         * Intestatario ("Cognome Nome") e codice fiscale del profilo al momento della stampa
+         * ({@link ProfiliUtente.DatiContribuente}): la stessa fotografia riportata nei PDF. Vuoti se il profilo non li aveva
+         * e nei manifest scritti prima. Fuori da {@link #Impronta()}: una ristampa identica resta tale.
+         */
+        public String Contribuente = "";
+        public String CodiceFiscale = "";
         /** Descrizione degli errori presenti al momento della stampa, vuota se non ce n'erano. */
         public String Errori = "";
         /** Voce → valore, nell'ordine in cui vanno mostrati. */
@@ -241,6 +254,12 @@ public final class Dichiarazioni {
             }
             if (Bozza.Versione.isEmpty()) {
                 Bozza.Versione = VarStatiche.Versione == null ? "" : VarStatiche.Versione;
+            }
+            if (Bozza.Profilo.isEmpty()) {
+                Bozza.Profilo = ProfiliUtente.Aperto().id();
+                Bozza.ProfiloNome = ProfiliUtente.Aperto().nome();
+                Bozza.Contribuente = ProfiliUtente.Aperto().dati().intestatario();
+                Bozza.CodiceFiscale = ProfiliUtente.Aperto().dati().codiceFiscale();
             }
             Bozza.File.clear();
             for (String nome : FileAttesi) {
@@ -1071,6 +1090,16 @@ public final class Dichiarazioni {
         }
     }
 
+    /**
+     * @return {@code true} se la dichiarazione è stata generata in un profilo diverso da quello aperto ({@link ProfiliUtente}):
+     *         per esempio arrivata col ripristino del backup di un altro contribuente. Un manifest senza profilo è di prima
+     *         dei profili, quindi del profilo principale.
+     */
+    static boolean DaAltroProfilo(Dichiarazione D) {
+        String profilo = D.Profilo == null || D.Profilo.isBlank() ? ProfiliUtente.ID_PREDEFINITO : D.Profilo;
+        return !profilo.equals(ProfiliUtente.Aperto().id());
+    }
+
     static JSONObject ManifestAJson(Dichiarazione D) {
         JSONObject o = new JSONObject();
         o.put("formato", FORMATO);
@@ -1078,6 +1107,15 @@ public final class Dichiarazioni {
         o.put("anno", D.Anno);
         o.put("creata", D.Creata);
         o.put("versione", D.Versione);
+        o.put("profilo", D.Profilo);
+        o.put("profiloNome", D.ProfiloNome);
+        //Le chiavi ci sono solo se compilate: il manifest di chi non usa l'anagrafica resta quello di prima
+        if (!D.Contribuente.isBlank()) {
+            o.put("contribuente", D.Contribuente);
+        }
+        if (!D.CodiceFiscale.isBlank()) {
+            o.put("codiceFiscale", D.CodiceFiscale);
+        }
         o.put("errori", D.Errori);
         o.put("definitiva", D.Definitiva);
         o.put("definitivaDal", D.DefinitivaDal);
@@ -1104,6 +1142,10 @@ public final class Dichiarazioni {
         d.Anno = o.optString("anno");
         d.Creata = o.optString("creata");
         d.Versione = o.optString("versione");
+        d.Profilo = o.optString("profilo");
+        d.ProfiloNome = o.optString("profiloNome");
+        d.Contribuente = o.optString("contribuente");
+        d.CodiceFiscale = o.optString("codiceFiscale");
         d.Errori = o.optString("errori");
         d.Definitiva = o.optBoolean("definitiva");
         d.DefinitivaDal = o.optString("definitivaDal");

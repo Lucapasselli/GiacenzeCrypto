@@ -202,8 +202,8 @@ final class GUI_DashboardMovimenti extends JDialog {
 
     /** La misura di partenza, ridotta allo schermo se lo schermo è più piccolo. */
     static final Dimension PREDEFINITA = new Dimension(1200, 560);
-    private static final String OPZIONE_LARGHEZZA = "DashboardElenco_Larghezza";
-    private static final String OPZIONE_ALTEZZA = "DashboardElenco_Altezza";
+    static final String OPZIONE_LARGHEZZA = "DashboardElenco_Larghezza";
+    static final String OPZIONE_ALTEZZA = "DashboardElenco_Altezza";
 
     /**
      * La misura con cui aprire la finestra: quella salvata l'ultima volta se sta nello schermo, altrimenti la predefinita (ridotta a

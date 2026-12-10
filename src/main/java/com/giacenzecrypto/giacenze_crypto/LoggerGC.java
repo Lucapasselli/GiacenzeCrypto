@@ -101,7 +101,7 @@ public class LoggerGC {
 
             // Log rotativo: 5 MB max, 3 file di backup, append attivo
             fileHandler = new FileHandler(
-                    VarStatiche.getWorkingDirectory() + "GiacenzeCrypto.log",
+                    VarStatiche.getCartellaProfilo() + "GiacenzeCrypto.log",
                     5 * 1024 * 1024,
                     6,
                     true

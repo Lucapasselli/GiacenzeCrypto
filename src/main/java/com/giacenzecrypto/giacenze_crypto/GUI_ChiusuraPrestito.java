@@ -64,6 +64,8 @@ public class GUI_ChiusuraPrestito extends JDialog {
     private final String[] v;
     private final Prestiti.Situazione Sit;
     private final boolean StessaMoneta;
+    /** Restituzione pagata in euro: nessun corrispettivo, il prestito si chiude solo con il debito estinto. */
+    private final boolean InValuta;
     private final JComboBox<String> Moneta = new JComboBox<>();
     private final JTextField Debito = new JTextField(14);
     private final JTextField Interessi = new JTextField(14);
@@ -107,7 +109,7 @@ public class GUI_ChiusuraPrestito extends JDialog {
         boolean Stessa = Deb == null;
         String Mon = Stessa ? v[8].trim() : Deb[0];
         BigDecimal D = Stessa ? Num(v[10]).abs() : Num(Deb[1]);
-        if (Mon.isEmpty() || D.signum() <= 0) return false;
+        if (Mon.isEmpty() || D.signum() <= 0 || !MonetaDebitoValida(v, Mon)) return false;
         Prestiti.Proposta p = Prestiti.Proponi(s, Mon, D);
         MovimentiStorico.AccodaPrimaDiModificare(v, MovimentiStorico.OP_IN_PLACE);
         Prestiti.ImpostaChiusura(v, Stessa ? null : Mon, Stessa ? null : D.stripTrailingZeros().toPlainString(), p.Interessi(), null);
@@ -122,6 +124,12 @@ public class GUI_ChiusuraPrestito extends JDialog {
         boolean Restituzione = Prestiti.IsRestituzione(v);
         Map<String, String> d = Derivati.Dati(v);
         String Scritta = d.getOrDefault(Prestiti.CHIAVE_DEBITO_MONETA, "").trim();
+        //Pagata in euro: gli euro non sono mai la moneta del prestito, moneta e debito estinto si chiedono sempre
+        if (Prestiti.IsRestituzioneInValuta(v)) {
+            if (!Scritta.isEmpty() && MonetaDebitoValida(v, Scritta)) return new String[]{Scritta, d.getOrDefault(Prestiti.CHIAVE_DEBITO_QTA, "")};
+            String[] P = Prestiti.PropostaDebitoInValuta(ID);
+            return new String[]{P[0], P[1]};
+        }
         if (Restituzione && (Scritta.isEmpty() || Scritta.equalsIgnoreCase(v[8].trim()))) {
             boolean Aperti = s.Prestiti().stream().anyMatch(p -> p.Moneta().equalsIgnoreCase(v[8].trim()));
             if (Aperti || s.Prestiti().isEmpty()) return null;
@@ -129,6 +137,11 @@ public class GUI_ChiusuraPrestito extends JDialog {
         if (!Scritta.isEmpty()) return new String[]{Scritta, d.getOrDefault(Prestiti.CHIAVE_DEBITO_QTA, "")};
         String[] P = Prestiti.PropostaDebito(ID);
         return new String[]{P[0], P[1]};
+    }
+
+    /** Per una restituzione in euro la moneta del debito non può essere quella che esce: un prestito si riceve sempre in cripto. */
+    static boolean MonetaDebitoValida(String[] v, String Moneta) {
+        return !Prestiti.IsRestituzioneInValuta(v) || Moneta != null && !Moneta.trim().equalsIgnoreCase(v[8] == null ? "" : v[8].trim());
     }
 
     private GUI_ChiusuraPrestito(String ID, String[] v, Window Owner, int NumRestanti) {
@@ -139,25 +152,36 @@ public class GUI_ChiusuraPrestito extends JDialog {
         String[] Deb = DebitoIniziale(ID, v, Sit);
         this.StessaMoneta = Deb == null;
         boolean Liq = Prestiti.IsLiquidazione(v);
+        this.InValuta = Prestiti.IsRestituzioneInValuta(v);
 
         //Testo in alto
         String Anno = v[1] != null && v[1].length() >= 4 ? v[1].substring(0, 4) : "";
         boolean Dichiarato = Principale_Derivati.AnniConDefinitiva.get().contains(Anno);
-        JLabel Testo = new JLabel("<html><body style='width:760px'><b>" + (Liq ? "Liquidazione" : "Restituzione") + " del " + Esc(v[1]) + "</b>: escono "
-                + Esc(Num(v[10]).abs().stripTrailingZeros().toPlainString()) + " " + Esc(v[8]) + ", valore di mercato " + Esc(v[15]) + " €.<br><br>"
-                + "Il pagamento va prima agli <b>interessi</b> maturati e non pagati, al valore di mercato, poi al <b>capitale</b> dei prestiti, che vale "
+        String Corpo = InValuta
+                ? "Escono euro: la restituzione non ha corrispettivo e non dà plusvalenza.<br>"
+                + "Indica la moneta del prestito e il <b>debito estinto</b> nella sua moneta: è quanto la restituzione chiude.<br>"
+                + "Il pagamento va prima agli <b>interessi</b> maturati e non pagati, poi al <b>capitale</b> dei prestiti, dal più vecchio.<br>"
+                + (NexoCreditLine.EXCHANGE.equalsIgnoreCase(v[3] == null ? "" : v[3].trim())
+                ? "La proposta è la parte del saldo che tocca ai prestiti, con le spese della carta nello stesso debito e il debito più vecchio saldato per primo."
+                : "La quantità proposta sono gli euro pagati convertiti al prezzo della moneta del prestito, al massimo il residuo aperto.<br>"
+                + "Se la piattaforma usa lo stesso pagamento anche per altri debiti (per esempio una carta), il debito estinto del prestito può essere minore.")
+                + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione definitiva.<br>Il corrispettivo"
+                        + " delle restituzioni successive in cripto può cambiare rispetto a quello dichiarato.</font>" : "")
+                : "Il pagamento va prima agli <b>interessi</b> maturati e non pagati, al valore di mercato, poi al <b>capitale</b> dei prestiti, che vale "
                 + "quanto valevano i fondi ricevuti.<br>"
                 + "La proposta è quella delle regole: gli interessi rimasti aperti, il capitale dal prestito più vecchio.<br>"
                 + "La parte oltre il capitale dei prestiti aperti vale il valore di mercato anche senza scriverla negli interessi.<br>"
                 + "Lasciando la proposta, la riga segue le regole anche se cambiano i prestiti precedenti."
                 + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione definitiva.<br>Il corrispettivo può"
-                        + " cambiare rispetto a quello dichiarato.</font>" : "")
-                + "</body></html>");
+                        + " cambiare rispetto a quello dichiarato.</font>" : "");
+        JLabel Testo = new JLabel("<html><body style='width:760px'><b>" + (Liq ? "Liquidazione" : "Restituzione") + " del " + Esc(v[1]) + "</b>: escono "
+                + Esc(Num(v[10]).abs().stripTrailingZeros().toPlainString()) + " " + Esc(v[8]) + ", valore di mercato " + Esc(v[15]) + " €.<br><br>"
+                + Corpo + "</body></html>");
         Testo.setBorder(BorderFactory.createEmptyBorder(10, 10, 6, 10));
 
         //Campi
         Set<String> Monete = new LinkedHashSet<>();
-        for (Prestiti.PrestitoProposto p : Sit.Prestiti()) Monete.add(p.Moneta());
+        for (Prestiti.PrestitoProposto p : Sit.Prestiti()) if (MonetaDebitoValida(v, p.Moneta())) Monete.add(p.Moneta());
         String MonetaIniziale = StessaMoneta ? v[8].trim() : Deb[0];
         if (!MonetaIniziale.isEmpty()) Monete.add(MonetaIniziale);
         for (String m : Monete) Moneta.addItem(m);
@@ -224,9 +248,10 @@ public class GUI_ChiusuraPrestito extends JDialog {
         JButton Conferma = new JButton("Conferma");
         Icone.Imposta(Conferma, "Salva");
         Conferma.setToolTipText("Scrive interessi, debito estinto e prestiti scelti sulla riga");
-        JButton Senza = new JButton(Liq ? "Senza debito" : "Senza scelta");
+        JButton Senza = new JButton(Liq || InValuta ? "Senza debito" : "Senza scelta");
         Icone.Imposta(Senza, "Auto");
-        Senza.setToolTipText(Liq ? "La liquidazione vale il valore di mercato" : "La restituzione segue le regole, senza interessi dichiarati");
+        Senza.setToolTipText(Liq ? "La liquidazione vale il valore di mercato" : InValuta ? "La restituzione non chiude nessun prestito"
+                : "La restituzione segue le regole, senza interessi dichiarati");
         JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         if (NumRestanti > 0) {
             Restanti.setText("Usa le proposte per le altre " + NumRestanti + " righe senza chiedere");
@@ -431,7 +456,12 @@ public class GUI_ChiusuraPrestito extends JDialog {
 
     private void AggiornaAnteprima() {
         if (!NumeroValido(Debito.getText()) || !NumeroValido(Interessi.getText()) || MonetaScelta().isEmpty() || DebitoTotale().signum() <= 0) {
-            Anteprima.setText("<html><i>Indica la moneta del prestito, il debito estinto e gli interessi per vedere il corrispettivo.</i></html>");
+            Anteprima.setText("<html><i>Indica la moneta del prestito, il debito estinto e gli interessi per vedere " + (InValuta ? "cosa chiude" : "il corrispettivo")
+                    + ".</i></html>");
+            return;
+        }
+        if (!MonetaDebitoValida(v, MonetaScelta())) {
+            Anteprima.setText("<html><i>La moneta del prestito non può essere " + Esc(v[8]) + ", quella che esce.</i></html>");
             return;
         }
         Prestiti.Esito e = Prestiti.Simula(ID, DatiDellaFinestra(SceltaDiversa()));
@@ -441,11 +471,14 @@ public class GUI_ChiusuraPrestito extends JDialog {
         BigDecimal Oltre = e.Eccedenza().subtract(Int).max(BigDecimal.ZERO);
         String m = Esc(MonetaScelta());
         StringBuilder sb = new StringBuilder("<html>");
-        sb.append("Interessi pagati: <b>").append(Q(Int)).append(' ').append(m).append("</b>, al valore di mercato.");
-        sb.append("<br>Capitale chiuso: <b>").append(Q(e.Chiusa)).append(' ').append(m).append("</b>, che al prestito valevano ").append(E(e.ValorePrestiti)).append(" €.");
-        if (Oltre.signum() > 0) sb.append("<br>Oltre il capitale: <b>").append(Q(Oltre)).append(' ').append(m).append("</b>, al valore di mercato.");
+        sb.append("Interessi pagati: <b>").append(Q(Int)).append(' ').append(m).append("</b>").append(InValuta ? "." : ", al valore di mercato.");
+        sb.append("<br>Capitale chiuso: <b>").append(Q(e.Chiusa)).append(' ').append(m).append("</b>");
+        if (InValuta) sb.append('.');
+        else sb.append(", che al prestito valevano ").append(E(e.ValorePrestiti)).append(" €.");
+        if (Oltre.signum() > 0) sb.append("<br>Oltre il capitale: <b>").append(Q(Oltre)).append(' ').append(m).append("</b>").append(InValuta ? "." : ", al valore di mercato.");
         if (e.InteressiRimasti.signum() > 0) sb.append("<br>Interessi che restano aperti: ").append(Q(e.InteressiRimasti)).append(' ').append(m).append('.');
-        sb.append("<br>Corrispettivo: <b>").append(E(e.Corrispettivo(M))).append(" €</b> (valore di mercato del movimento ").append(E(M)).append(" €).");
+        if (InValuta) sb.append("<br>Escono euro: nessun corrispettivo e nessuna plusvalenza.");
+        else sb.append("<br>Corrispettivo: <b>").append(E(e.Corrispettivo(M))).append(" €</b> (valore di mercato del movimento ").append(E(M)).append(" €).");
         if (SceltaDiversa()) sb.append("<br>Capitale diverso dalla proposta: si chiuderanno i prestiti scelti.");
         sb.append("</html>");
         Anteprima.setText(sb.toString());
@@ -462,6 +495,11 @@ public class GUI_ChiusuraPrestito extends JDialog {
     private void Conferma() {
         if (MonetaScelta().isEmpty() || !NumeroValido(Debito.getText()) || DebitoTotale().signum() <= 0) {
             Messaggi.WarningMessage("Debito estinto", "Indica la moneta del prestito e il debito estinto totale, per esempio 500 USDC.", this);
+            return;
+        }
+        if (!MonetaDebitoValida(v, MonetaScelta())) {
+            Messaggi.WarningMessage("Debito estinto", "La moneta del prestito non può essere " + Esc(v[8]) + ", quella che esce.<br>"
+                    + "Indica la moneta ricevuta in prestito, per esempio USDC.", this);
             return;
         }
         if (!NumeroValido(Interessi.getText())) {

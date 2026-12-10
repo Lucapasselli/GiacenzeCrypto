@@ -31,7 +31,7 @@ final class Principale_Prestiti {
     /** Una restituzione, una liquidazione o un rinnovo, con quello che chiude. */
     record RigaChiusura(String Id, String Data, String Gruppo, String Tipo, String Esce, String Moneta, BigDecimal Debito,
             BigDecimal Capitale, BigDecimal AlMercato, BigDecimal ValorePrestiti, BigDecimal Corrispettivo, BigDecimal Mercato,
-            String Note, List<Prestiti.Quota> Quote, Prestiti.Esito Esito) {
+            String Note, List<Prestiti.Quota> Quote, Prestiti.Esito Esito, BigDecimal CostoCarico, BigDecimal Plusvalenza) {
     }
 
     /** Un problema da guardare: chiusura senza prestito, scelta non valida o avviso. */
@@ -89,15 +89,19 @@ final class Principale_Prestiti {
                     BigDecimal Val = r.ValoriRinnovo.getOrDefault(v[0], BigDecimal.ZERO);
                     LC.add(new RigaChiusura(v[0], v[1], Gr, "Rinnovo", Num(d.get(Prestiti.CHIAVE_CHIUDE_QTA)).stripTrailingZeros().toPlainString()
                             + " " + d.getOrDefault(Prestiti.CHIAVE_CHIUDE_DEBITO, ""), e.Moneta, e.Base, e.Chiusa, e.Eccedenza(), e.ValorePrestiti,
-                            Val, Num(d.get(Prestiti.CHIAVE_RINNOVO_VALORE)), Note(e), e.Quote, e));
+                            Val, Num(d.get(Prestiti.CHIAVE_RINNOVO_VALORE)), Note(e), e.Quote, e, null, null));
                 }
             }
             Prestiti.Esito e = r.Chiusure.get(v[0]);
             if (e != null) {
                 BigDecimal M = Num(v[15]);
+                //Pagata in euro: nessun corrispettivo, costo e plusvalenza (il motore non scarica niente dal LiFo)
                 LC.add(new RigaChiusura(v[0], v[1], Gr, Prestiti.IsLiquidazione(v) ? "Liquidazione" : "Restituzione",
                         Num(v[10]).abs().stripTrailingZeros().toPlainString() + " " + T(v[8]), e.Moneta, e.Base, e.Chiusa,
-                        e.Abbinata() ? e.Eccedenza() : e.Base, e.ValorePrestiti, e.Abbinata() ? e.Corrispettivo(M) : M, M, Note(e), e.Quote, e));
+                        e.Abbinata() ? e.Eccedenza() : e.Base, e.InValuta ? null : e.ValorePrestiti, e.InValuta ? null : e.Abbinata() ? e.Corrispettivo(M) : M,
+                        M, Note(e), e.Quote, e,
+                        !e.InValuta && v.length > 19 && !T(v[16]).isEmpty() ? Num(v[16]) : null,
+                        !e.InValuta && v.length > 19 && !T(v[19]).isEmpty() ? Num(v[19]) : null));
             }
         }
 
@@ -106,8 +110,11 @@ final class Principale_Prestiti {
         for (String[] v : Movimenti) {
             if (v == null || !Senza.contains(v[0])) continue;
             Prestiti.Esito e = r.Chiusure.get(v[0]);
+            boolean InValuta = e != null && e.InValuta;
             LPr.add(new RigaProblema(v[0], v[1], Gruppo.apply(v), Prestiti.IsLiquidazione(v) ? "Liquidazione" : "Restituzione",
-                    e != null && e.SenzaDebito ? "Debito estinto non indicato: corrispettivo al valore di mercato"
+                    e != null && e.SenzaDebito ? (InValuta ? "Pagata in euro senza debito estinto: non chiude nessun prestito"
+                            : "Debito estinto non indicato: corrispettivo al valore di mercato")
+                            : InValuta ? "Nessun prestito aperto da chiudere: la restituzione in euro non chiude niente"
                             : "Nessun prestito aperto da chiudere: corrispettivo al valore di mercato", false));
         }
         for (Prestiti.Incoerenza x : r.Incoerenze) {
@@ -212,6 +219,21 @@ final class Principale_Prestiti {
                     : "annullando la classificazione della transazione", GUI_ChiusuraPrestito.DaChiedere(v) ? "" : "la riga è del giro automatico di AAVE"));
 
         List<RigaDettaglio> D = new ArrayList<>();
+        if (e != null && e.InValuta) {
+            //Pagata in euro: nessun corrispettivo, si vede solo cosa chiude
+            int n = 1;
+            BigDecimal Int = e.Interessi.add(e.InteressiNuovi);
+            if (Int.signum() > 0) D.add(RigaDettaglio.Campo((n++) + ". Interessi", Q(Int) + m, "pagati per primi"));
+            for (Prestiti.Quota x : c.Quote()) {
+                String Data = q.Prestiti().stream().filter(p -> p.Id().equals(x.IdPrestito())).map(RigaPrestito::Data).findFirst().orElse(x.IdPrestito());
+                D.add(RigaDettaglio.Campo((n++) + ". Capitale", Q(x.Qta()) + m, (e.Scelta ? "prestito scelto del " : "prestito del ") + Data));
+            }
+            BigDecimal Oltre = e.Eccedenza().subtract(e.InteressiPrima ? Int : e.Interessi).max(BigDecimal.ZERO);
+            if (Oltre.signum() > 0) D.add(RigaDettaglio.Campo((n++) + ". Oltre il capitale", Q(Oltre) + m, "oltre i prestiti aperti"));
+            D.add(RigaDettaglio.Campo("Corrispettivo", "nessuno", e.SenzaDebito ? "pagata in euro, debito estinto non indicato: non chiude nessun prestito"
+                    : "escono euro: il motore non calcola nessuna plusvalenza"));
+            return new Dettaglio(c.Tipo() + " del " + c.Data(), S, "Cosa chiude", D);
+        }
         if (e == null || e.SenzaDebito || e.SenzaAbbinamento()) {
             D.add(RigaDettaglio.Campo("Corrispettivo", EU(c.Corrispettivo()), e != null && e.SenzaDebito
                     ? "debito estinto non indicato: vale il valore di mercato"
@@ -244,7 +266,53 @@ final class Principale_Prestiti {
                 "oltre i prestiti aperti, al valore di mercato"));
         D.add(RigaDettaglio.Campo("Corrispettivo", EU(c.Corrispettivo()), c.Corrispettivo().compareTo(M.setScale(2, java.math.RoundingMode.HALF_UP)) == 0
                 ? "uguale al valore di mercato" : "invece dei " + EU(M) + " di mercato"));
+        AggiungiLifo(q, c, D);
         return new Dettaglio(c.Tipo() + " del " + c.Data(), S, "Come si arriva al corrispettivo", D);
+    }
+
+    /**
+     * Il lato del LiFo di una restituzione o liquidazione: quali lotti ha scaricato il motore (dal più recente), da quale movimento
+     * arrivano e con che costo, poi costo di carico e plusvalenza. Il corrispettivo lo dice il registro dei prestiti, il costo lo dice il
+     * LiFo, e la differenza fra i due è la plusvalenza: qui si vede da dove nasce. Niente se il motore non ha registrato la riga.
+     */
+    private static void AggiungiLifo(Quadro q, RigaChiusura c, List<RigaDettaglio> D) {
+        Calcoli_PlusvalenzeNew.LifoXID lifo = Calcoli_PlusvalenzeNew.getIDLiFo(c.Id());
+        if (lifo == null || lifo.Get_CryptoStackUscito().isEmpty()) return;
+        D.add(RigaDettaglio.Sezione("Cosa scarica il LiFo (da qui nasce la plusvalenza)"));
+        java.util.Set<String> Chiusi = new java.util.HashSet<>();
+        for (Prestiti.Quota x : c.Quote()) Chiusi.add(x.IdPrestito());
+        boolean DiversoDaiChiusi = false;
+        int i = 1;
+        for (String[] l : lifo.Get_CryptoStackUscito()) {
+            String Id = l[3] == null ? "" : l[3];
+            String Qta = Q(Num(l[1])) + " " + l[0] + " = " + EU(Num(l[2]));
+            if (Id.isBlank()) {
+                D.add(RigaDettaglio.Campo((i++) + ". Lotto", Qta, "manca nel LiFo: costo zero"));
+                DiversoDaiChiusi = true;
+                continue;
+            }
+            String[] o = Principale.MappaCryptoWallet.get(Id);
+            String Data = o == null ? "" : T(o[1]);
+            String Origine;
+            if (Prestiti.IsPrestito(o) || Prestiti.IsRinnovo(o)) {
+                boolean Chiuso = Chiusi.contains(Id);
+                DiversoDaiChiusi |= !Chiuso;
+                Origine = "fondi del prestito del " + Data + (Chiuso ? ", uno di quelli che la riga chiude"
+                        : ", non fra quelli che la riga chiude");
+            } else {
+                DiversoDaiChiusi = true;
+                Origine = "caricato il " + Data + " con un movimento che non è un prestito";
+            }
+            D.add(RigaDettaglio.Campo((i++) + ". Lotto", Qta, Origine));
+        }
+        if (c.CostoCarico() == null) return;
+        D.add(RigaDettaglio.Campo("Costo di carico", EU(c.CostoCarico()), "somma dei lotti scaricati"));
+        if (c.Plusvalenza() == null) return;
+        String Nota = "corrispettivo meno costo di carico";
+        if (c.Plusvalenza().abs().compareTo(new BigDecimal("0.005")) >= 0 && DiversoDaiChiusi)
+            Nota += "\nIl LiFo scarica i lotti più recenti della moneta, non quelli del prestito che la riga chiude"
+                    + "\nIl costo è quello dei lotti, il corrispettivo è il valore del prestito chiuso";
+        D.add(RigaDettaglio.Campo("Plusvalenza", EU(c.Plusvalenza()), Nota));
     }
 
     /** Il valore di mercato della parte indicata del debito estinto, in proporzione. */
@@ -298,6 +366,7 @@ final class Principale_Prestiti {
         if (e.InteressiPrima) N.add("interessi prima");
         if (e.InteressiRimasti.signum() > 0) N.add("restano aperti " + e.InteressiRimasti.stripTrailingZeros().toPlainString() + " di interessi");
         if (e.AvvisoMoneta != null) N.add("prestito aperto in " + e.AvvisoMoneta);
+        if (e.InValuta) N.add("pagata in euro");
         if (e.SenzaAbbinamento()) N.add(e.SenzaDebito ? "senza debito estinto" : "senza prestito");
         return String.join(", ", N);
     }

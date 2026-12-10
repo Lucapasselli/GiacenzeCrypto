@@ -24,6 +24,8 @@ import java.util.TreeMap;
  *       stessi fill ({@code [3]|[24]}: margine, profitto, commissione) e quelle con lo stesso contratto nelle note dentro l'episodio (funding,
  *       rientri del margine). Un rientro della 1.0.66 porta con se' gli altri rientri della sua posizione ({@link Principale_RientroMargine})
  *       e le righe della sua chiusura;</li>
+ *   <li>se muove l'NFT di una posizione di liquidità ({@link PosizioniLiquidita}), tutte le righe di quell'NFT: apertura, aggiunte,
+ *       ritiri, chiusura;</li>
  *   <li>un solo passo di {@code [20]} da ogni movimento trovato (i gruppi delle classificazioni).</li>
  * </ol>
  * La spiegazione si calcola ogni volta e non si salva. Dice l'effetto, mai cosa fare, e non cita mai la chiave di un'operazione ({@code OP-}),
@@ -146,6 +148,17 @@ public final class Principale_GiroMovimento {
         if (!fillRientri.isEmpty()) {
             for (String[] v : mappa.values()) {
                 if (v != null && fillRientri.contains(DerivatiLifo.ChiaveFill(v))) membri.putIfAbsent(v[0], Legame.POSIZIONE);
+            }
+        }
+
+        //2 bis. La posizione di liquidità: tutte le righe dell'NFT di posizione (apertura, aggiunte, ritiri, chiusura)
+        String nft = PosizioniLiquidita.Gamba(scelto, true) ? scelto[8].trim() : PosizioniLiquidita.Gamba(scelto, false) ? scelto[11].trim() : null;
+        if (nft != null) {
+            for (String[] v : mappa.values()) {
+                if (v == null || v.length <= Derivati.CAMPO_DATI) continue;
+                if ((PosizioniLiquidita.Gamba(v, true) && nft.equals(v[8].trim())) || (PosizioniLiquidita.Gamba(v, false) && nft.equals(v[11].trim()))) {
+                    membri.putIfAbsent(v[0], Legame.POSIZIONE);
+                }
             }
         }
 
@@ -369,6 +382,10 @@ public final class Principale_GiroMovimento {
             }
             return nome + (r == null ? "" : ", risultato dei derivati " + Euro(r) + " euro");
         }
+
+        //Righe di una posizione di liquidità con NFT (PosizioniLiquidita): l'NFT resta 1, aggiunte e ritiri parziali muovono il costo
+        String posizione = PosizioniLiquidita.SpiegaGiro(v);
+        if (posizione != null) return generata ? posizione + ", riga generata dalla classificazione" : posizione;
 
         //Movimenti che non sono derivati
         String s;

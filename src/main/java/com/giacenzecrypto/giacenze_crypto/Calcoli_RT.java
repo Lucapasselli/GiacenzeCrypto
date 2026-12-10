@@ -266,13 +266,14 @@ public class Calcoli_RT {
                         //e solo se si è deciso di distinguere le plusvalenze per gruppo wallet altrimenti vengono considerati alla stregua di un trasferimento interno
                         //PTW sono prelievi che vanno ad altro wallet di proprietà
                         //in ogni caso non vanno trasferiti in questa sezione
-                        StackLIFO_TogliQta(MappaMoneta_PlusXMoneta,ChiaveU,Monete[Uscita].Qta,true);
+                        //NFT di una posizione di liquidità con le quote della posizione: la pila si scarica sulle quote, come nel motore
+                        StackLIFO_TogliQta(MappaMoneta_PlusXMoneta,ChiaveU,PosizioniLiquidita.QtaPila(v, Monete[Uscita].Moneta, true, Monete[Uscita].Qta),true);
                     }
                     
                     if (i == Entrata && !Monete[Entrata].CostoCarico.isBlank()) {
                         if (!IDTS[4].equalsIgnoreCase("TI") || GirocontoP2) {
                             if (!v[18].contains("DTW") || GirocontoP2) {
-                                StackLIFO_InserisciValore(MappaMoneta_PlusXMoneta, ChiaveE, Monete[Entrata].Qta, Monete[Entrata].CostoCarico,Data,v[0]);
+                                StackLIFO_InserisciValore(MappaMoneta_PlusXMoneta, ChiaveE, PosizioniLiquidita.QtaPila(v, Monete[Entrata].Moneta, false, Monete[Entrata].Qta), Monete[Entrata].CostoCarico,Data,v[0]);
                             } else {
                                 //Se è un DTW devo quindi anche scaricare il movimento PTW contrario
                                 //se è attiva la funzione delle divisione delle plusvalenze per gruppo
@@ -284,10 +285,10 @@ public class Calcoli_RT {
                                 //IDControparte è null se i wallet di origine e destinazione sono uguali o se
                                 //non è attiva la funzione per separare le plusvalenze per wallet
                                 if (IDControparte != null) {
-                                    StackLIFO_InserisciValore(MappaMoneta_PlusXMoneta, ChiaveE, Monete[Entrata].Qta, Monete[Entrata].CostoCarico,Data,v[0]);
+                                    StackLIFO_InserisciValore(MappaMoneta_PlusXMoneta, ChiaveE, PosizioniLiquidita.QtaPila(v, Monete[Entrata].Moneta, false, Monete[Entrata].Qta), Monete[Entrata].CostoCarico,Data,v[0]);
                                     Map<String, PlusXMoneta> CryptoStack2 = MappaGrWallet_MappaMoneta_PlusXMoneta.get(WalletControparte);
                                     String Mov[] = Principale.MappaCryptoWallet.get(IDControparte);
-                                    StackLIFO_TogliQta(CryptoStack2, ContoDerivati.ChiaveMoneta(Mov[8], ContoP2 && ContoDerivati.SulContoP2(Mov, Principale.MappaCryptoWallet)), Mov[10], true);
+                                    StackLIFO_TogliQta(CryptoStack2, ContoDerivati.ChiaveMoneta(Mov[8], ContoP2 && ContoDerivati.SulContoP2(Mov, Principale.MappaCryptoWallet)), PosizioniLiquidita.QtaPila(Mov, Mov[8], true, Mov[10]), true);
                                 }
 
                             }
@@ -570,7 +571,15 @@ public class Calcoli_RT {
                         if (qta.compareTo(new BigDecimal(0)) > 0) {
 
                             //questa funzione ritorna il valore al costo di carico della moneta appena levata dallo stack
-                            BigDecimal CostoCarico = new BigDecimal(StackLIFO_TogliQta(MappaMoneta_PlusXMoneta, Moneta, qta.toPlainString(), false));
+                            //L'NFT di una posizione di liquidità con aggiunte ha la pila in quote (PosizioniLiquidita): si legge tutta
+                            String QtaDaLeggere = qta.toPlainString();
+                            ArrayDeque<String[]> PilaFine = MappaMoneta_PlusXMoneta.get(Moneta).Get_CryptoStack();
+                            if (PosizioniLiquidita.PilaAQuote(PilaFine, 4, mon.Moneta)) {
+                                BigDecimal Tutta = BigDecimal.ZERO;
+                                for (String[] l : PilaFine) Tutta = Tutta.add(new BigDecimal(l[1]).abs());
+                                QtaDaLeggere = Tutta.toPlainString();
+                            }
+                            BigDecimal CostoCarico = new BigDecimal(StackLIFO_TogliQta(MappaMoneta_PlusXMoneta, Moneta, QtaDaLeggere, false));
                             //MappaAnno_MappaGrWallet_MappaMoneta_PlusXMoneta.get(Anno).get(Wallet).get(Moneta).Put_ValCosto(CostoCarico.toPlainString());
                            // MappaAnno_MappaGrWallet_MappaMoneta_PlusXMoneta.get(Anno).get(Wallet).get(Moneta).Mon.Qta="100";
                             //Adesso devo trovare il Valore di Vendita della Moneta

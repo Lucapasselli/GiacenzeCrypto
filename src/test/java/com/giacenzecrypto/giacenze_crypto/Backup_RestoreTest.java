@@ -149,6 +149,98 @@ class Backup_RestoreTest {
     }
 
     /**
+     * Le tabelle di dati dell'utente rimaste fuori dal backup fino al 2026-12-06: categorie delle spese con carta, saldi
+     * ISEE scritti a mano, indirizzi dei wallet Bitcoin con più indirizzi, scarti delle importazioni.
+     */
+    @Test
+    void backupERipristinoPortanoAncheCategorieCarteSaldiIseeIndirizziBtcEScarti() throws Exception {
+        String[] tabelle = {"CARTE_CATEGORIE", "ISEE_VALORI_ANNO", "WALLET_BTC_INDIRIZZI", "SCARTI_IMPORT", "SCARTI_ANALISI"};
+        for (String t : tabelle) {
+            esegui(DatabaseH2.connectionPersonale, "DELETE FROM " + t);
+        }
+        esegui(DatabaseH2.connectionPersonale, "INSERT INTO CARTE_CATEGORIE (Chiave, Categoria) VALUES ('movimento:ID1', 'Ristoranti')");
+        esegui(DatabaseH2.connectionPersonale, "INSERT INTO ISEE_VALORI_ANNO (Chiave, Anno, Valore) VALUES ('CARTA|99|X', 2025, '123.45')");
+        esegui(DatabaseH2.connectionPersonale, "INSERT INTO WALLET_BTC_INDIRIZZI (Wallet, Indirizzo) VALUES ('Mio BTC', 'bc1qprova')");
+        esegui(DatabaseH2.connectionPersonale, "INSERT INTO SCARTI_IMPORT (Origine, Chiave, IdDocumento, Causale, DataMovimento, Stato) "
+                + "VALUES ('OKX', 'Funding:1', 7, 'tipo 999', '2025-01-01 10:00', 'IGNORATO')");
+        esegui(DatabaseH2.connectionPersonale, "INSERT INTO SCARTI_ANALISI (IdDocumento, Impronta) VALUES (7, 'abc')");
+        File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        assertNotNull(zip, "il backup dovrebbe essere stato creato");
+        for (String t : tabelle) {
+            esegui(DatabaseH2.connectionPersonale, "DELETE FROM " + t);
+        }
+
+        Backup_Restore.EsitoRipristino esito = Backup_Restore.Ripristina(zip, EnumSet.allOf(Backup_Restore.Gruppo.class), null);
+        assertTrue(esito.Riuscito, "il ripristino dovrebbe riuscire : " + esito.Avvisi);
+        assertEquals("Ristoranti", unaStringa(DatabaseH2.connectionPersonale, "SELECT Categoria FROM CARTE_CATEGORIE WHERE Chiave='movimento:ID1'"));
+        assertEquals("123.45", unaStringa(DatabaseH2.connectionPersonale, "SELECT Valore FROM ISEE_VALORI_ANNO WHERE Anno=2025"));
+        assertEquals("bc1qprova", unaStringa(DatabaseH2.connectionPersonale, "SELECT Indirizzo FROM WALLET_BTC_INDIRIZZI WHERE Wallet='Mio BTC'"));
+        assertEquals("IGNORATO", unaStringa(DatabaseH2.connectionPersonale, "SELECT Stato FROM SCARTI_IMPORT WHERE Chiave='Funding:1'"));
+        assertEquals("abc", unaStringa(DatabaseH2.connectionPersonale, "SELECT Impronta FROM SCARTI_ANALISI WHERE IdDocumento=7"));
+        for (String t : tabelle) {
+            esegui(DatabaseH2.connectionPersonale, "DELETE FROM " + t);
+        }
+    }
+
+    /**
+     * {@code prezzi.mv.db} è comune a tutti i profili: ripristinare il backup di un profilo deve aggiungere i suoi
+     * prezzi irrecuperabili a quelli presenti, non sostituirli (prima la tabella si svuotava, e un profilo avrebbe
+     * cancellato i {@code PrezziKO} degli altri).
+     */
+    @Test
+    void ilRipristinoNonSvuotaLeTabelleDelDatabasePrezziComune() throws Exception {
+        esegui(DatabaseH2.connectionPrezzi, "DELETE FROM PrezziKO");
+        esegui(DatabaseH2.connectionPrezzi,
+                "INSERT INTO PrezziKO (timestamp, symbol, rete, address) VALUES (1000, 'NELBACKUP', '', '')");
+        File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        assertNotNull(zip, "il backup dovrebbe essere stato creato");
+
+        //intanto un altro profilo ha scoperto un prezzo irrecuperabile
+        esegui(DatabaseH2.connectionPrezzi,
+                "INSERT INTO PrezziKO (timestamp, symbol, rete, address) VALUES (2000, 'DIUNALTRO', '', '')");
+
+        Backup_Restore.EsitoRipristino esito = Backup_Restore.Ripristina(zip, EnumSet.of(Backup_Restore.Gruppo.PREZZI), null);
+        assertTrue(esito.Riuscito, "il ripristino dovrebbe riuscire : " + esito.Avvisi);
+        assertEquals("1", unaStringa(DatabaseH2.connectionPrezzi, "SELECT COUNT(*) FROM PrezziKO WHERE symbol='NELBACKUP'"));
+        assertEquals("1", unaStringa(DatabaseH2.connectionPrezzi, "SELECT COUNT(*) FROM PrezziKO WHERE symbol='DIUNALTRO'"),
+                "il prezzo irrecuperabile registrato dopo il backup non deve sparire");
+        esegui(DatabaseH2.connectionPrezzi, "DELETE FROM PrezziKO");
+    }
+
+    /**
+     * Con più profili le configurazioni sono in comune: il backup di un profilo non sovrascrive quelle presenti (le
+     * userebbero tutti gli altri profili), aggiunge solo quelle che mancano. Con un profilo solo si sovrascrive come prima.
+     */
+    @Test
+    void conPiuProfiliIlRipristinoNonSovrascriveLeConfigurazioniComuni() throws Exception {
+        Path config = Path.of(VarStatiche.getCartella_ImportConfig());
+        Files.createDirectories(config);
+        Path presente = config.resolve("Mia.json");
+        Path mancante = config.resolve("Altra.json");
+        Files.writeString(presente, "vecchia");
+        Files.writeString(mancante, "dal backup");
+        File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        assertNotNull(zip, "il backup dovrebbe essere stato creato");
+        Files.writeString(presente, "nuova, di un altro profilo");
+        Files.delete(mancante);
+        Path registro = tempDir.resolve(ProfiliUtente.FILE_REGISTRO);
+        try {
+            ProfiliUtente.Crea(VarStatiche.getCartellaComune(), "Secondo");
+            Backup_Restore.EsitoRipristino esito = Backup_Restore.Ripristina(zip, EnumSet.of(Backup_Restore.Gruppo.OPZIONI_CALCOLO), null);
+            assertTrue(esito.Riuscito, "il ripristino dovrebbe riuscire : " + esito.Avvisi);
+            assertEquals("nuova, di un altro profilo", Files.readString(presente), "la configurazione comune presente resta");
+            assertEquals("dal backup", Files.readString(mancante), "quella mancante si aggiunge");
+        } finally {
+            Files.deleteIfExists(registro);
+        }
+        //Un profilo solo: come prima del 2026-12-06, il backup sovrascrive
+        Backup_Restore.Ripristina(zip, EnumSet.of(Backup_Restore.Gruppo.OPZIONI_CALCOLO), null);
+        assertEquals("vecchia", Files.readString(presente));
+        Files.deleteIfExists(presente);
+        Files.deleteIfExists(mancante);
+    }
+
+    /**
      * Su un ripristino parziale il confronto delle impronte non va fatto : fallirebbe sempre e comunque,
      * perché il motore gira sugli ingressi di questa installazione e non su quelli del backup. Un
      * controllo che non può passare non è un controllo, e l'avviso rosso che ne segue insegna all'utente

@@ -33,6 +33,12 @@ public class Giacenze_Crypto {
      */
     public static void main(String[] args) {
 
+        //Il programma ragiona in ora italiana: ID, date e importazioni da API usano Europe/Rome (FunzioniDate), ma l'import
+        //CSV generico, CcxtInterop e Principale.Funzioni_Date_ConvertiDatainLong usavano il fuso del PC. Su un PC con un altro
+        //fuso lo stesso scambio arrivava dal CSV e dall'API con ore diverse (doppioni, anno sbagliato vicino al 31/12, bug M23).
+        //Per primo, prima di qualunque data: su un PC italiano non cambia nulla
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Rome"));
+
         System.out.println("user.dir : " + System.getProperty("user.dir"));
         //Dopo un riavvio chiesto dall'utente (cambio di tema) il processo precedente sta ancora chiudendo i database: si
         //aspetta la sua fine prima di toccare la directory di lavoro (vedi RiavvioProgramma), ma dopo aver mostrato lo splash,
@@ -101,8 +107,22 @@ public class Giacenze_Crypto {
             }
         }
 
+        //Il profilo utente (ProfiliUtente) va scelto qui, prima di Fase.DATABASE: lo splash legge avvio.tempi.db dalla
+        //cartella del profilo e subito dopo si aprono i database. Un profilo chiesto con --profilo che non esiste ferma il
+        //programma: ripiegare sul predefinito aprirebbe in silenzio il contribuente sbagliato
+        ProfiliUtente.Scelta sceltaProfilo = ProfiliUtente.Risolvi(VarStatiche.getCartellaComune(), ProfiliUtente.DaArgomenti(avvio.puliti()));
+        if (sceltaProfilo.errore() != null) {
+            SplashAvvio.chiudi();
+            JOptionPane.showMessageDialog(null, sceltaProfilo.errore(), "Profilo", JOptionPane.WARNING_MESSAGE);
+            System.exit(0);
+        }
+        VarStatiche.setCartellaProfilo(ProfiliUtente.CartellaDi(VarStatiche.getCartellaComune(), sceltaProfilo.profilo()));
+        ProfiliUtente.ImpostaAperto(sceltaProfilo.profilo(), sceltaProfilo.avviso());
+
         System.out.println("Path Risorse : " + VarStatiche.getPathRisorse());
-        System.out.println("Working Directory : " + VarStatiche.getWorkingDirectory());
+        System.out.println("Cartella comune : " + VarStatiche.getCartellaComune());
+        //Solo l'id: il nome di un profilo può essere quello di una persona e il log si invia all'autore
+        System.out.println("Profilo : " + sceltaProfilo.profilo().id());
 
         //Da qui in poi la barra dello splash segue le fasi dell'avvio. La prima fase va dichiarata
         //dopo la lettura degli argomenti: solo adesso la directory di lavoro è quella definitiva, ed
@@ -119,12 +139,19 @@ public class Giacenze_Crypto {
         if (esitoDatabase != RecuperoDatabase.Esito.APERTO) {
             //Lo splash va chiuso prima del dialogo, altrimenti resterebbe sospeso sopra di esso.
             SplashAvvio.chiudi();
+            //Con i profili il blocco su prezzi.mv.db arriva dopo che i database del profilo si sono aperti: si chiudono
+            //prima di uscire, invece di lasciarli al System.exit
+            DatabaseH2.ChiudiConnessioniAperte();
             //C5: distingue il lock da un'altra sessione (H2 error code 90020) da qualsiasi altro
             //errore di connessione (DB corrotto, disco pieno, versione H2 incompatibile...), che
             //altrimenti veniva mascherato dallo stesso messaggio fuorviante
             String messaggio;
             if (DatabaseH2.isErroreDatabaseGiaAperto()) {
-                messaggio = "Attenzione, è già aperta un'altra sessione del programma, questa verrà terminata!!";
+                //I database del profilo si aprono prima di prezzi.mv.db, che è comune: se il blocco è su prezzi, il
+                //programma è aperto con un altro profilo (si apre un profilo per volta)
+                messaggio = RecuperoDatabase.FILE_PREZZI.equals(DatabaseH2.getFileDatabaseInErrore())
+                        ? "Attenzione, il programma è già aperto con un altro profilo.\nSi può aprire un profilo per volta, questa sessione verrà terminata."
+                        : "Attenzione, è già aperta un'altra sessione del programma, questa verrà terminata!!";
             } else {
                 messaggio = "Attenzione, non è stato possibile aprire il database, questa sessione verrà terminata!!\n"
                         + "Dettaglio errore: " + DatabaseH2.getUltimaEccezioneConnessione();
@@ -148,6 +175,18 @@ public class Giacenze_Crypto {
             SplashAvvio.fase(SplashAvvio.Fase.AMBIENTE);
             LoggerGC.init();
             LoggerGC.installaLogPulsantiGlobale();
+
+            //Profilo appena creato come copia o da un backup: prima il backup iniziale (movimenti, opzioni, documenti...),
+            //poi le preferenze copiate dal profilo di origine, che aggiungono solo quello che il backup non ha (il tema
+            //compreso, quindi prima di leggerlo). Poi lo si segna come ultimo aperto: solo qui, a database aperti, perché un
+            //processo che perde il lock non deve cambiarlo
+            if (ProfiliUtente.HaRipristinoIniziale(VarStatiche.getCartellaProfilo())) {
+                //Il ripristino allunga questo avvio: i suoi tempi non devono pesare la barra dei prossimi
+                SplashAvvio.tempiNonAttendibili();
+                ProfiliUtente.AggiungiAvvisoAvvio(ProfiliUtente.ApplicaRipristinoIniziale(VarStatiche.getCartellaProfilo()));
+            }
+            ProfiliUtente.ApplicaSemina(VarStatiche.getCartellaProfilo());
+            ProfiliUtente.SegnaAperto(VarStatiche.getCartellaComune(), ProfiliUtente.Aperto().id());
 
             Principale.tema = DatabaseH2.Opzioni_Leggi("Tema");
             if (Principale.tema == null) {

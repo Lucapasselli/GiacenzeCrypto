@@ -81,11 +81,16 @@ final class Prestiti {
     static final String IMPUTAZIONE_INTERESSI = "interessi";
     /** Sulle chiusure AAVE: interessi maturati al momento della chiusura ({@code balanceIncrease} del Burn del token di debito). */
     static final String CHIAVE_INTERESSE_CHIUSURA = "interesseChiusura";
+    /**
+     * Restituzione scritta dalla classificazione automatica della Credit Line di Nexo ({@link NexoCreditLine}): solo queste righe si
+     * riscrivono a ogni importazione Nexo. Qualunque chiusura scritta a mano la toglie ({@link #ImpostaChiusura}).
+     */
+    static final String CHIAVE_AUTOMATICA_NEXO = "nexoAuto";
 
     /** Tutte le chiavi del campo dati che il registro legge (impronta, annullamento). */
     static final List<String> CHIAVI_REGISTRO = List.of(CHIAVE_DEBITO_MONETA, CHIAVE_DEBITO_QTA, CHIAVE_PRESTITO_DEBITO,
             CHIAVE_PRESTITO_QTA, CHIAVE_DEBITO_INTERESSE, CHIAVE_CHIUDE_DEBITO, CHIAVE_CHIUDE_QTA, CHIAVE_RINNOVO_VALORE, CHIAVE_RINNOVO_FONDI,
-            CHIAVE_CHIUDE_PRESTITI, CHIAVE_INTERESSI_MATURATI, CHIAVE_IMPUTAZIONE, CHIAVE_INTERESSE_CHIUSURA);
+            CHIAVE_CHIUDE_PRESTITI, CHIAVE_INTERESSI_MATURATI, CHIAVE_IMPUTAZIONE, CHIAVE_INTERESSE_CHIUSURA, CHIAVE_AUTOMATICA_NEXO);
 
     private static final MathContext MC = MathContext.DECIMAL128;
 
@@ -105,6 +110,14 @@ final class Prestiti {
     static boolean IsLiquidazione(String[] v) {
         return v != null && v.length > 18 && v[18] != null
                 && v[18].trim().equalsIgnoreCase(GUI_ClassificazioneMovimento.CAMPO18_LIQUIDAZIONE_PRESTITO);
+    }
+
+    /**
+     * @return vero per la restituzione di un prestito pagata in valuta (prelievo FIAT, categoria {@code PF}): escono euro, quindi
+     * nessuna plusvalenza, e il prestito si chiude solo con il debito estinto indicato ({@link #DebitoRestituzione})
+     */
+    static boolean IsRestituzioneInValuta(String[] v) {
+        return IsRestituzione(v) && v[0] != null && v[0].trim().toUpperCase(java.util.Locale.ROOT).endsWith("_PF");
     }
 
     /** @return vero per una riga il cui corrispettivo può essere il valore del prestito */
@@ -136,6 +149,8 @@ final class Prestiti {
         boolean SenzaDebito;
         /** Vero per una restituzione in un'altra moneta che chiude il debito estinto indicato ({@link #DebitoRestituzione}). */
         boolean ConDebito;
+        /** Vero per una restituzione pagata in valuta ({@link #IsRestituzioneInValuta}): nessun corrispettivo, nessuna plusvalenza. */
+        boolean InValuta;
         /**
          * Avviso: la riga chiude il debito indicato in un'altra moneta mentre prima di lei c'è un prestito aperto nella moneta
          * restituita (la moneta, {@code null} se no). Il debito scelto resta (decisione D-P1), la sezione Prestiti lo segnala.
@@ -447,6 +462,7 @@ final class Prestiti {
                         e.Base = PagaFondi && Uscita.compareTo(DaConsumare) >= 0 ? Uscita : DaConsumare;
                     }
                 } else {
+                    e.InValuta = IsRestituzioneInValuta(v);
                     String[] DebitoIndicato = IsRestituzione(v) ? DebitoRestituzione(v) : null;
                     if (DebitoIndicato != null && PrestitoAperto(Pile, IdPrestiti, Gr, v[8])) {
                         //Il debito scelto resta (D-P1): solo un avviso nella sezione Prestiti
@@ -459,6 +475,9 @@ final class Prestiti {
                         e.Moneta = DebitoIndicato[0];
                         e.Base = new BigDecimal(DebitoIndicato[1]);
                         e.ConDebito = true;
+                    } else if (e.InValuta) {
+                        //Restituzione in euro senza debito estinto: gli euro non sono la moneta di nessun prestito, non chiude niente
+                        e.SenzaDebito = true;
                     } else if (IsRestituzione(v)) {
                         e.Moneta = Trim(v[8]);
                         e.Base = Numero(v[10]).abs();
@@ -822,6 +841,7 @@ final class Prestiti {
     static boolean ChiedereDebitoRestituzione(String ID) {
         String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
         if (!IsRestituzione(v)) return false;
+        if (IsRestituzioneInValuta(v)) return true;
         Map<String, BigDecimal> Aperti = ApertiPrima(ID);
         if (Aperti.containsKey(Trim(v[8]))) return false;
         return !Aperti.isEmpty() || DebitoRestituzione(v) != null;
@@ -935,6 +955,8 @@ final class Prestiti {
         Map<String, String> d = Derivati.Dati(v);
         d.remove(CHIAVE_INTERESSI_MATURATI);
         d.remove(CHIAVE_CHIUDE_PRESTITI);
+        //Una chiusura scritta a mano non è più della classificazione automatica di Nexo, che non la riscrive (NexoCreditLine)
+        d.remove(CHIAVE_AUTOMATICA_NEXO);
         if (Interessi != null) {
             d.put(CHIAVE_INTERESSI_MATURATI, Interessi.signum() == 0 ? "0" : Interessi.stripTrailingZeros().toPlainString());
             if (Scelte != null && !Scelte.isEmpty()) d.put(CHIAVE_CHIUDE_PRESTITI, TestoScelte(Scelte));
@@ -1144,6 +1166,48 @@ final class Prestiti {
         return Proposta;
     }
 
+    /** Prezzo in euro di un'unità di una moneta a un istante ({@code null} se non c'è), sostituibile nei test. */
+    interface PrezzoUnitario {
+        BigDecimal Prezzo(String moneta, long istante);
+    }
+
+    /** La proposta della Credit Line di Nexo ({@code null} se la riga non è sua), sostituibile nei test. */
+    static Function<String[], String[]> PropostaNexo = NexoCreditLine::PropostaDebito;
+
+    static PrezzoUnitario Prezzatore = (moneta, istante) -> {
+        Moneta m = new Moneta();
+        m.InserisciValori(moneta, "1", null, "Crypto");
+        BigDecimal b = Numero(Prezzi.DammiPrezzoTransazione(m, null, istante, "0", true, 10, "", ""));
+        return b.signum() > 0 ? b : null;
+    };
+
+    /**
+     * Proposta del debito estinto da una restituzione pagata in euro ({@link #IsRestituzioneInValuta}): l'unica moneta con prestiti
+     * aperti prima della riga nel gruppo wallet, e gli euro pagati convertiti al prezzo di quella moneta, al massimo il residuo aperto.
+     * Con più monete aperte, o senza prezzo, la parte che non si ricava resta vuota: la sceglie l'utente. Per un rimborso della Credit
+     * Line di Nexo la proposta è invece quella della regola «un solo debito, il più vecchio prima» ({@link NexoCreditLine#PropostaDebito}).
+     *
+     * @return {moneta, quantità}, con testi vuoti per ciò che non si ricava
+     */
+    static String[] PropostaDebitoInValuta(String ID) {
+        String[] Proposta = {"", ""};
+        String[] v = ID == null ? null : Principale.MappaCryptoWallet.get(ID);
+        if (!IsRestituzioneInValuta(v)) return Proposta;
+        String[] Nexo = PropostaNexo.apply(v);
+        if (Nexo != null) return Nexo;
+        Map<String, BigDecimal> Aperti = ApertiPrima(ID);
+        if (Aperti.size() != 1) return Proposta;
+        Map.Entry<String, BigDecimal> x = Aperti.entrySet().iterator().next();
+        Proposta[0] = x.getKey();
+        BigDecimal Euro = Numero(v[15]).abs();
+        long Istante = v[0].length() >= 14 ? FunzioniDate.ConvertiDataIDinLong(v[0].substring(0, 14)) : 0;
+        BigDecimal Prezzo = Euro.signum() > 0 && Istante > 0 ? Prezzatore.Prezzo(x.getKey(), Istante) : null;
+        if (Prezzo == null || Prezzo.signum() <= 0) return Proposta;
+        BigDecimal Qta = Euro.divide(Prezzo, MC).min(x.getValue());
+        Proposta[1] = Qta.setScale(8, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        return Proposta;
+    }
+
     /**
      * Legge il debito estinto scritto dall'utente come «quantità moneta» (per esempio {@code 500 USDC}, virgola o punto
      * decimale, anche nell'ordine inverso).
@@ -1198,6 +1262,13 @@ final class Prestiti {
         List<String> Righe = new ArrayList<>();
         if (v == null || e == null) return Righe;
         boolean Liq = IsLiquidazione(v);
+        //Restituzione pagata in euro: escono euro, il motore non calcola nessuna plusvalenza e non c'è un corrispettivo
+        String Valuta = "Escono " + Qta(Numero(v[10]).abs()) + " " + Trim(v[8]) + ": nessun corrispettivo e nessuna plusvalenza.";
+        if (e.InValuta && e.SenzaDebito) {
+            Righe.add("Debito estinto non indicato: la restituzione non chiude nessun prestito.");
+            Righe.add(Valuta);
+            return Righe;
+        }
         if (Liq && e.SenzaDebito) {
             Righe.add("Debito estinto non indicato: il corrispettivo è il valore di mercato del movimento.");
             return Righe;
@@ -1205,39 +1276,42 @@ final class Prestiti {
         BigDecimal Mercato = Numero(v[15]);
         BigDecimal InteressiPagati = e.Interessi.add(e.InteressiNuovi);
         if (!e.Abbinata() && !(e.InteressiPrima && InteressiPagati.signum() > 0) && !e.SenzaAbbinamento()) {
-            Righe.add("Paga solo interessi maturati sul debito in " + e.Moneta + ": il corrispettivo è il valore di mercato del movimento.");
+            Righe.add("Paga solo interessi maturati sul debito in " + e.Moneta + (e.InValuta ? "." : ": il corrispettivo è il valore di mercato del movimento."));
+            if (e.InValuta) Righe.add(Valuta);
             return Righe;
         }
         if (!e.Abbinata() && !(e.InteressiPrima && InteressiPagati.signum() > 0)) {
-            Righe.add("Nessun prestito aperto in " + e.Moneta + " nello stesso gruppo wallet: il corrispettivo è il valore di mercato del movimento.");
+            Righe.add("Nessun prestito aperto in " + e.Moneta + " nello stesso gruppo wallet: " + (e.InValuta ? "la restituzione non chiude niente."
+                    : "il corrispettivo è il valore di mercato del movimento."));
+            if (e.InValuta) Righe.add(Valuta);
             return Righe;
         }
         Righe.add((Liq || e.ConDebito || e.DaTokenDebito && e.InteressiPrima ? "Debito estinto: " : "Quantità restituita: ")
                 + Qta(e.Base) + " " + e.Moneta
-                + (e.ConDebito ? " (restituiti " + Qta(Numero(v[10]).abs()) + " " + Trim(v[8]) + ")" : ""));
+                + (e.ConDebito ? (e.InValuta ? " (pagati " : " (restituiti ") + Qta(Numero(v[10]).abs()) + " " + Trim(v[8]) + ")" : ""));
         if (e.InteressiPrima) {
             if (InteressiPagati.signum() > 0) {
                 Righe.add("Interessi pagati per primi: " + Qta(InteressiPagati) + " " + e.Moneta
                         + (e.Interessi.signum() > 0 && e.InteressiNuovi.signum() > 0
                         ? " (" + Qta(e.Interessi) + " già aperti nel registro, " + Qta(e.InteressiNuovi) + (e.DaTokenDebito ? " maturati alla chiusura)" : " dichiarati in più)")
                         : e.Interessi.signum() > 0 ? " (già aperti nel registro)" : e.DaTokenDebito ? " (maturati alla chiusura)" : "")
-                        + ", al valore di mercato " + Euro(ParteMercato(e, Mercato, InteressiPagati)) + " €");
+                        + (e.InValuta ? "" : ", al valore di mercato " + Euro(ParteMercato(e, Mercato, InteressiPagati)) + " €"));
             } else {
                 Righe.add("Interessi maturati: nessuno");
             }
         } else if (e.Interessi.signum() > 0) {
-            Righe.add("Interessi maturati sul debito e aggiunti ai conii precedenti: " + Qta(e.Interessi) + " " + e.Moneta + ", al valore di mercato");
+            Righe.add("Interessi maturati sul debito e aggiunti ai conii precedenti: " + Qta(e.Interessi) + " " + e.Moneta + (e.InValuta ? "" : ", al valore di mercato"));
         }
         for (Quota q : e.Quote) {
             String[] p = Principale.MappaCryptoWallet.get(q.IdPrestito());
             String Data = p == null ? q.IdPrestito() : p[1];
             Righe.add((e.Scelta ? "Prestito scelto del " : "Prestito del ") + Data + ": " + Qta(q.Qta()) + " " + e.Moneta
-                    + " chiusi, valore al prestito " + Euro(q.Valore()) + " €");
+                    + " chiusi" + (e.InValuta ? "" : ", valore al prestito " + Euro(q.Valore()) + " €"));
         }
         BigDecimal Oltre = e.Eccedenza().subtract(e.InteressiPrima ? InteressiPagati : BigDecimal.ZERO).max(BigDecimal.ZERO);
         if (Oltre.signum() > 0) {
             Righe.add((e.InteressiPrima ? (e.Scelta ? "Oltre il capitale scelto: " : "Oltre i prestiti aperti: ") : "Oltre i prestiti aperti (interessi): ")
-                    + Qta(Oltre) + " " + e.Moneta + ", al valore di mercato " + Euro(ParteMercato(e, Mercato, Oltre)) + " €");
+                    + Qta(Oltre) + " " + e.Moneta + (e.InValuta ? "" : ", al valore di mercato " + Euro(ParteMercato(e, Mercato, Oltre)) + " €"));
         }
         if (e.InteressiRimasti.signum() > 0) {
             Righe.add("Interessi dichiarati e non coperti dal pagamento: " + Qta(e.InteressiRimasti) + " " + e.Moneta + ", restano aperti");
@@ -1245,7 +1319,8 @@ final class Prestiti {
         if (e.AvvisoMoneta != null) {
             Righe.add("Avviso: prima di questa restituzione c'è un prestito aperto in " + e.AvvisoMoneta + ", che resta aperto.");
         }
-        Righe.add("Corrispettivo fiscale: " + Euro(e.Corrispettivo(Mercato)) + " € (valore di mercato del movimento " + Euro(Mercato) + " €)");
+        if (e.InValuta) Righe.add(Valuta);
+        else Righe.add("Corrispettivo fiscale: " + Euro(e.Corrispettivo(Mercato)) + " € (valore di mercato del movimento " + Euro(Mercato) + " €)");
         return Righe;
     }
 

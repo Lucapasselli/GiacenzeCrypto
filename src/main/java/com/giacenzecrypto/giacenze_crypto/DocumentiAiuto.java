@@ -75,6 +75,12 @@ public class DocumentiAiuto {
      */
     public static final String PRESTITI = "prestiti.html";
 
+    /**
+     * I profili utente: più contribuenti nello stesso programma, cosa è di ogni profilo e cosa è in comune, creazione con
+     * le preferenze copiate, apertura, backup e dichiarazioni con più profili, riservatezza.
+     */
+    public static final String PROFILI = "profili.html";
+
     /** Elenco delle novità di ogni versione: pagina sola, non ha una copia in PDF */
     public static final String NOVITA_VERSIONI = "changelog.html";
 
@@ -82,7 +88,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

@@ -353,7 +353,8 @@ public class Prezzi {
      * Recupera il prezzo in EUR di un token identificato dal suo indirizzo di contratto, provando in ordine:
      * cache dei prezzi personalizzati, vecchio database, nuovo database, DefiLlama, quotazioni exchange
      * (per le coppie in {@link #SimboliPrioritari()} o per prezzi più vecchi di un anno, non con l'opzione
-     * {@link #OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO}) e infine coingecko.
+     * {@link #OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO}) e infine coingecko. Con l'opzione {@link PrezziPoolDex#OPZIONE}, dove ci si
+     * arrenderebbe, le pool dei DEX ({@link #UltimaFontePoolDex}).
      * Se l'indirizzo non è valido per la rete indicata, delega direttamente a {@link #CambioXXXEUR} tramite simbolo.
      * I tentativi falliti vengono registrati come irrecuperabili tramite {@link #PrezzoIrrecuperabileDaDB_Scrivi}
      * per evitare richieste ripetute inutili.
@@ -456,8 +457,13 @@ public class Prezzi {
             }
         }
 
-        //Fuori elenco coingecko le altre fonti non hanno il token: irrecuperabile, come prima
+        //Fuori elenco coingecko le altre fonti non hanno il token: resta l'ultima, le pool dei DEX (opzione), poi irrecuperabile
+        //come prima. Una lettura delle pool fallita non e' un'informazione: niente KO, che resterebbe fino a "Ricalcola prezzi"
         if (!InElencoCoingecko) {
+            boolean[] ErrorePool = {false};
+            IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool);
+            if (IPrezzo != null) return IPrezzo;
+            if (ErrorePool[0]) return null;
             PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
             return null;
         }
@@ -480,12 +486,16 @@ public class Prezzi {
                 if ((adesso - Datalong) > Long.parseLong("31536000000")) {
                     //Gli exchange esclusi dall'opzione: niente prezzo, ma nemmeno PrezziKO, che resterebbe anche
                     //dopo aver spento l'opzione e impedirebbe di cercarlo (lo toglie solo "Ricalcola prezzi")
-                    if (!ExchangeAmmessi) return null;
+                    if (!ExchangeAmmessi) return UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, new boolean[1]);
                     //Se arrivo qua il prezzo non è in memoria e 
                     //se cerco di recuperare prezzi più vecchi di 365gg li vado a cercare dagli exchange visto che coingecko non li fornisce
                     IPrezzo=CambioXXXEUR(Simbolo, Qta, Datalong,"","","",true);
                     if (IPrezzo!=null)return IPrezzo;
-                    //Se il prezzo non lo trovo neanche dall'exchange ritorno nulle lo salvo tra i prezzi irrecuperabili
+                    //Ultima fonte, le pool dei DEX (opzione), poi lo salvo tra i prezzi irrecuperabili (non su una lettura fallita)
+                    boolean[] ErrorePool = {false};
+                    IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool);
+                    if (IPrezzo != null) return IPrezzo;
+                    if (ErrorePool[0]) return null;
                     PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
                     return null;
                 }
@@ -503,8 +513,11 @@ public class Prezzi {
                 {
                     //Se il prezzo è ancora null allora lo inserisco tra i prezzi irrecuperabili
                     //Inserisco la crypto nelle monete per cui non si può recuperare il prezzo
-                    //ma solo se c'è connessione internet
-                    if (Funzioni.CeConnessioneInternet()) PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
+                    //ma solo se c'è connessione internet. Prima l'ultima fonte, le pool dei DEX (opzione): su una lettura fallita niente KO
+                    boolean[] ErrorePool = {false};
+                    IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool);
+                    if (IPrezzo != null) return IPrezzo;
+                    if (!ErrorePool[0] && Funzioni.CeConnessioneInternet()) PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
                     
                 }
                 
@@ -530,6 +543,22 @@ public class Prezzi {
         String vecchio = DatabaseH2.PrezzoAddressChain_Leggi(FunzioniDate.ConvertiDatadaLongallOra(Datalong) + "_" + Address + "_" + Rete);
         if (vecchio != null && !vecchio.equalsIgnoreCase("ND")) return true;
         return DammiPrezzoDaDatabase("", Datalong, "", Rete, Address, 60, BigDecimal.ONE) != null;
+    }
+
+    /**
+     * L'ultima fonte di un token cercato per address, le pool dei DEX ({@link PrezziPoolDex}, solo con l'opzione attiva). Si chiama
+     * dove {@link #CambioAddressEUR} si arrenderebbe, mai prima di CoinGecko o degli exchange: accendere l'opzione non cambia il
+     * prezzo di un token che le altre fonti quotano. Una lettura fallita mette {@code true} in {@code Errore[0]}: allora il chiamante
+     * non scrive il token fra gli irrecuperabili.
+     * @return il prezzo, {@code null} se le pool non lo danno
+     */
+    private static InfoPrezzo UltimaFontePoolDex(long Datalong, String Address, String Rete, String Simbolo, BigDecimal qta, boolean[] Errore) {
+        PrezziPoolDex.EsitoScarico esito = PrezziPoolDex.ScaricaIstante(Datalong, Address, Rete, false);
+        if (esito == PrezziPoolDex.EsitoScarico.ERRORE) Errore[0] = true;
+        if (esito != PrezziPoolDex.EsitoScarico.SALVATO) return null;
+        InfoPrezzo IP = DammiPrezzoDaDatabase("", Datalong, "", Rete, Address, 60, qta);
+        if (IP != null) IP.Moneta = Simbolo;
+        return IP;
     }
 
     
@@ -1628,6 +1657,17 @@ public class Prezzi {
      * @return l'{@link InfoPrezzo} scelto, oppure {@code null} se non è stato possibile determinare un prezzo per nessuna delle due monete
      */
     public static InfoPrezzo DammiPrezzoInfoTransazione(Moneta Moneta1a, Moneta Moneta2a, long Data, String Rete,String fonte) {
+        InfoPrezzo IP = DammiPrezzoInfoTransazioneDalleFonti(Moneta1a, Moneta2a, Data, Rete, fonte);
+        //NFT di una posizione di liquidità (D-P12, ValorePosizioniLiquidita): solo nelle valutazioni a moneta singola e solo se nessuna
+        //fonte ha un prezzo, così quello messo a mano vince sempre, zero compreso
+        if (IP == null && Moneta2a == null && Moneta1a != null && Moneta1a.Tipo != null && Moneta1a.Tipo.trim().equalsIgnoreCase("NFT")
+                && !SENZA_VALORIZZARE.get()) {
+            IP = ValorePosizioniLiquidita.Valore(Moneta1a, Data);
+        }
+        return IP;
+    }
+
+    private static InfoPrezzo DammiPrezzoInfoTransazioneDalleFonti(Moneta Moneta1a, Moneta Moneta2a, long Data, String Rete,String fonte) {
 
         //Conversione "a secco" di un'importazione via API (vedi SenzaValorizzare): nessun prezzo, nessuna rete
         if (SENZA_VALORIZZARE.get()) return null;
@@ -2278,10 +2318,15 @@ symbol=symbol.toUpperCase();
           AND (address = ? OR ? = '')
           AND (exchange ILIKE ? OR ? = '')
           AND exchange NOT LIKE 'CoinMarketCap%omonimo%'
+          {POOLDEX}
         ORDER BY ABS(timestamp - ?) ASC, exchange ASC
         LIMIT 1
     """;
-        try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(baseQuery)) {
+        //Le pool dei DEX (PrezziPoolDex) non sono mai in gara con le altre fonti, salvo che siano proprio la fonte preferita
+        //(il [40] di un movimento prezzato da loro): vedi il ripiego in fondo
+        boolean PreferitaPoolDex = exchangePreferito != null && PrezziPoolDex.EXCHANGE.equalsIgnoreCase(exchangePreferito.trim());
+        try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(
+                baseQuery.replace("{POOLDEX}", PreferitaPoolDex ? "" : FILTRO_SENZA_POOLDEX))) {
             ps.setString(1, symbol == null ? "" : symbol);
             ps.setString(2, symbol == null ? "" : symbol);
             ps.setLong(3, tsMin);
@@ -2326,11 +2371,12 @@ symbol=symbol.toUpperCase();
           AND (rete = ? OR ? = '')
           AND (address = ? OR ? = '')
           AND exchange NOT LIKE 'CoinMarketCap%omonimo%'
+          {POOLDEX}
         ORDER BY ABS(timestamp - ?) ASC, exchange ASC
         LIMIT 1
     """;
     
-    try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(queryAll)) {
+    try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(queryAll.replace("{POOLDEX}", FILTRO_SENZA_POOLDEX))) {
         ps.setString(1, symbol == null ? "" : symbol);
         ps.setString(2, symbol == null ? "" : symbol);
         ps.setLong(3, tsMin);
@@ -2355,9 +2401,48 @@ symbol=symbol.toUpperCase();
             LoggerGC.ScriviErrore(ex);
         }
 
+    //Pool DEX (PrezziPoolDex): mai in gara per vicinanza con le altre fonti (un prezzo scaricato all'istante esatto battrebbe
+    //una quotazione DefiLlama di dieci minuti prima), solo quando nessuna ha un prezzo, e solo con l'opzione attiva: spenta,
+    //un prezzo scaricato dalla maschera dei prezzi non entra in nessun calcolo
+    if (address != null && !address.isBlank() && PrezziPoolDex.Attiva()) {
+        String queryPool = """
+        SELECT prezzo, exchange, timestamp
+        FROM PrezziNew
+        WHERE (symbol = ? OR ? = '')
+          AND timestamp BETWEEN ? AND ?
+          AND (rete = ? OR ? = '')
+          AND address = ?
+          AND exchange = ?
+        ORDER BY ABS(timestamp - ?) ASC
+        LIMIT 1
+    """;
+        try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(queryPool)) {
+            ps.setString(1, symbol == null ? "" : symbol);
+            ps.setString(2, symbol == null ? "" : symbol);
+            ps.setLong(3, tsMin);
+            ps.setLong(4, tsMax);
+            ps.setString(5, rete == null ? "" : rete);
+            ps.setString(6, rete == null ? "" : rete);
+            ps.setString(7, address);
+            ps.setString(8, PrezziPoolDex.EXCHANGE);
+            ps.setLong(9, timestampRiferimento);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    BigDecimal prezzo = rs.getBigDecimal("prezzo");
+                    return new InfoPrezzo(prezzo, rs.getString("exchange"), rs.getLong("timestamp"), prezzo.multiply(Qta.abs()), Qta, symbol);
+                }
+            }
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
  // Nessun prezzo trovato entro 5 minuti
     return null;
 }
+
+/** Condizione che toglie le quotazioni delle pool DEX dalla gara delle fonti in {@link #DammiPrezzoDaDatabase}. */
+private static final String FILTRO_SENZA_POOLDEX = "AND exchange <> '" + PrezziPoolDex.EXCHANGE + "'";
 
 
 

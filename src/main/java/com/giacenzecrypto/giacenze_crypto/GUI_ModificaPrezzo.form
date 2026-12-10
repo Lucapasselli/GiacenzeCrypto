@@ -41,6 +41,8 @@
                           <Group type="102" alignment="0" attributes="0">
                               <Component id="Bottone_Annulla" min="-2" pref="230" max="-2" attributes="0"/>
                               <EmptySpace max="32767" attributes="0"/>
+                              <Component id="Bottone_PoolDex" min="-2" pref="200" max="-2" attributes="0"/>
+                              <EmptySpace max="-2" attributes="0"/>
                               <Component id="Bottone_RiscaricaPrezzi" min="-2" pref="275" max="-2" attributes="0"/>
                           </Group>
                       </Group>
@@ -78,6 +80,7 @@
               <EmptySpace min="-2" max="-2" attributes="0"/>
               <Group type="103" groupAlignment="0" attributes="0">
                   <Component id="Bottone_RiscaricaPrezzi" min="-2" pref="51" max="-2" attributes="0"/>
+                  <Component id="Bottone_PoolDex" min="-2" pref="51" max="-2" attributes="0"/>
                   <Component id="Bottone_Personalizzato" alignment="0" min="-2" pref="51" max="-2" attributes="0"/>
                   <Component id="Bottone_Annulla" min="-2" pref="52" max="-2" attributes="0"/>
               </Group>
@@ -301,6 +304,18 @@
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_RiscaricaPrezziActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="Bottone_PoolDex">
+      <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_DeFi.png"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Pool e liquidit&#xe0;"/>
+        <Property name="toolTipText" type="java.lang.String" value="Mostra le pool dei DEX del token, con prezzo e liquidit&#xe0; all&apos;istante del movimento"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_PoolDexActionPerformed"/>
       </Events>
     </Component>
   </SubComponents>

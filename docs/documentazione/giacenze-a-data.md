@@ -171,6 +171,11 @@ Si può:
 
 Il prezzo scelto o inserito vale per quel token a quella data e sostituisce quello di prima.
 
+L'NFT di una **posizione di liquidità** (Orca, Uniswap versione 3 e simili) senza prezzo messo a mano prende il valore
+calcolato dalla posizione: i token che conteneva alla data per i loro prezzi. La nota del prezzo dice quali token e
+se le commissioni non raccolte sono comprese (vedi
+[Il valore della posizione a una data](classificazioni-movimenti.html#valore-posizione)).
+
 **Conferma prezzo ZERO** è abilitato solo sulle righe con *Token senza prezzo*. Chiede conferma e, se la si dà, assegna il
 valore zero a quel token a quella data. Va usato per i token che davvero non valgono nulla (per esempio un airdrop spam), perché
 il valore zero entra nel totale.

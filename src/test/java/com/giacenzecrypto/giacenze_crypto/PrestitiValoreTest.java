@@ -595,4 +595,45 @@ class PrestitiValoreTest {
         assertEquals(b[0], Anteprima.Quote.get(0).IdPrestito(), "chiude B, non A");
         assertEquals(0, Anteprima.Corrispettivo(new BigDecimal("100")).compareTo(new BigDecimal("80")), "100 di B a 0,80");
     }
+
+    private static String testo(java.util.List<Principale_Prestiti.RigaDettaglio> D) {
+        StringBuilder sb = new StringBuilder();
+        for (Principale_Prestiti.RigaDettaglio x : D)
+            sb.append(x.Etichetta()).append(x.Etichetta().isEmpty() ? "" : ": ").append(x.Valore()).append(x.Nota().isEmpty() ? "" : " | " + x.Nota()).append('\n');
+        return sb.toString();
+    }
+
+    @Test
+    void ilDettaglioDellaChiusuraMostraIlLifoCheScaricaEDaDoveNasceLaPlusvalenza() {
+        //Due prestiti sulla stessa moneta a prezzi diversi: la restituzione chiude il vecchio (1.000 per unita'), ma il LiFo scarica il nuovo (1.050)
+        String[] a = prestito("2024-01-01 10:00", "SMOL", "5", "5000");
+        String[] b = prestito("2024-01-02 10:00", "SMOL", "2.5", "2625");
+        String[] r1 = restituzione("2024-02-01 10:00", "SMOL", "1", "1100");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        uguale("-50", r1, "corrispettivo 1.000 del prestito A, costo 1.050 del lotto B");
+
+        Principale_Prestiti.Quadro q = Principale_Prestiti.Calcola();
+        Principale_Prestiti.RigaChiusura c = q.Chiusure().stream().filter(x -> x.Id().equals(r1[0])).findFirst().orElseThrow();
+        assertEquals(0, new BigDecimal("-50").compareTo(c.Plusvalenza()));
+        assertEquals(0, new BigDecimal("1050").compareTo(c.CostoCarico()));
+
+        String dx = testo(Principale_Prestiti.DettaglioChiusura(q, c, r1).Destra());
+        assertTrue(dx.contains("Cosa scarica il LiFo"), dx);
+        assertTrue(dx.contains("1. Lotto: 1 SMOL = 1050.00 € | fondi del prestito del 2024-01-02 10:00, non fra quelli che la riga chiude"), dx);
+        assertTrue(dx.contains("Costo di carico: 1050.00 €"), dx);
+        assertTrue(dx.contains("Plusvalenza: -50.00 € | corrispettivo meno costo di carico"), dx);
+        assertTrue(dx.contains("Il LiFo scarica i lotti più recenti"), dx);
+
+        //Con un prestito solo il lotto e' quello chiuso: costo e corrispettivo coincidono e la spiegazione non compare
+        Principale.MappaCryptoWallet.remove(b[0]);
+        Principale.MappaCryptoWallet.remove(r1[0]);
+        String[] r2 = restituzione("2024-02-02 10:00", "SMOL", "1", "1100");
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        Principale_Prestiti.Quadro q2 = Principale_Prestiti.Calcola();
+        Principale_Prestiti.RigaChiusura c2 = q2.Chiusure().stream().filter(x -> x.Id().equals(r2[0])).findFirst().orElseThrow();
+        String dx2 = testo(Principale_Prestiti.DettaglioChiusura(q2, c2, r2).Destra());
+        assertTrue(dx2.contains("uno di quelli che la riga chiude"), dx2);
+        assertTrue(dx2.contains("Plusvalenza: 0.00 €"), dx2);
+        assertFalse(dx2.contains("Il LiFo scarica i lotti più recenti"), dx2);
+    }
 }

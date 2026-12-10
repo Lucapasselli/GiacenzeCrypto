@@ -59,6 +59,13 @@ public class JTableConTooltipIcone extends JTable {
             }
         }
 
+        //Quantita' dell'NFT di una posizione di liquidità a zero che muove il costo (quota del ritiro, solo costo dell'aggiunta)
+        if ((modelCol == 10 || modelCol == 13) && getModel().getColumnCount() > 38) {
+            String[] movq = Principale.MappaCryptoWallet.get(String.valueOf(getModel().getValueAt(convertRowIndexToModel(viewRow), 0)));
+            String t = PosizioniLiquidita.SpiegazioneQuantita(movq, modelCol == 10);
+            if (t != null) return t;
+        }
+
         Component comp = prepareRenderer(getCellRenderer(viewRow, viewCol), viewRow, viewCol);
         if (comp instanceof JLabel label) {
             Icon icon = label.getIcon();

@@ -130,7 +130,7 @@ private static final long serialVersionUID = 9L;
             }
         });
                  
-        this.setTitle("Inserimento Manuale Movimenti");
+        this.setTitle("Nuovo movimento");
         ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
         this.setIconImage(icon.getImage());
         //adesso recupero i vari wallet dalla lista e li metto nella combobox
@@ -139,10 +139,467 @@ private static final long serialVersionUID = 9L;
         //Compilo la mappa delle FIAT
         //Compilo la mappa delle Crypto
         //Compilo la mappa degli NFT
-        
-        
+
+        //La disposizione a schede: gli stessi componenti di initComponents(), messi in un altro ordine (vedi CostruisciMaschera)
+        CostruisciMaschera();
+
         //ora lancio EvidenziaProblemi che mi colora di giallo le parti da compilare
         EvidenziaProblemi();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════════════════
+    // LA DISPOSIZIONE A SCHEDE
+    //
+    // Il .form e initComponents() creano i componenti con i loro gestori, e restano com'erano: quello che qui cambia è dove stanno.
+    // CostruisciMaschera() li toglie dal pannello generato (un GroupLayout) e li mette in schede costruite a codice. Chi apre il
+    // form in NetBeans vede quindi la disposizione vecchia: per spostare un campo si lavora qui, non nel designer.
+    // ═══════════════════════════════════════════════════════════════════════════════════════════
+
+    /** I tipi di operazione: nome, icona, tipo della moneta in uscita, tipo di quella in entrata. {@code *} = tiene la scelta attuale, {@code null} = non tocca. */
+    private static final String[][] TIPI_OPERAZIONE = {
+        {"Acquisto", "Prezzo", "FIAT", "Crypto"},
+        {"Vendita", "Upload", "Crypto", "FIAT"},
+        {"Scambio", "FrecceContrapposte", "Crypto", "Crypto"},
+        {"Deposito", "FrecciaSotto", "-----", "*"},
+        {"Prelievo", "FrecciaSu", "*", "-----"},
+        {"Altro", "Modifica", null, null}};
+    /** La larghezza del pannello delle avanzate, a destra. */
+    private static final int LARGHEZZA_AVANZATE = 330;
+    private static final int OP_DEPOSITO = 3;
+    private static final int OP_PRELIEVO = 4;
+    private static final int OP_ALTRO = 5;
+
+    private javax.swing.JToggleButton[] Tipo_Bottoni;
+    private final javax.swing.ButtonGroup Tipo_Gruppo = new javax.swing.ButtonGroup();
+    private javax.swing.JPanel Uscita_Scheda;
+    private javax.swing.JPanel Entrata_Scheda;
+    private javax.swing.JPanel Freccia_Pannello;
+    private javax.swing.JPanel Avanzate_Pannello;
+    private javax.swing.JButton Avanzate_Bottone;
+    private javax.swing.JLabel Prezzo_Riepilogo;
+    private javax.swing.JLabel Riepilogo_Label;
+    private javax.swing.JButton Bottone_SalvaENuovo;
+    private GUI_CommissioniManuali Commissioni_Pannello;
+    private javax.swing.JPanel Commissioni_Scheda;
+    private javax.swing.JLabel Commissioni_Esistenti;
+    /** Le commissioni da scrivere dopo il movimento: le decide {@link #RisolviCommissioni()} subito prima di salvare. */
+    private transient List<Principale_CommissioniManuali.Voce> CommissioniDaScrivere = List.of();
+    private boolean SalvaENuovo = false;
+
+    /** Rimette in schede i componenti già creati da {@code initComponents()}. Va chiamato dopo averli riempiti, prima di {@link #EvidenziaProblemi()}. */
+    private void CostruisciMaschera() {
+        // ── Tipo di operazione ──────────────────────────────────────────────────────────────
+        Tipo_Bottoni = new javax.swing.JToggleButton[TIPI_OPERAZIONE.length];
+        javax.swing.JPanel tipi = new javax.swing.JPanel(new java.awt.GridLayout(1, TIPI_OPERAZIONE.length, 4, 0));
+        tipi.setOpaque(false);
+        for (int i = 0; i < TIPI_OPERAZIONE.length; i++) {
+            final int indice = i;
+            javax.swing.JToggleButton b = new javax.swing.JToggleButton(TIPI_OPERAZIONE[i][0]);
+            Icone.Imposta(b, TIPI_OPERAZIONE[i][1]);
+            b.addActionListener(e -> ApplicaTipoOperazione(indice));
+            Tipo_Gruppo.add(b);
+            Tipo_Bottoni[i] = b;
+            tipi.add(b);
+        }
+
+        // ── Data, ora e wallet ──────────────────────────────────────────────────────────────
+        javax.swing.JPanel dataWallet = MascheraUI.Riga(10, new javax.swing.JComponent[]{
+            MascheraUI.Larghezza(MascheraUI.Campo("Data", Data_Datachooser), 150),
+            MascheraUI.Larghezza(MascheraUI.Campo("Ora", Ora_ComboBox), 66),
+            MascheraUI.Larghezza(MascheraUI.Campo("Minuti", Minuto_ComboBox), 66),
+            MascheraUI.Larghezza(MascheraUI.Campo("Secondi", Secondo_ComboBox), 66),
+            MascheraUI.Campo("Exchange / Wallet", Wallet_ComboBox),
+            MascheraUI.Campo("Dettagli wallet", WalletDettaglio_ComboBox)}, new double[]{0, 0, 0, 0, 1, 1});
+
+        // ── Esce e entra ────────────────────────────────────────────────────────────────────
+        Uscita_Scheda = MascheraUI.Scheda("Esce", MascheraUI.Colonna(8,
+                MascheraUI.Riga(8, new javax.swing.JComponent[]{
+                    MascheraUI.Larghezza(MascheraUI.Campo("Tipo", MonetaUscitaTipo_ComboBox), 110),
+                    MascheraUI.Campo("Moneta", MonetaUscita_ComboBox)}, new double[]{0, 1}),
+                MascheraUI.Campo("Quantità", MonetaUscitaQuantita_TextField)), null);
+        Entrata_Scheda = MascheraUI.Scheda("Entra", MascheraUI.Colonna(8,
+                MascheraUI.Riga(8, new javax.swing.JComponent[]{
+                    MascheraUI.Larghezza(MascheraUI.Campo("Tipo", MonetaEntrataTipo_ComboBox), 110),
+                    MascheraUI.Campo("Moneta", MonetaEntrata_ComboBox)}, new double[]{0, 1}),
+                MascheraUI.Campo("Quantità", MonetaEntrataQuantita_TextField)), null);
+        Freccia_Pannello = new javax.swing.JPanel(new java.awt.GridBagLayout());
+        Freccia_Pannello.setOpaque(false);
+        Freccia_Pannello.add(new javax.swing.JLabel(Icone.Adatta(new com.formdev.flatlaf.extras.FlatSVGIcon("Images/FrecciaDestra.svg", 24, 24))));
+        javax.swing.JPanel lati = MascheraUI.Riga(8, new javax.swing.JComponent[]{Uscita_Scheda, Freccia_Pannello, Entrata_Scheda},
+                new double[]{1, 0, 1});
+        //Le due schede devono avere la stessa altezza anche quando una è più bassa
+        lati.setAlignmentX(0f);
+        for (java.awt.Component c : lati.getComponents()) {
+            java.awt.GridBagConstraints g = ((java.awt.GridBagLayout) lati.getLayout()).getConstraints(c);
+            g.fill = java.awt.GridBagConstraints.BOTH;
+            g.anchor = java.awt.GridBagConstraints.CENTER;
+            ((java.awt.GridBagLayout) lati.getLayout()).setConstraints(c, g);
+        }
+
+        // ── Valore e prezzo ─────────────────────────────────────────────────────────────────
+        for (javax.swing.JButton b : new javax.swing.JButton[]{Bottone_ModificaPrezzo, Bottone_PrezzoAutomatico, Bottone_PrezzoManuale}) {
+            b.setMinimumSize(null);
+            b.setPreferredSize(null);
+            b.setMaximumSize(null);
+        }
+        javax.swing.JPanel azioniPrezzo = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
+        azioniPrezzo.setOpaque(false);
+        azioniPrezzo.add(Bottone_ModificaPrezzo);
+        azioniPrezzo.add(Bottone_PrezzoAutomatico);
+        azioniPrezzo.add(Bottone_PrezzoManuale);
+        Prezzo_Riepilogo = new javax.swing.JLabel();
+        javax.swing.JPanel prezzo = MascheraUI.Riga(14, new javax.swing.JComponent[]{
+            MascheraUI.Larghezza(MascheraUI.Campo("Valore in euro", ValoreTransazione_TextField), 170), Prezzo_Riepilogo},
+                new double[]{0, 1});
+        Prezzo_Riepilogo.setForeground(MascheraUI.ColoreSecondario());
+        for (javax.swing.JTextField t : new javax.swing.JTextField[]{P_TextFonte, P_TextMoneta, P_TextPU, P_TextTimeFonte}) {
+            t.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { AggiornaRiepilogoPrezzo(); }
+                @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { AggiornaRiepilogoPrezzo(); }
+                @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { AggiornaRiepilogoPrezzo(); }
+            });
+        }
+        AggiornaRiepilogoPrezzo();
+
+        // ── Commissioni ─────────────────────────────────────────────────────────────────────
+        Commissioni_Pannello = new GUI_CommissioniManuali(this::MoneteDelTipo, this::CommissionePredefinita, this::PrezzoCommissione, () -> {
+            EvidenziaProblemi();
+            AdattaAltezza();
+        });
+        javax.swing.JPanel azioniCommissioni = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
+        azioniCommissioni.setOpaque(false);
+        azioniCommissioni.add(Commissioni_Pannello.BottoneCalcola());
+        azioniCommissioni.add(Commissioni_Pannello.BottoneAggiungi());
+
+        Commissioni_Esistenti = new javax.swing.JLabel();
+        Commissioni_Esistenti.setVisible(false);
+        Commissioni_Scheda = MascheraUI.Scheda("Commissioni", MascheraUI.Colonna(8, Commissioni_Esistenti, Commissioni_Pannello),
+                azioniCommissioni);
+
+        // ── Note e dati avanzati ────────────────────────────────────────────────────────────
+        Note_TextArea.setLineWrap(true);
+        Note_TextArea.setWrapStyleWord(true);
+        Note_ScrollPane.setPreferredSize(new java.awt.Dimension(100, 62));
+        Avanzate_Bottone = new javax.swing.JButton("Avanzate");
+        Avanzate_Bottone.setToolTipText("ID, indirizzi dei token e dettagli del prezzo");
+        Avanzate_Bottone.addActionListener(e -> ApriAvanzate(!Avanzate_Pannello.isVisible()));
+        //Le avanzate stanno a destra e non sotto: aprirle allarga la finestra invece di allungarla
+        javax.swing.JLabel titoloAvanzate = new javax.swing.JLabel("AVANZATE");
+        titoloAvanzate.setFont(titoloAvanzate.getFont().deriveFont(java.awt.Font.BOLD, Math.max(10f, titoloAvanzate.getFont().getSize2D() - 1.5f)));
+        titoloAvanzate.setForeground(MascheraUI.ColoreSecondario());
+        javax.swing.JLabel titoloPrezzo = new javax.swing.JLabel("DETTAGLI DEL PREZZO");
+        titoloPrezzo.setFont(titoloAvanzate.getFont());
+        titoloPrezzo.setForeground(MascheraUI.ColoreSecondario());
+        javax.swing.JPanel avanzateContenuto = MascheraUI.Colonna(10,
+                titoloAvanzate,
+                MascheraUI.Campo("ID transazione", ID_TextField),
+                MascheraUI.Campo("Indirizzo del token in uscita", MonetaUscitaAddress_TextField),
+                MascheraUI.Campo("Indirizzo del token in entrata", MonetaEntrataAddress_TextField),
+                titoloPrezzo,
+                MascheraUI.Campo("Fonte del prezzo", P_TextFonte),
+                MascheraUI.Campo("Moneta di riferimento", P_TextMoneta),
+                MascheraUI.Campo("Prezzo unitario", P_TextPU),
+                MascheraUI.Campo("Istante della fonte", P_TextTimeFonte));
+        avanzateContenuto.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        Avanzate_Pannello = new javax.swing.JPanel(new java.awt.BorderLayout());
+        Avanzate_Pannello.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 1, 0, 0, MascheraUI.ColoreBordo()));
+        Avanzate_Pannello.add(avanzateContenuto, java.awt.BorderLayout.NORTH);
+        MascheraUI.Larghezza(Avanzate_Pannello, LARGHEZZA_AVANZATE);
+        Avanzate_Pannello.setVisible(false);
+        ApriAvanzate(false);
+
+        // ── Riepilogo di ciò che verrà scritto, o di ciò che manca ──────────────────────────
+        Riepilogo_Label = new javax.swing.JLabel(" ");
+        Riepilogo_Label.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(MascheraUI.ColoreBordo()),
+                javax.swing.BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+
+        // ── Il corpo, che scorre se la finestra è più bassa dello schermo ───────────────────
+        javax.swing.JPanel corpo = MascheraUI.Colonna(12,
+                MascheraUI.Colonna(4, MascheraUI.EtichettaPiccola("Tipo di operazione"), tipi),
+                dataWallet,
+                lati,
+                MascheraUI.Scheda("Valore e prezzo", prezzo, azioniPrezzo),
+                Commissioni_Scheda,
+                MascheraUI.Campo("Note", Note_ScrollPane),
+                Riepilogo_Label);
+        corpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 10, 18));
+        //In alto, a un'altezza sua: se la finestra è più alta del contenuto lo spazio avanza in fondo e non fra le schede
+        javax.swing.JPanel ancorato = new javax.swing.JPanel(new java.awt.BorderLayout());
+        ancorato.add(corpo, java.awt.BorderLayout.NORTH);
+        javax.swing.JScrollPane scorrimento = new javax.swing.JScrollPane(ancorato);
+        scorrimento.setBorder(null);
+        scorrimento.getVerticalScrollBar().setUnitIncrement(16);
+
+        // ── I pulsanti, sempre visibili in fondo ────────────────────────────────────────────
+        Bottone_Ok.setText("Salva");
+        Bottone_SalvaENuovo = new javax.swing.JButton("Salva e nuovo");
+        Icone.Imposta(Bottone_SalvaENuovo, "Nuovo");
+        Bottone_SalvaENuovo.setToolTipText("Salva il movimento e ne prepara un altro con gli stessi data e wallet");
+        Bottone_SalvaENuovo.addActionListener(e -> {
+            SalvaENuovo = true;
+            try {
+                Bottone_OkActionPerformed(e);
+            } finally {
+                SalvaENuovo = false;
+            }
+        });
+        jButton1.setVisible(false);
+        javax.swing.JPanel sinistra = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        sinistra.setOpaque(false);
+        sinistra.add(Bottone_ImportaTransazione);
+        sinistra.add(Avanzate_Bottone);
+        sinistra.add(jButton1);
+        javax.swing.JPanel destra = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        destra.setOpaque(false);
+        destra.add(Bottone_SalvaENuovo);
+        destra.add(Bottone_Ok);
+        destra.add(Bottone_Annulla);
+        javax.swing.JPanel piede = new javax.swing.JPanel(new java.awt.BorderLayout());
+        piede.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, MascheraUI.ColoreBordo()),
+                javax.swing.BorderFactory.createEmptyBorder(10, 18, 10, 18)));
+        piede.add(sinistra, java.awt.BorderLayout.WEST);
+        piede.add(destra, java.awt.BorderLayout.EAST);
+
+        // Ctrl+Invio salva, come il pulsante
+        getRootPane().registerKeyboardAction(e -> {
+            if (Bottone_Ok.isEnabled()) Bottone_Ok.doClick();
+        }, javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, java.awt.event.InputEvent.CTRL_DOWN_MASK),
+                javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
+
+        TogliColoriFissi(corpo);
+
+        //Il pannello generato (un GroupLayout) va svuotato prima di cambiare gestore: i suoi vincoli non reggono altri componenti
+        getContentPane().removeAll();
+        getContentPane().setLayout(new java.awt.BorderLayout());
+        getContentPane().add(scorrimento, java.awt.BorderLayout.CENTER);
+        getContentPane().add(Avanzate_Pannello, java.awt.BorderLayout.EAST);
+        getContentPane().add(piede, java.awt.BorderLayout.SOUTH);
+        setMinimumSize(new java.awt.Dimension(720, 420));
+        pack();
+        setSize(Math.max(getWidth(), 800), getHeight());
+        AdattaAltezza();
+    }
+
+    /**
+     * Il .form dà ai campi un testo grigio scuro (51,51,51), pensato per lo sfondo bianco che avevano: sul fondo del tema Scuro
+     * non si leggerebbe. Lo si toglie, così il colore lo decide il tema.
+     */
+    private static void TogliColoriFissi(java.awt.Container c) {
+        for (java.awt.Component f : c.getComponents()) {
+            if ((f instanceof JComboBox || f instanceof javax.swing.text.JTextComponent)
+                    && new Color(51, 51, 51).equals(f.getForeground())) f.setForeground(null);
+            if (f instanceof java.awt.Container) TogliColoriFissi((java.awt.Container) f);
+        }
+    }
+
+    /**
+     * Lo sfondo di un campo da compilare. Nel tema Scuro dev'essere scuro: uno sfondo chiaro scritto dal codice fa credere a
+     * {@code Icone.AdattaIconeAlTema} che il campo sia rimasto chiaro, e quella mette al testo un grigio scuro che poi non si
+     * legge più quando lo sfondo torna normale.
+     */
+    private static Color ColoreProblema() {
+        return com.formdev.flatlaf.FlatLaf.isLafDark() ? new Color(110, 42, 42) : Color.getHSBColor(20, 20, 20);
+    }
+
+    /** Lo sfondo di un campo senza problemi: quello del tema (il bianco fisso stonava nel tema Scuro). */
+    private static Color SfondoCampo() {
+        Color c = javax.swing.UIManager.getColor("TextField.background");
+        return c != null ? c : Color.WHITE;
+    }
+
+    /** Porta l'altezza della finestra a quella che serve ai contenuti, ma mai oltre lo schermo e mai più bassa di com'è. */
+    private void AdattaAltezza() {
+        java.awt.Rectangle schermo = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int voluta = Math.min(getPreferredSize().height, Math.max(420, schermo.height - 60));
+        if (voluta > getHeight()) setSize(getWidth(), voluta);
+    }
+
+    /**
+     * L'anteprima del prezzo di una commissione, alla data e ora del movimento. Come il prezzo automatico del movimento: con la
+     * finestra di attesa, e nella rete del movimento se si sta modificando (per un token con indirizzo).
+     * @return il prezzo, {@code null} se non c'è o se manca la data (in quel caso lo dice qui)
+     */
+    private Prezzi.InfoPrezzo PrezzoCommissione(String tipo, String moneta, String quantita) {
+        if (Data_Datachooser.getDate() == null) {
+            Messaggi.WarningMessage("Manca la data", "Scegli la data del movimento: il prezzo si cerca a quell'istante.", this);
+            return null;
+        }
+        //La data si legge qui e non da DataLong: quello lo aggiorna EvidenziaProblemi, che potrebbe non aver ancora visto l'ultima modifica
+        final long istante = FunzioniDate.ConvertiDatainLongSecondo(new SimpleDateFormat("yyyy-MM-dd").format(Data_Datachooser.getDate())
+                + " " + Ora_ComboBox.getSelectedItem() + ":" + Minuto_ComboBox.getSelectedItem() + ":" + Secondo_ComboBox.getSelectedItem());
+        Moneta m = new Moneta();
+        m.Moneta = moneta;
+        m.MonetaAddress = AddressCommissione(tipo, moneta);
+        m.Qta = "-" + quantita;
+        m.Tipo = tipo;
+        final String rete = ModificaMovimento ? Funzioni.TrovaReteDaID(MovimentoRiportato[0]) : null;
+        final Prezzi.InfoPrezzo[] risultato = new Prezzi.InfoPrezzo[1];
+        Download progress = new Download();
+        progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
+        progress.setLocationRelativeTo(this);
+        progress.EseguiBloccante(() -> risultato[0] = Prezzi.DammiPrezzoInfoTransazione(m, null, istante, rete, ""),
+                "il calcolo del prezzo della commissione", this);
+        return risultato[0];
+    }
+
+    /**
+     * L'indirizzo con cui nasce una commissione: quello della gamba del movimento nella stessa moneta e dello stesso tipo (prima
+     * l'uscita, poi l'entrata), vuoto se la moneta non è nel movimento. Le monete native di una rete importata hanno per indirizzo il
+     * simbolo ({@code BNB} su BSC), i token il contratto: con l'indirizzo vuoto la commissione si prezzerebbe per simbolo e finirebbe in
+     * Giacenze a data su una riga diversa da quella della moneta.
+     */
+    private String AddressCommissione(String tipo, String moneta) {
+        if (moneta == null || moneta.isBlank()) return "";
+        Object[][] lati = {
+            {MonetaUscitaTipo_ComboBox.getSelectedItem(), MonetaUscita_ComboBox.getSelectedItem(), MonetaUscitaAddress_TextField.getText()},
+            {MonetaEntrataTipo_ComboBox.getSelectedItem(), MonetaEntrata_ComboBox.getSelectedItem(), MonetaEntrataAddress_TextField.getText()}};
+        for (Object[] l : lati) {
+            if (l[0] == null || l[1] == null || l[2] == null) continue;
+            if (l[1].toString().trim().equals(moneta.trim()) && l[0].toString().trim().equalsIgnoreCase(tipo == null ? "" : tipo.trim())) {
+                return l[2].toString().trim();
+            }
+        }
+        return "";
+    }
+
+    /** Le monete di un tipo ({@code Crypto} o {@code FIAT}) già nell'archivio, per le commissioni. */
+    private List<String> MoneteDelTipo(String tipo) {
+        return "FIAT".equalsIgnoreCase(tipo) ? Lista_FIAT : Lista_Cryptovalute;
+    }
+
+    /** Tipo e moneta con cui nasce una riga di commissione: quelli della moneta in uscita, se ce n'è una. */
+    private String[] CommissionePredefinita() {
+        Object tipo = MonetaUscitaTipo_ComboBox.getSelectedItem();
+        Object moneta = MonetaUscita_ComboBox.getSelectedItem();
+        if (tipo == null || moneta == null || moneta.toString().isBlank()) return null;
+        if (!tipo.toString().equalsIgnoreCase("Crypto") && !tipo.toString().equalsIgnoreCase("FIAT")) return null;
+        return new String[]{tipo.toString(), moneta.toString().trim()};
+    }
+
+    /** Apre o chiude la parte avanzata (ID, indirizzi dei token, dettagli del prezzo). */
+    private void ApriAvanzate(boolean aperta) {
+        boolean eraAperta = Avanzate_Pannello.isVisible();
+        Avanzate_Pannello.setVisible(aperta);
+        Avanzate_Bottone.setIcon(Icone.Adatta(new com.formdev.flatlaf.extras.FlatSVGIcon(
+                aperta ? "Images/FrecciaSinistra.svg" : "Images/FrecciaDestra.svg", 20, 20)));
+        //Il pannello sta a destra: la finestra si allarga di quanto occupa, e si restringe quando si chiude
+        if (aperta != eraAperta) {
+            java.awt.Rectangle schermo = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            int nuova = getWidth() + (aperta ? LARGHEZZA_AVANZATE : -LARGHEZZA_AVANZATE);
+            setSize(Math.max(getMinimumSize().width, Math.min(nuova, schermo.width)), getHeight());
+            revalidate();
+        }
+    }
+
+    /** Apre la parte avanzata se contiene qualcosa che l'utente deve poter vedere: un indirizzo di token. */
+    private void ApriAvanzateSeServono() {
+        boolean servono = !MonetaUscitaAddress_TextField.getText().isBlank() || !MonetaEntrataAddress_TextField.getText().isBlank();
+        if (servono) ApriAvanzate(true);
+    }
+
+    /** Il testo sotto il valore: da dove viene il prezzo che l'utente sta guardando. */
+    private void AggiornaRiepilogoPrezzo() {
+        if (Prezzo_Riepilogo == null) return;
+        String fonte = P_TextFonte.getText().trim(), moneta = P_TextMoneta.getText().trim(), pu = P_TextPU.getText().trim(),
+                istante = P_TextTimeFonte.getText().trim();
+        String t;
+        if (fonte.isEmpty() && pu.isEmpty()) t = "Nessun prezzo assegnato";
+        else if (pu.isEmpty()) t = "Prezzo " + fonte.toLowerCase();
+        else t = (moneta.isEmpty() ? "" : moneta + " a ") + pu + " euro<br>Fonte " + fonte + (istante.isEmpty() ? "" : ", " + istante);
+        Prezzo_Riepilogo.setText("<html>" + t.replace("<", "&lt;").replace("&lt;br>", "<br>") + "</html>");
+    }
+
+    /** Il tipo di operazione che descrivono i due tipi di moneta, come indice di {@link #TIPI_OPERAZIONE}, o -1 se nessuno dei due lati è scelto. */
+    static int TipoOperazioneDa(String tipoU, String tipoE) {
+        boolean u = tipoU != null && !tipoU.equals("-----") && !tipoU.isBlank();
+        boolean e = tipoE != null && !tipoE.equals("-----") && !tipoE.isBlank();
+        if (!u && !e) return -1;
+        if (!u) return OP_DEPOSITO;
+        if (!e) return OP_PRELIEVO;
+        boolean uFiat = tipoU.equalsIgnoreCase("FIAT"), eFiat = tipoE.equalsIgnoreCase("FIAT");
+        if (uFiat && !eFiat) return 0;
+        if (!uFiat && eFiat) return 1;
+        if (!uFiat && !eFiat) return 2;
+        return OP_ALTRO;
+    }
+
+    /** Un clic su un tipo di operazione: imposta i tipi di moneta e nasconde il lato che non serve, svuotandolo. */
+    private void ApplicaTipoOperazione(int indice) {
+        String[] t = TIPI_OPERAZIONE[indice];
+        String attualeU = String.valueOf(MonetaUscitaTipo_ComboBox.getSelectedItem());
+        String attualeE = String.valueOf(MonetaEntrataTipo_ComboBox.getSelectedItem());
+        if (indice == OP_DEPOSITO) {
+            SvuotaLato(true);
+            MonetaEntrataTipo_ComboBox.setSelectedItem("-----".equals(attualeE) ? "Crypto" : attualeE);
+        } else if (indice == OP_PRELIEVO) {
+            SvuotaLato(false);
+            MonetaUscitaTipo_ComboBox.setSelectedItem("-----".equals(attualeU) ? "Crypto" : attualeU);
+        } else if (t[2] != null) {
+            MonetaUscitaTipo_ComboBox.setSelectedItem(t[2]);
+            MonetaEntrataTipo_ComboBox.setSelectedItem(t[3]);
+        }
+        ImpostaLati(indice != OP_DEPOSITO, indice != OP_PRELIEVO);
+        EvidenziaProblemi();
+    }
+
+    /** Toglie tutto da un lato (tipo, moneta, quantità, indirizzo), perché un lato nascosto non deve portare dati che non si vedono. */
+    private void SvuotaLato(boolean uscita) {
+        JComboBox<String> moneta = uscita ? MonetaUscita_ComboBox : MonetaEntrata_ComboBox;
+        moneta.setSelectedItem("");
+        (uscita ? MonetaUscitaQuantita_TextField : MonetaEntrataQuantita_TextField).setText("");
+        (uscita ? MonetaUscitaAddress_TextField : MonetaEntrataAddress_TextField).setText("");
+        (uscita ? MonetaUscitaTipo_ComboBox : MonetaEntrataTipo_ComboBox).setSelectedItem("-----");
+    }
+
+    private void ImpostaLati(boolean uscita, boolean entrata) {
+        Uscita_Scheda.setVisible(uscita);
+        Entrata_Scheda.setVisible(entrata);
+        Freccia_Pannello.setVisible(uscita && entrata);
+    }
+
+    /** Mette in evidenza il tipo di operazione che i campi descrivono adesso, senza toccare i campi. */
+    private void AggiornaBottoniTipo() {
+        if (Tipo_Bottoni == null) return;
+        int i = TipoOperazioneDa(String.valueOf(MonetaUscitaTipo_ComboBox.getSelectedItem()),
+                String.valueOf(MonetaEntrataTipo_ComboBox.getSelectedItem()));
+        if (i < 0) Tipo_Gruppo.clearSelection();
+        else Tipo_Bottoni[i].setSelected(true);
+    }
+
+    /**
+     * Dopo che i campi sono stati riempiti da un movimento esistente: evidenzia il tipo di operazione e nasconde il lato vuoto di un
+     * deposito o di un prelievo. Solo qui e nel clic sul tipo i lati cambiano visibilità, mai mentre l'utente digita.
+     */
+    private void SincronizzaTipoOperazione() {
+        int i = TipoOperazioneDa(String.valueOf(MonetaUscitaTipo_ComboBox.getSelectedItem()),
+                String.valueOf(MonetaEntrataTipo_ComboBox.getSelectedItem()));
+        ImpostaLati(i != OP_DEPOSITO, i != OP_PRELIEVO);
+        AggiornaBottoniTipo();
+    }
+
+    /** Il riepilogo in fondo: il primo problema se c'è, altrimenti ciò che verrà scritto. */
+    private void AggiornaRiepilogo(String problema) {
+        if (Riepilogo_Label == null) return;
+        if (problema != null) {
+            java.awt.Color errore = javax.swing.UIManager.getColor("Component.error.focusedBorderColor");
+            Riepilogo_Label.setForeground(errore != null ? errore : new java.awt.Color(0xC62828));
+            Riepilogo_Label.setText(problema);
+            return;
+        }
+        Riepilogo_Label.setForeground(javax.swing.UIManager.getColor("Label.foreground"));
+        if (SoloPrezzoENote) {
+            Riepilogo_Label.setText("Movimento generato dal programma: si cambiano solo prezzo e note");
+            return;
+        }
+        String nome = Importazioni.RitornaTipologiaTransazione(MonetaUTipo, MonetaETipo, 1);
+        String codice = Importazioni.RitornaTipologiaTransazione(MonetaUTipo, MonetaETipo, 0);
+        String testo = nome == null ? "" : nome.substring(0, 1) + nome.substring(1).toLowerCase() + (codice == null ? "" : " (" + codice + ")");
+        int fee = Commissioni_Pannello == null ? 0 : Commissioni_Pannello.Numero();
+        if (fee > 0) testo += " e " + fee + (ModificaMovimento ? (fee == 1 ? " nuova commissione collegata" : " nuove commissioni collegate")
+                : (fee == 1 ? " commissione collegata" : " commissioni collegate"));
+        Riepilogo_Label.setText((ModificaMovimento ? "Verrà modificato: " : "Verrà creato: ") + testo);
     }
 
     /**
@@ -804,7 +1261,26 @@ private static final long serialVersionUID = 9L;
             
             //Se arrivo qua vuol dire che il prezzo è congruo e finalizzo la transazione
             String ID = CalcolaID();
-            ScritturaDati(ID);
+            //Le commissioni si preparano prima di scrivere qualunque cosa: prezzi cercati, zeri confermati, righe costruibili.
+            //Chi annulla qui non lascia nulla di scritto
+            List<Principale_CommissioniManuali.Voce> voci = RisolviCommissioni();
+            if (voci == null) return;
+            String[] provvisorio = new String[Importazioni.ColonneTabella];
+            java.util.Arrays.fill(provvisorio, "");
+            provvisorio[0] = ID;
+            provvisorio[3] = Wallet;
+            provvisorio[4] = WalletDettaglio;
+            if (Principale_CommissioniManuali.Costruisci(MappaCryptoWallet, provvisorio, voci) == null) {
+                Messaggi.WarningMessage("Commissioni non valide", "Non è possibile creare le commissioni indicate.<br>"
+                        + "Controlla moneta, quantità e valore di ogni riga.", this);
+                return;
+            }
+            CommissioniDaScrivere = voci;
+            try {
+                ScritturaDati(ID);
+            } finally {
+                CommissioniDaScrivere = List.of();
+            }
         }
         
         
@@ -855,8 +1331,11 @@ private static final long serialVersionUID = 9L;
             }else{
               //se invece arrivo qua posso inserire il movimento nella mappa  
               if (ScriviMovimento(ID)){
+                ScriviCommissioni();
                 Principale.TabellaCryptodaAggiornare=true;
-                this.dispose(); 
+                //Salva e nuovo: la maschera resta aperta, pronta per il movimento successivo (solo in inserimento)
+                if (SalvaENuovo && !ModificaMovimento) PreparaNuovoInserimento();
+                else this.dispose();
               }
             }
   
@@ -908,8 +1387,12 @@ private static final long serialVersionUID = 9L;
 //            TipoMovimentoAM=riga[22];
             //System.out.println(riga[22]);
             ModificaMovimento=true;
-            //In modifica non si importa: il pulsante serve solo all'inserimento
+            setTitle("Modifica movimento");
+            //In modifica non si importa e non si salva per inserirne un altro: i pulsanti servono solo all'inserimento
             Bottone_ImportaTransazione.setVisible(false);
+            Bottone_SalvaENuovo.setVisible(false);
+            ApriAvanzateSeServono();
+            MostraCommissioniEsistenti(riga);
             //Adesso se è un movimento automatico do la possibilità di variarne solo il valore in euro
             //Altrimenti potrei dare la possibilità di variare tutto ma questo dovrebbe comportare  
             //che dovrò eseguire la cancellazione del vecchio elemento e l'inserimento del nuovo con un nuovo possibile IDTransazione
@@ -922,6 +1405,7 @@ private static final long serialVersionUID = 9L;
                 //scioglierebbe il gruppo da qui, dove l'utente stava cambiando un prezzo
                 javax.swing.JComponent[] Bloccati = {Data_Datachooser, Ora_ComboBox, Minuto_ComboBox, Secondo_ComboBox,
                     ID_TextField, Wallet_ComboBox, WalletDettaglio_ComboBox,
+                    Tipo_Bottoni[0], Tipo_Bottoni[1], Tipo_Bottoni[2], Tipo_Bottoni[3], Tipo_Bottoni[4], Tipo_Bottoni[5],
                     MonetaUscitaTipo_ComboBox, MonetaUscita_ComboBox, MonetaUscitaQuantita_TextField, MonetaUscitaAddress_TextField,
                     MonetaEntrataTipo_ComboBox, MonetaEntrata_ComboBox, MonetaEntrataQuantita_TextField, MonetaEntrataAddress_TextField};
                 for (javax.swing.JComponent C : Bloccati) {
@@ -929,6 +1413,8 @@ private static final long serialVersionUID = 9L;
                     C.setToolTipText(SUGGERIMENTO_SOLO_PREZZO);
                 }
                 setTitle("Modifica movimento - solo prezzo e note");
+                //Un movimento generato o collegato non riceve commissioni da qui: annullare la classificazione le lascerebbe senza movimento
+                Commissioni_Scheda.setVisible(false);
             }
             else if (!riga[22].equals("M")&&!riga[7].equalsIgnoreCase("Rettifica Automatica")) {
                 this.Data_Datachooser.setEnabled(false);
@@ -946,8 +1432,12 @@ private static final long serialVersionUID = 9L;
                 this.MonetaEntrata_ComboBox.setEnabled(false);
                 this.MonetaEntrataQuantita_TextField.setEnabled(false);
                 this.MonetaEntrataAddress_TextField.setEnabled(false);
+                for (javax.swing.JToggleButton b : Tipo_Bottoni) b.setEnabled(false);
+                //Qui i campi sono bloccati: il pulsante che li sblocca serve solo in questo caso
+                jButton1.setVisible(true);
             }    
             
+            SincronizzaTipoOperazione();
             EvidenziaProblemi();
         } catch (ParseException ex) {
             Logger.getLogger(GUI_ModificaMovimento.class.getName()).log(Level.SEVERE, null, ex);
@@ -1007,6 +1497,8 @@ private static final long serialVersionUID = 9L;
             this.MonetaEntrataTipo_ComboBox.setSelectedItem(riga[9]);
             this.MonetaUscitaTipo_ComboBox.setSelectedItem(riga[12]);
             this.ValoreTransazione_TextField.setText(riga[15]);
+            SincronizzaTipoOperazione();
+            ApriAvanzateSeServono();
            // EvidenziaProblemi();
         } catch (ParseException ex) {
             Logger.getLogger(GUI_ModificaMovimento.class.getName()).log(Level.SEVERE, null, ex);
@@ -1224,6 +1716,8 @@ private static final long serialVersionUID = 9L;
         this.MonetaUscita_ComboBox.setEnabled(true);
         this.MonetaEntrataTipo_ComboBox.setEnabled(true);
         this.MonetaUscitaTipo_ComboBox.setEnabled(true);
+        for (javax.swing.JToggleButton b : Tipo_Bottoni) b.setEnabled(true);
+        jButton1.setVisible(false);
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void Bottone_PrezzoAutomaticoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_PrezzoAutomaticoActionPerformed
@@ -1337,6 +1831,103 @@ private static final long serialVersionUID = 9L;
             }
     }//GEN-LAST:event_Bottone_PrezzoManualeActionPerformed
 
+    /**
+     * Le commissioni della maschera pronte da scrivere: a ogni riga senza valore cerca il prezzo (con la finestra di attesa), e se per
+     * qualcuna non lo trova chiede se salvarla a zero. Non scrive niente.
+     * @return le commissioni (anche nessuna), oppure {@code null} se l'utente rinuncia
+     */
+    private List<Principale_CommissioniManuali.Voce> RisolviCommissioni() {
+        List<Principale_CommissioniManuali.Voce> voci = new ArrayList<>();
+        int senzaPrezzo = 0;
+        for (GUI_CommissioniManuali.RigaCommissione r : Commissioni_Pannello.Righe()) {
+            String valore = r.valore;
+            String info40 = r.info40;
+            if (valore.isBlank()) {
+                Prezzi.InfoPrezzo ip = PrezzoCommissione(r.tipo, r.moneta, r.quantita);
+                if (ip != null && ip.prezzoQta != null) {
+                    valore = ip.prezzoQta.abs().setScale(2, RoundingMode.HALF_UP).toPlainString();
+                    info40 = ip.Ritorna40();
+                } else {
+                    senzaPrezzo++;
+                    valore = "0.00";
+                    info40 = "";
+                }
+            }
+            voci.add(new Principale_CommissioniManuali.Voce(r.tipo, r.moneta, r.quantita, valore, info40, AddressCommissione(r.tipo, r.moneta)));
+        }
+        if (senzaPrezzo > 0 && !Messaggi.ConfermaCommissioniSenzaPrezzo(this, senzaPrezzo)) return null;
+        return voci;
+    }
+
+    /**
+     * Scrive le commissioni preparate da {@link #RisolviCommissioni()} e le collega al movimento appena salvato. Il movimento principale
+     * c'è già: se per qualche motivo le commissioni non si scrivono lo si dice, senza lasciar credere che sia andato tutto.
+     */
+    private void ScriviCommissioni() {
+        if (CommissioniDaScrivere.isEmpty()) return;
+        //Nel caso a ID invariato (modifica sul posto) IDNuovo non viene scritto: il movimento è quello riportato
+        String idPrincipale = ModificaMovimento && IDNuovo.isEmpty() ? MovimentoRiportato[0] : IDNuovo;
+        String[] principale = MappaCryptoWallet.get(idPrincipale);
+        if (principale == null || Principale_CommissioniManuali.Scrivi(MappaCryptoWallet, principale, CommissioniDaScrivere) == null) {
+            Messaggi.WarningMessage("Commissioni non scritte", "Il movimento è stato salvato ma le commissioni no.<br>"
+                    + "Inseriscile con un nuovo movimento e collegale dalla tabella.", this);
+        }
+    }
+
+    /** Quantità senza segno, mai con {@code replace("-","")}: toglierebbe anche il meno dell'esponente ({@code 1.5E-8}, bug M7). */
+    static String QtaSenzaSegno(String Qta) {
+        try {
+            return new BigDecimal(Qta.trim()).abs().toPlainString();
+        } catch (NumberFormatException | NullPointerException ex) {
+            return Qta == null ? "" : (Qta.trim().startsWith("-") ? Qta.trim().substring(1) : Qta.trim());
+        }
+    }
+
+    /** In modifica: elenca le commissioni già collegate al movimento, che qui si possono solo vedere. */
+    private void MostraCommissioniEsistenti(String[] riga) {
+        String chiave = CommissioniCollegate.Chiave(riga);
+        if (chiave.isEmpty() || CommissioniCollegate.isCommissione(riga)) return;
+        StringBuilder t = new StringBuilder("<html>Già collegate a questo movimento:");
+        int n = 0;
+        for (String id : CommissioniCollegate.Membri(chiave)) {
+            String[] c = MappaCryptoWallet.get(id);
+            if (c == null || !CommissioniCollegate.isCommissione(c)) continue;
+            n++;
+            t.append("<br>").append(QtaSenzaSegno(c[10]).replace("<", "&lt;")).append(" ").append(c[8].replace("<", "&lt;"))
+                    .append(" (").append(c[15]).append(" euro)");
+        }
+        if (n == 0) return;
+        Commissioni_Esistenti.setText(t.append("</html>").toString());
+        Commissioni_Esistenti.setVisible(true);
+    }
+
+    /**
+     * Dopo "Salva e nuovo": svuota ciò che riguarda il movimento appena scritto e tiene data, ora, wallet e tipo di operazione, che di
+     * solito valgono anche per il successivo. La lista delle monete si rifà, perché il movimento salvato può averne portata una nuova.
+     */
+    private void PreparaNuovoInserimento() {
+        MovimentoRiportato = new String[Importazioni.ColonneTabella];
+        MonetaUscita_ComboBox.setSelectedItem("");
+        MonetaEntrata_ComboBox.setSelectedItem("");
+        MonetaUscitaQuantita_TextField.setText("");
+        MonetaEntrataQuantita_TextField.setText("");
+        MonetaUscitaAddress_TextField.setText("");
+        MonetaEntrataAddress_TextField.setText("");
+        ValoreTransazione_TextField.setText("0.00");
+        P_TextFonte.setText("");
+        P_TextMoneta.setText("");
+        P_TextPU.setText("");
+        P_TextTimeFonte.setText("");
+        Note_TextArea.setText("");
+        ID_TextField.setText("");
+        Commissioni_Pannello.Svuota();
+        CreaMappeXComboBox();
+        EvidenziaProblemi();
+        Riepilogo_Label.setForeground(javax.swing.UIManager.getColor("Label.foreground"));
+        Riepilogo_Label.setText("Movimento salvato. Compila il successivo");
+        MonetaUscitaQuantita_TextField.requestFocusInWindow();
+    }
+
     private void CompilaComboBoxWallet(){
         this.Wallet_ComboBox.removeAllItems();
         this.Wallet_ComboBox.addItem("");
@@ -1429,11 +2020,11 @@ private static final long serialVersionUID = 9L;
 
         // ── Forzo il segno delle quantità: MonetaUQta (uscita) deve essere negativa,
         //    MonetaEQta (entrata) deve essere positiva ──────────────────────────────────────────
-        MonetaUQta = MonetaUQta.replace("-", "");
+        MonetaUQta = QtaSenzaSegno(MonetaUQta);
         if (Funzioni.isNumeric(MonetaUQta, false) && !MonetaUQta.equalsIgnoreCase("0")) {
             MonetaUQta = "-" + MonetaUQta;
         }
-        MonetaEQta = MonetaEQta.replace("-", "");
+        MonetaEQta = QtaSenzaSegno(MonetaEQta);
 
         boolean MovimentoValorizzato = false;
 
@@ -1844,36 +2435,45 @@ private static final long serialVersionUID = 9L;
         
         //adesso testo tutti i campi e vedo se manca qualcosa, in quel caso evidenzio i campi mancanti
         boolean nonCompleto=false;
+        //Il primo problema trovato, detto a parole in fondo alla maschera: il colore da solo non spiega cosa manca
+        String problema=null;
         if (Wallet.equalsIgnoreCase("")){
             nonCompleto=true;
-            this.Wallet_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));
+            problema="Scegli l'exchange o il wallet";
+            this.Wallet_ComboBox.setBackground(ColoreProblema());
         }else {
-            this.Wallet_ComboBox.setBackground(Color.white);
+            this.Wallet_ComboBox.setBackground(SfondoCampo());
         }
         
        if (WalletDettaglio.equalsIgnoreCase("")){
             nonCompleto=true;
-            this.WalletDettaglio_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));
+            if (problema==null) problema="Scegli i dettagli del wallet";
+            this.WalletDettaglio_ComboBox.setBackground(ColoreProblema());
         }else {
-            this.WalletDettaglio_ComboBox.setBackground(Color.white);
+            this.WalletDettaglio_ComboBox.setBackground(SfondoCampo());
         }
        
         if (/*ValoreTransazione.equalsIgnoreCase("")||*/!Funzioni.isNumeric(ValoreTransazione,false)){
             nonCompleto=true;
-            this.ValoreTransazione_TextField.setBackground(Color.getHSBColor(20, 20, 20));
+            if (problema==null) problema="Il valore in euro non è un numero";
+            this.ValoreTransazione_TextField.setBackground(ColoreProblema());
         }else {
-            this.ValoreTransazione_TextField.setBackground(Color.white);
+            this.ValoreTransazione_TextField.setBackground(SfondoCampo());
         }
         
         if (Data==null){
             nonCompleto=true;
+            if (problema==null) problema="Scegli la data";
             this.Data_Datachooser.setBackground(Color.orange);
         }else {
             this.Data_Datachooser.setBackground(this.getBackground());
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
             String DataString=f.format(Data_Datachooser.getDate())+" "+Ora_ComboBox.getSelectedItem().toString()+":"+
             Minuto_ComboBox.getSelectedItem().toString()+":"+Secondo_ComboBox.getSelectedItem().toString();
+            long dataPrima = DataLong;
             DataLong=FunzioniDate.ConvertiDatainLongSecondo(DataString);
+            //I valori delle commissioni calcolati per un altro istante non valgono più
+            if (dataPrima != DataLong && Commissioni_Pannello != null) Commissioni_Pannello.InvalidaCalcolati();
         }
         
         
@@ -1924,21 +2524,26 @@ private static final long serialVersionUID = 9L;
                 (tuttoVuotoE==true&&tuttoVuotoU==true)||
                 (!Funzioni.isNumeric(MonetaUQta,true)||!Funzioni.isNumeric(MonetaEQta,true))){
             nonCompleto=true;
-            if (MonetaU.equalsIgnoreCase(""))MonetaUscita_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));else MonetaUscita_ComboBox.setBackground(Color.white);
-            if (/*MonetaUQta.equalsIgnoreCase("")||*/!Funzioni.isNumeric(MonetaUQta,false))MonetaUscitaQuantita_TextField.setBackground(Color.getHSBColor(20, 20, 20));else MonetaUscitaQuantita_TextField.setBackground(Color.white);
-            if (MonetaUTipo==null)MonetaUscitaTipo_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));else MonetaUscitaTipo_ComboBox.setBackground(Color.white);
-            if (MonetaE.equalsIgnoreCase(""))MonetaEntrata_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));else MonetaEntrata_ComboBox.setBackground(Color.white);
-            if (/*MonetaEQta.equalsIgnoreCase("")||*/!Funzioni.isNumeric(MonetaEQta,false))MonetaEntrataQuantita_TextField.setBackground(Color.getHSBColor(20, 20, 20));else MonetaEntrataQuantita_TextField.setBackground(Color.white);
-            if (MonetaETipo==null)MonetaEntrataTipo_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));else MonetaEntrataTipo_ComboBox.setBackground(Color.white);
+            if (problema==null) {
+                if (tuttoVuotoE&&tuttoVuotoU) problema="Indica almeno una moneta in uscita o in entrata";
+                else if (!Funzioni.isNumeric(MonetaUQta,true)||!Funzioni.isNumeric(MonetaEQta,true)) problema="Le quantità devono essere numeri";
+                else problema="Completa tipo, moneta e quantità di ogni lato";
+            }
+            if (MonetaU.equalsIgnoreCase(""))MonetaUscita_ComboBox.setBackground(ColoreProblema());else MonetaUscita_ComboBox.setBackground(SfondoCampo());
+            if (/*MonetaUQta.equalsIgnoreCase("")||*/!Funzioni.isNumeric(MonetaUQta,false))MonetaUscitaQuantita_TextField.setBackground(ColoreProblema());else MonetaUscitaQuantita_TextField.setBackground(SfondoCampo());
+            if (MonetaUTipo==null)MonetaUscitaTipo_ComboBox.setBackground(ColoreProblema());else MonetaUscitaTipo_ComboBox.setBackground(SfondoCampo());
+            if (MonetaE.equalsIgnoreCase(""))MonetaEntrata_ComboBox.setBackground(ColoreProblema());else MonetaEntrata_ComboBox.setBackground(SfondoCampo());
+            if (/*MonetaEQta.equalsIgnoreCase("")||*/!Funzioni.isNumeric(MonetaEQta,false))MonetaEntrataQuantita_TextField.setBackground(ColoreProblema());else MonetaEntrataQuantita_TextField.setBackground(SfondoCampo());
+            if (MonetaETipo==null)MonetaEntrataTipo_ComboBox.setBackground(ColoreProblema());else MonetaEntrataTipo_ComboBox.setBackground(SfondoCampo());
         } 
         //se invece le 2 situazioni di prima non sono vere vuol dire che va tutto bene
         else{
-            MonetaUscita_ComboBox.setBackground(Color.white);
-            MonetaUscitaQuantita_TextField.setBackground(Color.white);
-            MonetaUscitaTipo_ComboBox.setBackground(Color.white);
-            MonetaEntrata_ComboBox.setBackground(Color.white);
-            MonetaEntrataQuantita_TextField.setBackground(Color.white);
-            MonetaEntrataTipo_ComboBox.setBackground(Color.white);
+            MonetaUscita_ComboBox.setBackground(SfondoCampo());
+            MonetaUscitaQuantita_TextField.setBackground(SfondoCampo());
+            MonetaUscitaTipo_ComboBox.setBackground(SfondoCampo());
+            MonetaEntrata_ComboBox.setBackground(SfondoCampo());
+            MonetaEntrataQuantita_TextField.setBackground(SfondoCampo());
+            MonetaEntrataTipo_ComboBox.setBackground(SfondoCampo());
             
             }
         
@@ -1951,15 +2556,25 @@ private static final long serialVersionUID = 9L;
                 && Derivati.IsTokenContratto(MonetaE) != Derivati.IsTipologiaDerivato(MonetaETipo);
         if (tipoUIncoerente || tipoEIncoerente) {
             nonCompleto = true;
+            if (problema==null) problema="Il tipo Derivato è dei soli contratti derivati (token DERIV.…)";
             testoTipoDerivato = "Derivato è la tipologia dei soli contratti derivati (token DERIV.…), e quei token hanno solo questa";
-            if (tipoUIncoerente) MonetaUscitaTipo_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));
-            if (tipoEIncoerente) MonetaEntrataTipo_ComboBox.setBackground(Color.getHSBColor(20, 20, 20));
+            if (tipoUIncoerente) MonetaUscitaTipo_ComboBox.setBackground(ColoreProblema());
+            if (tipoEIncoerente) MonetaEntrataTipo_ComboBox.setBackground(ColoreProblema());
         }
         MonetaUscitaTipo_ComboBox.setToolTipText(tipoUIncoerente ? testoTipoDerivato : null);
         MonetaEntrataTipo_ComboBox.setToolTipText(tipoEIncoerente ? testoTipoDerivato : null);
 
-               if (!nonCompleto)Bottone_Ok.setEnabled(true);
-        else Bottone_Ok.setEnabled(false);
+        //Le commissioni: una riga a metà blocca il salvataggio come un campo mancante
+        String problemaCommissioni = Commissioni_Pannello == null ? null : Commissioni_Pannello.Problema();
+        if (problemaCommissioni != null) {
+            nonCompleto = true;
+            if (problema == null) problema = problemaCommissioni;
+        }
+
+        Bottone_Ok.setEnabled(!nonCompleto);
+        if (Bottone_SalvaENuovo != null) Bottone_SalvaENuovo.setEnabled(!nonCompleto);
+        AggiornaBottoniTipo();
+        AggiornaRiepilogo(problema);
     
     return nonCompleto;
     

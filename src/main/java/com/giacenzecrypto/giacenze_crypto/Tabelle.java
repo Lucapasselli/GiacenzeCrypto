@@ -336,6 +336,14 @@ public class Tabelle {
             
             
 
+                //NFT di una posizione di liquidità a quantità zero che muove il costo: «quota 50%» o «solo costo +30,00 EUR» al posto
+                //dello 0 (solo resa, il dato resta -0 o 0; PosizioniLiquidita.TestoQuantita)
+                if (tabMovimenti && (mCol == 10 || mCol == 13)) {
+                    Object IdQ = table.getModel().getValueAt(modelRow, 0);
+                    String TestoQ = IdQ == null ? null : PosizioniLiquidita.TestoQuantita(Principale.MappaCryptoWallet.get(IdQ.toString()), mCol == 10);
+                    if (TestoQ != null) setText(TestoQ);
+                }
+
                 // Inserisci icona in colonna 2 se contiene "negativa"
                 if (table.getName()!=null&&table.convertColumnIndexToModel(col)==5 &&table.getName().equals("TabellaMovimentiCrypto")&&
                         (value.toString().toLowerCase().equals("deposito crypto")
@@ -742,6 +750,16 @@ public class Tabelle {
                     c.setBackground(bg);
                     c.setForeground(ColoreSegno(col == 5 || col == 17 || col == Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI + 44
                             || col == Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI + 45 ? value : null, fore));
+                    //Quantita' dell'NFT di una posizione di liquidità a zero che muove il costo: la stessa resa della tabella movimenti
+                    if (col == 5) {
+                        String[] MovQ = Principale.MappaCryptoWallet.get(String.valueOf(table.getModel().getValueAt(modelRow, 8)));
+                        boolean UscitaQ = PosizioniLiquidita.TestoQuantita(MovQ, true) != null;
+                        String TestoQ = PosizioniLiquidita.TestoQuantita(MovQ, UscitaQ);
+                        if (TestoQ != null) {
+                            setText(TestoQ);
+                            setToolTipText(PosizioniLiquidita.SpiegazioneQuantita(MovQ, UscitaQ));
+                        }
+                    }
                     //Qta Blockchain: confronto con la Qta Residua a fine secondo (le righe di una transazione sono piu' d'una)
                     if (col == 18 && table.getClientProperty(PROP_CONFRONTO_BLOCKCHAIN) instanceof java.util.Map<?, ?> Confronto) {
                         Object Archivio = Confronto.get(String.valueOf(table.getModel().getValueAt(modelRow, 8)));

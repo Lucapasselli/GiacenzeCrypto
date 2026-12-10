@@ -173,6 +173,8 @@ public final class Principale_ISEE_Prospetto {
         o.put("Token E-Money", emoney.isEmpty() ? "nessuno" : String.join(", ", emoney));
         o.put("Token DeFi prezzati solo da DefiLlama e CoinGecko",
                 "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(Prezzi.OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO, "NO")) ? "Sì" : "No");
+        //Solo se attiva e con quotazioni delle pool nell'anno, come nelle dichiarazioni W/RW e T/RT
+        if (PrezziPoolDex.InfluisceSullAnno(d.Anno)) o.put(Principale.NOME_OPZIONE_POOL_DEX, "Sì");
         if (FallimentiPiattaforme.InfluisconoSullAnno(d.Anno)) {
             o.put(FallimentiPiattaforme.NOME_OPZIONE, FallimentiPiattaforme.DescrizioneValore());
         }
@@ -435,6 +437,16 @@ public final class Principale_ISEE_Prospetto {
                     ws.value(riga, 5, String.join(", ", pm.gruppi));
                     riga++;
                 }
+                ws.finish();
+            }
+            //I dati del contribuente, se il profilo li ha: gli stessi della copertina del PDF
+            ProfiliUtente.DatiContribuente contribuente = ProfiliUtente.Aperto().dati();
+            if (!contribuente.riga().isEmpty()) {
+                ws = wb.newWorksheet("Contribuente");
+                ws.value(0, 0, "Contribuente");
+                ws.value(0, 1, contribuente.intestatario());
+                ws.value(1, 0, "Codice fiscale");
+                ws.value(1, 1, contribuente.codiceFiscale());
                 ws.finish();
             }
             wb.finish();

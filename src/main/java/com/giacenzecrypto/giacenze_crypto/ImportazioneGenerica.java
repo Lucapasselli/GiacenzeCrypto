@@ -187,7 +187,13 @@ public class ImportazioneGenerica {
             return false;
         }
 
-        return importaRighe(righe, cfg, sovrascriEsistenti, progressb, false);
+        boolean esito = importaRighe(righe, cfg, sovrascriEsistenti, progressb, false);
+        // Credit Line di Nexo (NexoCreditLine): prestiti dal fido e restituzioni in euro, sull'intero archivio come i giroconti, anche
+        // con zero movimenti aggiunti. Serve il file intero (anche le righe ignorate dalla configurazione), quindi sta qui e non in importaRighe
+        if (esito && NexoCreditLine.EXCHANGE.equalsIgnoreCase(cfg.nomeExchange) && NexoCreditLine.ClassificaDopoImport(fileCSV) > 0) {
+            Principale.TabellaCryptodaAggiornare = true;
+        }
+        return esito;
     }
 
     /**
@@ -3317,7 +3323,9 @@ public long convertiDataInMillis(String dataCSV) {
 
 /**
  * Converte una data grezza letta dal CSV dal fuso orario di origine configurato per questo import al fuso
- * orario di sistema, restituendola nel formato standard interno {@code yyyy-MM-dd HH:mm:ss}.
+ * orario di sistema, restituendola nel formato standard interno {@code yyyy-MM-dd HH:mm:ss}. Il fuso di sistema è
+ * Europe/Rome, fissato all'avvio da {@code Giacenze_Crypto.main} (bug M23): prima era quello del PC, e su un PC con un
+ * altro fuso le righe dei CSV non coincidevano con quelle delle API, che passano da {@link FunzioniDate}.
  * @param dataCSV data grezza da normalizzare, così come letta dal CSV
  * @return la data normalizzata, oppure {@code null} se non è parsabile
  */

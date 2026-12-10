@@ -61,6 +61,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
     static final String CB_DC_PRESTITO="PRESTITO - RICEZIONE FONDI";
     static final String CB_DC_COLLATERALE="PRESTITO - SBLOCCO COLLATERALE (Chiusura del prestito)";
     static final String CB_DC_ANNULLOSPESA="ANNULLO SPESA CARTA (rimborso di un pagamento con carta, se si vuole si può selezionare il pagamento nella tabella sotto)";
+    static final String CB_DC_RITIROPOSIZIONE="RITIRO DA POSIZIONE DI LIQUIDITA' (Orca, Uniswap e simili: si sceglie la posizione e la quota ritirata)";
     /** Descrizione ({@code [5]}) e dettaglio ({@code [18]}) di un deposito classificato come annullo di una spesa con carta. */
     static final String CAMPO5_ANNULLO_SPESA_CARTA="ANNULLO SPESA CARTA";
     static final String CAMPO18_ANNULLO_SPESA_CARTA="DAC - Annullo spesa carta";
@@ -76,7 +77,8 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         CB_DC_PRESTITO,
         CB_DC_COLLATERALE,
         //In fondo: gli indici delle voci sopra sono scritti a mano nei costruttori
-        CB_DC_ANNULLOSPESA
+        CB_DC_ANNULLOSPESA,
+        CB_DC_RITIROPOSIZIONE
     };
     /** Dettaglio ({@code [18]}) di un deposito classificato come ricezione dei fondi di un prestito: un acquisto, costo = valore. */
     static final String CAMPO18_PRESTITO="DAC - Prestito";
@@ -103,6 +105,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
     static final String CB_PC_COLLATERALE="PRESTITO - MESSA A COLLATERALE";
     static final String CB_PC_SPESACARTA="SPESA CON CARTA (pagamento con carta saldato in cripto, si sceglie il valore in euro della spesa)";
     static final String CB_PC_RESTITUZIONEPRESTITO="PRESTITO - RESTITUZIONE (rimborso dei fondi presi in prestito, interessi compresi)";
+    static final String CB_PC_VERSAMENTOPOSIZIONE="VERSAMENTO IN POSIZIONE DI LIQUIDITA' (aggiunta a una posizione già aperta: si sceglie la posizione)";
     /** Descrizione ({@code [5]}) e dettaglio ({@code [18]}) della restituzione di un prestito: un cashout. */
     static final String CAMPO5_RESTITUZIONE_PRESTITO="RESTITUZIONE PRESTITO";
     static final String CAMPO18_RESTITUZIONE_PRESTITO="PCO - Restituzione prestito";
@@ -118,7 +121,8 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         CB_PC_COLLATERALE,
         //In fondo: gli indici delle voci sopra sono scritti a mano nei costruttori
         CB_PC_SPESACARTA,
-        CB_PC_RESTITUZIONEPRESTITO
+        CB_PC_RESTITUZIONEPRESTITO,
+        CB_PC_VERSAMENTOPOSIZIONE
     };
     /** Posizione della voce «Spesa con carta» nella combo di un prelievo singolo. */
     static final int NTIPO_SPESA_CON_CARTA = 8;
@@ -143,14 +147,32 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         CB_NESSUNASELEZIONE,
         CB_DF_TRASFERIMENTO
     };
+    //Restituzione di un prestito in cripto pagata in euro (Prestiti.IsRestituzioneInValuta): stessi campo 5 e 18 della restituzione
+    //di un prelievo cripto, la finestra di chiusura chiede il debito estinto nella moneta del prestito. Il motore non calcola plusvalenza
+    static final String CB_PF_RESTITUZIONEPRESTITO="PRESTITO - RESTITUZIONE pagata in euro (chiude il debito di un prestito ricevuto in cripto)";
     static String[] CB_PF_SINGOLO = new String[]{
         CB_NESSUNASELEZIONE,
-        CB_PF_TRASFERIMENTO
+        CB_PF_TRASFERIMENTO,
+        CB_PF_RESTITUZIONEPRESTITO
     };
+    /** Posizione della restituzione in {@link #CB_PF_SINGOLO}. */
+    static final int NTIPO_PF_RESTITUZIONE_PRESTITO = 2;
     //Selezione multipla di movimenti FIAT : un giroconto si abbina uno a uno, resta solo il disassocia
     static String[] CB_FIAT_MULTIPLO = new String[]{
         CB_NESSUNASELEZIONE
     };
+    //Selezione multipla di soli prelievi FIAT: anche la restituzione di un prestito, riga per riga in ordine di data
+    static String[] CB_PF_MULTIPLO = new String[]{
+        CB_NESSUNASELEZIONE,
+        CB_PF_RESTITUZIONEPRESTITO
+    };
+
+    /** La voce da evidenziare per un movimento FIAT: giroconto, restituzione di un prestito (solo prelievi) o nessuna. */
+    static int NtipoFiat(String ID, String tipomov) {
+        if (tipomov.equalsIgnoreCase("PTW") || tipomov.equalsIgnoreCase("DTW")) return 1;
+        if (ID.split("_")[4].equalsIgnoreCase("PF") && Prestiti.IsRestituzione(MappaCryptoWallet.get(ID))) return NTIPO_PF_RESTITUZIONE_PRESTITO;
+        return 0;
+    }
 
     /** Categoria FIAT ({@code DF}/{@code PF}) dall'ID del movimento. */
     static boolean isFiat(String ID) {
@@ -167,6 +189,10 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
     /** Opzioni della combo per un singolo movimento, secondo la sua categoria. */
     static String[] OpzioniSingolo(String ID) {
         String cat = ID.split("_")[4];
+        //Scambio nato dalla classificazione di una posizione di liquidità: si può solo annullare (tornano le righe dell'importazione)
+        if (!Set.of("DC", "PC", "DF", "PF").contains(cat.toUpperCase()) && PosizioniLiquidita.Gruppo(MappaCryptoWallet.get(ID), MappaCryptoWallet) != null) {
+            return new String[]{CB_NESSUNASELEZIONE};
+        }
         if (cat.equalsIgnoreCase("DF")) return CB_DF_SINGOLO;
         if (cat.equalsIgnoreCase("PF")) return CB_PF_SINGOLO;
         if (cat.equalsIgnoreCase("DC")) return CB_DC_SINGOLO;
@@ -192,6 +218,8 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
     public GUI_ClassificazioneMovimento(String ID) {
         ModificaEffettuata=false;
         IDTrans=ID;
+        //Bottone_OK classifica IDsTrans: senza questa riga restava la selezione della finestra precedente
+        IDsTrans=new HashSet<>(Set.of(ID));
         setModalityType(ModalityType.APPLICATION_MODAL);
         ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
         this.setIconImage(icon.getImage());
@@ -249,8 +277,8 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
 
         ArrayList<String> elements = new ArrayList<>();
         elements.addAll(java.util.Arrays.asList(OpzioniSingolo(ID)));
-        //Per i FIAT la combo ha solo "nessuna selezione" e il giroconto
-        if (isFiat(ID)) ntipo = (tipomov.equalsIgnoreCase("PTW") || tipomov.equalsIgnoreCase("DTW")) ? 1 : 0;
+        //Per i FIAT la combo ha "nessuna selezione", il giroconto e, per i prelievi, la restituzione di un prestito
+        if (isFiat(ID)) ntipo = NtipoFiat(ID, tipomov);
 
        
             //ComboBoxModel model = new DefaultComboBoxModel(elements.toArray());
@@ -375,8 +403,8 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
 
 
             elements.addAll(java.util.Arrays.asList(OpzioniSingolo(ID)));
-            //Per i FIAT la combo ha solo "nessuna selezione" e il giroconto
-            if (isFiat(ID)) ntipo = (tipomov.equalsIgnoreCase("PTW") || tipomov.equalsIgnoreCase("DTW")) ? 1 : 0;
+            //Per i FIAT la combo ha "nessuna selezione", il giroconto e, per i prelievi, la restituzione di un prestito
+            if (isFiat(ID)) ntipo = NtipoFiat(ID, tipomov);
             ComboBoxModel<String> model = new DefaultComboBoxModel<>(elements.toArray(String[]::new));
             ComboBox_TipoMovimento.setModel(model);
             this.ComboBox_TipoMovimento.setSelectedIndex(ntipo);
@@ -385,7 +413,9 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
 
         } else {
 
-            if (trovatoFiat) {
+            if (trovatoFiat && !trovatoCrypto && IDs.stream().allMatch(i -> i.split("_")[4].equalsIgnoreCase("PF"))) {
+                elements.addAll(java.util.Arrays.asList(CB_PF_MULTIPLO));
+            } else if (trovatoFiat) {
                 elements.addAll(java.util.Arrays.asList(CB_FIAT_MULTIPLO));
             } else if (trovatoDeposito) {
                 elements.addAll(java.util.Arrays.asList(CB_DC_MULTIPLO));
@@ -787,6 +817,14 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                         + " tornano come all'importazione e si possono classificare.", this);
                 return;
             }
+            if (PosizioniLiquidita.RigaNuova(MappaCryptoWallet.get(id), MappaCryptoWallet)) {
+                setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                Messaggi.WarningMessage("Movimento creato dalla classificazione di una posizione di liquidità",
+                        "Questo movimento non c'era all'importazione: l'ha creato la classificazione automatica della posizione di liquidità.<br>"
+                        + "Per classificarlo a mano scegli prima \"" + CB_NESSUNASELEZIONE + "\": tutti i movimenti della transazione"
+                        + " tornano come all'importazione e si possono classificare.", this);
+                return;
+            }
         }
 
         if (isFiat(IDTrans)) {
@@ -795,6 +833,16 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                 ModificaEffettuata=Crea_Trasferimenti(IDsTrans,"TRASFERIMENTO TRA WALLET",Note);
                 setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 if (ModificaEffettuata) this.dispose();
+                return;
+            }
+            //Restituzione di un prestito pagata in euro: la finestra di chiusura chiede moneta e debito estinto (Prestiti.IsRestituzioneInValuta)
+            if (sceltaS.equals(CB_PF_RESTITUZIONEPRESTITO)) {
+                ClassificaMovimenti(IDsTrans,CAMPO5_RESTITUZIONE_PRESTITO,CAMPO18_RESTITUZIONE_PRESTITO,Note,"",false);
+                ModificaEffettuata=true;
+                setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                ChiediChiusure(IDsTrans, this);
+                Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+                this.dispose();
                 return;
             }
         } else if (IDTrans.split("_")[4].equalsIgnoreCase("DC")) {
@@ -844,6 +892,12 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                     ModificaEffettuata=Crea_Trasferimenti(IDsTrans,descrizione,Note);
                     setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                     this.dispose();
+                    return;
+                }
+                case CB_DC_RITIROPOSIZIONE -> {
+                    ModificaEffettuata=ClassificaPosizione(IDTrans,Note);
+                    setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    if (ModificaEffettuata) this.dispose();
                     return;
                 }
                 case CB_DC_ANNULLOSPESA -> {
@@ -952,6 +1006,12 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                     this.dispose();
                     return;
                 }
+                case CB_PC_VERSAMENTOPOSIZIONE -> {
+                    ModificaEffettuata=ClassificaPosizione(IDTrans,Note);
+                    setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    if (ModificaEffettuata) this.dispose();
+                    return;
+                }
                 case CB_PC_COLLATERALE -> {
                     descrizione = "BLOCCO COLLATERALE";
                     dettaglio = "PTW - Trasferimento a Collaterale";
@@ -968,6 +1028,43 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_Bottone_OKActionPerformed
 
     
+    /**
+     * Ritiro da una posizione di liquidità (deposito) o versamento in una posizione aperta (prelievo): chiede la posizione e, per il
+     * ritiro, la quota ({@link GUI_PosizioneLiquidita}) e classifica tutte le righe della transazione ({@link PosizioniLiquidita#ClassificaAMano}).
+     * @return vero se ha classificato, o se ha comunque tolto la classificazione precedente della riga (modifica da salvare)
+     */
+    private boolean ClassificaPosizione(String ID, String Note) {
+        GUI_PosizioneLiquidita.Scelta s = GUI_PosizioneLiquidita.Chiedi(ID, this);
+        if (s == null) return false;
+        //Come le altre classificazioni: la riga già classificata (trasferimento, reward...) torna prima com'era all'importazione,
+        //altrimenti la controparte resterebbe con un [20] verso un ID sparito e l'annullamento rimetterebbe la vecchia classificazione
+        String[] Scelta = MappaCryptoWallet.get(ID);
+        String IDRipristinato = ID;
+        boolean Ripristinata = Scelta != null && (!Scelta[18].isBlank() || !Scelta[20].isBlank());
+        if (Ripristinata) {
+            Set<String> Ripristinati = PulisciMovimentiAssociati(new HashSet<>(Set.of(ID)));
+            if (!Ripristinati.isEmpty()) IDRipristinato = Ripristinati.iterator().next();
+        }
+        int n;
+        try {
+            n = PosizioniLiquidita.ClassificaAMano(IDRipristinato, s.Posizione(), s.Valore(), s.Fonte(), Note, MappaCryptoWallet);
+        } catch (IllegalStateException ex) {
+            //ID nuovi esauriti: PosizioniLiquidita.Scrivi ha già rimesso le righe com'erano
+            LoggerGC.ScriviErrore(ex);
+            n = 0;
+        }
+        if (n == 0) {
+            Messaggi.WarningMessage("Classificazione non riuscita",
+                    "I movimenti della transazione non si possono classificare così.<br>"
+                    + "Per un ritiro servono depositi di token, per un versamento prelievi di token, tutti ancora da classificare."
+                    + (Ripristinata ? "<br>La classificazione precedente del movimento è stata tolta." : ""), this);
+            //Il ripristino della vecchia classificazione è comunque una modifica da salvare
+            return Ripristinata;
+        }
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        return true;
+    }
+
     private Set<String> PulisciMovimentiAssociati(Set<String> IDsTr){
      Map<String,String[]> PartiCoinvolte=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
               
@@ -2409,6 +2506,70 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     
     
     
+    /**
+     * Prelievi non classificati che fermano il rientro {@code Rientro} da una piattaforma: potrebbero essere versamenti
+     * mancanti sulla piattaforma, e senza di loro la reward correttiva della giacenza negativa
+     * ({@link #CreaMovimentoTrasferimentoDa}) verrebbe sbagliata. Quella giacenza è per wallet ({@code [3]} + piattaforma),
+     * quindi contano solo i prelievi {@code PC} dello stesso wallet, della stessa moneta, con campo 18 vuoto e non dopo il
+     * rientro. Per lo sblocco del collaterale la reward non nasce e la lista è sempre vuota: prima il controllo fermava anche
+     * quello, per un prelievo qualunque della moneta su qualunque wallet o exchange.
+     * @param Movimenti movimenti dell'archivio
+     * @param Rientro riga del deposito da classificare come rientro
+     * @param Collaterale vero per lo sblocco del collaterale
+     * @return i prelievi che fermano la classificazione (vuota se nessuno)
+     */
+    static java.util.List<String[]> PrelieviNonClassificatiPrimaDelRientro(java.util.Collection<String[]> Movimenti, String[] Rientro, boolean Collaterale) {
+        java.util.List<String[]> Trovati = new ArrayList<>();
+        if (Collaterale) return Trovati;
+        long DataOraRientro = FunzioniDate.ConvertiDatainLongMinuto(Rientro[1]);
+        for (String[] v : Movimenti) {
+            if (v[0].split("_")[4].equalsIgnoreCase("PC")
+                    && v[3].equals(Rientro[3])
+                    && v[8].equals(Rientro[11])
+                    && v[18].isBlank()
+                    && !v[10].equals("-0")
+                    && DataOraRientro >= FunzioniDate.ConvertiDatainLongMinuto(v[1])) {
+                Trovati.add(v);
+            }
+        }
+        return Trovati;
+    }
+
+    /** Quanti prelievi elenca al massimo l'avviso dei prelievi non classificati. */
+    static final int MAX_PRELIEVI_ELENCATI = 10;
+
+    /**
+     * Testo dell'avviso che ferma un trasferimento da Vault: dice quali prelievi della moneta, sullo stesso wallet e non
+     * classificati, vengono prima del rientro, così l'utente può trovarli (prima il messaggio non ne citava nessuno).
+     * @param Moneta moneta del rientro
+     * @param Wallet wallet ({@code [3]}) del rientro
+     * @param Prelievi righe dei prelievi non classificati
+     * @return testo HTML per il dettaglio del dialogo
+     */
+    static String MessaggioPrelieviNonClassificati(String Moneta, String Wallet, java.util.List<String[]> Prelievi) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Sul wallet ").append(Principale_FiltriMovimenti.EscapeHtml(Wallet)).append(" ci sono prelievi di ")
+                .append(Principale_FiltriMovimenti.EscapeHtml(Moneta))
+                .append(" non classificati precedenti al movimento attuale.<br>")
+                .append("Potrebbero essere versamenti sulla piattaforma e senza di loro la giacenza della piattaforma risulterebbe sbagliata.<br>")
+                .append("Procedere prima alla loro classificazione.<br><br>");
+        java.util.List<String[]> Ordinati = new ArrayList<>(Prelievi);
+        Ordinati.sort(java.util.Comparator.comparing(v -> v[0]));
+        int n = 0;
+        for (String[] v : Ordinati) {
+            if (n++ == MAX_PRELIEVI_ELENCATI) {
+                sb.append("e altri ").append(Ordinati.size() - MAX_PRELIEVI_ELENCATI).append("<br>");
+                break;
+            }
+            sb.append(Principale_FiltriMovimenti.EscapeHtml(v[1])).append(" - ")
+                    .append(Principale_FiltriMovimenti.EscapeHtml(v[3]));
+            if (v[4] != null && !v[4].isBlank()) sb.append(" (").append(Principale_FiltriMovimenti.EscapeHtml(v[4])).append(")");
+            sb.append(" - ").append(Principale_FiltriMovimenti.EscapeHtml(v[10])).append(" ")
+                    .append(Principale_FiltriMovimenti.EscapeHtml(v[8])).append("<br>");
+        }
+        return sb.toString();
+    }
+
     // Funzione accorpata: gestisce sia il trasferimento DA Piattaforma/DeFi (Vault) sia DA Collaterale (Collaterale=true).
     // Prima erano CreaMovimentiTrasferimentoDaVault e CreaMovimentiTrasferimentoDaCollaterale.
     private void CreaMovimentiTrasferimentoDa(String ID,String Descrizione,String Dettaglio,boolean Collaterale,String Note){
@@ -2428,21 +2589,9 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             long DataOra;
             if (Movimento.length>30)AddressContratto=Movimento[30];
             ArrayList<String> ListaIDMovimentiUguali = new ArrayList<>();
-            boolean MovimentoOppostoNonClassificato=false;
+            java.util.List<String[]> PrelieviNonClassificati = PrelieviNonClassificatiPrimaDelRientro(MappaCryptoWallet.values(), Movimento, Collaterale);
             for (String[] v : MappaCryptoWallet.values()) {
                 DataOra=FunzioniDate.ConvertiDatainLongMinuto(v[1]);
-                if (v[0].split("_")[4].equalsIgnoreCase("PC")&&
-                            v[8].equals(Moneta)&&
-                            v[18].isBlank()&&
-                            !v[10].equals("-0")&&
-                        DataOraMovimento>=DataOra
-                        ){
-                    System.out.println(v[0]);
-                        //se trovo movimenti di prelievo non classificati con data inferiore al movimento di deposito
-                        //avviso e interrompo il ciclo, devo essere sicuro che tutti i movimenti precedenti siano stati inseriti
-                        MovimentoOppostoNonClassificato=true; //Questo boolean serve appunto per interrompere il ciclo
-                       // System.out.println("Arrivato Qua");
-                        }
                 if (v.length>30){
                     String AddContratto=v[30];
                     
@@ -2472,10 +2621,8 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 }
             }
             
-        if (MovimentoOppostoNonClassificato) {
-            String Messaggio = "Esistono movimenti di prelievo " + Moneta + " precedenti al movimento attuale non ancora classificati<br>"
-                    + "Procedere prima alla loro classificazione";
-            Messaggi.WarningMessage("Impossibile proseguire", Messaggio, this);
+        if (!PrelieviNonClassificati.isEmpty()) {
+            Messaggi.WarningMessage("Impossibile proseguire", MessaggioPrelieviNonClassificati(Moneta, Movimento[3], PrelieviNonClassificati), this);
         } //FASE 2: Se trovo movimenti identici chiedo se voglio che anche questi siano classificati come Vault
         else if (!ListaIDMovimentiUguali.isEmpty()) {
             String message = "Sono stati trovati altri " + ListaIDMovimentiUguali.size()
@@ -3260,6 +3407,9 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
         //Classificazione automatica AAVE (AaveAutomatico): le righe originali della transazione tornano tutte com'erano
         String RipristinoAave=AaveAutomatico.Ripristina(IDPartiConvolte,IDOri,MappaCryptoWallet);
         if (RipristinoAave!=null) return RipristinoAave;
+        //Classificazione automatica delle posizioni di liquidità (PosizioniLiquidita): stesso meccanismo
+        String RipristinoPosizione=PosizioniLiquidita.Ripristina(IDPartiConvolte,IDOri,MappaCryptoWallet);
+        if (RipristinoPosizione!=null) return RipristinoPosizione;
 
         //1 - Recupero dalla commissione e dalla reward generate la qta e il prezzo che andranno restituiti al movimento
         //di prelievo per far tornare tutto alla situazione originale, poi cancello tutti i movimenti generati

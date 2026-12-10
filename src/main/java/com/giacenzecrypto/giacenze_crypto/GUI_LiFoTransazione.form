@@ -26,7 +26,6 @@
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace max="-2" attributes="0"/>
               <Group type="103" groupAlignment="0" attributes="0">
-                  <Component id="Label_Informazioni" max="32767" attributes="0"/>
                   <Component id="jScrollPane4" max="32767" attributes="0"/>
                   <Component id="jScrollPane1" max="32767" attributes="0"/>
                   <Component id="jScrollPane2" pref="1012" max="32767" attributes="0"/>
@@ -57,8 +56,6 @@
               <Component id="LabelMovimento" min="-2" pref="28" max="-2" attributes="0"/>
               <EmptySpace min="-2" max="-2" attributes="0"/>
               <Component id="jScrollPane4" min="-2" pref="55" max="-2" attributes="0"/>
-              <EmptySpace min="-2" max="-2" attributes="0"/>
-              <Component id="Label_Informazioni" min="-2" pref="163" max="-2" attributes="0"/>
               <EmptySpace min="-2" max="-2" attributes="0"/>
               <Group type="103" groupAlignment="1" max="-2" attributes="0">
                   <Component id="Bottone_MU_FrecciaDestra" alignment="1" max="32767" attributes="0"/>
@@ -376,11 +373,6 @@
     <Component class="javax.swing.JLabel" name="LabelMovimento">
       <Properties>
         <Property name="text" type="java.lang.String" value="Movimento di riferimento :"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="Label_Informazioni">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Testo Informativo"/>
       </Properties>
     </Component>
   </SubComponents>

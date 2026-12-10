@@ -1252,6 +1252,11 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
      */
     public static void LeggiFileWallets() {
 
+            //Il file vecchio sta nella cartella da cui parte il programma, non in quella di un profilo: si porta solo nel
+            //profilo predefinito, altrimenti finirebbe nel primo profilo aperto e verrebbe cancellato (2026-12-08)
+            ProfiliUtente.Profilo aperto = ProfiliUtente.Aperto();
+            if (aperto != null && !ProfiliUtente.ID_PREDEFINITO.equals(aperto.id())) return;
+
             //Il file wallet è così composto
             //IndirizzoWallet;Rete;
             //la mappa che andrò a generare invece sarà

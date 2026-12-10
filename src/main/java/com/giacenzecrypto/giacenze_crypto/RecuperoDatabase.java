@@ -137,10 +137,9 @@ public final class RecuperoDatabase {
      */
     static Esito apri(Scelta scelta) {
         COPIE_DA_TENERE.clear();
-        String cartella = VarStatiche.getWorkingDirectory();
         for (String f : TUTTI_I_FILE) {
             //Un file assente viene creato vuoto dall'apertura: non dimostra niente sulla copia della versione precedente
-            if (!Files.exists(Paths.get(cartella + f + ".mv.db"))) {
+            if (!Files.exists(Paths.get(VarStatiche.getCartellaDatabase(f) + f + ".mv.db"))) {
                 COPIE_DA_TENERE.add(f);
             }
         }
@@ -149,6 +148,8 @@ public final class RecuperoDatabase {
         Set<String> copiaGiaRipristinata = new HashSet<>();
         for (int giro = 0; !aperto && giro < MAX_SPOSTAMENTI && DatabaseH2.isErroreDatabaseCorrotto(); giro++) {
             String file = DatabaseH2.getFileDatabaseInErrore();
+            //prezzi sta nella cartella comune, gli altri due in quella del profilo (VarStatiche.getCartellaDatabase)
+            String cartella = VarStatiche.getCartellaDatabase(file);
             if (!splashChiuso && SplashAvvio.attivo()) {
                 SplashAvvio.chiudi();
                 splashChiuso = true;
@@ -331,10 +332,9 @@ public final class RecuperoDatabase {
      * @return quante copie sono state cancellate
      */
     static int verificaEEliminaCopie(ApriLettura apri, Consumer<String> avviso) {
-        String cartella = VarStatiche.getWorkingDirectory();
         int cancellate = 0;
         for (String f : TUTTI_I_FILE) {
-            Path copia = percorsoCopia(cartella, f);
+            Path copia = percorsoCopia(VarStatiche.getCartellaDatabase(f), f);
             try {
                 Files.deleteIfExists(copia.resolveSibling(copia.getFileName() + ".tmp"));
             } catch (IOException ex) {
@@ -555,7 +555,7 @@ public final class RecuperoDatabase {
      */
     static String testoAvviso(String file, LocalDateTime copiaDel) {
         String testo = "Il file " + file + ".mv.db è danneggiato e il programma non riesce ad aprirlo.\n"
-                + "Cartella: " + VarStatiche.getWorkingDirectory() + "\n\n"
+                + "Cartella: " + VarStatiche.getCartellaDatabase(file) + "\n\n"
                 + cosaContiene(file) + "\n\n";
         if (copiaDel != null) {
             testo += "Esiste una copia di sicurezza fatta prima dell'ultima compattazione, il "

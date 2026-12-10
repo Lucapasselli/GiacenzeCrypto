@@ -27,6 +27,8 @@ public class AppDialog extends JDialog {
     private JComboBox<String> comboBox;
     /** Le caselle di {@link Builder#checkBoxField}, nell'ordine in cui sono state aggiunte. */
     private final List<JCheckBox> checkBoxes = new ArrayList<>();
+    /** I campi di {@link Builder#extraInputField}, nell'ordine in cui sono stati aggiunti. */
+    private final List<JTextField> extraInputs = new ArrayList<>();
 
     public enum ThemeMode {
         LIGHT, DARK
@@ -56,6 +58,10 @@ public class AppDialog extends JDialog {
     private boolean checked;
     /** Stato di tutte le caselle, nell'ordine di aggiunta (vedi {@link #isChecked(int)}). */
     private boolean[] checkedAll = new boolean[0];
+    /** Testo dei campi di {@link Builder#extraInputField}, nell'ordine di aggiunta, letto alla chiusura. */
+    private String[] extraInputs = new String[0];
+    /** Testo dell'area di {@link Builder#textAreaField}, letto alla chiusura anche se c'è un campo di input. */
+    private String textAreaValue;
 
     public DialogResult(String actionId, CloseReason closeReason) {
         this(actionId, closeReason, null);
@@ -105,6 +111,19 @@ public class AppDialog extends JDialog {
      */
     public boolean isChecked(int indice) {
         return indice >= 0 && indice < checkedAll.length && checkedAll[indice];
+    }
+
+    /**
+     * @param indice posizione del campo, nell'ordine in cui li ha aggiunti {@link Builder#extraInputField}
+     * @return il testo di quel campo alla chiusura del dialog, {@code ""} se non esiste
+     */
+    public String getExtraInputValue(int indice) {
+        return indice >= 0 && indice < extraInputs.length && extraInputs[indice] != null ? extraInputs[indice] : "";
+    }
+
+    /** @return il testo dell'area di {@link Builder#textAreaField} alla chiusura, anche con un campo di input, {@code ""} se non c'è */
+    public String getTextAreaValue() {
+        return textAreaValue == null ? "" : textAreaValue;
     }
     
     
@@ -387,6 +406,8 @@ public class AppDialog extends JDialog {
         private int minWidth = 540;
         
         private boolean inputEnabled = false;
+        /** Etichette e valori iniziali dei campi aggiunti da {@link #extraInputField}. */
+        private final List<String[]> extraInputFields = new ArrayList<>();
         private String inputLabel;
         private String inputInitialValue = "";
         private int inputColumns = 28;
@@ -465,6 +486,20 @@ public class AppDialog extends JDialog {
             this.inputEnabled = true;
             this.inputLabel = label;
             this.inputInitialValue = initialValue != null ? initialValue : "";
+            return this;
+        }
+
+        /**
+         * Aggiunge un campo di testo sotto quello principale di {@link #inputField(String)} (il nome più qualche dato
+         * facoltativo, per esempio). Chiamato più volte aggiunge più campi: il testo di ognuno si legge da
+         * {@link DialogResult#getExtraInputValue(int)}, registrato comunque si chiuda il dialog. Il campo principale resta
+         * quello di {@link DialogResult#getInputValue()} e del fuoco iniziale.
+         * @param label etichetta del campo
+         * @param initialValue valore iniziale ({@code ""} se {@code null})
+         * @return questo builder, per il chaining
+         */
+        public Builder extraInputField(String label, String initialValue) {
+            this.extraInputFields.add(new String[]{label, initialValue != null ? initialValue : ""});
             return this;
         }
 
@@ -710,6 +745,11 @@ public class AppDialog extends JDialog {
             result.checkedAll[i] = checkBoxes.get(i).isSelected();
         }
         result.checked = result.checkedAll.length > 0 && result.checkedAll[0];
+        result.extraInputs = new String[extraInputs.size()];
+        for (int i = 0; i < extraInputs.size(); i++) {
+            result.extraInputs[i] = extraInputs.get(i).getText();
+        }
+        result.textAreaValue = textArea != null ? textArea.getText() : null;
         return result;
     }
 
@@ -845,6 +885,44 @@ public class AppDialog extends JDialog {
     panel.add(inputField);
 }
 
+        if (!config.extraInputFields.isEmpty()) {
+            //Etichetta a sinistra e campo a destra: più campi in poca altezza, il dialogo deve stare anche su uno schermo basso
+            panel.add(Box.createVerticalStrut(10));
+            JPanel griglia = new JPanel(new GridBagLayout());
+            griglia.setOpaque(false);
+            griglia.setAlignmentX(Component.LEFT_ALIGNMENT);
+            int riga = 0;
+            for (String[] extra : config.extraInputFields) {
+                GridBagConstraints gc = new GridBagConstraints();
+                gc.gridy = riga++;
+                gc.insets = new Insets(2, 0, 2, 8);
+                gc.anchor = GridBagConstraints.WEST;
+                if (extra[0] != null && !extra[0].isBlank()) {
+                    JLabel extraLabel = new JLabel(extra[0]);
+                    extraLabel.setFont(theme.messageFont);
+                    extraLabel.setForeground(theme.textPrimary);
+                    gc.gridx = 0;
+                    griglia.add(extraLabel, gc);
+                }
+                JTextField extraField = new JTextField(extra[1], 20);
+                extraField.setFont(theme.messageFont.deriveFont(14f));
+                extraField.setForeground(theme.textPrimary);
+                extraField.setBackground(theme.surface);
+                extraField.setCaretColor(theme.textPrimary);
+                extraField.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(theme.border),
+                        new EmptyBorder(5, 8, 5, 8)
+                ));
+                extraInputs.add(extraField);
+                gc.gridx = 1;
+                gc.weightx = 1;
+                gc.fill = GridBagConstraints.HORIZONTAL;
+                gc.insets = new Insets(2, 0, 2, 0);
+                griglia.add(extraField, gc);
+            }
+            panel.add(griglia);
+        }
+
         if (config.textAreaEnabled) {
             panel.add(Box.createVerticalStrut(12));
 
@@ -966,6 +1044,7 @@ public class AppDialog extends JDialog {
                 || t.equals("no") || t.startsWith("no,") || t.equals("chiudi") || t.startsWith("annulla") || t.startsWith("escludi")
                 || t.startsWith("tieni") || t.startsWith("lascia")) return "Annulla";
         if (k.contains("scam")) return "Banana";
+        if (i.equals("copia-profilo")) return "Copia";
         if (k.contains("salva") || k.contains("save")) return "Salva";
         if (k.contains("scarica") || k.contains("installa")) return "FrecciaSotto";
         if (k.contains("esporta") || k.contains("export")) return "Upload";

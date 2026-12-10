@@ -118,7 +118,7 @@ public final class CommunityConfigurazioni {
      * caratteri) e non in {@code config/community/} (sarebbe preso per una configurazione).
      */
     static File FileProposte() {
-        return new File(VarStatiche.getWorkingDirectory() + "CommunityProposteInviate.json");
+        return new File(VarStatiche.getCartellaComune() + "CommunityProposteInviate.json");
     }
 
     /** @return le proposte inviate da questa installazione, piu' recenti prima */

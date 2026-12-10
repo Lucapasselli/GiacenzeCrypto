@@ -336,6 +336,9 @@ public class Importazioni {
                 AzzeraSconosciuti();
                 CausaliDerivatiSegnalate.clear();
                 GirocontiFiat.AbbinatiImportazione=0;
+                NexoCreditLine.PrestitiImportazione=0;
+                NexoCreditLine.RestituzioniImportazione=0;
+                NexoCreditLine.TolteImportazione=0;
                 ClassificazioniAnnullate=0;
                 ChiaviConfigSconosciute.clear();
                 TipiConfigSconosciuti.clear();
@@ -2542,11 +2545,11 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
         public static void Scrivi_Movimenti_Crypto(Map<String, String[]> Mappa_Movimenti,boolean SalvataggioPermanente) {
             
         File f = new File(VarStatiche.getFile_CryptoWallet());
-        File f2 = new File(VarStatiche.getWorkingDirectory()+"/movimenti.crypto.backup");
+        File f2 = new File(VarStatiche.getCartellaProfilo()+"/movimenti.crypto.backup");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
             LocalDateTime now = LocalDateTime.now();
             String DataOra=now.format(formatter);
-        if (SalvataggioPermanente)f2 = new File(VarStatiche.getWorkingDirectory()+"/Backup/movimenti.crypto.backup."+DataOra);
+        if (SalvataggioPermanente)f2 = new File(VarStatiche.getCartellaProfilo()+"/Backup/movimenti.crypto.backup."+DataOra);
     if(f.exists()){
         if(f2.exists())f2.delete();
         f.renameTo(f2);
@@ -2939,7 +2942,7 @@ public static List<String[]> Ex_CDCAPP_Consolida(List<String> listaMovimentidaCo
                                         String WalletPartenza = "Crypto Basket";
                                         String WalletDestinazione = "Crypto Wallet";
                                         Moneta MT=M1.ClonaMoneta();
-                                        MT.Qta="-"+MT.Qta.replace("-", "");
+                                        MT.Qta="-"+Funzioni.TogliSegno(MT.Qta);
                                         RT = MovimentiCrypto.creaMovimento(MT, null,
                                             "Crypto.com App", WalletPartenza,
                                             Datalong, valoreEuro, FontePrezzo, k + 1, 1, null, null, "A",
@@ -2948,7 +2951,7 @@ public static List<String[]> Ex_CDCAPP_Consolida(List<String> listaMovimentidaCo
                                         RT[14] = PrezzoCSVOri;
                                         lista.add(RT);
                                         
-                                        MT.Qta=MT.Qta.replace("-", "");
+                                        MT.Qta=Funzioni.TogliSegno(MT.Qta);
                                         RT = MovimentiCrypto.creaMovimento(MT, null,
                                             "Crypto.com App", WalletDestinazione,
                                             Datalong, valoreEuro, FontePrezzo, k + 1, 2, null, null, "A",
@@ -3075,7 +3078,7 @@ public static List<String[]> Ex_CDCAPP_Consolida(List<String> listaMovimentidaCo
                                 
                                 
                                 //trasferimento FIAT
-                                M2.Qta="-"+M2.Qta.replace("-", "");
+                                M2.Qta="-"+Funzioni.TogliSegno(M2.Qta);
                                 RT = MovimentiCrypto.creaMovimento(null, M2,
                                             "Crypto.com App", "Crypto Wallet",
                                             Datalong, valoreEuro, FontePrezzo, k + 1, 2, null, null, "A",
@@ -3234,7 +3237,7 @@ public static List<String[]> Ex_CDCAPP_Consolida(List<String> listaMovimentidaCo
                                 
                                 
                                 //MOVIMENTO DI USCITA
-                                M1.Qta="-"+M1.Qta.replace("-", "");
+                                M1.Qta="-"+Funzioni.TogliSegno(M1.Qta);
                                 RT = MovimentiCrypto.creaMovimento(M1, null,
                                             "Crypto.com App", WalletPartenza,
                                             Datalong, valoreEuro, FontePrezzo, k + 1, 1, null, null, "A",
@@ -3249,7 +3252,7 @@ public static List<String[]> Ex_CDCAPP_Consolida(List<String> listaMovimentidaCo
                                  }
                                 
                                 //MOVIMENTO DI ENTRATA
-                                M1.Qta=M1.Qta.replace("-", "");
+                                M1.Qta=Funzioni.TogliSegno(M1.Qta);
                                 RT = MovimentiCrypto.creaMovimento(M1, null,
                                             "Crypto.com App", WalletDestinazione,
                                             Datalong, valoreEuro, FontePrezzo, k + 1, 2, null, null, "A",

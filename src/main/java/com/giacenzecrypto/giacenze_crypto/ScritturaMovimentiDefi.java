@@ -119,6 +119,10 @@ final class ScritturaMovimentiDefi {
         //non piu' solo da Assegnazione Automatica. Non classificati, con "considera i movimenti non classificati", un burn
         //prezzato diventava un cashout con una plusvalenza che non esiste
         if (i > 0) {
+            //Ordine delle gambe delle transazioni con l'NFT di una posizione (apertura come scambio dei token contro l'NFT): E-Money o
+            //stablecoin ultimi in entrata e primi in uscita. Solo sulle righe appena scritte, mai sul pregresso (PosizioniLiquidita.OrdinaGambe)
+            int Riordinate = PosizioniLiquidita.OrdinaGambe(MappaCryptoWallet, IDScritti);
+            if (Riordinate > 0) System.out.println("Posizioni di liquidità: righe riordinate all'importazione: " + Riordinate);
             int debito = Principale_DepositiPrelievi.SistemaTokenDiDebitoAave(IDScritti, MappaCryptoWallet);
             if (debito > 0) System.out.println("Token di debito AAVE classificati all'importazione: " + debito);
             //Giro AAVE v3 (prestiti al valore del token di debito, interessi degli aToken): prima gli interessi dagli eventi sul
@@ -127,6 +131,18 @@ final class ScritturaMovimentiDefi {
             AaveAutomatico.Esito aave = AaveAutomatico.Classifica(IDScritti, MappaCryptoWallet, new Principale_DepositiPrelievi.Esito());
             if (aave.Transazioni > 0) System.out.println("Transazioni AAVE classificate all'importazione: " + aave.Transazioni);
             if (aave.InAnniDichiarati > 0) System.out.println("Transazioni AAVE lasciate perché in anni dichiarati: " + aave.InAnniDichiarati);
+            //Posizioni di liquidità EVM (Uniswap V3 e fork): ritiri, aggiunte e raccolte di commissioni dagli eventi delle ricevute
+            //(PosizioniLiquidita, decisioni dell'utente del 06/12/2026)
+            java.util.LinkedHashMap<String, java.util.List<String[]>> CandPos = PosizioniLiquidita.Candidate(IDScritti, MappaCryptoWallet);
+            if (!CandPos.isEmpty()) {
+                PosizioniLiquidita.Esito pos = PosizioniLiquidita.Classifica(CandPos, PosizioniLiquidita.LeggiRicevute(CandPos, progress),
+                        MappaCryptoWallet, new Principale_DepositiPrelievi.Esito());
+                System.out.println("Posizioni di liquidità: " + pos.Transazioni + " transazioni classificate su " + CandPos.size()
+                        + (pos.InAnniDichiarati > 0 ? ", " + pos.InAnniDichiarati + " lasciate perché in anni dichiarati" : ""));
+                //Aggiunte senza la liquidità degli eventi: il valore della posizione prima, dalla valutazione automatica o dal costo
+                int ValoriPrima = PosizioniLiquidita.CompletaValoriPrima(MappaCryptoWallet);
+                if (ValoriPrima > 0) System.out.println("Posizioni di liquidità: valore prima dell'aggiunta scritto in " + ValoriPrima + " transazioni");
+            }
         }
         //Ricariche e cashback della carta OKX, se fra i movimenti c'e' il suo wallet su X Layer
         if (i > 0) OKX_CartaAbbina.Abbina();

@@ -540,7 +540,7 @@ final class DiagnosiServizi {
         e.add(new Esito(CAT_AMBIENTE, "Proxy di Java", Stato.INFO, -1, proxy ? "configurato: le misure di connessione TCP non sono possibili" : "nessuno"));
 
         try {
-            Path cartella = Paths.get(VarStatiche.getWorkingDirectory()).toAbsolutePath();
+            Path cartella = Paths.get(VarStatiche.getCartellaProfilo()).toAbsolutePath();
             long liberi = Files.getFileStore(cartella).getUsableSpace() / (1024 * 1024);
             boolean scrivibile = Files.isWritable(cartella);
             Stato s = !scrivibile ? Stato.ERRORE : liberi < 500 ? Stato.AVVISO : Stato.OK;

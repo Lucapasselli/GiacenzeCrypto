@@ -319,6 +319,8 @@ public class Backup_Restore {
         t.add(new Tabella("XXXEUR", DB.PERSONALE, Gruppo.PREZZI_PERSONALIZZATI));
         t.add(new Tabella("Prezzo_ora_Address_Chain", DB.PERSONALE, Gruppo.PREZZI_PERSONALIZZATI));
         t.add(new Tabella("WALLETS", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
+        //Indirizzi dei wallet Bitcoin con più indirizzi: senza, il wallet resta in WALLETS ma non si riscarica (2026-12-06)
+        t.add(new Tabella("WALLET_BTC_INDIRIZZI", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
         t.add(new Tabella("WALLETGRUPPO", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
         t.add(new Tabella("GRUPPO_ALIAS", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
         t.add(new Tabella("EMONEY", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
@@ -333,6 +335,8 @@ public class Backup_Restore {
         //Dati dei rapporti ISEE (IBAN, operatore, apertura, chiusura): la chiave nomina il gruppo e il periodo
         //FIAT, quindi stanno con i periodi
         t.add(new Tabella("ISEE_RAPPORTI", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
+        //Saldi al 31/12 scritti a mano nel tab ISEE (carta Crypto.com): stessa chiave del rapporto, quindi con i rapporti
+        t.add(new Tabella("ISEE_VALORI_ANNO", DB.PERSONALE, Gruppo.GRUPPI_WALLET));
         //Il registro dei documenti sta nel gruppo dei movimenti: il campo [41] di ogni movimento ne
         //referenzia l'Id, separarli lascerebbe quei riferimenti appesi
         t.add(new Tabella("DOCUMENTIFONTE", DB.PERSONALE, Gruppo.MOVIMENTI));
@@ -343,6 +347,12 @@ public class Backup_Restore {
         //quindi stanno nel gruppo dei movimenti per lo stesso motivo
         t.add(new Tabella("FALLIMENTI", DB.PERSONALE, Gruppo.MOVIMENTI));
         t.add(new Tabella("FALLIMENTI_TRANCHE", DB.PERSONALE, Gruppo.MOVIMENTI));
+        //Categorie delle spese con carta scelte a mano: le chiavi "movimento:<ID>" citano gli ID dei movimenti
+        t.add(new Tabella("CARTE_CATEGORIE", DB.PERSONALE, Gruppo.MOVIMENTI));
+        //Record scartati dalle importazioni e documenti già riletti (ScartiImport): citano gli Id dei documenti di
+        //origine, e lo stato IGNORATO è una scelta dell'utente che senza tornerebbe a essere riproposta
+        t.add(new Tabella("SCARTI_IMPORT", DB.PERSONALE, Gruppo.MOVIMENTI));
+        t.add(new Tabella("SCARTI_ANALISI", DB.PERSONALE, Gruppo.MOVIMENTI));
         //Nell'edizione Store la tabella non esiste (vedi VarStatiche.EdizioneStore()): fuori da questo
         //elenco vuol dire che non viene salvata e che un archivio prodotto dall'edizione completa la
         //salta al ripristino, con l'avviso già previsto da Backup_Compatibilita. Il gruppo CHIAVI_API
@@ -370,6 +380,36 @@ public class Backup_Restore {
         t.add(new Tabella("PrezziKO", DB.PREZZI, Gruppo.PREZZI));
         //PrezziNew della cache di mercato ha un trattamento a parte (vedi EsportaPrezzi)
         return t;
+    }
+
+    /**
+     * Le tabelle dei tre database che il backup <b>non</b> salva, di proposito, con il motivo. Insieme a
+     * {@link #Tabelle(boolean)} devono coprire tutte le tabelle che esistono ({@code BackupTabelleCensiteTest}): una tabella
+     * nuova di dati dell'utente che non sta in nessuno dei due elenchi verrebbe persa a ogni ripristino senza che nessuno
+     * se ne accorga (era successo a categorie delle spese con carta, saldi ISEE scritti a mano, indirizzi dei wallet BTC e
+     * scarti delle importazioni, aggiunti il 2026-12-06). Chiave {@code database/NOME} in maiuscolo.
+     */
+    static final Map<String, String> TABELLE_FUORI_DAL_BACKUP = Map.ofEntries(
+            Map.entry("principale/GESTITIBINANCE", "listino riscaricato in blocco (vedi Gruppo.CACHE_TOKEN)"),
+            Map.entry("principale/GESTITICOINBASE", "listino riscaricato in blocco"),
+            Map.entry("principale/GESTITICOINGECKO", "listino riscaricato in blocco"),
+            Map.entry("principale/GESTITICOINMARKETCAP", "listino riscaricato in blocco"),
+            Map.entry("principale/GESTITICRYPTOHISTORY", "listino riscaricato in blocco"),
+            Map.entry("principale/NORMATIVA_TESTO", "testo estratto da Normativa/, ricostruibile dai file"),
+            Map.entry("prezzi/PREZZIGIORNALIERI", "prezzi del grafico delle giacenze, non fiscali, riscaricabili"),
+            Map.entry("prezzi/PREZZIGIORNICCXT", "marcatore storico non più letto (sostituito da PrezziOraCCXT)"),
+            Map.entry("prezzi/PREZZIORACCXT", "marcatore delle ore già chieste agli exchange: cache"),
+            Map.entry("prezzi/PREZZIMARKDERIVATI", "cache dei mark price dei derivati, riscaricabile"));
+
+    /** @return le tabelle salvate dal backup, come {@code database/NOME} in maiuscolo (compresa {@code PrezziNew} dei prezzi) */
+    static Set<String> TabelleSalvate() {
+        Set<String> salvate = new java.util.TreeSet<>();
+        for (Tabella t : Tabelle(true)) {
+            salvate.add(t.Db.Cartella() + "/" + t.Nome.toUpperCase(java.util.Locale.ROOT));
+        }
+        //La cache dei prezzi di mercato ha il suo trattamento (EsportaPrezzi), fuori dall'elenco
+        salvate.add(DB.PREZZI.Cartella() + "/PREZZINEW");
+        return salvate;
     }
 
     /** File piatti della directory di lavoro salvati nell'archivio, con il gruppo di appartenenza. */
@@ -790,6 +830,11 @@ public class Backup_Restore {
      * @return quante dichiarazioni sono state aggiunte
      */
     static int EstraiDichiarazioni(ZipFile z, File Radice) throws IOException {
+        return EstraiDichiarazioni(z, Radice, null);
+    }
+
+    /** Come {@link #EstraiDichiarazioni(ZipFile, File)}, e mette in {@code Aggiunte} (se non è null) i nomi delle cartelle aggiunte. */
+    static int EstraiDichiarazioni(ZipFile z, File Radice, java.util.Set<String> Aggiunte) throws IOException {
         Map<String, List<ZipEntry>> perCartella = new LinkedHashMap<>();
         for (ZipEntry e : Collections.list(z.entries())) {
             if (e.isDirectory() || !e.getName().startsWith(PREFISSO_DICHIARAZIONI)) {
@@ -815,6 +860,9 @@ public class Backup_Restore {
                 File f = new File(dest, rel);
                 Files.createDirectories(f.getParentFile().toPath());
                 Files.write(f.toPath(), Leggi(z, e));
+            }
+            if (Aggiunte != null) {
+                Aggiunte.add(c.getKey());
             }
             aggiunte++;
         }
@@ -892,6 +940,14 @@ public class Backup_Restore {
         w.flush();
         out.closeEntry();
         return ts;
+    }
+
+    /**
+     * @return {@code true} se le tabelle di quel database si svuotano prima di rimettervi il backup: tutte tranne quelle
+     *         di {@code prezzi.mv.db}, che è comune a tutti i profili e riceve le righe del backup in {@code MERGE}
+     */
+    static boolean SvuotaAlRipristino(DB Db) {
+        return Db != DB.PREZZI;
     }
 
     /**
@@ -1486,7 +1542,11 @@ public class Backup_Restore {
                 }
                 int n;
                 try (InputStream in = z.getInputStream(e)) {
-                    n = ImportaTabella(t.Db.Connessione(), t.Nome, in, true);
+                    //prezzi.mv.db è comune a tutti i profili (VarStatiche.getCartellaDatabase): le sue tabelle si
+                    //sovrappongono invece di svuotarsi, altrimenti il backup di un profilo cancellerebbe, per esempio,
+                    //i prezzi irrecuperabili (PrezziKO) che servono agli altri. Si decide per database e non per nome,
+                    //così una tabella comune aggiunta in futuro segue la stessa regola da sola
+                    n = ImportaTabella(t.Db.Connessione(), t.Nome, in, SvuotaAlRipristino(t.Db));
                 }
                 if (n < 0) {
                     esito.Avvisi.add("Tabella " + t.Chiave() + " non ripristinata.");
@@ -1516,6 +1576,10 @@ public class Backup_Restore {
             }
 
             //--- file piatti
+            //I file della cartella comune (configurazioni, ChatbotIA.json) servono a tutti i profili: con più di un profilo
+            //quelli già presenti non si sovrascrivono con le copie del backup di uno solo, si aggiungono solo i mancanti.
+            //Con un profilo solo si comporta come prima
+            boolean comuniProtetti = ProfiliUtente.Leggi(VarStatiche.getCartellaComune()).Elenco().size() > 1;
             Fase(progress, "Ripristino dei file...", ++passo, totale);
             for (Map.Entry<String, Gruppo> fp : FilePiatti().entrySet()) {
                 if (!Gruppi.contains(fp.getValue())) {
@@ -1524,6 +1588,10 @@ public class Backup_Restore {
                 File dest = new File(fp.getKey());
                 ZipEntry e = z.getEntry("movimenti/" + dest.getName());
                 if (e == null) {
+                    continue;
+                }
+                if (comuniProtetti && FileComune(fp.getKey()) && dest.exists()) {
+                    esito.Dettaglio.add(dest.getName() + " non sovrascritto (in comune con gli altri profili)");
                     continue;
                 }
                 Files.write(dest.toPath(), Leggi(z, e));
@@ -1535,19 +1603,29 @@ public class Backup_Restore {
 
             //--- documenti di origine e configurazioni
             if (Gruppi.contains(Gruppo.MOVIMENTI)) {
-                int n = EstraiCartella(z, "documenti/", new File(VarStatiche.getCartella_DocumentiFonte()));
+                int n = EstraiCartella(z, "documenti/", new File(VarStatiche.getCartella_DocumentiFonte()), true);
                 esito.Dettaglio.add(n + " documenti di origine ripristinati");
             }
             //Le dichiarazioni si aggiungono sempre, qualunque gruppo sia stato scelto: un ripristino non
             //toglie e non sovrascrive mai una dichiarazione archiviata (vedi EstraiDichiarazioni)
-            int dich = EstraiDichiarazioni(z, Dichiarazioni.Radice());
+            java.util.Set<String> cartelleAggiunte = new java.util.HashSet<>();
+            int dich = EstraiDichiarazioni(z, Dichiarazioni.Radice(), cartelleAggiunte);
             if (dich > 0) {
                 esito.Dettaglio.add(dich + " dichiarazioni archiviate aggiunte");
+                //Il backup di un altro profilo porta le dichiarazioni di un altro contribuente: va detto, contando solo quelle
+                //aggiunte adesso (in una copia di profilo le vecchie sono tutte del profilo di partenza)
+                long altre = Dichiarazioni.Elenco().stream()
+                        .filter(d -> d.Cartella != null && cartelleAggiunte.contains(d.Cartella.getName()))
+                        .filter(Dichiarazioni::DaAltroProfilo).count();
+                if (altre > 0) {
+                    esito.Avvisi.add(altre + (altre == 1 ? " dichiarazione archiviata è stata generata" : " dichiarazioni archiviate sono state generate")
+                            + " in un altro profilo.");
+                }
             }
             if (Gruppi.contains(Gruppo.OPZIONI_CALCOLO)) {
                 int n = 0;
                 for (Map.Entry<String, String> cc : CartelleConfig().entrySet()) {
-                    n += EstraiCartella(z, "config/" + cc.getKey() + "/", new File(cc.getValue()));
+                    n += EstraiCartella(z, "config/" + cc.getKey() + "/", new File(cc.getValue()), !comuniProtetti);
                 }
                 esito.Dettaglio.add(n + " file di configurazione ripristinati");
             }
@@ -1589,8 +1667,17 @@ public class Backup_Restore {
         DatabaseH2.Pers_Emoney_PopolaMappaEmoney();
     }
 
-    /** Estrae in una cartella tutte le voci con un dato prefisso. */
-    private static int EstraiCartella(ZipFile z, String Prefisso, File Destinazione) throws IOException {
+    /** @return {@code true} per i file piatti che stanno nella cartella comune a tutti i profili ({@link ProfiliUtente}) */
+    static boolean FileComune(String Percorso) {
+        return VarStatiche.getFile_ChatbotIA().equals(Percorso);
+    }
+
+    /**
+     * Estrae in una cartella tutte le voci con un dato prefisso.
+     *
+     * @param Sovrascrivi {@code false} per lasciare com'è un file già presente (cartelle comuni con più profili)
+     */
+    private static int EstraiCartella(ZipFile z, String Prefisso, File Destinazione, boolean Sovrascrivi) throws IOException {
         if (!Destinazione.exists() && !Destinazione.mkdirs()) {
             return 0;
         }
@@ -1604,7 +1691,11 @@ public class Backup_Restore {
             if (nome.isEmpty() || nome.contains("/") || nome.contains("\\") || nome.contains("..")) {
                 continue;
             }
-            Files.write(new File(Destinazione, nome).toPath(), Leggi(z, e));
+            File dest = new File(Destinazione, nome);
+            if (!Sovrascrivi && dest.exists()) {
+                continue;
+            }
+            Files.write(dest.toPath(), Leggi(z, e));
             n++;
         }
         return n;

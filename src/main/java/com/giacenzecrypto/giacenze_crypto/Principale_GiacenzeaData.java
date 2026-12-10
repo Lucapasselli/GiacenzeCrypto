@@ -748,7 +748,8 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
         //wallet proprio), che vengono scaricati dal DTW corrispondente quando arrivano a destinazione
         if (Uscita) {
             Gruppo = Costi.GruppoDi(v);
-            Costi.TogliLotti(Gruppo, v[8], v[10]);
+            //NFT di una posizione di liquidità con le quote della posizione: la pila si scarica sulle quote, come nel motore
+            Costi.TogliLotti(Gruppo, v[8], Costi.QtaPila(v, v[8], true, v[10]));
         }
 
         //ENTRATA : carico il lotto al costo di carico scritto dal motore delle plusvalenze
@@ -758,7 +759,8 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
                     if (Gruppo == null) {
                         Gruppo = Costi.GruppoDi(v);
                     }
-                    Costi.InserisciLotto(Gruppo, v[11], v[13], v[17], v[0]);
+                    //L'NFT di una posizione di liquidità entra con le sue quote della posizione (aggiunta), come nel motore
+                    Costi.InserisciLotto(Gruppo, v[11], Costi.QtaPila(v, v[11], false, v[13]), v[17], v[0]);
                 }
             } else {
                 //Deposito da un wallet proprio : se la controparte sta in un gruppo diverso il costo di
@@ -784,11 +786,11 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
                         if (Gruppo == null) {
                             Gruppo = Costi.GruppoDi(v);
                         }
-                        Costi.InserisciLotto(Gruppo, v[11], v[13], v[17], v[0]);
+                        Costi.InserisciLotto(Gruppo, v[11], Costi.QtaPila(v, v[11], false, v[13]), v[17], v[0]);
                     }
                     Mov = MappaCryptoWallet.get(Controparte[0]);
                     if (Mov != null && (Simboli == null || Simboli.contains(Mov[8]))) {
-                        Costi.TogliLotti(Controparte[1], Mov[8], Mov[10]);
+                        Costi.TogliLotti(Controparte[1], Mov[8], Costi.QtaPila(Mov, Mov[8], true, Mov[10]));
                     }
                 }
             }
@@ -1502,6 +1504,19 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
          */
         private final java.util.IdentityHashMap<ArrayDeque<String[]>, BigDecimal[]> TotaliPila = new java.util.IdentityHashMap<>();
 
+        /**
+         * Simboli la cui pila è in quote della posizione e non in quantità (NFT di una posizione di liquidità con aggiunte o ritiri,
+         * {@link PosizioniLiquidita#QtaPila}): la quantità delle righe (l'NFT, 1) non si confronta con quella della pila.
+         */
+        private final java.util.Set<String> PileAQuote = new java.util.HashSet<>();
+
+        /** La quantità della gamba per la pila, come {@link PosizioniLiquidita#QtaPila}, ricordando le pile in quote. */
+        private String QtaPila(String[] v, String Simbolo, boolean Uscita, String Qta) {
+            String q = PosizioniLiquidita.QtaPila(v, Simbolo, Uscita, Qta);
+            if (!q.equals(Qta)) PileAQuote.add(Simbolo);
+            return q;
+        }
+
         private BigDecimal[] NumeriDelLotto(String[] Lotto) {
             return LottiNumerici.computeIfAbsent(Lotto, l -> new BigDecimal[]{new BigDecimal(l[0]), new BigDecimal(l[1])});
         }
@@ -1689,7 +1704,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
                 if (Totali == null) {
                     return BigDecimal.ZERO;
                 }
-                if (Netta.compareTo(Totali[0]) >= 0) {
+                if (Netta.compareTo(Totali[0]) >= 0 || PileAQuote.contains(Simbolo)) {
                     return Totali[1];
                 }
                 //La pila e' dal lotto piu' recente al piu' vecchio (push in testa) : stessa lettura LIFO del motore

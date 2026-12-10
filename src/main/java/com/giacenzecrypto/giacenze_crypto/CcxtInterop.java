@@ -132,7 +132,7 @@ public class CcxtInterop {
     public static Path getNodeDir() {
         return NODE_ESTERNO != null
                 ? NODE_ESTERNO
-                : Paths.get(VarStatiche.getWorkingDirectory() + "tools", "node").toAbsolutePath().normalize();
+                : Paths.get(VarStatiche.getCartellaComune() + "tools", "node").toAbsolutePath().normalize();
     }
 
     /**
@@ -438,9 +438,63 @@ public class CcxtInterop {
 
     
     /**
+     * Un'installazione per volta (bug M21): al primo uso il lotto dei prezzi e un'importazione da API possono chiedere
+     * Node insieme, e scaricherebbero sullo stesso file mentre l'altro lo sta estraendo. Vale anche per {@link #installCcxt()}.
+     */
+    private static final Object BLOCCO_INSTALLAZIONE = new Object();
+
+    /**
+     * La piattaforma della distribuzione standalone di Node.js, come nei nomi dei file di nodejs.org/dist
+     * ({@code linux-x64}, {@code darwin-arm64}, {@code win-arm64}...). Fino al 2026-12-08 l'architettura era
+     * {@code x64} per qualunque {@code os.arch} contenente «64», quindi anche per {@code aarch64}: sui Mac Apple
+     * Silicon Node girava solo con Rosetta, su Linux ARM non partiva (bug M22).
+     *
+     * @param osName il valore di {@code os.name}
+     * @param osArch il valore di {@code os.arch}
+     * @return la piattaforma: {@code arm64} per i processori ARM a 64 bit, {@code x64} per tutti gli altri
+     *         (nodejs.org non ha più distribuzioni a 32 bit)
+     */
+    static String PiattaformaNode(String osName, String osArch) {
+        String os = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
+        String arch = osArch == null ? "" : osArch.toLowerCase(Locale.ROOT);
+        String sistema = os.contains("win") ? "win" : os.contains("mac") ? "darwin" : "linux";
+        String architettura = arch.equals("aarch64") || arch.equals("arm64") ? "arm64" : "x64";
+        return sistema + "-" + architettura;
+    }
+
+    /** @return la piattaforma di Node per questo computer, vedi {@link #PiattaformaNode(String, String)} */
+    static String PiattaformaNode() {
+        return PiattaformaNode(System.getProperty("os.name"), System.getProperty("os.arch"));
+    }
+
+    /** @return la cartella della distribuzione standalone di Node.js per questo computer, dentro {@link #getNodeDir()} */
+    private static Path CartellaDistribuzioneNode() {
+        return getNodeDir().resolve("node-" + nodeVersion() + "-" + PiattaformaNode());
+    }
+
+    /**
+     * Una distribuzione di Node è completa se ha l'eseguibile e npm. Prima si guardava solo se la cartella esisteva, che
+     * {@code tar} crea per prima cosa: un'estrazione interrotta restava un Node rotto per sempre (bug M21).
+     *
+     * @param cartella la cartella {@code node-<versione>-<piattaforma>}
+     * @param windows  {@code true} per il layout di Windows ({@code node.exe} e {@code npm.cmd} nella radice)
+     */
+    static boolean DistribuzioneNodeCompleta(Path cartella, boolean windows) {
+        if (windows) {
+            return Files.isRegularFile(cartella.resolve("node.exe")) && Files.isRegularFile(cartella.resolve("npm.cmd"));
+        }
+        //bin/npm è un collegamento a lib/node_modules/npm: isRegularFile lo segue, quindi controlla anche npm
+        return Files.isRegularFile(cartella.resolve("bin").resolve("node")) && Files.isRegularFile(cartella.resolve("bin").resolve("npm"));
+    }
+
+    /**
      * Verifica che la distribuzione standalone di Node.js ({@link #nodeVersion()}) sia presente nella cartella
      * {@code tools/node} della directory di lavoro; se manca, la scarica dal sito ufficiale (rilevando
      * automaticamente sistema operativo e architettura) e la estrae.
+     * <p>
+     * L'archivio si scarica in un file {@code .part} e si estrae in una cartella temporanea, che prende il suo posto
+     * solo se l'estrazione è finita e completa: un'interruzione lascia al più un file o una cartella da rifare al
+     * prossimo uso, mai una distribuzione a metà creduta buona (bug M21).
      * @throws IOException in caso di errore di rete o di estrazione dell'archivio
      */
     public static void ensureNodeInstalled() throws IOException {
@@ -448,46 +502,70 @@ public class CcxtInterop {
         // Node fornito dal pacchetto (flatpak): non c'e' niente da scaricare ne' dove scriverlo.
         if (NODE_ESTERNO != null) return;
 
-        String os = System.getProperty("os.name").toLowerCase();
-        String arch = System.getProperty("os.arch").contains("64") ? "x64" : "x86";
+        synchronized (BLOCCO_INSTALLAZIONE) {
+            boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
+            String extension = windows ? "zip" : "tar.xz";
+            Path cartella = CartellaDistribuzioneNode();
+            String nomeBase = cartella.getFileName().toString();
 
-        String platform;
-        String extension;
-        if (os.contains("win")) {
-            platform = "win-" + arch;
-            extension = "zip";
-        } else if (os.contains("mac")) {
-            platform = "darwin-" + arch;
-            extension = "tar.xz";
-        } else {
-            platform = "linux-" + arch;
-            extension = "tar.xz";
+            //Verifico se è presente una specifica versione di node, qualora non lo sia scarico la nuova
+            if (DistribuzioneNodeCompleta(cartella, windows)) {
+                return;
+            }
+            if (Files.exists(cartella)) {
+                System.out.println("Node.js incompleto in " + cartella + ": lo reinstallo.");
+                CancellaCartella(cartella);
+            }
+            System.out.println("Node.js non presente.");
+            System.out.println("⬇️ Scarico Node.js standalone...");  //NON-A-VIDEO: va sulla console, non nell'interfaccia
+            String filename = nomeBase + "." + extension;
+            String url = "https://nodejs.org/dist/" + nodeVersion() + "/" + filename;
+            Path downloadPath = Paths.get(VarStatiche.getCartellaComune() + "tools", filename);
+            Files.createDirectories(downloadPath.getParent());
+            Path parziale = downloadPath.resolveSibling(filename + ".part");
+
+            URLConnection connessione = new URL(url).openConnection();
+            connessione.setConnectTimeout(30_000);
+            connessione.setReadTimeout(120_000);
+            try (InputStream in = connessione.getInputStream()) {
+                Files.copy(in, parziale, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.move(parziale, downloadPath, StandardCopyOption.REPLACE_EXISTING);
+
+            System.out.println("Scaricato: " + filename);
+            System.out.println("Node DIR = "+getNodeDir());
+            Path temporanea = getNodeDir().resolve(".estrazione-" + nomeBase);
+            CancellaCartella(temporanea);
+            Files.createDirectories(temporanea);
+            try {
+                extractArchive(downloadPath, temporanea, extension);
+                Path estratta = temporanea.resolve(nomeBase);
+                if (!DistribuzioneNodeCompleta(estratta, windows)) {
+                    throw new IOException("Archivio di Node.js incompleto o diverso dal previsto: " + filename);
+                }
+                try {
+                    Files.move(estratta, cartella, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(estratta, cartella);
+                }
+            } finally {
+                CancellaCartella(temporanea);
+            }
+            System.out.println("Estratto Node.js");
+
+            // su Windows, dentro la cartella estratta ci sarà node.exe + npm.cmd
+            // su Linux/macOS, sono in /bin
         }
+    }
 
-        String filename = "node-" + nodeVersion() + "-" + platform + "." + extension;
-        String url = "https://nodejs.org/dist/" + nodeVersion() + "/" + filename;
-        
-        //Verifico se è presente una specifica versione di node, qualora non lo sia scarico la nuova
-        if (Files.exists(Paths.get(getNodeDir().toString()+"/node-" + nodeVersion() + "-" + platform))) {
-           // System.out.println("✅ Node.js già presente");
-            return;
+    /** Cancella una cartella con tutto il contenuto, se esiste (i collegamenti si cancellano, non si seguono). */
+    private static void CancellaCartella(Path cartella) throws IOException {
+        if (!Files.exists(cartella, LinkOption.NOFOLLOW_LINKS)) return;
+        try (java.util.stream.Stream<Path> tutti = Files.walk(cartella)) {
+            for (Path x : (Iterable<Path>) tutti.sorted(Comparator.reverseOrder())::iterator) {
+                Files.deleteIfExists(x);
+            }
         }
-        System.out.println("Node.js non presente.");
-        System.out.println("⬇️ Scarico Node.js standalone...");  //NON-A-VIDEO: va sulla console, non nell'interfaccia
-        Path downloadPath = Paths.get(VarStatiche.getWorkingDirectory()+"tools", filename);
-        Files.createDirectories(downloadPath.getParent());
-
-        try (InputStream in = new URL(url).openStream()) {
-            Files.copy(in, downloadPath, StandardCopyOption.REPLACE_EXISTING);
-        }
-
-        System.out.println("Scaricato: " + filename);
-        System.out.println("Node DIR = "+getNodeDir());
-        extractArchive(downloadPath, getNodeDir(), extension);
-        System.out.println("Estratto Node.js");
-
-        // su Windows, dentro la cartella estratta ci sarà node.exe + npm.cmd
-        // su Linux/macOS, sono in /bin
     }
     
 
@@ -501,6 +579,13 @@ public class CcxtInterop {
      * @throws RuntimeException se {@code npm install} termina con un codice di uscita diverso da zero
      */
     public static void installCcxt() throws IOException, InterruptedException {
+        //Due npm install nella stessa cartella insieme si guastano a vicenda (bug M21)
+        synchronized (BLOCCO_INSTALLAZIONE) {
+            installCcxtSenzaBlocco();
+        }
+    }
+
+    private static void installCcxtSenzaBlocco() throws IOException, InterruptedException {
 
         // CCXT fornito dal pacchetto (flatpak/MSIX), in una cartella di sola lettura: nessun controllo
         // di versione qui, la responsabilita' e' del manifest di build - vedi NODE_ESTERNO.
@@ -536,10 +621,10 @@ public class CcxtInterop {
             ? "Installo ccxt " + ccxtVersion() + "..."
             : "Aggiorno ccxt da " + versioneInstallata + " a " + ccxtVersion() + "...");
     ProcessBuilder builder = new ProcessBuilder(npmPath.toString(), "install", "ccxt@" + ccxtVersion());
-    System.out.println(VarStatiche.getWorkingDirectory() + "tools/node");
+    System.out.println(VarStatiche.getCartellaComune() + "tools/node");
     builder.directory(getNodeDir().toFile());
     //builder.directory(nodeModulesDir.toFile());
-    //builder.directory(new File(Statiche.getWorkingDirectory() + "tools/node"));  // directory di lavoro
+    //builder.directory(new File(VarStatiche.getCartellaComune() + "tools/node"));  // directory di lavoro
     System.out.println("Comando: " + String.join(" ", builder.command()));
     System.out.println("Working directory: " + builder.directory().getAbsolutePath());
     System.out.println("Attendere, la prima installazione potrebbe durare diversi minuti");
@@ -755,10 +840,9 @@ public class CcxtInterop {
         }
         String os = System.getProperty("os.name").toLowerCase();
         if (os.contains("win")) {
-            return getNodeDir().resolve("node-" + nodeVersion() + "-win-x64").resolve("npm.cmd");
+            return CartellaDistribuzioneNode().resolve("npm.cmd");
         } else {
-            return getNodeDir().resolve("node-" + nodeVersion() + "-" + (os.contains("mac") ? "darwin-x64" : "linux-x64"))
-                           .resolve("bin").resolve("npm");
+            return CartellaDistribuzioneNode().resolve("bin").resolve("npm");
         }
     }
 
@@ -773,28 +857,33 @@ public static Path getNodeExePath() {
 
     // Supponiamo di avere le distribuzioni in una cartella "nodejs" interna al progetto
     // es. nodejs/node-v18.20.3-win-x64/node.exe oppure nodejs/node-v18.20.3-linux-x64/bin/node
-    String baseName;
+    //La piattaforma (sistema e architettura) la decide una funzione sola, la stessa dello scaricamento (bug M22)
     if (os.contains("win")) {
-        baseName = "node-" + nodeVersion() + "-win-x64";
-        return getNodeDir().resolve(baseName).resolve("node.exe");
-    } else if (os.contains("mac")) {
-        baseName = "node-" + nodeVersion() + "-darwin-x64";
-        return getNodeDir().resolve(baseName).resolve("bin").resolve("node");
+        return CartellaDistribuzioneNode().resolve("node.exe");
     } else {
-        // Linux
-        baseName = "node-" + nodeVersion() + "-linux-x64";
-        return getNodeDir().resolve(baseName).resolve("bin").resolve("node");
+        return CartellaDistribuzioneNode().resolve("bin").resolve("node");
     }
 }
    
     
     
+    /**
+     * Estrae l'archivio di Node in {@code targetDir} e torna solo a estrazione finita. Su Linux e macOS {@code tar}
+     * veniva avviato senza attenderlo né guardarne l'esito: chi chiamava andava avanti con npm a estrazione in corso
+     * (bug M21).
+     *
+     * @throws IOException se l'estrazione fallisce, non finisce entro dieci minuti o una voce uscirebbe dalla cartella
+     */
     private static void extractArchive(Path archive, Path targetDir, String extension) throws IOException {
+        Path radice = targetDir.toAbsolutePath().normalize();
         if (extension.equals("zip")) {
             try (ZipInputStream zipIn = new ZipInputStream(new FileInputStream(archive.toFile()))) {
                 ZipEntry entry;
                 while ((entry = zipIn.getNextEntry()) != null) {
-                    Path filePath = targetDir.resolve(entry.getName()).normalize();
+                    Path filePath = radice.resolve(entry.getName()).normalize();
+                    if (!filePath.startsWith(radice)) {
+                        throw new IOException("Voce dell'archivio fuori dalla cartella di destinazione: " + entry.getName());
+                    }
                     if (entry.isDirectory()) {
                         Files.createDirectories(filePath);
                     } else {
@@ -803,18 +892,24 @@ public static Path getNodeExePath() {
                     }
                 }
             }
-            
         } else {
             // Richiede tar + xz nel sistema (presente su Linux/macOS)
-          /*  new ProcessBuilder("tar", "-xf", archive.toString(), "-C", targetDir.getParent().toString())
-                .inheritIO().start();*/
-          // Creare la cartella targetDir se non esiste
-        if (!Files.exists(targetDir)) {
-            Files.createDirectories(targetDir);
-        }
-        //  System.out.println("AAA "+targetDir.toString());
-            new ProcessBuilder("tar", "-xf", archive.toString(), "-C", targetDir.toString())
-            .inheritIO().start();
+            Files.createDirectories(radice);
+            Process tar = new ProcessBuilder("tar", "-xf", archive.toString(), "-C", radice.toString())
+                    .inheritIO().start();
+            try {
+                if (!tar.waitFor(10, TimeUnit.MINUTES)) {
+                    tar.destroyForcibly();
+                    throw new IOException("Estrazione di Node.js non terminata entro dieci minuti");
+                }
+            } catch (InterruptedException ex) {
+                tar.destroyForcibly();
+                Thread.currentThread().interrupt();
+                throw new IOException("Estrazione di Node.js interrotta", ex);
+            }
+            if (tar.exitValue() != 0) {
+                throw new IOException("Estrazione di Node.js fallita (tar ha restituito " + tar.exitValue() + ")");
+            }
         }
     }
     

@@ -39,6 +39,33 @@ public class Messaggi {
                 return result.isAction("assign-zero");
         
     }
+
+    /**
+     * Conferma di salvare commissioni a cui non si è trovato un prezzo, con valore zero. Come {@link #ConfermaMovimentoSenzaPrezzo}
+     * per il movimento: il valore zero lo si assegna solo su richiesta.
+     * @param n quante commissioni sono senza prezzo
+     * @return {@code true} se l'utente conferma lo zero
+     */
+    public static boolean ConfermaCommissioniSenzaPrezzo(Window w, int n) {
+        AppDialog.DialogResult result = AppDialog.builder(w)
+                .windowTitle("Commissioni senza prezzo")
+                .bodyTitle("Commissioni senza prezzo")
+                .showTitleInBody(true)
+                .theme()
+                .type(AppDialog.DialogType.WARNING)
+                .message(n == 1 ? "Non è stato trovato il prezzo di una commissione"
+                        : "Non è stato trovato il prezzo di " + n + " commissioni")
+                .details("Vuoi salvare " + (n == 1 ? "la commissione" : "le commissioni") + " con il valore di € 0.00?<br>"
+                        + "Annullando puoi scrivere il valore a mano.")
+                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
+                        .role(AppDialog.ActionRole.SECONDARY)
+                        .build())
+                .action(AppDialog.DialogAction.builder("assign-zero", "Assegna zero")
+                        .role(AppDialog.ActionRole.DANGER)
+                        .build())
+                .showDialog();
+        return result.isAction("assign-zero");
+    }
     
         /**
          * Mostra un dialog di conferma per assegnare valore zero a un movimento privo di prezzo.

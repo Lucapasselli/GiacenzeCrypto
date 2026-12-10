@@ -705,17 +705,22 @@ final class AaveAutomatico {
      *         classificazione AAVE
      */
     static String Ripristina(String[] IDParti, String IDOri, Map<String, String[]> mappa) {
+        return Ripristina(CHIAVE_ORIGINALI, IDParti, IDOri, mappa);
+    }
+
+    /** Come {@link #Ripristina(String[], String, Map)} per le righe nate da una classificazione che scrive gli originali sotto {@code chiave} (anche {@link PosizioniLiquidita}). */
+    static String Ripristina(String chiave, String[] IDParti, String IDOri, Map<String, String[]> mappa) {
         String[] Prima = null;
         for (String id : IDParti) {
             String[] v = id == null || id.isBlank() ? null : mappa.get(id.trim());
             if (v != null && v.length > Derivati.CAMPO_DATI && v[Derivati.CAMPO_DATI] != null
-                    && v[Derivati.CAMPO_DATI].contains(CHIAVE_ORIGINALI)) {
+                    && v[Derivati.CAMPO_DATI].contains(chiave)) {
                 Prima = v;
                 break;
             }
         }
         if (Prima == null) return null;
-        String Cod = Derivati.Dati(Prima).get(CHIAVE_ORIGINALI);
+        String Cod = Derivati.Dati(Prima).get(chiave);
         if (Cod == null || Cod.isBlank()) return null;
         List<String[]> Originali = Decodifica(Cod);
         Set<String> Gruppo = new HashSet<>();
@@ -747,15 +752,20 @@ final class AaveAutomatico {
      * se la riga non viene da questa classificazione.
      */
     static List<String> Gruppo(String[] v, Map<String, String[]> mappa) {
+        return Gruppo(CHIAVE_ORIGINALI, v, mappa);
+    }
+
+    /** Come {@link #Gruppo(String[], Map)} con la chiave degli originali indicata. */
+    static List<String> Gruppo(String chiave, String[] v, Map<String, String[]> mappa) {
         if (v == null || v.length <= Derivati.CAMPO_DATI) return null;
         String[] Prima = null;
-        if (v[Derivati.CAMPO_DATI] != null && v[Derivati.CAMPO_DATI].contains(CHIAVE_ORIGINALI)) {
+        if (v[Derivati.CAMPO_DATI] != null && v[Derivati.CAMPO_DATI].contains(chiave)) {
             Prima = v;
         } else if (!Vuoto(v[20])) {
             for (String id : v[20].split(",")) {
                 String[] a = id.isBlank() ? null : mappa.get(id.trim());
                 if (a != null && a.length > Derivati.CAMPO_DATI && a[Derivati.CAMPO_DATI] != null
-                        && a[Derivati.CAMPO_DATI].contains(CHIAVE_ORIGINALI)) {
+                        && a[Derivati.CAMPO_DATI].contains(chiave)) {
                     Prima = a;
                     break;
                 }
@@ -775,11 +785,16 @@ final class AaveAutomatico {
      * classificazione sparisce, quindi non la si può riclassificare a mano.
      */
     static boolean RigaNuova(String[] v, Map<String, String[]> mappa) {
-        List<String> g = Gruppo(v, mappa);
+        return RigaNuova(CHIAVE_ORIGINALI, v, mappa);
+    }
+
+    /** Come {@link #RigaNuova(String[], Map)} con la chiave degli originali indicata. */
+    static boolean RigaNuova(String chiave, String[] v, Map<String, String[]> mappa) {
+        List<String> g = Gruppo(chiave, v, mappa);
         if (g == null) return false;
         String[] Prima = mappa.get(g.get(0));
         if (Prima == null) return false;
-        String Cod = Derivati.Dati(Prima).get(CHIAVE_ORIGINALI);
+        String Cod = Derivati.Dati(Prima).get(chiave);
         if (Cod == null || Cod.isBlank()) return false;
         for (String[] o : Decodifica(Cod)) {
             if (o[0].equalsIgnoreCase(v[0])) return false;

@@ -49,7 +49,7 @@ class CommunityConfigTest {
 
     @BeforeAll
     static void avvia() throws Exception {
-        workdirPrima = VarStatiche.getWorkingDirectory();
+        workdirPrima = VarStatiche.getCartellaComune();
         VarStatiche.setWorkingDirectory(tempDir.toString() + "/");
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/community/proposte", s -> {

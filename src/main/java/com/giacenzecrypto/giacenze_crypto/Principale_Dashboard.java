@@ -472,7 +472,9 @@ final class Principale_Dashboard {
      * <li><b>Fuori</b>: i giroconti fra propri wallet ({@code PTW}/{@code DTW}), le <b>commissioni</b> (anche se classificate {@code PCO}
      * per la plusvalenza), le vendite ({@code VC}: se l'euro esce c'è il {@code PF}), i <b>prestiti</b> (i fondi ricevuti,
      * {@code DAC - Prestito}, non sono capitale versato, la liquidazione del collaterale, {@code PCO - Liquidazione}, e la
-     * restituzione, {@code PCO - Restituzione prestito}, non portano euro fuori), tutto il resto.</li>
+     * restituzione, {@code PCO - Restituzione prestito}, non portano euro fuori. La restituzione pagata in euro, un {@code PF} con quel
+     * campo 18, è cashout solo per la parte che non paga il prestito: gli euro meno il valore dei prestiti che chiude, quanto valevano i
+     * fondi all'arrivo. Su Nexo lo stesso pagamento salda anche le spese della carta, che restano nel cashout), tutto il resto.</li>
      * </ul>
      */
     static Flusso Flusso(String[] v) {
@@ -489,6 +491,11 @@ final class Principale_Dashboard {
                 if (!campo18.startsWith("DAC") || campo18.equals(GUI_ClassificazioneMovimento.CAMPO18_PRESTITO.toUpperCase())) return Flusso.NESSUNO;
                 return campo18.contains("ANNULLO") ? new Flusso(BigDecimal.ZERO, valore.negate()) : new Flusso(valore, BigDecimal.ZERO);
             case "PF":
+                if (campo18.equals(GUI_ClassificazioneMovimento.CAMPO18_RESTITUZIONE_PRESTITO.toUpperCase())) {
+                    Prestiti.Esito e = Prestiti.Abbinamento(v[0]);
+                    BigDecimal prestiti = e == null || e.ValorePrestiti == null ? BigDecimal.ZERO : e.ValorePrestiti.abs();
+                    return new Flusso(BigDecimal.ZERO, valore.subtract(prestiti).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP));
+                }
                 return new Flusso(BigDecimal.ZERO, valore);
             case "PC":
                 if (!campo18.startsWith("PCO") || campo5.contains("COMMISSION") || campo18.contains("COMMISSION")

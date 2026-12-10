@@ -998,50 +998,6 @@ public class GUI_ExchangeAPI extends javax.swing.JDialog {
     
 
     
-    /**
-     * Migra i wallet dal vecchio file {@code Wallets.db} (formato {@code IndirizzoWallet;Rete} per
-     * riga) al database, se il file esiste ancora. Passo di compatibilità con versioni precedenti
-     * del programma, quando i wallet non erano ancora persistiti nel database.
-     */
-    public static void LeggiFileWallets() {
-
-            //Il file wallet è così composto
-            //IndirizzoWallet;Rete;
-            //la mappa che andrò a generare invece sarà
-            //key:IndirizzoWallet_Rete
-            //Dati:IndirizzoWallet;Rete
-            File file = new File("Wallets.db");
-          /*  if (!file.exists()) {
-                //Se il file non esiste adesso lo creo ma successivamente non lo farò più, i dati verranno infatti messi nel database
-                file.createNewFile();
-            }*/
-            if (file.exists()) {
-                //Se il file esiste recupero i dati e lo metto nel database
-                //successivamente leggerò i dati dal database
-                String riga;
-                try (FileReader fire = new FileReader("Wallets.db"); BufferedReader bure = new BufferedReader(fire);) {
-                    while ((riga = bure.readLine()) != null) {
-                        String rigaSplittata[] = riga.split(";");
-                        if (rigaSplittata.length == 2) {
-                            DatabaseH2.Pers_Wallets_Scrivi(rigaSplittata[0], rigaSplittata[1]);
-                        }
-                    }     
-                } catch (FileNotFoundException ex) {
-                    Logger.getLogger(GUI_GestioneWallets.class.getName()).log(Level.SEVERE, null, ex);
-                } catch (IOException ex) {
-                    Logger.getLogger(GUI_GestioneWallets.class.getName()).log(Level.SEVERE, null, ex);
-                }
-                //A questo punto devo cancellare il file, ho salvato tutto nel database
-                file.delete();
-
-            }
-            
-            //Leggo i dati dal database
-        //    MappaWallets=DatabaseH2.Pers_Wallets_LeggiTabella();
-            
-
-       
-    }
     
     
     

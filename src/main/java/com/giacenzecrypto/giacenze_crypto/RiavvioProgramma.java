@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Riavvio del programma su richiesta dell'utente (oggi: dopo il cambio di tema).
+ * Riavvio del programma su richiesta dell'utente: dopo il cambio di tema e per cambiare profilo ({@link ProfiliUtente}).
  *
  * <p>Il nuovo processo parte <b>prima</b> che il vecchio finisca di chiudersi e aspetta la sua fine
  * ({@value #ARGOMENTO_ATTESA} {@code <pid>}, letto all'inizio di {@code Giacenze_Crypto.main}). Non si poteva fare
@@ -47,10 +47,19 @@ public final class RiavvioProgramma {
      * programma (dopo i salvataggi): se lancia un'eccezione non è partito niente e il programma può restare aperto.
      */
     public static void Avvia() throws IOException {
+        Avvia(ProfiliUtente.Aperto().id());
+    }
+
+    /**
+     * Come {@link #Avvia()}, ma il nuovo processo apre il profilo indicato ({@link ProfiliUtente}, cambio di profilo).
+     *
+     * @param Profilo l'id del profilo da aprire
+     */
+    public static void Avvia(String Profilo) throws IOException {
         List<String> comando = Comando(System.getProperty("jpackage.app-path"), AggiornamentoInstallazione.PercorsoJar(),
                 System.getProperty("java.home"), System.getProperty("os.name", ""),
                 ManagementFactory.getRuntimeMXBean().getInputArguments(), VarStatiche.ArgomentiAvvio,
-                Giacenze_Crypto.class.getName(), ProcessHandle.current().pid());
+                Giacenze_Crypto.class.getName(), ProcessHandle.current().pid(), Profilo);
         System.out.println("Riavvio: " + String.join(" ", comando));
         ProcessBuilder pb = new ProcessBuilder(comando);
         pb.directory(Path.of(System.getProperty("user.dir")).toFile());
@@ -84,6 +93,18 @@ public final class RiavvioProgramma {
      */
     static List<String> Comando(String AppPath, Path Jar, String JavaHome, String Os, List<String> OpzioniJvm,
             String[] ArgomentiAvvio, String ClassePrincipale, long Pid) {
+        return Comando(AppPath, Jar, JavaHome, Os, OpzioniJvm, ArgomentiAvvio, ClassePrincipale, Pid, null);
+    }
+
+    /**
+     * Come sopra, con il profilo da aprire ({@value ProfiliUtente#ARGOMENTO} {@code <id>}) messo in fondo in <b>tutti e
+     * due</b> i casi: il lanciatore jpackage non riceve gli argomenti di avvio (rilegge solo il suo {@code .cfg}), e un
+     * {@value ProfiliUtente#ARGOMENTO} già presente fra gli argomenti di avvio si toglie, altrimenti ce ne sarebbero due.
+     *
+     * @param Profilo l'id del profilo da aprire, {@code null} per non indicarlo
+     */
+    static List<String> Comando(String AppPath, Path Jar, String JavaHome, String Os, List<String> OpzioniJvm,
+            String[] ArgomentiAvvio, String ClassePrincipale, long Pid, String Profilo) {
         List<String> c = new ArrayList<>();
         if (AppPath != null && !AppPath.isBlank()) {
             //Il lanciatore jpackage rilegge da sé gli argomenti del suo .cfg (--workdir, --risorse)
@@ -110,7 +131,17 @@ public final class RiavvioProgramma {
                 c.add(System.getProperty("java.class.path"));
                 c.add(ClassePrincipale);
             }
-            c.addAll(List.of(ArgomentiAvvio));
+            for (int i = 0; i < ArgomentiAvvio.length; i++) {
+                if (Profilo != null && ProfiliUtente.ARGOMENTO.equals(ArgomentiAvvio[i])) {
+                    i++;
+                    continue;
+                }
+                c.add(ArgomentiAvvio[i]);
+            }
+        }
+        if (Profilo != null) {
+            c.add(ProfiliUtente.ARGOMENTO);
+            c.add(Profilo);
         }
         c.add(ARGOMENTO_ATTESA);
         c.add(Long.toString(Pid));

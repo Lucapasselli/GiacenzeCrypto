@@ -130,23 +130,54 @@ public class VarStatiche {
     
     //=== IMPOSTAZIONI GLOBALI RELATIVE ALLE PATH DEL PROGRAMMA
     private static String pathRisorse="";
-    private static String workingDirectory = System.getProperty("user.dir")+"/";       
-    
-    
-    
+    //Due radici (profili utente, 2026-12-06): la cartella COMUNE è quella di --workdir e contiene ciò che è dato di
+    //mercato o dell'installazione (prezzi.mv.db, config/, ImportConfig/, tools/, Normativa/, ChatbotIA.json), la
+    //cartella del PROFILO contiene i dati del contribuente. Per il profilo predefinito le due coincidono, quindi chi
+    //non crea profili ha esattamente i percorsi di prima (VarStaticheProfiliTest). Ogni nuovo file della cartella di
+    //lavoro deve scegliere una delle due: vedi ProfiliUtente e nocommit/Documentazione/Analisi_Profili_Utenti.md
+    private static String cartellaComune = System.getProperty("user.dir")+"/";
+    private static String cartellaProfilo = cartellaComune;
 
-    /** @param dir la nuova directory di lavoro (dove risiedono i database e i file runtime), deve terminare con {@code /} */
+    /**
+     * Imposta la cartella di lavoro: comune e del profilo insieme, cioè il profilo predefinito. Un profilo aggiunto si
+     * imposta dopo con {@link #setCartellaProfilo(String)}.
+     *
+     * @param dir la nuova directory di lavoro (dove risiedono i database e i file runtime), deve terminare con {@code /}
+     */
     public static void setWorkingDirectory(String dir) {
-        workingDirectory = dir;
+        cartellaComune = dir;
+        cartellaProfilo = dir;
     }
+
+    /** @param dir la cartella del profilo aperto, deve terminare con {@code /}. La cartella comune non cambia. */
+    static void setCartellaProfilo(String dir) {
+        cartellaProfilo = dir;
+    }
+
     /** @param risorse il nuovo percorso delle risorse bundlate (immagini, ecc.), deve terminare con {@code /} */
     public static void setPathRisorse(String risorse){
         pathRisorse=risorse;
     }
 
-    /** @return la directory di lavoro corrente (dove risiedono i database e i file runtime) */
-    public static String getWorkingDirectory() {
-        return workingDirectory;
+    /**
+     * @return la cartella comune a tutti i profili (quella di {@code --workdir}): prezzi, configurazioni, runtime di Node,
+     *         normativa. Mai per dati del contribuente.
+     */
+    public static String getCartellaComune() {
+        return cartellaComune;
+    }
+
+    /** @return la cartella del profilo aperto (dati del contribuente). Per il profilo predefinito è la cartella comune. */
+    public static String getCartellaProfilo() {
+        return cartellaProfilo;
+    }
+
+    /**
+     * @param file uno dei nomi di {@code RecuperoDatabase.FILE_*} (senza estensione)
+     * @return la cartella in cui sta quel database: la comune per {@code prezzi}, quella del profilo per gli altri due
+     */
+    static String getCartellaDatabase(String file) {
+        return RecuperoDatabase.FILE_PREZZI.equals(file) ? cartellaComune : cartellaProfilo;
     }
 
     /** @return il percorso della cartella {@code Immagini/} all'interno del percorso risorse */
@@ -161,43 +192,43 @@ public class VarStatiche {
 
     /** @return la URL di connessione JDBC H2 al database principale ({@code database.mv.db}) */
     public static String getDBPrincipale(){
-        return "jdbc:h2:"+getWorkingDirectory()+"database";
+        return "jdbc:h2:"+getCartellaProfilo()+"database";
     }
 
     /** @return la URL di connessione JDBC H2 al database personale ({@code personale.mv.db}) */
     public static String getDBPersonale(){
-        return "jdbc:h2:"+getWorkingDirectory()+"personale";
+        return "jdbc:h2:"+getCartellaProfilo()+"personale";
     }
 
     /** @return la URL di connessione JDBC H2 al database dei prezzi ({@code prezzi.mv.db}) */
     public static String getDBPrezzi(){
-        return "jdbc:h2:"+getWorkingDirectory()+"prezzi";
+        return "jdbc:h2:"+getCartellaDatabase(RecuperoDatabase.FILE_PREZZI)+"prezzi";
     }
 
 
     /** @return il percorso del file di cache dei tassi di cambio USD/EUR */
     public static String getFileUSDEUR() {
-        return getWorkingDirectory() + "cambioUSDEUR.db";
+        return getCartellaProfilo() + "cambioUSDEUR.db";
     }
 
     /** @return il percorso del file dati del fiat wallet Crypto.com */
     public static String getFile_CDCFiatWallet() {
-        return getWorkingDirectory() + "crypto.com.fiatwallet.db";
+        return getCartellaProfilo() + "crypto.com.fiatwallet.db";
     }
 
     /** @return il percorso del file dati del card wallet Crypto.com */
     public static String getFile_CDCCardWallet() {
-        return getWorkingDirectory() + "crypto.com.cardwallet.db";
+        return getCartellaProfilo() + "crypto.com.cardwallet.db";
     }
 
     /** @return il percorso del file dati generico Crypto.com */
     public static String getFile_CDCDatiDB() {
-        return getWorkingDirectory() + "crypto.com.dati.db";
+        return getCartellaProfilo() + "crypto.com.dati.db";
     }
 
     /** @return il percorso del file dei movimenti crypto */
     public static String getFile_CryptoWallet() {
-        return getWorkingDirectory() + "movimenti.crypto.db";
+        return getCartellaProfilo() + "movimenti.crypto.db";
     }
 
 
@@ -207,22 +238,22 @@ public class VarStatiche {
      *         installazione (un archivio da centomila movimenti non ha i tempi di uno vuoto)
      */
     public static String getFile_TempiAvvio() {
-        return getWorkingDirectory() + "avvio.tempi.db";
+        return getCartellaProfilo() + "avvio.tempi.db";
     }
 
     /** @return il percorso del file dei tipi movimento personalizzati per il fiat wallet Crypto.com */
     public static String getFile_CDCFiatWallet_FileTipiMovimentiPers() {
-        return getWorkingDirectory() + "crypto.com.fiatwallet.tipimovimentiPers.db";
+        return getCartellaProfilo() + "crypto.com.fiatwallet.tipimovimentiPers.db";
     }
 
     /** @return il percorso della cartella {@code Temporanei/} nella directory di lavoro */
     public static String getCartella_Temporanei() {
-        return getWorkingDirectory() + "Temporanei/";
+        return getCartellaProfilo() + "Temporanei/";
     }
 
     /** @return il percorso della cartella {@code Backup/} nella directory di lavoro */
     public static String getCartella_Backup() {
-        return getWorkingDirectory() + "Backup/";
+        return getCartellaProfilo() + "Backup/";
     }
 
     /**
@@ -234,7 +265,7 @@ public class VarStatiche {
      *         solo manuale, dal pannello.
      */
     public static String getCartella_ArchivioBackup() {
-        return getWorkingDirectory() + "ArchivioBackup/";
+        return getCartellaProfilo() + "ArchivioBackup/";
     }
 
     /**
@@ -245,12 +276,12 @@ public class VarStatiche {
      *         i file NON marcati {@code "centralizzato": true}, cioè quelli scritti dall'utente.
      */
     public static String getCartella_ImportConfig() {
-        return getWorkingDirectory() + "ImportConfig/";
+        return getCartellaComune() + "ImportConfig/";
     }
 
     /** @return il percorso della cartella {@code config/import/}, configurazioni di import complete */
     public static String getCartella_ConfigImport() {
-        return getWorkingDirectory() + "config/import/";
+        return getCartellaComune() + "config/import/";
     }
 
     /**
@@ -258,22 +289,22 @@ public class VarStatiche {
      *         della community ({@link CommunityConfigurazioni}). L'allineamento all'avvio non la tocca.
      */
     public static String getCartella_ConfigCommunity() {
-        return getWorkingDirectory() + "config/community/";
+        return getCartellaComune() + "config/community/";
     }
 
     /** @return il percorso della cartella {@code config/importmappe/}, sole mappe delle causali */
     public static String getCartella_ConfigImportMappe() {
-        return getWorkingDirectory() + "config/importmappe/";
+        return getCartellaComune() + "config/importmappe/";
     }
 
     /** @return il percorso della cartella {@code config/varie/}, testi e tabelle non legati all'import (note di compilazione) */
     public static String getCartella_ConfigVarie() {
-        return getWorkingDirectory() + "config/varie/";
+        return getCartellaComune() + "config/varie/";
     }
 
     /** @return il percorso della cartella {@code config/loghi/}, loghi degli exchange/wallet */
     public static String getCartella_ConfigLoghi() {
-        return getWorkingDirectory() + "config/loghi/";
+        return getCartellaComune() + "config/loghi/";
     }
 
     /**
@@ -284,7 +315,7 @@ public class VarStatiche {
      *         fiscale di origine non deve scadere.
      */
     public static String getCartella_DocumentiFonte() {
-        return getWorkingDirectory() + "DocumentiFonte/";
+        return getCartellaProfilo() + "DocumentiFonte/";
     }
 
     /**
@@ -294,12 +325,12 @@ public class VarStatiche {
      *         {@link #getCartella_DocumentiFonte()}: una dichiarazione non deve scadere.
      */
     public static String getCartella_Dichiarazioni() {
-        return getWorkingDirectory() + "Dichiarazioni/";
+        return getCartellaProfilo() + "Dichiarazioni/";
     }
 
     /** @return il percorso del file di configurazione dei chatbot usati dalla funzione "Chiedi a IA" */
     public static String getFile_ChatbotIA() {
-        return getWorkingDirectory() + "ChatbotIA.json";
+        return getCartellaComune() + "ChatbotIA.json";
     }
 
     /**
@@ -310,6 +341,6 @@ public class VarStatiche {
      *         da creare in automatico, perché senza rete non c'è nulla da mostrare.
      */
     public static String getCartella_Normativa() {
-        return getWorkingDirectory() + "Normativa/";
+        return getCartellaComune() + "Normativa/";
     }
 }

@@ -5,6 +5,56 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.12
+
+Questa versione porta le posizioni di liquidità di Uniswap versione 3 classificate da sole, i profili per più contribuenti, la nuova maschera dei movimenti con le commissioni, il fido e la carta di Nexo e i prezzi dalle pool DEX. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Profili, più contribuenti nello stesso programma**: in *Opzioni* la nuova scheda *Profili* tiene più contribuenti, ognuno con i suoi movimenti, opzioni, documenti, dichiarazioni e backup, con i prezzi già scaricati in comune. Un profilo nuovo parte vuoto, come copia di quello aperto o da un backup. Nome, cognome e codice fiscale del contribuente, se scritti, compaiono nelle dichiarazioni.
+
+- **Inserimento e modifica di un movimento, la nuova maschera**: la finestra è ridisegnata a schede. In alto i pulsanti del tipo di operazione impostano i tipi di moneta e nascondono il lato che non serve, in fondo una riga dice cosa verrà creato o cosa manca per salvare.
+
+- **Commissioni insieme al movimento**: la nuova scheda *Commissioni* della maschera permette di scrivere le commissioni con lo stesso inserimento. Ogni riga diventa un movimento *COMMISSIONI* collegato al principale.
+
+- **Finestra del LiFo di un movimento ridisegnata**: in alto i dati del movimento e se è rilevante, a sinistra la spiegazione sempre leggibile per intero, a destra i riquadri con valore, costo uscito e plusvalenza e le due pile con lo stato di ogni lotto.
+
+- **Posizioni di liquidità di Uniswap versione 3**: aggiunte, ritiri e raccolte di commissioni si classificano da soli leggendo gli eventi dalla blockchain, all'importazione e con *Assegnazione Automatica*. L'NFT della posizione resta 1 finché la posizione è aperta e il costo si scarica in LIFO sulle quote della posizione. Per gli altri protocolli ci sono le voci *Ritiro da posizione di liquidità* e *Versamento in posizione di liquidità*.
+
+- **Valore delle posizioni di liquidità**: l'NFT di una posizione senza prezzo messo a mano prende il valore dei token che contiene alla data, in *Giacenze a data* e nei quadri W/RW e RT.
+
+- **NFT delle posizioni di liquidità come cripto-attività**: la nuova opzione in *Opzioni - Calcolo Plusvalenze*, spenta di default, tratta negli scambi l'NFT di una posizione come una cripto-attività. Versare o ritirare cripto non è più rilevante, E-Money token e FIAT restano rilevanti. Cambia i valori anche degli anni già dichiarati con scambi sulle posizioni.
+
+- **Posizioni di liquidità, ordine delle righe di una transazione**: quando in una posizione entrano o escono più token, gli E-Money token (o, se mancano, le stablecoin) entrano per ultimi ed escono per primi. Vale per le righe importate o classificate da questa versione, quelle già in archivio restano come sono.
+
+- **Prezzi dalle pool DEX**: la nuova opzione *Prezzi dei token DeFi anche dalle pool DEX*, spenta di default, dà un prezzo ai token che DefiLlama, CoinGecko e gli exchange non quotano, leggendolo dalle pool dei DEX principali della rete. Vale solo una pool con almeno 10.000 euro di liquidità.
+
+- **Prestiti, da dove viene la plusvalenza di una restituzione**: la scheda *Restituzioni e liquidazioni* ha le colonne *Costo di carico* e *Plusvalenza*, e il dettaglio della riga mostra i lotti che il LiFo scarica.
+
+- **Prestiti, restituzione pagata in euro**: un prelievo di euro che rimborsa un prestito ricevuto in cripto si classifica come *PRESTITO - RESTITUZIONE pagata in euro*, anche su più prelievi insieme. Il prestito si chiude, senza plusvalenza.
+
+- **Nexo, Credit Line e carta in modalità credito**: l'export CSV di chi usa il fido e la Nexo Card in credito finiva quasi tutto fra le righe scartate. Ora cashback, scambi sulla garanzia ed euro che saldano il debito diventano movimenti.
+
+- **Nexo, prestiti dal fido classificati da soli**: importando un CSV di Nexo i fondi di un prestito preso dal fido diventano *PRESTITO - RICEZIONE FONDI* e gli euro che saldano il debito una restituzione pagata in euro.
+
+- **Carte**: la scheda *Carte* mostra anche le spese della Nexo Card in credito, lette dai file CSV di Nexo importati e convertite in euro.
+
+**Correzione di bug**
+
+- **Posizioni Orca su Solana, SOL dell'affitto**: i circa 0,007 SOL di affitto versati all'apertura di una posizione Orca, che tornano alla chiusura, entravano nello scambio con l'NFT. Ora restano SOL del wallet.
+
+- **Sblocco del collaterale e rientro da piattaforma rifiutati**: la classificazione si fermava se in tutto l'archivio c'era un prelievo non classificato della stessa moneta, anche su un altro wallet. Ora lo sblocco non si ferma più e il rientro guarda solo lo stesso wallet, elencando i prelievi.
+
+- **Backup, dati che mancavano**: il backup non salvava le categorie delle spese con carta scelte a mano, i saldi della carta Crypto.com scritti nel tab *ISEE*, gli indirizzi dei wallet Bitcoin con più indirizzi e le scelte sui movimenti scartati. Ora li comprende.
+
+- **Finestra del LiFo, pile vuote alla seconda apertura**: riaprendo la finestra del LiFo di un movimento le pile con i lotti rimasti comparivano vuote. Ora si vedono a ogni apertura.
+
+- **Computer con un fuso orario diverso da quello italiano**: su un computer con un altro fuso l'importazione da CSV generico usava l'ora del computer e un movimento poteva entrare due volte, dal CSV e dalle API. Ora tutto il programma lavora con l'ora italiana.
+
+- **Node.js su Linux e macOS**: un'installazione interrotta di Node.js restava rotta, e sui processori ARM veniva scaricata la versione per Intel. Ora un'installazione incompleta si rifà da sola e sui processori ARM si scarica la versione giusta.
+
+- **Quantità in notazione scientifica, ultimi casi**: nel quadro W/RW e nell'importazione dall'app Crypto.com una quantità piccolissima scritta in notazione scientifica poteva essere letta male. Ora è letta correttamente anche lì.
+
 ## Versione 1.0.66.11
 
 Questa versione porta il giro completo dei prestiti in cripto, con la restituzione al valore del prestito e AAVE versione 3 classificato da solo, dà un nome a ogni NFT e aggiunge l'importazione di una transazione singola dalla blockchain. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

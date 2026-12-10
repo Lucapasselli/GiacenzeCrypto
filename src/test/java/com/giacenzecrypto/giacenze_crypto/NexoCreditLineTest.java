@@ -269,11 +269,11 @@ class NexoCreditLineTest {
         NexoCreditLine.Applica(piano(), Principale.MappaCryptoWallet, Set.of());
         assertArrayEquals(new String[]{"USDC", "80.4"}, Prestiti.DebitoRestituzione(e2));
 
-        //Arriva il file dell'anno prima: 170 dollari di spese della carta più vecchie, ancora da saldare
+        //Arriva un file con un periodo precedente: 170 dollari di spese della carta più vecchie (gennaio), ancora da saldare
         spesaCarta("V1", "USDX", "170", "2026-01-15 9:00:00");
         NexoCreditLine.Esito esito = NexoCreditLine.Applica(piano(), Principale.MappaCryptoWallet, Set.of());
 
-        //E1 (30) e E2 (150) pagano i 170 della carta vecchia e 10 della spesa di novembre, E3 (170) i 90 rimasti di quella e 80 del prestito
+        //E1 (30) e E2 (150) pagano i 170 della carta di gennaio e 10 della spesa di marzo, E3 (170) i 90 rimasti di quella e 80 del prestito
         assertEquals(new NexoCreditLine.Esito(0, 1, 1), esito);
         assertEquals("", e2[18], "E2 non tocca più il prestito: torna un prelievo");
         assertEquals("PRELIEVO FIAT", e2[5]);

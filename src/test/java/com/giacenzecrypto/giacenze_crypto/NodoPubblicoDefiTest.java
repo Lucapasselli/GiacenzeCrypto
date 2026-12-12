@@ -50,6 +50,8 @@ class NodoPubblicoDefiTest {
         BigInteger value = BigInteger.ZERO, gas = BigInteger.valueOf(21000), prezzo = BigInteger.valueOf(1_000_000_000),
                 l1 = BigInteger.ZERO, interno = BigInteger.ZERO;
         boolean ok = true;
+        /** Copia di una transazione di sistema messa nel blocco da alcuni nodi di HyperEVM: gas a zero, saldo gia' contato */
+        boolean copiaDiSistema = false;
         List<JsonObject> logs = new ArrayList<>();
     }
 
@@ -58,6 +60,8 @@ class NodoPubblicoDefiTest {
         final TreeMap<Long, List<Tx>> blocchi = new TreeMap<>();
         /** Saldi dei token del wallet per blocco: contratto -> (blocco da cui vale -> saldo). */
         final Map<String, TreeMap<Long, BigInteger>> saldi = new HashMap<>();
+        /** Errore di {@code eth_getBlockReceipts} (la catena finta non ha le ricevute del blocco). */
+        String erroreRicevute;
         /** Token il cui saldo cresce di 1 a ogni blocco a partire da un blocco, senza log. */
         final Map<String, Long> ribasanti = new HashMap<>();
         String codice = "0x";
@@ -71,6 +75,30 @@ class NodoPubblicoDefiTest {
         long maxTratto = Long.MAX_VALUE;
         /** Valore dello slot del beacon dei contratti in {@link #contratti} */
         String beacon = "0x" + "0".repeat(64);
+        /** Blocchi in cui getEthBalance di Multicall3 risponde una volta col saldo sbagliato (un nodo sotto carico) */
+        final Map<Long, BigInteger> multicallFalso = new HashMap<>();
+        /** Blocchi in cui eth_getBalance risponde una volta col saldo sbagliato */
+        final Map<Long, BigInteger> getBalanceFalso = new HashMap<>();
+        /** Primo blocco di cui il "nodo" ha lo stato: prima risponde come drpc su Robinhood */
+        long primoStato = 0;
+        /** Transazioni di sistema per blocco (HyperEVM): fuori dalle transazioni del blocco e da eth_getLogs */
+        final TreeMap<Long, List<JsonObject>> sistema = new TreeMap<>();
+        /** Blocchi di Arbitrum: ognuno comincia con la transazione interna di ArbOS (tipo 0x6a) */
+        boolean arbitrum = false;
+        /** Se ogni blocco ha anche una transazione d'altri ({@code 0xaltra<blocco>}), che non deve entrare */
+        boolean altra = true;
+
+        /** Una transazione di sistema che porta moneta della rete ({@code valore}) o fa un transfer di token ({@code input}). */
+        void sistema(long blocco, String hash, String da, String a, BigInteger valore, String input) {
+            JsonObject t = new JsonObject();
+            t.addProperty("hash", hash);
+            t.addProperty("from", da);
+            t.addProperty("to", a);
+            t.addProperty("value", "0x" + valore.toString(16));
+            t.addProperty("input", input);
+            t.addProperty("gasPrice", "0x0");
+            sistema.computeIfAbsent(blocco, k -> new ArrayList<>()).add(t);
+        }
 
         Catena(long testa) {
             this.testa = testa;
@@ -100,6 +128,7 @@ class NodoPubblicoDefiTest {
             BigInteger s = ETH.multiply(BigInteger.TEN); //10 ETH iniziali, dal blocco 0
             for (Map.Entry<Long, List<Tx>> e : blocchi.headMap(b, true).entrySet()) {
                 for (Tx t : e.getValue()) {
+                    if (t.copiaDiSistema) continue;
                     if (t.from.equals(W)) {
                         s = s.subtract(t.gas.multiply(t.prezzo)).subtract(t.l1);
                         if (t.ok && !t.to.equals(W)) s = s.subtract(t.value);
@@ -107,6 +136,11 @@ class NodoPubblicoDefiTest {
                         s = s.add(t.value);
                     }
                     if (t.ok) s = s.add(t.interno);
+                }
+            }
+            for (Map.Entry<Long, List<JsonObject>> e : sistema.headMap(b, true).entrySet()) {
+                for (JsonObject t : e.getValue()) {
+                    if (t.get("to").getAsString().equals(W)) s = s.add(new BigInteger(t.get("value").getAsString().substring(2), 16));
                 }
             }
             return s;
@@ -124,18 +158,41 @@ class NodoPubblicoDefiTest {
         public JsonElement chiama(NodoPubblicoDefi.Uso uso, String metodo, JsonArray p) throws Exception {
             chiamate++;
             if (guasto) throw new Exception("nodo giu'");
+            if (primoStato > 0 && (metodo.equals("eth_getTransactionCount") || metodo.equals("eth_getBalance") || metodo.equals("eth_call"))
+                    && p.get(1).getAsString().startsWith("0x") && Blocco(p.get(1)) < primoStato) {
+                throw new Exception("{\"message\":\"Unknown state. First available state is " + primoStato + "\",\"code\":27}");
+            }
             switch (metodo) {
                 case "eth_getCode": return new JsonPrimitive(contratti.contains(p.get(0).getAsString()) ? "0x6001" : codice);
                 case "eth_getStorageAt": return new JsonPrimitive(contratti.contains(p.get(0).getAsString()) ? beacon : "0x" + "0".repeat(64));
                 case "eth_blockNumber": return new JsonPrimitive("0x" + Long.toHexString(testa + 3));
                 case "eth_getTransactionCount": return Hex(nonce(Blocco(p.get(1))));
-                case "eth_getBalance": return Hex(eth(Blocco(p.get(1))));
+                case "eth_getBalance": {
+                    BigInteger falso = getBalanceFalso.remove(Blocco(p.get(1)));
+                    return Hex(falso != null ? falso : eth(Blocco(p.get(1))));
+                }
                 case "eth_call": return Call(p.get(0).getAsJsonObject(), p.get(1));
                 case "eth_getBlockByNumber": return Blocco(Blocco(p.get(0)));
                 case "eth_getLogs": return Logs(p.get(0).getAsJsonObject());
                 case "eth_getTransactionReceipt": return Ricevuta(p.get(0).getAsString());
+                case "eth_getBlockReceipts": {
+                    //Come NodiPubblici: un metodo che il nodo non ha arriva a chi chiama come MetodoAssente, il resto com'e'
+                    String m = erroreRicevute != null ? erroreRicevute : "metodo non previsto " + metodo;
+                    if (NodoPubblicoDefi.NodiPubblici.MetodoNonDisponibile(m)) throw new NodoPubblicoDefi.NodiPubblici.MetodoAssente(m);
+                    throw new Exception(m);
+                }
+                case "eth_getSystemTxsByBlockNumber": {
+                    if (uso != NodoPubblicoDefi.Uso.SISTEMA) throw new Exception("transazioni di sistema chieste al nodo sbagliato");
+                    JsonArray r = new JsonArray();
+                    sistema.getOrDefault(Blocco(p.get(0)), List.of()).forEach(r::add);
+                    return r;
+                }
                 default: throw new Exception("metodo non previsto " + metodo);
             }
+        }
+
+        static String HashBlocco(long b) {
+            return "0x" + String.format("%064x", b + 0xb10cL);
         }
 
         static long Blocco(JsonElement e) {
@@ -159,7 +216,10 @@ class NodoPubblicoDefiTest {
                     int el = contenuto + new BigInteger(data.substring(contenuto + i * 64, contenuto + i * 64 + 64), 16).intValueExact() * 2;
                     String target = "0x" + data.substring(el + 24, el + 64);
                     String sel = data.substring(el + 256, el + 264);
-                    if (sel.equals(Trans_XLayer.SEL_GET_ETH_BALANCE)) ris.add(eth(b));
+                    if (sel.equals(Trans_XLayer.SEL_GET_ETH_BALANCE)) {
+                        BigInteger falso = multicallFalso.remove(b);
+                        ris.add(falso != null ? falso : eth(b));
+                    }
                     else ris.add(token(target, b));
                 }
                 return new JsonPrimitive(Aggregate3Risultato(ris));
@@ -173,23 +233,36 @@ class NodoPubblicoDefiTest {
 
         JsonObject Blocco(long b) {
             JsonObject o = new JsonObject();
+            o.addProperty("hash", HashBlocco(b));
             o.addProperty("timestamp", "0x" + Long.toHexString(1_700_000_000L + b * 2));
             JsonArray txs = new JsonArray();
+            if (arbitrum) {
+                JsonObject arbos = new JsonObject();
+                arbos.addProperty("hash", "0xarbos" + b);
+                arbos.addProperty("type", NodoPubblicoDefi.Scansione.TIPO_INTERNA_ARBOS);
+                arbos.addProperty("from", NodoPubblicoDefi.Scansione.MITTENTE_ARBOS);
+                arbos.addProperty("to", NodoPubblicoDefi.Scansione.MITTENTE_ARBOS);
+                arbos.addProperty("value", "0x0");
+                txs.add(arbos);
+            }
             for (Tx t : blocchi.getOrDefault(b, List.of())) {
                 JsonObject j = new JsonObject();
                 j.addProperty("hash", t.hash);
                 j.addProperty("from", t.from);
                 j.addProperty("to", t.to);
                 j.addProperty("value", "0x" + t.value.toString(16));
+                j.addProperty("gasPrice", "0x" + (t.copiaDiSistema ? "0" : t.prezzo.toString(16)));
                 txs.add(j);
             }
             //una transazione d'altri nello stesso blocco, che non deve entrare
-            JsonObject altra = new JsonObject();
-            altra.addProperty("hash", "0xaltra" + b);
-            altra.addProperty("from", X);
-            altra.addProperty("to", ROUTER);
-            altra.addProperty("value", "0x5");
-            txs.add(altra);
+            if (altra) {
+                JsonObject altra = new JsonObject();
+                altra.addProperty("hash", "0xaltra" + b);
+                altra.addProperty("from", X);
+                altra.addProperty("to", ROUTER);
+                altra.addProperty("value", "0x5");
+                txs.add(altra);
+            }
             o.add("transactions", txs);
             return o;
         }
@@ -284,8 +357,12 @@ class NodoPubblicoDefiTest {
         return "0x" + Trans_XLayer.Parola("20") + Trans_XLayer.Parola(Integer.toHexString(b.length)) + dati;
     }
 
+    /**
+     * Scansione dal blocco 2: la catena finta ha 10 ETH e i saldi dei token gia' dal blocco 0, che da li' darebbero l'avviso
+     * dell'allocazione alla genesi ({@link #unSaldoGiaPresenteAllaGenesiDaUnAvviso}).
+     */
     static NodoPubblicoDefi.Esito Scansiona(Catena c, Set<String> token) {
-        return new NodoPubblicoDefi.Scansione(CONF, c, W, null, null, 0).Esegui(1, token);
+        return new NodoPubblicoDefi.Scansione(CONF, c, W, null, null, 0).Esegui(2, token);
     }
 
     static List<JSONObject> Righe(JSONArray a, String hash) {
@@ -341,6 +418,29 @@ class NodoPubblicoDefiTest {
         assertEquals("Claim on: esempio.com", air.get(0).getString("tokenSymbol"), "il nome resta com'e', SCAM compresi");
         assertEquals("12", air.get(0).getString("tokenDecimal"));
         assertEquals(0, e.txlistinternal().length());
+    }
+
+    /**
+     * Un token entrato da terzi (nessuna transazione del wallet) e poi uscito dal wallet: ai due estremi della storia il saldo e'
+     * zero, e la ricerca da capo del token, scoperto nell'uscita, non vedeva l'entrata (xyETH su Linea, misurato l'11/12/2026).
+     * Ora il tratto si taglia ai blocchi dove il token e' gia' comparso nei log.
+     */
+    @Test
+    void unTokenEntratoDaTerziEPoiUscitoSiTrovaTutto() {
+        Catena c = new Catena(100_000);
+        Tx entrata = c.tx(30_000, "0xentrata", X, ROUTER);
+        entrata.logs.add(Log(NUOVO, NodoPubblicoDefi.TOPIC_TRANSFER, ROUTER, W, BigInteger.valueOf(42), "0xentrata"));
+        c.saldo(NUOVO, 30_000, BigInteger.valueOf(42));
+        Tx uscita = c.tx(60_000, "0xuscita", W, NUOVO);
+        uscita.logs.add(Log(NUOVO, NodoPubblicoDefi.TOPIC_TRANSFER, W, X, BigInteger.valueOf(42), "0xuscita"));
+        c.saldo(NUOVO, 60_000, BigInteger.ZERO);
+
+        NodoPubblicoDefi.Esito e = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertEquals(1, Righe(e.tokentx(), "0xuscita").size());
+        assertEquals(1, Righe(e.tokentx(), "0xentrata").size(), "l'entrata da terzi prima dell'uscita va trovata");
+        assertEquals(2, e.blocchi());
     }
 
     @Test
@@ -404,6 +504,24 @@ class NodoPubblicoDefiTest {
         assertEquals(0, e.tokentx().length());
     }
 
+    /**
+     * Un saldo gia' presente al blocco 0 (allocazione alla genesi: un wallet di Berachain con 89,33 BERA, misurato l'11/12/2026)
+     * non ha una transazione e non diventa un movimento. Prima la prima importazione lo lasciava fuori in silenzio, ora lo dice
+     * un avviso. Se si parte da un blocco successivo (importazioni seguenti) l'avviso non c'e'.
+     */
+    @Test
+    void unSaldoGiaPresenteAllaGenesiDaUnAvviso() {
+        Catena c = new Catena(10_000);
+        c.tx(4_000, "0xinvio", W, X).value = ETH;
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(CONF, c, W, null, null, 0).Esegui(1, new LinkedHashSet<>(CONF.tokenNoti()));
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertEquals(1, e.avvisi().stream().filter(a -> a.startsWith("Al blocco 0 (genesi della rete) il wallet aveva gia' 10 ETH")).count(),
+                String.join("\n", e.avvisi()));
+        assertEquals(1, Righe(e.txlist(), "0xinvio").size(), "il resto si importa come sempre");
+        NodoPubblicoDefi.Esito dopo = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+        assertTrue(dopo.avvisi().stream().noneMatch(a -> a.contains("genesi")), String.join("\n", dopo.avvisi()));
+    }
+
     @Test
     void lEthInternoDiUnaSolaTransazioneSiRicavaDalSaldo() {
         Catena c = new Catena(10_000);
@@ -425,6 +543,127 @@ class NodoPubblicoDefiTest {
         assertEquals(1, weth.size(), "Withdrawal del token avvolto come trasferimento in uscita");
         assertEquals(W, weth.get(0).getString("from"));
         assertTrue(e.avvisi().isEmpty(), "WETH non e' un token a saldo variabile: " + e.avvisi());
+    }
+
+    /**
+     * Moneta della rete entrata senza transazione ne' log del wallet (cashback di un contratto): servono le ricevute del
+     * blocco o la traccia. Se nessun nodo le da' (la catena finta non ha nessuno dei due metodi, come Alchemy pubblico su
+     * World per le ricevute) il wallet non fallisce: un avviso, e niente riga inventata.
+     */
+    @Test
+    void senzaRicevuteDelBloccoIlWalletNonFallisce() {
+        Catena c = new Catena(10_000);
+        c.erroreRicevute = "{\"code\":-32601,\"message\":\"the method eth_getBlockReceipts does not exist/is not available\"}";
+        Tx t = c.tx(6_000, "0xcashback", X, ROUTER);
+        t.interno = ETH.divide(BigInteger.TEN);
+
+        NodoPubblicoDefi.Esito e = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.startsWith("Blocco 6000") && a.contains("senza una transazione")),
+                e.avvisi().toString());
+        assertEquals(0, e.txlistinternal().length());
+    }
+
+    /**
+     * Il simbolo della configurazione prende il posto di quello del contratto: sulla catena l'USDC del ponte di Arbitrum si chiama
+     * "USDC" come quello nativo, gli explorer lo chiamano "USDC.e". Senza, i due token avrebbero la stessa pila LIFO.
+     */
+    @Test
+    void ilSimboloDellaConfigurazioneSostituisceQuelloDelContratto() {
+        Catena c = new Catena(100_000);
+        Tx usdc = c.tx(20_000, "0xusdc", X, ROUTER);
+        usdc.logs.add(Log(USDC, NodoPubblicoDefi.TOPIC_TRANSFER, X, W, BigInteger.valueOf(5_000_000), "0xusdc"));
+        c.saldo(USDC, 20_000, BigInteger.valueOf(5_000_000));
+        NodoPubblicoDefi.Configurazione conf = new NodoPubblicoDefi.Configurazione("BASE", List.of("x"), List.of("x"), List.of("x"),
+                List.of(USDC, WETH), List.of(WETH), List.of(), 0, List.of(), Map.of(USDC, "USDC.e"));
+
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(conf, c, W, null, null, 0).Esegui(2, new LinkedHashSet<>(conf.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        List<JSONObject> righe = Righe(e.tokentx(), "0xusdc");
+        assertEquals(1, righe.size());
+        assertEquals("USDC.e", righe.get(0).getString("tokenSymbol"));
+        assertEquals("6", righe.get(0).getString("tokenDecimal"), "i decimali restano quelli del contratto");
+        //Senza la voce resta il simbolo del contratto
+        assertEquals("USDC", Righe(Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti())).tokentx(), "0xusdc").get(0).getString("tokenSymbol"));
+    }
+
+    /**
+     * Arbitrum, senza tracce gratuite: ETH ricevuto da uno scambio eseguito da un altro mittente (nessun log nomina il wallet).
+     * Il blocco ha una sola transazione oltre a quella interna di ArbOS, quindi la differenza e' sua.
+     */
+    @Test
+    void suArbitrumLaMonetaSenzaTracciaVaAllUnicaTransazioneDelBlocco() {
+        Catena c = new Catena(10_000);
+        c.arbitrum = true;
+        c.altra = false;
+        c.erroreRicevute = "{\"code\":-32601,\"message\":\"the method eth_getBlockReceipts does not exist/is not available\"}";
+        Tx t = c.tx(6_000, "0xscambio", X, ROUTER);
+        t.interno = ETH.divide(BigInteger.TEN);
+
+        NodoPubblicoDefi.Esito e = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        List<JSONObject> interne = Righe(e.txlistinternal(), "0xscambio");
+        assertEquals(1, interne.size(), e.avvisi().toString());
+        assertEquals(ETH.divide(BigInteger.TEN).toString(), interne.get(0).getString("value"));
+        assertEquals(W, interne.get(0).getString("to"));
+        assertEquals(ROUTER, interne.get(0).getString("from"));
+        assertTrue(e.avvisi().stream().noneMatch(a -> a.contains("senza una transazione") || a.contains("traccia")), e.avvisi().toString());
+    }
+
+    /** Con due transazioni nel blocco di Arbitrum non si sceglie: resta l'avviso, senza riga. */
+    @Test
+    void suArbitrumConPiuTransazioniNelBloccoNonSiSceglie() {
+        Catena c = new Catena(10_000);
+        c.arbitrum = true;
+        c.erroreRicevute = "{\"code\":-32601,\"message\":\"the method eth_getBlockReceipts does not exist/is not available\"}";
+        Tx t = c.tx(6_000, "0xscambio", X, ROUTER);
+        t.interno = ETH.divide(BigInteger.TEN);
+
+        NodoPubblicoDefi.Esito e = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertEquals(0, e.txlistinternal().length());
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.startsWith("Blocco 6000") && a.contains("senza una transazione")), e.avvisi().toString());
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.startsWith("Blocco 6000") && a.contains("traccia del blocco non disponibile")),
+                e.avvisi().toString());
+    }
+
+    /**
+     * Fuori da Arbitrum la regola non vale anche con una transazione sola: la moneta si muove anche fuori dalle transazioni
+     * del blocco (ponte xDAI su Gnosis, state-sync su Polygon, prelievi dei validatori su Ethereum).
+     */
+    @Test
+    void fuoriDaArbitrumUnaTransazioneSolaNonBasta() {
+        Catena c = new Catena(10_000);
+        c.altra = false;
+        c.erroreRicevute = "{\"code\":-32601,\"message\":\"the method eth_getBlockReceipts does not exist/is not available\"}";
+        Tx t = c.tx(6_000, "0xscambio", X, ROUTER);
+        t.interno = ETH.divide(BigInteger.TEN);
+
+        NodoPubblicoDefi.Esito e = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertEquals(0, e.txlistinternal().length());
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.startsWith("Blocco 6000") && a.contains("senza una transazione")), e.avvisi().toString());
+    }
+
+    /**
+     * Un errore passeggero sulle ricevute del blocco fa fallire il wallet come prima: la prossima importazione ripartirebbe
+     * dopo il blocco, e la moneta interna mai letta andrebbe persa per sempre.
+     */
+    @Test
+    void unErrorePasseggeroSulleRicevuteDelBloccoNonVieneSaltato() {
+        Catena c = new Catena(10_000);
+        c.erroreRicevute = "HTTP 502 Bad Gateway";
+        Tx t = c.tx(6_000, "0xcashback", X, ROUTER);
+        t.interno = ETH.divide(BigInteger.TEN);
+
+        NodoPubblicoDefi.Esito e = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+
+        assertFalse(e.completo());
     }
 
     @Test
@@ -487,6 +726,81 @@ class NodoPubblicoDefiTest {
         r.addProperty("operatorFeeScalar", "0xf4240");     //1e6: un wei per gas
         r.addProperty("operatorFeeConstant", "0x7");
         assertEquals(BigInteger.valueOf(21_000_000_000_100L + 21_000 + 7), NodoPubblicoDefi.Scansione.Commissione(r));
+    }
+
+    /** ZK Stack: la commissione e' quello che il mittente manda al bootloader meno il rimborso; con un paymaster e' zero. */
+    @Test
+    void suZkStackLaCommissioneEQuellaMandataAlBootloader() {
+        String boot = NodoPubblicoDefi.Scansione.BOOTLOADER_ZK, eth = NodoPubblicoDefi.Scansione.ETH_ZK;
+        JsonObject r = new JsonObject();
+        r.addProperty("gasUsed", "0x5208");
+        r.addProperty("effectiveGasPrice", "0x3b9aca00");
+        JsonArray logs = new JsonArray();
+        logs.add(Log(eth, NodoPubblicoDefi.TOPIC_TRANSFER, W, boot, BigInteger.valueOf(100), "0xa"));
+        logs.add(Log(eth, NodoPubblicoDefi.TOPIC_TRANSFER, boot, W, BigInteger.valueOf(30), "0xa"));
+        logs.add(Log(eth, NodoPubblicoDefi.TOPIC_TRANSFER, W, X, BigInteger.valueOf(999), "0xa"));
+        r.add("logs", logs);
+        assertEquals(BigInteger.valueOf(70), NodoPubblicoDefi.Scansione.CommissioneZk(r, W));
+        JsonObject pagaAltri = r.deepCopy();
+        JsonArray soloPaymaster = new JsonArray();
+        soloPaymaster.add(Log(eth, NodoPubblicoDefi.TOPIC_TRANSFER, X, boot, BigInteger.valueOf(100), "0xa"));
+        pagaAltri.add("logs", soloPaymaster);
+        assertEquals(BigInteger.ZERO, NodoPubblicoDefi.Scansione.CommissioneZk(pagaAltri, W), "paga il paymaster");
+    }
+
+    /**
+     * ZK Stack (Abstract): un wallet con codice (Abstract Global Wallet) si legge, e l'ETH mandato da un contratto in una
+     * transazione d'altri si ricava dal Transfer del contratto dell'ETH, senza tracce. Lo stesso Transfer non diventa un token.
+     */
+    @Test
+    void suZkStackUnContoConCodiceSiLeggeEdLEthInternoVieneDaiTransfer() {
+        Catena c = new Catena(10_000);
+        c.codice = "0x6001";
+        c.erroreRicevute = "{\"code\":-32601,\"message\":\"the method eth_getBlockReceipts does not exist/is not available\"}";
+        Tx t = c.tx(6_000, "0xscambio", X, ROUTER);
+        t.interno = ETH.divide(BigInteger.TEN);
+        t.logs.add(Log(NodoPubblicoDefi.Scansione.ETH_ZK, NodoPubblicoDefi.TOPIC_TRANSFER, ROUTER, W, ETH.divide(BigInteger.TEN), "0xscambio"));
+        NodoPubblicoDefi.Configurazione zk = new NodoPubblicoDefi.Configurazione("ABSTRACT", List.of("x"), List.of("x"), List.of(),
+                List.of(USDC, WETH), List.of(WETH), List.of(), 0, List.of(NodoPubblicoDefi.Scansione.ETH_ZK), Map.of(), true);
+
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(zk, c, W, null, null, 0).Esegui(2, new LinkedHashSet<>(zk.tokenNoti()));
+
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        List<JSONObject> interne = Righe(e.txlistinternal(), "0xscambio");
+        assertEquals(1, interne.size(), e.avvisi().toString());
+        assertEquals(ETH.divide(BigInteger.TEN).toString(), interne.get(0).getString("value"));
+        assertEquals(ROUTER, interne.get(0).getString("from"));
+        assertTrue(Righe(e.tokentx(), "0xscambio").isEmpty(), "il contratto dell'ETH non e' un token");
+        assertTrue(e.avvisi().isEmpty(), e.avvisi().toString());
+        //Senza zkStack lo stesso wallet con codice si rifiuta
+        NodoPubblicoDefi.Esito no = Scansiona(c, new LinkedHashSet<>(CONF.tokenNoti()));
+        assertFalse(no.completo());
+        assertTrue(no.avvisi().stream().anyMatch(a -> a.contains("ha del codice")), no.avvisi().toString());
+    }
+
+    /**
+     * Le epoche di Mantle (misurate sul saldo del mittente l'11/12/2026): Mantle v2 ({@code tokenRatio}, senza quota operatore)
+     * scrive la {@code l1Fee} ma la fa pagare dentro il gas. Con Jovian ({@code daFootprintGasScalar}) la quota operatore e'
+     * gasUsed x scalare x 100, non piu' / 1e6.
+     */
+    @Test
+    void laCommissioneSegueLeEpocheDiMantleEJovian() {
+        JsonObject v2 = new JsonObject();
+        v2.addProperty("gasUsed", "0x5208");               //21000
+        v2.addProperty("effectiveGasPrice", "0x3b9aca00");  //1 gwei
+        v2.addProperty("l1Fee", "0x64");
+        v2.addProperty("tokenRatio", "0xa86");
+        assertEquals(BigInteger.valueOf(21_000_000_000_000L), NodoPubblicoDefi.Scansione.Commissione(v2), "Mantle v2: solo il gas");
+        JsonObject jovian = v2.deepCopy();
+        jovian.addProperty("operatorFeeScalar", "0x5f5e100"); //1e8
+        jovian.addProperty("operatorFeeConstant", "0x0");
+        jovian.addProperty("daFootprintGasScalar", "0x190");
+        assertEquals(BigInteger.valueOf(21_000_000_000_000L + 100 + 21_000L * 100_000_000L * 100), NodoPubblicoDefi.Scansione.Commissione(jovian),
+                "Jovian: gas, quota L1 e operatore x 100");
+        JsonObject isthmus = jovian.deepCopy();
+        isthmus.remove("daFootprintGasScalar");
+        assertEquals(BigInteger.valueOf(21_000_000_000_000L + 100 + 21_000L * 100), NodoPubblicoDefi.Scansione.Commissione(isthmus),
+                "Isthmus: operatore / 1e6");
     }
 
     @Test
@@ -565,6 +879,11 @@ class NodoPubblicoDefiTest {
         assertTrue(r.get(2).scarto().contains("gia' seguito"), "token dell'elenco della rete");
         assertTrue(r.get(3).scarto().contains("gia' seguito"), "token dell'archivio, SCAM compresi");
         assertTrue(r.get(4).scarto().contains("non e' un contratto"));
+        //Un contratto di sistema che riporta la moneta della rete (ZK Stack 0x...800a, Mantle 0xdead...0000) non si aggiunge
+        NodoPubblicoDefi.Configurazione zk = new NodoPubblicoDefi.Configurazione("ABSTRACT", List.of("x"), List.of("x"), List.of(),
+                List.of(USDC), List.of(), List.of(), 0, List.of(NodoPubblicoDefi.Scansione.ETH_ZK), Map.of(), true);
+        List<NodoPubblicoDefi.InfoToken> s = NodoPubblicoDefi.LeggiToken(zk, c, W, List.of(NodoPubblicoDefi.Scansione.ETH_ZK), Set.of());
+        assertTrue(s.get(0).scarto().contains("contratto di sistema"), s.get(0).scarto());
     }
 
     @Test
@@ -623,5 +942,205 @@ class NodoPubblicoDefiTest {
                 Set.of(), Set.of(), Set.of());
 
         assertFalse(e.completo());
+    }
+
+    /**
+     * HyperEVM: HYPE e token arrivati da HyperCore sono transazioni di sistema, fuori dalle transazioni del blocco e da
+     * eth_getLogs. Senza leggerle il HYPE restava un residuo senza transazione e il token sembrava ribasarsi.
+     */
+    @Test
+    void hyperEvmLeTransazioniDiSistemaPortanoHypeEToken() {
+        String sistemaHype = "0x2222222222222222222222222222222222222222";
+        String sistemaToken = "0x2000000000000000000000000000000000000000";
+        Catena c = new Catena(10_000);
+        //HYPE da HyperCore, nessuna transazione del wallet nel blocco
+        c.sistema(1_000, "0xsishype", sistemaHype, W, ETH, "0x");
+        //USDC da HyperCore: transfer(W, 7 USDC) chiamato dall'indirizzo di sistema sul contratto del token
+        String transfer = "0xa9059cbb" + Trans_XLayer.Parola(W) + Trans_XLayer.Parola(Long.toHexString(7_000_000));
+        c.sistema(2_000, "0xsisusdc", sistemaToken, USDC, BigInteger.ZERO, transfer);
+        c.saldo(USDC, 2_000, BigInteger.valueOf(7_000_000));
+        //nello stesso blocco una transazione di sistema per un altro wallet, che non deve entrare
+        c.sistema(2_000, "0xsisaltro", sistemaToken, USDC, BigInteger.ZERO,
+                "0xa9059cbb" + Trans_XLayer.Parola(X) + Trans_XLayer.Parola(Long.toHexString(3_000_000)));
+        //USDC da HyperCore come succede davvero: il sistema chiama transfer(W, 4 USDC) su un contratto intermedio, che gira
+        //al wallet l'USDC vero (il saldo del contratto intermedio nel wallet non cambia)
+        String intermedio = "0x6b9e000000000000000000000000000000000000";
+        c.sistema(2_500, "0xsisintermedio", sistemaToken, intermedio, BigInteger.ZERO,
+                "0xa9059cbb" + Trans_XLayer.Parola(W) + Trans_XLayer.Parola(Long.toHexString(4_000_000)));
+        c.saldo(USDC, 2_500, BigInteger.valueOf(11_000_000));
+        //un trasferimento di sistema di un token che il saldo non conferma: avviso, nessuna riga
+        c.sistema(2_700, "0xsisnulla", sistemaToken, intermedio, BigInteger.ZERO,
+                "0xa9059cbb" + Trans_XLayer.Parola(W) + Trans_XLayer.Parola(Long.toHexString(9)));
+        c.sistema(2_700, "0xsishype2", sistemaHype, W, BigInteger.ONE, "0x");
+        //il wallet rimanda mezzo HYPE a HyperCore con una transazione normale
+        Tx ritorno = c.tx(3_000, "0xritorno", W, sistemaHype);
+        ritorno.value = ETH.divide(BigInteger.TWO);
+        //alcuni nodi mettono le transazioni di sistema anche nel blocco, gas a zero e un altro hash, con i loro log
+        Tx copiaHype = c.tx(1_000, "0xcopiahype", sistemaHype, W);
+        copiaHype.value = ETH;
+        copiaHype.copiaDiSistema = true;
+        Tx copiaUsdc = c.tx(2_000, "0xcopiausdc", sistemaToken, USDC);
+        copiaUsdc.copiaDiSistema = true;
+        copiaUsdc.logs.add(Log(USDC, NodoPubblicoDefi.TOPIC_TRANSFER, sistemaToken, W, BigInteger.valueOf(7_000_000), "0xcopiausdc"));
+
+        //il wallet manda USDC a HyperCore: il contratto intermedio emette anche un suo Transfer, che non e' un token
+        Tx versoCore = c.tx(3_500, "0xversocore", W, intermedio);
+        versoCore.logs.add(Log(USDC, NodoPubblicoDefi.TOPIC_TRANSFER, W, intermedio, BigInteger.valueOf(1_000_000), "0xversocore"));
+        versoCore.logs.add(Log(intermedio, NodoPubblicoDefi.TOPIC_TRANSFER, W, sistemaToken, BigInteger.valueOf(1_000_000_000_000L), "0xversocore"));
+        c.saldo(USDC, 3_500, BigInteger.valueOf(10_000_000));
+        NodoPubblicoDefi.Configurazione hyper = new NodoPubblicoDefi.Configurazione("HYPEREVM", List.of("x"), List.of("x"),
+                List.of(), List.of(USDC), List.of(), List.of("y"), 0, List.of(intermedio));
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(hyper, c, W, null, null, 0).Esegui(2, Set.of(USDC));
+        assertTrue(e.completo(), e.avvisi().toString());
+        assertEquals(1, e.avvisi().size(), "solo l'avviso del token non individuato: " + e.avvisi());
+        assertTrue(e.avvisi().get(0).contains("0xsisnulla"), e.avvisi().toString());
+        List<JSONObject> intermedioRighe = Righe(e.tokentx(), "0xsisintermedio");
+        assertEquals(1, intermedioRighe.size());
+        assertEquals(USDC, intermedioRighe.get(0).getString("contractAddress"), "il token e' l'USDC che arriva, non il contratto chiamato");
+        assertEquals(intermedio, intermedioRighe.get(0).getString("from"));
+        assertEquals("4000000", intermedioRighe.get(0).getString("value"));
+        assertTrue(Righe(e.tokentx(), "0xsisnulla").isEmpty());
+        List<JSONObject> righeVersoCore = Righe(e.tokentx(), "0xversocore");
+        assertEquals(1, righeVersoCore.size(), "solo l'USDC: il Transfer del contratto intermedio si ignora");
+        assertEquals(USDC, righeVersoCore.get(0).getString("contractAddress"));
+        List<JSONObject> hype = Righe(e.txlist(), "0xsishype");
+        assertEquals(1, hype.size());
+        assertEquals(sistemaHype, hype.get(0).getString("from"));
+        assertEquals(W, hype.get(0).getString("to"));
+        assertEquals(ETH.toString(), hype.get(0).getString("value"));
+        assertEquals("0", hype.get(0).getString("commissioneWei"));
+        List<JSONObject> usdc = Righe(e.tokentx(), "0xsisusdc");
+        assertEquals(1, usdc.size());
+        assertEquals("7000000", usdc.get(0).getString("value"));
+        assertEquals(W, usdc.get(0).getString("to"));
+        assertEquals(USDC, usdc.get(0).getString("contractAddress"));
+        assertTrue(Righe(e.tokentx(), "0xsisaltro").isEmpty(), "un trasferimento di sistema per un altro wallet");
+        assertEquals(1, Righe(e.txlist(), "0xritorno").size());
+        assertTrue(Righe(e.txlistinternal(), "0xsishype").isEmpty(), "il HYPE di sistema non e' moneta interna");
+        assertTrue(Righe(e.txlist(), "0xcopiahype").isEmpty() && Righe(e.tokentx(), "0xcopiausdc").isEmpty(),
+                "la copia nel blocco, con l'hash del nodo, non entra: vale l'elenco ufficiale");
+    }
+
+    /** Sulle altre reti le transazioni di sistema non si chiedono: nessun nodo le da'. */
+    @Test
+    void senzaNodiDiSistemaNonSiChiedono() {
+        Catena c = new Catena(10_000);
+        c.sistema(1_000, "0xsishype", "0x2222222222222222222222222222222222222222", W, ETH, "0x");
+        c.erroreRicevute = "the method eth_getBlockReceipts does not exist/is not available";
+        NodoPubblicoDefi.Esito e = Scansiona(c, Set.of(USDC));
+        assertTrue(e.completo(), e.avvisi().toString());
+        assertTrue(Righe(e.txlist(), "0xsishype").isEmpty());
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.contains("senza una transazione individuata")),
+                "senza leggerle il HYPE resta un residuo, con l'avviso: " + e.avvisi());
+    }
+
+    /**
+     * Robinhood: drpc non ha lo stato del blocco 0 ("First available state is 1"). Col blocco iniziale della rete la prima
+     * importazione parte da li', e un saldo gia' presente a quel blocco da' l'avviso come alla genesi.
+     */
+    @Test
+    void unaReteSenzaLoStatoDelBloccoZeroParteDalBloccoIniziale() {
+        Catena c = new Catena(10_000);
+        c.primoStato = 1;
+        c.tx(4_000, "0xinvio", W, X).value = ETH;
+        NodoPubblicoDefi.Esito senza = new NodoPubblicoDefi.Scansione(CONF, c, W, null, null, 0).Esegui(1, Set.of(USDC));
+        assertFalse(senza.completo(), "dal blocco 0 il nodo non risponde");
+        NodoPubblicoDefi.Configurazione daUno = new NodoPubblicoDefi.Configurazione("BASE", List.of("x"), List.of("x"), List.of("x"),
+                List.of(USDC), List.of(WETH), List.of(), 1);
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(daUno, c, W, null, null, 0).Esegui(1, Set.of(USDC));
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertEquals(1, Righe(e.txlist(), "0xinvio").size());
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.startsWith("Al blocco 1 (il primo che i nodi pubblici leggono)")), e.avvisi().toString());
+    }
+
+    /**
+     * D6: alla prima importazione i saldi al primo blocco letto diventano il saldo iniziale, depositi da classificare con l'hash
+     * del blocco, compresi i token scoperti dopo nei log. Senza (wallet gia' in archivio) resta l'avviso.
+     */
+    @Test
+    void allaPrimaImportazioneISaldiDelPrimoBloccoSonoIlSaldoIniziale() {
+        Catena c = new Catena(10_000);
+        c.saldo(USDC, 0, BigInteger.valueOf(3_000_000));
+        //NUOVO c'era gia' al blocco 0 e il wallet lo sposta piu' avanti: si scopre dai log e ha anche lui il saldo iniziale
+        c.saldo(NUOVO, 0, BigInteger.valueOf(50));
+        Tx uscita = c.tx(4_000, "0xuscita", W, ROUTER);
+        uscita.logs.add(Log(NUOVO, NodoPubblicoDefi.TOPIC_TRANSFER, W, ROUTER, BigInteger.valueOf(50), "0xuscita"));
+        c.saldo(NUOVO, 4_000, BigInteger.ZERO);
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(CONF, c, W, null, null, 0).ConSaldoIniziale(true)
+                .Esegui(1, new LinkedHashSet<>(CONF.tokenNoti()));
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        String hash = Catena.HashBlocco(0);
+        List<JSONObject> moneta = Righe(e.txlist(), hash);
+        assertEquals(1, moneta.size());
+        assertEquals(ETH.multiply(BigInteger.TEN).toString(), moneta.get(0).getString("value"));
+        assertEquals(W, moneta.get(0).getString("to"));
+        assertEquals("1", moneta.get(0).getString(NodoPubblicoDefi.CAMPO_SALDO_INIZIALE));
+        assertEquals("0", moneta.get(0).getString("commissioneWei"));
+        List<JSONObject> token = Righe(e.tokentx(), hash);
+        assertEquals(java.util.Set.of(USDC, NUOVO), new java.util.HashSet<>(token.stream().map(r -> r.getString("contractAddress")).toList()));
+        for (JSONObject r : token) assertEquals("1", r.getString(NodoPubblicoDefi.CAMPO_SALDO_INIZIALE));
+        assertEquals(1, Righe(e.tokentx(), "0xuscita").size(), "il movimento dopo si legge come sempre");
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.contains("importati come saldo iniziale, da classificare")), e.avvisi().toString());
+        assertFalse(e.avvisi().stream().anyMatch(a -> a.contains("non importati")), e.avvisi().toString());
+    }
+
+    /** Un archivio che finisce prima del primo blocco letto dai nodi: il tratto in mezzo non si legge e lo dice un avviso. */
+    @Test
+    void ilTrattoPrimaDelBloccoInizialeNonSparisceInSilenzio() {
+        Catena c = new Catena(10_000);
+        c.tx(4_000, "0xinvio", W, X).value = ETH;
+        NodoPubblicoDefi.Configurazione daCento = new NodoPubblicoDefi.Configurazione("BASE", List.of("x"), List.of("x"), List.of("x"),
+                List.of(USDC), List.of(WETH), List.of(), 100);
+        NodoPubblicoDefi.Esito e = new NodoPubblicoDefi.Scansione(daCento, c, W, null, null, 0).Esegui(50, Set.of(USDC));
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.startsWith("I movimenti dal blocco 50 al blocco 100")), e.avvisi().toString());
+        assertEquals(1, Righe(e.txlist(), "0xinvio").size());
+    }
+
+    /**
+     * Un nodo sotto carico risponde a una lettura storica con un saldo sbagliato (HyperEVM): il saldo compare e sparisce in due
+     * blocchi di fila. La rilettura con eth_getBalance lo smentisce: nessun avviso di moneta senza transazione.
+     */
+    @Test
+    void unSaldoSbagliatoDelNodoSiSmentisceRileggendo() {
+        Catena c = new Catena(10_000);
+        c.tx(4_000, "0xinvio", W, X).value = ETH;
+        c.multicallFalso.put(6_000L, ETH.multiply(BigInteger.valueOf(42)));
+        NodoPubblicoDefi.Esito e = Scansiona(c, Set.of(USDC));
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        assertTrue(e.avvisi().isEmpty(), e.avvisi().toString());
+        assertEquals(1, e.txlist().length());
+        assertEquals(0, e.txlistinternal().length());
+    }
+
+    /**
+     * Il contrario: e' la rilettura con eth_getBalance a sbagliare, su un blocco con moneta interna vera. Decide una terza lettura
+     * dallo stato, che concorda con la prima: la moneta interna resta.
+     */
+    @Test
+    void unaRiletturaSbagliataNonCancellaLaMonetaInterna() {
+        Catena c = new Catena(10_000);
+        Tx svolge = c.tx(4_000, "0xsvolge", W, WETH);
+        svolge.interno = ETH.divide(BigInteger.TWO);
+        //eth_getBalance al blocco 4000 risponde col saldo di prima: la rilettura direbbe "nessun cambio"
+        c.getBalanceFalso.put(4_000L, c.eth(3_999));
+        NodoPubblicoDefi.Esito e = Scansiona(c, Set.of(USDC));
+        assertTrue(e.completo(), String.join("\n", e.avvisi()));
+        List<JSONObject> interne = Righe(e.txlistinternal(), "0xsvolge");
+        assertEquals(1, interne.size(), e.avvisi().toString());
+        assertEquals(ETH.divide(BigInteger.TWO).toString(), interne.get(0).getString("value"));
+    }
+
+    /** Tre letture diverse: il wallet non si importa, con l'avviso. */
+    @Test
+    void treLettureDiverseFermanoIlWallet() {
+        Catena c = new Catena(10_000);
+        Tx svolge = c.tx(4_000, "0xsvolge", W, WETH);
+        svolge.interno = ETH.divide(BigInteger.TWO);
+        c.getBalanceFalso.put(4_000L, c.eth(3_999));
+        c.multicallFalso.put(4_000L, ETH.multiply(BigInteger.valueOf(99)));
+        NodoPubblicoDefi.Esito e = Scansiona(c, Set.of(USDC));
+        assertFalse(e.completo(), "meglio niente che una riga sbagliata");
+        assertTrue(e.avvisi().stream().anyMatch(a -> a.contains("saldo diverso a ogni lettura")), e.avvisi().toString());
     }
 }

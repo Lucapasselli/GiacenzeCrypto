@@ -1,5 +1,5 @@
 {
-  "versione": "1.021",
+  "versione": "1.023",
   "versioneMinimaApp": "1.0.66.06",
   "_commentoVersioneMinima": "Dalla 1.021 serve la versione 1.0.66.06 del programma (versioneMinimaApp): le versioni precedenti non conoscono il tipo MARGINE dei giroconti fra spot e conto derivati (li segnalerebbero come derivati da classificare) e non classificano i movimenti all'importazione. Dalla 1.0.65.08 una versione piu' vecchia tiene la sua copia locale della configurazione, fino alla 1.0.65.07 la voce non viene piu' proposta.",
   "centralizzato":true,
@@ -65,6 +65,7 @@
     {"colonna": 7, "uguale": "TUM", "imposta": {"colonna": 3, "valore": "Transfer Between Spot and UM Futures (conto futures)"}},
     {"colonna": 7, "uguale": "TCM", "imposta": {"colonna": 3, "valore": "Transfer Between Spot and CM Futures (conto futures)"}}
   ],
+  "_commentoLiquidSwap": "Dalla 1.022 (2026-12-11, segnalazione di un utente) 'Liquid Swap Add/Sell' (versamento in una pool del Liquid Swap di Binance) e 'Liquidity Farming Remove' (ritiro) non sono piu' causali sconosciute. Le pool del Liquid Swap sono interne a Binance (conto Spot, nessuna blockchain, nessun token di ricevuta): le monete versate vanno sul sotto-wallet 'Liquid Swap' come trasferimenti interni (walletSpecularePerCausale) e tornano su 'Principale' al ritiro, senza effetti fiscali. La differenza fra versato e ritirato e' lo scambio implicito fatto dalla pool al suo prezzo (verificato con la formula a prodotto costante sulle righe della segnalazione): resta come saldo del sotto-wallet, negativo per una moneta (segnalato fra gli errori) e positivo per l'altra, perche' il programma non registra lo scambio. Un versamento con una moneta sola (Binance ne scambia una parte con l'altra moneta della pool) lascia differenze piu' grandi. I compensi arrivano a parte come 'Swap Farming Rewards' (REWARD). Fino alla 1.021 le righe erano scartate come causali sconosciute: basta reimportare lo stesso file, le righe gia' importate non si duplicano. Dalla 1.023 (2026-12-12) la chiave sottoWalletPool fa registrare dal programma (dalla 1.0.67, classe PoolInterne) lo scambio fatto dalla pool: a fine importazione, per ogni ritiro, uno scambio sul sotto-wallet 'Liquid Swap' fra le due monete della pool, nello stesso secondo del ritiro e prima di lui, che porta il sotto-wallet a zero. Restano sul sotto-wallet solo i ritiri che non si ricostruiscono dalle righe (versamento con una moneta sola e simili). Le versioni precedenti ignorano la chiave (la segnalano fra le opzioni non riconosciute) e importano come la 1.022: per questo versioneMinimaApp non cambia.",
   "_commentoContoFutures": "Dalla 1.0.67 (2026-11-21, opzione P2 di D15) i conti futures sono il sotto-wallet 'Derivati' (walletPerCausale), come il margine OKX e il conto contratti Bybit: profitti, funding, commissioni, rimborsi e indennizzi stanno li', e i giroconti fra Spot e futures non si ignorano piu'. Le due righe del giroconto hanno la stessa causale e le distingue il conto: le regole 5-9 (stesse colonne di appoggio 7 e 8 del Fee, stessa tecnica) rinominano la riga del conto futures '... (conto futures)', che va sul sotto-wallet, mentre quella dello Spot resta su 'Principale'. Entrambe sono trasferimenti interni marcati MARGINE: con P1 nessun effetto fiscale, con P2 l'uscita dallo spot e' una cessione e il rientro un reddito da derivati.",
   "_commentoCarta": "Dalla 1.020 (2026-10-17) 'Spending' e 'Cashback' del conto Funding (Remark 'Binance Card', negli export dal 2022) sono la carta Binance, come 'Binance Card Spending' e 'Card Cashback' dei file piu' vecchi: spesa PRELIEVO FIAT (in EUR un prelievo fiat, in crypto un prelievo da classificare, i rimborsi positivi un deposito fiat) e cashback CASHBACK. Prima venivano scartate come causali sconosciute.",
   "_commentoCashVoucher": "Dalla 1.018 (2026-10-07) 'Cash Voucher' e' REWARD (come 'Cash Voucher Distribution') e non piu' CASHBACK: sono ricompense (buoni accreditati in crypto), non rimborsi su una spesa. Vale per le importazioni da qui in avanti, i movimenti gia' importati restano come sono.",
@@ -174,6 +175,8 @@
     "Transfer Between Spot and CM Futures":           "TRASFERIMENTO-CRYPTO-INTERNO",
     "Transfer Between Spot and UM Futures (conto futures)": "TRASFERIMENTO-CRYPTO-INTERNO",
     "Transfer Between Spot and CM Futures (conto futures)": "TRASFERIMENTO-CRYPTO-INTERNO",
+    "Liquid Swap Add/Sell":                           "TRASFERIMENTO-CRYPTO-INTERNO",
+    "Liquidity Farming Remove":                       "TRASFERIMENTO-CRYPTO-INTERNO",
     "Strategy Trading Fee Rebate":                    "COMMISSIONI",
     "Fiat Deposit":                                   "DEPOSITO FIAT",
     "Binance Card Spending":                          "PRELIEVO FIAT",
@@ -224,5 +227,10 @@
     "Insurance Fund Compensation":                           "Derivati",
     "Transfer Between Spot and UM Futures (conto futures)":  "Derivati",
     "Transfer Between Spot and CM Futures (conto futures)":  "Derivati"
-  }
+  },
+  "walletSpecularePerCausale": {
+    "Liquid Swap Add/Sell":      "Liquid Swap",
+    "Liquidity Farming Remove":  "Liquid Swap"
+  },
+  "sottoWalletPool": ["Liquid Swap"]
 }

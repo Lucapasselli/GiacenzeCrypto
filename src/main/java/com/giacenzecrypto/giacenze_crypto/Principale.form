@@ -400,6 +400,24 @@
         </MenuItem>
       </SubComponents>
     </Container>
+    <Component class="javax.swing.JButton" name="Bottone_NuovaVersione">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Noto Sans" size="14" style="1"/>
+        </Property>
+        <Property name="foreground" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+          <Connection code="Tabelle.rosso" type="code"/>
+        </Property>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_FrecciaSotto.png"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Nuova versione disponibile"/>
+        <Property name="toolTipText" type="java.lang.String" value="Apre la finestra degli aggiornamenti: novit&#xe0; della versione, download e installazione"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_NuovaVersioneActionPerformed"/>
+      </Events>
+    </Component>
   </NonVisualComponents>
   <Properties>
     <Property name="defaultCloseOperation" type="int" value="0"/>
@@ -560,10 +578,7 @@
                               </Group>
                               <EmptySpace max="-2" attributes="0"/>
                               <Group type="103" groupAlignment="0" attributes="0">
-                                  <Group type="103" groupAlignment="0" attributes="0">
-                                      <Component id="TransazioniCrypto_Bottone_AggiorbaVersione" alignment="0" min="-2" pref="278" max="-2" attributes="0"/>
-                                      <Component id="Bottone_Errori" alignment="1" min="-2" pref="278" max="-2" attributes="0"/>
-                                  </Group>
+                                  <Component id="Bottone_Errori" alignment="0" min="-2" pref="278" max="-2" attributes="0"/>
                                   <Component id="TransazioniCrypto_Label_Plusvalenza" alignment="0" min="-2" pref="277" max="-2" attributes="0"/>
                                   <Component id="TransazioniCrypto_Text_Plusvalenza" min="-2" pref="277" max="-2" attributes="0"/>
                                   <Component id="TransazioniCrypto_Label_Derivati" alignment="0" min="-2" pref="277" max="-2" attributes="0"/>
@@ -620,9 +635,7 @@
                               <Component id="TransazioniCrypto_Label_Derivati" min="-2" pref="31" max="-2" attributes="0"/>
                               <EmptySpace max="-2" attributes="0"/>
                               <Component id="TransazioniCrypto_Text_Derivati" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace min="-2" pref="54" max="-2" attributes="0"/>
-                              <Component id="TransazioniCrypto_Bottone_AggiorbaVersione" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace pref="49" max="32767" attributes="0"/>
+                              <EmptySpace pref="103" max="32767" attributes="0"/>
                               <Component id="Bottone_Errori" min="-2" pref="36" max="-2" attributes="0"/>
                           </Group>
                           <Group type="102" attributes="0">
@@ -1385,23 +1398,6 @@
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="TransazioniCrypto_Bottone_ColonneActionPerformed"/>
-              </Events>
-            </Component>
-            <Component class="javax.swing.JButton" name="TransazioniCrypto_Bottone_AggiorbaVersione">
-              <Properties>
-                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                  <Font name="Noto Sans" size="12" style="0"/>
-                </Property>
-                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
-                  <Connection code="Tabelle.rosso" type="code"/>
-                </Property>
-                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Images/24_FrecciaSotto.png"/>
-                </Property>
-                <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;E&apos; DISPONIBILE UNA NUOVA VERSIONE DI&lt;br&gt;&#xa;GIACENZE CRYPTO.&lt;br&gt;&#xa;PREMERE QUI PER SCARICARE.&lt;/b&gt;&lt;/html&gt;"/>
-              </Properties>
-              <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="TransazioniCrypto_Bottone_AggiorbaVersioneActionPerformed"/>
               </Events>
             </Component>
             <Component class="javax.swing.JSeparator" name="jSeparator9">

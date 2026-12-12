@@ -164,14 +164,25 @@ class GiacenzeBlockchainTest {
         assertFalse(e.avvisi().isEmpty());
     }
 
+    /** Su una rete {@code senzaStorico} (rete finta: Monad lo e' stata fino al 10/12/2026) una data passata non si legge. */
     @Test
     void reteSenzaStoricoNonLeggeLeDatePassate() {
-        Principale.Mappa_ChainExplorer.put("MONAD", new String[]{"", "", "MON", "monad", "monad"});
-        NodoFinto n = new NodoFinto(0);
-        GiacenzeBlockchain.Esito e = GiacenzeBlockchain.Leggi(WALLET, "MONAD", 1_505_000L,
-                List.of(new GiacenzeBlockchain.Richiesta("MON", "MON", "Crypto", "MON")), null, n);
-        assertEquals(GiacenzeBlockchain.NON_DISPONIBILE, e.testi().get("MON"));
-        assertEquals(0, n.chiamate);
+        Reti.Dati finte = Reti.Interpreta("{\"reti\":[{\"id\":\"FINTA\",\"nome\":\"Finta\",\"defi\":true,\"simbolo\":\"FIN\","
+                + "\"urlTransazione\":\"https://x.example/tx/{hash}\",\"nodiStorico\":[\"https://nodo.example\"],\"senzaStorico\":true}]}",
+                "prova");
+        assertNotNull(finte);
+        Principale.Mappa_ChainExplorer.put("FINTA", new String[]{"", "", "FIN", "", ""});
+        Reti.ImpostaPerTest(finte);
+        try {
+            NodoFinto n = new NodoFinto(0);
+            GiacenzeBlockchain.Esito e = GiacenzeBlockchain.Leggi(WALLET, "FINTA", 1_505_000L,
+                    List.of(new GiacenzeBlockchain.Richiesta("FIN", "FIN", "Crypto", "FIN")), null, n);
+            assertEquals(GiacenzeBlockchain.NON_DISPONIBILE, e.testi().get("FIN"));
+            assertEquals(0, n.chiamate);
+        } finally {
+            Reti.ImpostaPerTest(null);
+            Principale.Mappa_ChainExplorer.remove("FINTA");
+        }
     }
 
     @Test

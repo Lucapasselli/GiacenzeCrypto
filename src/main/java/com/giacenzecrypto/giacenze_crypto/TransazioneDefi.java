@@ -41,6 +41,12 @@ public class TransazioneDefi {
   public boolean FirmataDalWallet;
   /** La lettura copre tutta la storia del wallet (non i nodi pubblici, che leggono da adesso in poi). */
   public boolean StoriaCompleta;
+  /**
+   * Saldo iniziale dei nodi pubblici (decisione D6): i saldi che il wallet ha gia' al primo blocco letto. Le righe sono depositi da
+   * classificare con la nota {@link NodoPubblicoDefi.Scansione#NOTA_SALDO_INIZIALE} e la chiave {@code saldoIniziale} in {@code [47]},
+   * che la classificazione automatica salta ({@link Principale_DepositiPrelievi#SaldoIniziale}).
+   */
+  public boolean SaldoIniziale;
   private final Map<String, ValoriToken> MappaToken;
   private final Map<String, ValoriToken> MappaTokenUscita;
   private final Map<String, ValoriToken> MappaTokenEntrata;
@@ -681,6 +687,7 @@ public class TransazioneDefi {
                    RT[30]=token.IndirizzoNoWallet;
                    Importazioni.RiempiVuotiArray(RT);
                    IdentitaNFT.ScriviIdDaImport(RT, token.RitornaIDToken(), token.TokenId);
+                   if (SaldoIniziale) Principale_DepositiPrelievi.MarcaSaldoIniziale(RT, Blocco);
                    righe.add(RT);
                }
 
@@ -975,6 +982,11 @@ public class TransazioneDefi {
                 nome=Moneta+" ("+MonetaAddress+")";
             }
       else nome=Moneta;
+      if (!Tipo.equalsIgnoreCase("NFT")){
+          //Lo stesso contratto con un nome solo: il nome che ha già in archivio (USDC.E dell'explorer contro USDC.e dei nodi)
+          String InArchivio = NomiTokenArchivio.Nome(Rete, MonetaAddress);
+          if (InArchivio != null) nome = InArchivio;
+      }
       //Un NFT senza simbolo dava " (0x…)": il nome è la chiave della pila LIFO, senza spazi ai bordi (MovimentiCrypto.NormalizzaNomiMonete)
       return nome == null ? null : nome.trim();
   }

@@ -2,6 +2,7 @@ package com.giacenzecrypto.giacenze_crypto;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,14 @@ final class Reti {
     static final java.util.Set<String> IMPORT_NATIVI = java.util.Set.of(Trans_Algorand.RETE, Trans_XRPL.RETE, Trans_Tron.RETE,
             Trans_MiniPay.RETE);
 
+    /**
+     * Nodi e token dell'importazione dai nodi pubblici per le reti aggiunte dopo BASE ed ETH. Ha la stessa forma di
+     * {@code nodoPubblico}, ma le versioni installate leggono solo quella: senza i lotti spezzati
+     * ({@code NodiPubblici.InviaALotti}) la prima lettura di una rete senza Multicall3 alla genesi e' un lotto da 2+N
+     * chiamate, che i nodi gratuiti rifiutano. Se ci sono tutte e due vale questa.
+     */
+    static final String CHIAVE_NODO_PUBBLICO_V2 = "nodoPubblicoV2";
+
     /** API degli explorer che non sono Etherscan V2: restano nel codice perche' ricevono la ApiKey. */
     private static final Map<String, String> API_NON_ETHERSCAN = Map.of(
             "CRO", "https://explorer-api.cronos.org/mainnet/api/v2",
@@ -53,10 +62,14 @@ final class Reti {
      * @param chainidEtherscan chain id per l'API Etherscan V2, {@code 0} se la rete non e' su Etherscan
      * @param nodoPubblico nodi e token dell'importazione dai nodi pubblici ({@link NodoPubblicoDefi}), o {@code null}
      * @param tokenNodo monete lette nello stato del wallet della carta OKX ({@link Trans_XLayer}), vuoto per le altre reti
+     * @param chiusa data (AAAA-MM-GG) in cui la rete ha chiuso, {@code ""} se e' attiva: la rete resta {@code defi} (prezzi per
+     *        indirizzo, nomi dei wallet in archivio), ma non si aggiungono wallet ({@link #EtichetteComboWallet}) e non si
+     *        importa ({@code Importazioni.DeFi_RitornaTransazioni})
      */
     record Rete(String id, String nome, boolean defi, long chainidEtherscan, String simbolo, String coingecko,
             String defillama, String urlTransazione, String urlTokenWallet, String urlWallet, List<String> nodiStorico,
-            boolean senzaStorico, NodoPubblicoDefi.Configurazione nodoPubblico, List<Trans_XLayer.Token> tokenNodo) {
+            boolean senzaStorico, NodoPubblicoDefi.Configurazione nodoPubblico, List<Trans_XLayer.Token> tokenNodo,
+            String chiusa) {
 
         /** {@code "Arbitrum (ARB)"}: e' anche la chiave dei loghi, non solo una didascalia. */
         String etichetta() {
@@ -86,6 +99,17 @@ final class Reti {
     /** Tutte le reti, nell'ordine del file. */
     static List<Rete> Elenco() {
         return dati().elenco();
+    }
+
+    /** Solo per i test: sostituisce le reti lette dal file ({@code null}: si rilegge il file alla prossima richiesta). */
+    static void ImpostaPerTest(Dati d) {
+        dati = d;
+    }
+
+    /** @return la data (AAAA-MM-GG) in cui la rete ha chiuso, o {@code null} se e' attiva o sconosciuta */
+    static String Chiusa(String id) {
+        Rete r = Get(id);
+        return r == null || r.chiusa().isEmpty() ? null : r.chiusa();
     }
 
     /** @return la rete, o {@code null} se sconosciuta (maiuscole e minuscole indifferenti) */
@@ -119,11 +143,11 @@ final class Reti {
         Principale.MappaRetiSupportate = m;
     }
 
-    /** Le voci della tendina di Gestione Wallet: le reti con explorer, nell'ordine del file. */
+    /** Le voci della tendina di Gestione Wallet: le reti con explorer ancora attive, nell'ordine del file. */
     static String[] EtichetteComboWallet() {
         List<String> v = new ArrayList<>();
         v.add(VOCE_VUOTA_WALLET);
-        for (Rete r : Elenco()) if (r.defi()) v.add(r.etichetta());
+        for (Rete r : Elenco()) if (r.defi() && r.chiusa().isEmpty()) v.add(r.etichetta());
         return v.toArray(new String[0]);
     }
 
@@ -175,18 +199,35 @@ final class Reti {
                     if (!u.isEmpty() && !u.startsWith("https://")) return Errore(nome, "indirizzo non https per " + id + ": " + u);
                 }
                 if (defi && url[0].isEmpty()) return Errore(nome, "manca urlTransazione per " + id);
+                String chiusa = v.optString("chiusa", "").trim();
+                if (!chiusa.isEmpty() && !DataValida(chiusa)) return Errore(nome, "data di chiusura non valida per " + id + ": " + chiusa);
                 List<String> nodi = Https(v.optJSONArray("nodiStorico"));
                 if (nodi == null) return Errore(nome, "nodiStorico non valido per " + id);
                 NodoPubblicoDefi.Configurazione conf = null;
-                JSONObject np = v.optJSONObject("nodoPubblico");
+                //nodoPubblicoV2 prima di nodoPubblico: lo leggono solo le versioni che spezzano i lotti rifiutati dai nodi
+                //(NodiPubblici.InviaALotti). Una rete che ne ha bisogno non deve arrivare a quelle precedenti
+                JSONObject np = v.optJSONObject(CHIAVE_NODO_PUBBLICO_V2);
+                if (np == null) np = v.optJSONObject("nodoPubblico");
                 if (np != null) {
                     List<String> stato = Https(np.optJSONArray("nodiStato")), log = Https(np.optJSONArray("nodiLog")),
                             tracce = Https(np.optJSONArray("nodiTracce"));
                     List<String> noti = Indirizzi(np.optJSONArray("tokenNoti")), avvolti = Indirizzi(np.optJSONArray("tokenAvvolti"));
-                    if (stato == null || stato.isEmpty() || log == null || tracce == null || noti == null || avvolti == null) {
+                    //Facoltativo: solo HyperEVM (transazioni di sistema da HyperCore)
+                    List<String> sistema = np.has("nodiSistema") ? Https(np.optJSONArray("nodiSistema")) : List.of();
+                    //Facoltativo: primo blocco di cui i nodi hanno lo stato (0 = genesi)
+                    long bloccoIniziale = np.optLong("bloccoIniziale", 0);
+                    //Facoltativo: contratti che emettono Transfer senza essere token
+                    List<String> ignorati = Indirizzi(np.optJSONArray("contrattiIgnorati"));
+                    //Facoltativo: simbolo degli explorer per i contratti che sulla catena ne hanno uno uguale a un altro (USDC.e)
+                    Map<String, String> simboli = Simboli(np.optJSONObject("simboli"));
+                    if (stato == null || stato.isEmpty() || log == null || tracce == null || noti == null || avvolti == null
+                            || sistema == null || bloccoIniziale < 0 || ignorati == null || simboli == null) {
                         return Errore(nome, "nodoPubblico non valido per " + id);
                     }
-                    conf = new NodoPubblicoDefi.Configurazione(id, stato, log, tracce, noti, avvolti);
+                    //Facoltativo: rete ZK Stack (Abstract), conti con codice ammessi, commissione ed ETH interno dal contratto dell'ETH
+                    if (np.has("zkStack") && !(np.get("zkStack") instanceof Boolean)) return Errore(nome, "nodoPubblico non valido per " + id);
+                    conf = new NodoPubblicoDefi.Configurazione(id, stato, log, tracce, noti, avvolti, sistema, bloccoIniziale, ignorati,
+                            simboli, np.optBoolean("zkStack", false));
                 }
                 List<Trans_XLayer.Token> token = new ArrayList<>();
                 JSONArray tk = v.optJSONArray("tokenNodo");
@@ -204,7 +245,7 @@ final class Reti {
                 }
                 Rete r = new Rete(id, etichetta, defi, chainid, v.optString("simbolo", "").trim(), v.optString("coingecko", "").trim(),
                         v.optString("defillama", "").trim(), url[0], url[1], url[2], nodi, v.optBoolean("senzaStorico", false),
-                        conf, List.copyOf(token));
+                        conf, List.copyOf(token), chiusa);
                 elenco.add(r);
                 perId.put(id, r);
             }
@@ -220,6 +261,17 @@ final class Reti {
         return null;
     }
 
+    /** Una data AAAA-MM-GG vera (non solo nella forma). */
+    static boolean DataValida(String s) {
+        if (!s.matches("\\d{4}-\\d{2}-\\d{2}")) return false;
+        try {
+            java.time.LocalDate.parse(s);
+            return true;
+        } catch (java.time.format.DateTimeParseException e) {
+            return false;
+        }
+    }
+
     /** Elenco di indirizzi https, vuoto se manca; {@code null} se una voce non e' https. */
     private static List<String> Https(JSONArray a) {
         List<String> l = new ArrayList<>();
@@ -233,6 +285,21 @@ final class Reti {
     }
 
     /** Elenco di indirizzi di contratto (minuscoli), vuoto se manca; {@code null} se uno non e' valido. */
+    /** Simboli per indirizzo (minuscolo), vuoto se manca; {@code null} se un indirizzo o un simbolo non e' valido. */
+    private static Map<String, String> Simboli(JSONObject o) {
+        Map<String, String> m = new HashMap<>();
+        if (o == null) return Map.of();
+        for (String k : o.keySet()) {
+            String indirizzo = k.trim().toLowerCase();
+            Object v = o.get(k);
+            if (!indirizzo.matches("0x[0-9a-f]{40}") || !(v instanceof String s) || s.isBlank() || !s.equals(s.trim()) || s.contains(";")) {
+                return null;
+            }
+            m.put(indirizzo, s);
+        }
+        return Map.copyOf(m);
+    }
+
     private static List<String> Indirizzi(JSONArray a) {
         List<String> l = new ArrayList<>();
         if (a == null) return l;

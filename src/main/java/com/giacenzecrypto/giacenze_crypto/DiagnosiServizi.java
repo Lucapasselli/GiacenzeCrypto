@@ -285,12 +285,17 @@ final class DiagnosiServizi {
         return v;
     }
 
-    /** Coppie {rete, indirizzo} dei nodi pubblici di ETH e BASE, o di tutte le reti con un nodo di storico se {@code tutti}. */
+
+    /**
+     * Coppie {rete, indirizzo} dei nodi pubblici di ETH e BASE, o di tutte le reti con un nodo di storico o di importazione se
+     * {@code tutti}. Dal 2026-12-11 anche altre reti importano dai nodi ({@code nodoPubblicoV2}): con loro nel controllo
+     * predefinito le richieste sarebbero quasi quelle di {@code tutti}.
+     */
     static List<String[]> NodiDaVerificare(boolean tutti) {
         List<String[]> nodi = new ArrayList<>();
         java.util.Set<String> visti = new java.util.HashSet<>();
         for (Reti.Rete r : Reti.Elenco()) {
-            boolean principale = r.nodoPubblico() != null;
+            boolean principale = r.nodoPubblico() != null && NodoPubblicoDefi.RETI_DAI_NODI_PRIMA_DELLA_1067.contains(r.id());
             if (!tutti && !principale) continue;
             List<String> indirizzi = new ArrayList<>();
             if (r.nodoPubblico() != null) indirizzi.addAll(r.nodoPubblico().nodiStato());

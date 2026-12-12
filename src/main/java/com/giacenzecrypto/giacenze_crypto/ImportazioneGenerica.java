@@ -295,6 +295,12 @@ public class ImportazioneGenerica {
             Principale.TabellaCryptodaAggiornare = true;
         }
 
+        // Lo scambio fatto dalle pool interne (PoolInterne): come i giroconti, sull'intero archivio dell'exchange, quindi
+        // reimportare il file completa anche i ritiri gia' in archivio
+        if (!cfg.sottoWalletPool.isEmpty()) {
+            PoolInterne.Chiudi(cfg.nomeExchange, cfg.sottoWalletPool, cfg.walletSpecularePerCausale);
+        }
+
         if (Importazioni.TransazioniAggiunte > 0) {
             Principale.TabellaCryptodaAggiornare = true;
         }
@@ -2356,7 +2362,7 @@ public class ImportazioneGenerica {
                         "causaliAllertaDerivati", "causaliDerivati", "causaliConsolidaPerGiorno", "causalePerNota",
                         "tipoSeSola", "tipoSeCrypto", "movimentoChiuso", "versoForzato", "separatoreValoreMoneta",
                         "consolidaRigheStessaData", "tolleranzaSecondiConsolidamento", "minutiScambioDifferito",
-                        "raggruppamentoPerCausale", "girocontoFiat", "walletPerCausale", "walletSpecularePerCausale",
+                        "raggruppamentoPerCausale", "girocontoFiat", "walletPerCausale", "walletSpecularePerCausale", "sottoWalletPool",
                         "ricostruisciLordoSeFeeSuMonetaUscita", "ricostruisciLordoSeFeeSuMonetaEntrata",
                         "gambaDoppiaConSegnoSuUscita", "rinominaMonete", "rimuoviCaseSensitive", "rimuoviDaNomeMoneta",
                         "contrattiDerivati")),
@@ -2601,6 +2607,10 @@ public class ImportazioneGenerica {
         // Giroconti FIAT verso/da un altro wallet dello stesso utente, abbinati a fine import come
         // trasferimento tra wallet (vedi GirocontiFiat). null = nessun abbinamento.
         public GirocontiFiat.Regola girocontoFiat = null;
+
+        // Sotto-wallet che sono pool interne dell'exchange senza token di ricevuta (il Liquid Swap di Binance): a fine import
+        // lo scambio fatto dalla pool fra versamento e ritiro diventa un movimento (vedi PoolInterne). Vuoto = nessuna pool.
+        public List<String> sottoWalletPool = new ArrayList<>();
 
         public Map<String, String> mappaCausali = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         /**
@@ -2897,6 +2907,13 @@ public class ImportazioneGenerica {
             }
             if (root.has("girocontoFiat")) {
                 cfg.girocontoFiat = GirocontiFiat.Regola.daJson(root.getJSONObject("girocontoFiat"));
+            }
+            if (root.has("sottoWalletPool")) {
+                JSONArray arr = root.getJSONArray("sottoWalletPool");
+                for (int i = 0; i < arr.length(); i++) {
+                    String sw = arr.getString(i).trim();
+                    if (!sw.isEmpty()) cfg.sottoWalletPool.add(sw);
+                }
             }
             if (root.has("causaliDifferite")) {
                 JSONArray arr = root.getJSONArray("causaliDifferite");

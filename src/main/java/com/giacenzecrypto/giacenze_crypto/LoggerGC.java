@@ -246,11 +246,17 @@ public class LoggerGC {
 
     public static class SimpleMessageFormatter extends Formatter {
         private final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        /** @return la riga di log formattata come {@code [yyyy-MM-dd HH:mm:ss] [LIVELLO] messaggio} */
+        /**
+         * @return la riga di log formattata come {@code [yyyy-MM-dd HH:mm:ss] [LIVELLO] messaggio}, senza le chiavi API
+         *         degli indirizzi ({@link DocumentiFonte#UrlSenzaChiave}): un'eccezione di rete riporta spesso l'indirizzo
+         *         intero della richiesta, chiave compresa, e il file di log parte con <i>Invia log</i>
+         */
         @Override
         public String format(LogRecord record) {
             String timestamp = sdf.format(new Date(record.getMillis()));
-            return "[" + timestamp + "] [" + record.getLevel() + "] " + record.getMessage() + System.lineSeparator();
+            //formatMessage sostituisce i parametri ({0}, {1}) di logInfo(messaggio, funzione), che getMessage lasciava nel modello
+            String messaggio = record.getMessage() == null ? "" : DocumentiFonte.UrlSenzaChiave(formatMessage(record));
+            return "[" + timestamp + "] [" + record.getLevel() + "] " + messaggio + System.lineSeparator();
         }
     }
 

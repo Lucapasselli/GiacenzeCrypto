@@ -529,6 +529,9 @@ private static final long serialVersionUID = 3L;
         CDC.insertTab("Dashboard", null, Dashboard, null, 0);
         //I tre pulsanti per caricare i dati, gli stessi di Transazioni Crypto: la Dashboard è la scheda di partenza
         Dashboard.AggiungiAzioni(TransazioniCrypto_Bottone_Importa, TransazioniCrypto_Bottone_InserisciWallet, TransazioniCrypto_Bottone_ExchangeAPI);
+        //Movimenti non salvati: un riquadro in testa alla Dashboard con Salva e Annulla, visibile finché il Salva di Transazioni
+        //Crypto è abilitato (TransazioniCrypto_Funzioni_AbilitaBottoneSalva resta l'unico interruttore)
+        Dashboard.AggiungiSalvataggio(TransazioniCrypto_Bottone_Salva, TransazioniCrypto_Bottone_Annulla);
         CDC.addChangeListener(e -> {
             if (SchedeAdattabili.Selezionata(CDC) == Dashboard) {
                 Dashboard_Aggiorna(false);
@@ -564,6 +567,10 @@ private static final long serialVersionUID = 3L;
         AnalisiCrypto_Prestiti_Pannello = new GUI_Prestiti_Pannello(this::Funzioni_AggiornaTutto);
         AnalisiCrypto.insertTab("Prestiti", null, AnalisiCrypto_Prestiti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Fallimenti_Pannello) + 1);
+        //Analisi Crypto, scheda "Pool di liquidità" (scritta a mano, informativa): posizioni, operazioni e risultati ricavati dai movimenti (12/12/2026)
+        AnalisiCrypto_PoolLiquidita_Pannello = new GUI_PoolLiquidita_Pannello();
+        AnalisiCrypto.insertTab("Pool di liquidità", null, AnalisiCrypto_PoolLiquidita_Pannello, null,
+                SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Prestiti_Pannello) + 1);
         //Opzioni, scheda "Profili" (scritta a mano): i contribuenti dell'installazione, uno aperto per volta (ProfiliUtente, 06/12/2026)
         Opzioni_Profili_Pannello = new GUI_Profili(this::Funzioni_ApriProfilo, this::Funzioni_AggiornaTitoloProfilo);
         Opzioni_TabbedPane.addTab("Profili", Opzioni_Profili_Pannello);
@@ -637,8 +644,16 @@ private static final long serialVersionUID = 3L;
         //dal file ChatbotIA.json, così l'elenco si aggiorna senza ricompilare
         ChatbotIA.PopolaMenu(MenuItem_ChiediIA, this);
         PopUp_AvvolgiAzioni();
-        //Se nuova versione disponibile fa vedere il pulsante con il quale è possibile scaricarla.
-        TransazioniCrypto_Bottone_AggiorbaVersione.setVisible(false);
+        //Se nuova versione disponibile fa vedere il pulsante con il quale è possibile scaricarla. Sta in coda alla riga delle
+        //schede, sotto il titolo con la versione, perché si veda da tutte le schede e non solo da Transazioni Crypto. Non nella
+        //riga del titolo: sotto i 1200 pixel circa di larghezza (1366x768 al 125%) lì non c'è posto, e GroupLayout allargherebbe
+        //tutta la finestra oltre lo schermo. FlatLaf dà al contenitore lo spazio rimasto dopo le schede: resta sempre agganciato,
+        //si mostra e si nasconde solo il pulsante (nascosto, il contenitore non occupa niente)
+        Bottone_NuovaVersione.setVisible(false);
+        javax.swing.JPanel codaSchede = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        codaSchede.setOpaque(false);
+        codaSchede.add(Bottone_NuovaVersione);
+        CDC.putClientProperty(com.formdev.flatlaf.FlatClientProperties.TABBED_PANE_TRAILING_COMPONENT, codaSchede);
         Funzioni_NuovaVersioneDisponibile();
         //L'edizione Store non scarica i movimenti dai conti exchange: è l'unico punto d'ingresso della
         //funzione, e nasconderlo la spegne tutta (vedi VarStatiche.EdizioneStore()). GroupLayout rispetta
@@ -891,6 +906,7 @@ private static final long serialVersionUID = 3L;
         MenuItem_SelezionaVisibili = new javax.swing.JMenuItem();
         jSeparator7 = new javax.swing.JPopupMenu.Separator();
         MenuItem_EsportaTabella = new javax.swing.JMenuItem();
+        Bottone_NuovaVersione = new javax.swing.JButton();
         CDC = new javax.swing.JTabbedPane();
         TransazioniCrypto = new javax.swing.JPanel();
         TransazioniCrypto_ScrollPane = new javax.swing.JScrollPane();
@@ -921,7 +937,6 @@ private static final long serialVersionUID = 3L;
         TransazioniCrypto_Bottone_Filtri = new javax.swing.JButton();
         TransazioniCrypto_Bottone_AzzeraFiltri = new javax.swing.JButton();
         TransazioniCrypto_Bottone_Colonne = new javax.swing.JButton();
-        TransazioniCrypto_Bottone_AggiorbaVersione = new javax.swing.JButton();
         jSeparator9 = new javax.swing.JSeparator();
         jLabel27 = new javax.swing.JLabel();
         jSeparator10 = new javax.swing.JSeparator();
@@ -1635,6 +1650,17 @@ private static final long serialVersionUID = 3L;
         });
         PopupMenu.add(MenuItem_EsportaTabella);
 
+        Bottone_NuovaVersione.setFont(new java.awt.Font("Noto Sans", 1, 14)); // NOI18N
+        Bottone_NuovaVersione.setForeground(Tabelle.rosso);
+        Bottone_NuovaVersione.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
+        Bottone_NuovaVersione.setText("Nuova versione disponibile");
+        Bottone_NuovaVersione.setToolTipText("Apre la finestra degli aggiornamenti: novità della versione, download e installazione");
+        Bottone_NuovaVersione.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Bottone_NuovaVersioneActionPerformed(evt);
+            }
+        });
+
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowFocusListener(new java.awt.event.WindowFocusListener() {
             public void windowGainedFocus(java.awt.event.WindowEvent evt) {
@@ -2058,16 +2084,6 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        TransazioniCrypto_Bottone_AggiorbaVersione.setFont(new java.awt.Font("Noto Sans", 0, 12)); // NOI18N
-        TransazioniCrypto_Bottone_AggiorbaVersione.setForeground(Tabelle.rosso);
-        TransazioniCrypto_Bottone_AggiorbaVersione.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
-        TransazioniCrypto_Bottone_AggiorbaVersione.setText("<html><center><b>E' DISPONIBILE UNA NUOVA VERSIONE DI<br>\nGIACENZE CRYPTO.<br>\nPREMERE QUI PER SCARICARE.</b></html>");
-        TransazioniCrypto_Bottone_AggiorbaVersione.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                TransazioniCrypto_Bottone_AggiorbaVersioneActionPerformed(evt);
-            }
-        });
-
         jLabel27.setForeground(new java.awt.Color(153, 153, 153));
         jLabel27.setText("Filtri ");
 
@@ -2154,9 +2170,7 @@ private static final long serialVersionUID = 3L;
                             .addComponent(TransazioniCrypto_TabbedPane))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(TransazioniCryptoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(TransazioniCryptoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                .addComponent(TransazioniCrypto_Bottone_AggiorbaVersione, javax.swing.GroupLayout.PREFERRED_SIZE, 278, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addComponent(Bottone_Errori, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 278, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(Bottone_Errori, javax.swing.GroupLayout.PREFERRED_SIZE, 278, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(TransazioniCrypto_Label_Plusvalenza, javax.swing.GroupLayout.PREFERRED_SIZE, 277, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(TransazioniCrypto_Text_Plusvalenza, javax.swing.GroupLayout.PREFERRED_SIZE, 277, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(TransazioniCrypto_Label_Derivati, javax.swing.GroupLayout.PREFERRED_SIZE, 277, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -2205,9 +2219,7 @@ private static final long serialVersionUID = 3L;
                         .addComponent(TransazioniCrypto_Label_Derivati, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(TransazioniCrypto_Text_Derivati, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(54, 54, 54)
-                        .addComponent(TransazioniCrypto_Bottone_AggiorbaVersione, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 49, Short.MAX_VALUE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 103, Short.MAX_VALUE)
                         .addComponent(Bottone_Errori, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(TransazioniCryptoLayout.createSequentialGroup()
                         .addGroup(TransazioniCryptoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -10748,7 +10760,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
      * della classificazione automatica riparte da qui.
      */
     private static List<String> DaCategorizzareOra() {
-        return Principale_DepositiPrelievi.IDPresenti(DepositiPrelieviDaCategorizzare, MappaCryptoWallet);
+        //I saldi iniziali dei nodi pubblici (D6) restano da classificare all'utente
+        return Principale_DepositiPrelievi.IDDaClassificareInAutomatico(DepositiPrelieviDaCategorizzare, MappaCryptoWallet);
     }
 
     /**
@@ -10880,6 +10893,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     //Scheda "Fallimenti piattaforme" di Analisi Crypto, aggiunta nel costruttore dopo initComponents
     private GUI_FallimentiPiattaforme_Pannello AnalisiCrypto_Fallimenti_Pannello;
     private GUI_Prestiti_Pannello AnalisiCrypto_Prestiti_Pannello;
+    private GUI_PoolLiquidita_Pannello AnalisiCrypto_PoolLiquidita_Pannello;
     //Scheda "Profili" di Opzioni, aggiunta nel costruttore dopo initComponents
     private GUI_Profili Opzioni_Profili_Pannello;
 
@@ -15839,10 +15853,13 @@ if (result.isAction("delete-all")) {
             return;
         }
         //Il pulsante segue ogni esito, anche quelli dei controlli rifatti dalla finestra degli aggiornamenti
-        //(cambio di canale, "Ignora questa versione")
-        Aggiornamenti.ImpostaOsservatore(() -> SwingUtilities.invokeLater(() ->
-                TransazioniCrypto_Bottone_AggiorbaVersione.setVisible(
-                        Aggiornamenti.DaSegnalare(Aggiornamenti.UltimoRisultato()))));
+        //(cambio di canale, "Ignora questa versione"), e dice quale versione è uscita
+        Aggiornamenti.ImpostaOsservatore(() -> SwingUtilities.invokeLater(() -> {
+            Aggiornamenti.Risultato esito = Aggiornamenti.UltimoRisultato();
+            boolean mostra = Aggiornamenti.DaSegnalare(esito);
+            if (mostra) Bottone_NuovaVersione.setText("Nuova versione " + esito.Rilascio().Versione() + " disponibile");
+            Bottone_NuovaVersione.setVisible(mostra);
+        }));
         //L'installazione di un aggiornamento chiude il programma con la stessa procedura della X della finestra
         Aggiornamenti.ImpostaChiusura(this::ChiudiProgramma);
         if (!Aggiornamenti.ControllaAllAvvio()) {
@@ -16137,8 +16154,10 @@ if (erroreScelto != null) {
                                 //uscito più di quanto vi sia entrato.
                                 String t="Un wallet o sotto-wallet ha registrato, almeno una volta nello storico, una <b>giacenza negativa</b>: "
                                         + "ne è uscita più moneta di quanta ne sia entrata.<br><br>"
-                                        + "Le cause tipiche sono un movimento in entrata mai importato oppure il rendimento di un comparto "
-                                        + "(Earn, Dual Investment e simili) non ancora registrato come reward.<br><br>"
+                                        + "Le cause tipiche sono un movimento in entrata mai importato, il rendimento di un comparto "
+                                        + "(Earn, Dual Investment e simili) non ancora registrato come reward, oppure lo scambio fatto "
+                                        + "da una pool interna dell'exchange (il Liquid Swap di Binance) che non si è potuto ricostruire "
+                                        + "dalle righe importate.<br><br>"
                                         + "Si verrà ora reindirizzati alla funzione <b>'Verifica Saldi Negativi'</b>.<br><br>";
                                 Messaggi.InfoMessage("Giacenze negative", t, this);
                                 SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
@@ -16512,7 +16531,14 @@ if (erroreScelto != null) {
             String providerScelto = (String) model.getValueAt(riga, 2);
             Object urlObj = model.getValueAt(riga, 3);
             String urlCustom = (urlObj != null) ? urlObj.toString().trim() : "";
-            DatabaseH2.ProviderDefi_Scrivi(rete, providerScelto, urlCustom);
+            //Una riga uguale alla scelta automatica non si salva (e una vecchia si cancella): resterebbe anche quando la
+            //scelta automatica cambia, per esempio aggiungendo o togliendo una chiave (Importazioni.DeFi_PreferenzaNonScelta)
+            if (Importazioni.DeFi_PreferenzaNonScelta(rete, providerScelto, urlCustom,
+                    chiave -> Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(chiave)).isBlank())) {
+                DatabaseH2.ProviderDefi_Cancella(rete);
+            } else {
+                DatabaseH2.ProviderDefi_Scrivi(rete, providerScelto, urlCustom);
+            }
         }
         Opzioni_ProviderDefi_CaricaTabella();
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
@@ -16581,37 +16607,9 @@ if (erroreScelto != null) {
         Opzioni_ProviderDefi_Tabella.getColumnModel().getColumn(2).setCellEditor(providerEditor);
     }
 
-    /**
-     * Provider disponibili per una chain nella colonna "Provider Scelto".
-     * SOL e BTC hanno un unico provider fisso (informativo, non c'entra Blockscout).
-     */
+    /** Provider disponibili per una chain nella colonna "Provider Scelto" ({@link Importazioni#DeFi_ProviderDisponibili}). */
     private String[] Opzioni_ProviderDefi_OpzioniPerChain(String rete) {
-        if (rete.equalsIgnoreCase("SOL")) return new String[]{"HELIUS"};
-        if (rete.equalsIgnoreCase("BTC")) return new String[]{"BITCOIN"};
-        if (rete.equalsIgnoreCase(Trans_XLayer.RETE)) return new String[]{"NODO PUBBLICO"};
-        if (rete.equalsIgnoreCase(Trans_Algorand.RETE)) return new String[]{Trans_Algorand.PROVIDER};
-        if (rete.equalsIgnoreCase(Trans_XRPL.RETE)) return new String[]{Trans_XRPL.PROVIDER};
-        if (rete.equalsIgnoreCase(Trans_Tron.RETE)) return new String[]{Trans_Tron.PROVIDER};
-        if (rete.equalsIgnoreCase(Trans_MiniPay.RETE)) return new String[]{Trans_MiniPay.PROVIDER};
-        //BSC è l'unica chain senza nessun explorer Etherscan-compatibile gratuito: NodeReal (richiede
-        //una ApiKey NodeReal gratuita) è proposto per primo perché è l'alternativa gratuita ed è anche
-        //il default effettivo (DeFi_ProviderDefault), incondizionato dal 15/09/2026 — Moralis non ha
-        //più nessun piano gratuito e un account verificato risponde 401 anche con una chiave già
-        //compilata, quindi non è più un default sicuro per nessuno. Resta comunque selezionabile a
-        //mano in questa combo per chi ha un abbonamento Moralis a pagamento.
-        if (rete.equalsIgnoreCase("BSC")) return new String[]{NodeRealDefi.PROVIDER, "BLOCKSCOUT", "MORALIS"};
-        //BASE: dal 10/10/2026 Blockscout la da' solo a pagamento, il default sono i nodi pubblici (NodoPubblicoDefi)
-        if (rete.equalsIgnoreCase("BASE")) return new String[]{NodoPubblicoDefi.PROVIDER, "BLOCKSCOUT", "MORALIS"};
-        //ETH: senza ApiKey Etherscan il default sono i nodi pubblici, con la chiave resta Etherscan
-        if (rete.equalsIgnoreCase("ETH")) return new String[]{"ETHERSCAN", NodoPubblicoDefi.PROVIDER, "BLOCKSCOUT"};
-        if (rete.equalsIgnoreCase("AVAX")) return new String[]{"BLOCKSCOUT", "MORALIS"};
-        if (rete.equalsIgnoreCase("CRO")) return new String[]{"BLOCKSCOUT", "CRONOSCAN"};
-        //Ink non è mai stata su Etherscan (nemmeno a pagamento, a differenza di OP/GNOSIS): offrire
-        //ETHERSCAN qui punterebbe a Mappa_ChainExplorer.get("INK")[0], lasciato vuoto apposta perché
-        //non esiste nessun endpoint da preservare
-        if (rete.equalsIgnoreCase("INK")) return new String[]{"BLOCKSCOUT"};
-        if (rete.equalsIgnoreCase("ROBINHOOD")) return new String[]{"BLOCKSCOUT"}; //stesso caso di INK
-        return new String[]{"ETHERSCAN", "BLOCKSCOUT"};
+        return Importazioni.DeFi_ProviderDisponibili(rete);
     }
 
     private void Opzioni_ApiKey_Helius_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Helius_TextFieldKeyReleased
@@ -18722,9 +18720,9 @@ if (erroreScelto != null) {
 
     }//GEN-LAST:event_TransazioniCrypto_Bottone_ExchangeAPIActionPerformed
 
-    private void TransazioniCrypto_Bottone_AggiorbaVersioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_AggiorbaVersioneActionPerformed
+    private void Bottone_NuovaVersioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_NuovaVersioneActionPerformed
         GUI_Aggiornamento.Mostra(this);
-    }//GEN-LAST:event_TransazioniCrypto_Bottone_AggiorbaVersioneActionPerformed
+    }//GEN-LAST:event_Bottone_NuovaVersioneActionPerformed
 
     private void TransazioniCrypto_Bottone_AzzeraFiltriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_AzzeraFiltriActionPerformed
         //Azzera tutto: sia i criteri del dialogo sia il campo di ricerca e i filtri per colonna, che
@@ -19014,6 +19012,10 @@ if (erroreScelto != null) {
         } catch (IOException ex) {
             LoggerGC.ScriviErrore(ex);
         }
+        //I movimenti sono tornati quelli del file: senza questo la Dashboard, già compilata con la modifica annullata, la
+        //mostrerebbe ancora (si rifà solo quando VersioneMovimenti cambia). Annulla si preme anche dal suo riquadro.
+        VersioneMovimenti++;
+        if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
         GestioneDocumentaleDaAggiornare = true;
         //Metto gli avvisi sulle funzioni che probabilmente sono da ricalcolare
         AccendiLabelRicalcolo();
@@ -19042,6 +19044,9 @@ if (erroreScelto != null) {
         Importazioni.TransazioniAggiunte=0;
         TransazioniCrypto_DaSalvare=false;
         TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+        //Salva si preme anche dal riquadro della Dashboard: col calcolo manuale ha appena ricalcolato le plusvalenze, e la
+        //Dashboard toglie l'avviso "da ricalcolare" e mostra i valori nuovi senza dover cambiare scheda
+        if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
     }//GEN-LAST:event_TransazioniCrypto_Bottone_SalvaActionPerformed
 
     private void TransazioniCrypto_Bottone_ImportaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_ImportaActionPerformed
@@ -22930,6 +22935,7 @@ try {
     private javax.swing.JPanel ISEE;
     private javax.swing.JPanel Analisi_Crypto;
     private javax.swing.JButton Bottone_Errori;
+    private javax.swing.JButton Bottone_NuovaVersione;
     private javax.swing.JButton Bottone_Titolo;
     private javax.swing.JTabbedPane CDC;
     private javax.swing.JButton CDC_CardWallet_Bottone_CaricaCSV;
@@ -23310,7 +23316,6 @@ try {
     private javax.swing.JPanel TransazioniCrypto;
     private javax.swing.JTextField TransazioniCryptoFiltro_Text;
     private javax.swing.JTable TransazioniCryptoTabella;
-    private javax.swing.JButton TransazioniCrypto_Bottone_AggiorbaVersione;
     private javax.swing.JButton TransazioniCrypto_Bottone_Annulla;
     private javax.swing.JButton TransazioniCrypto_Bottone_AzzeraFiltri;
     private javax.swing.JButton TransazioniCrypto_Bottone_Colonne;

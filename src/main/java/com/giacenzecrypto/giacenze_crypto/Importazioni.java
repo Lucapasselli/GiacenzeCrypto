@@ -336,6 +336,8 @@ public class Importazioni {
                 AzzeraSconosciuti();
                 CausaliDerivatiSegnalate.clear();
                 GirocontiFiat.AbbinatiImportazione=0;
+                PoolInterne.ScambiImportazione=0;
+                PoolInterne.NonRicostruitiImportazione=0;
                 NexoCreditLine.PrestitiImportazione=0;
                 NexoCreditLine.RestituzioniImportazione=0;
                 NexoCreditLine.TolteImportazione=0;
@@ -5502,7 +5504,9 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
         } catch (InterruptedException | URISyntaxException | IOException ex) {
             LoggerGC.ScriviErrore(ex);
             if (progressb!=null)progressb.ChiudiFinestra();
-            JOptionPane.showConfirmDialog(ccc, "Errore di rete durante l'importazione dei dati per la tipologia "+Tipo+"\n"+ex+
+            //Il testo dell'eccezione puo' contenere l'indirizzo della richiesta, ApiKey compresa
+            JOptionPane.showConfirmDialog(ccc, "Errore di rete durante l'importazione dei dati per la tipologia "+Tipo+"\n"
+                    +DocumentiFonte.UrlSenzaChiave(String.valueOf(ex))+
                     "\n"+"Riprovare in un secondo momento, le API dell'Explorer non rispondono correttamente.",
                     "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
             return null;
@@ -6633,7 +6637,10 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     + "di scaricare i movimenti di questa rete.\n"
                     + "Inserire una ApiKey Blockscout in 'Opzioni' - 'ApiKey' e ripetere l'importazione.";
         }
-        if (paginaWeb) dettaglio = "(l'explorer ha risposto con una pagina web invece che con i dati, "
+        //Un 5xx con una pagina web e' il server o il suo proxy in errore (502, 503, 504 di nginx), non una verifica anti-bot:
+        //visto l'11/12/2026 su Etherscan con un 504 Gateway Time-out
+        if (paginaWeb && codice >= 500) dettaglio = "(il server dell'explorer è in errore o non ha risposto in tempo)";
+        else if (paginaWeb) dettaglio = "(l'explorer ha risposto con una pagina web invece che con i dati, "
                 + "probabilmente una verifica anti-bot)";
         return "Errore HTTP " + codice + " durante l'importazione dei dati\n" + dettaglio
                 + "\nRiprovare in un secondo momento, le API dell'Explorer non rispondono correttamente.";
@@ -6646,23 +6653,169 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
     public static String DeFi_ProviderEffettivo(String Rete) {
         Map<String, String[]> prefs = DatabaseH2.ProviderDefi_LeggiTutti();
         String[] pref = prefs.get(Rete);
-        if (pref != null && pref[0] != null && !pref[0].isBlank()) return pref[0];
-        return DeFi_ProviderSenzaPreferenza(Rete,
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan")).isBlank());
+        java.util.function.Predicate<String> chiaveAssente = chiave -> Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(chiave)).isBlank();
+        if (pref != null && pref[0] != null && !pref[0].isBlank() && !DeFi_PreferenzaNonScelta(Rete, pref[0], pref[1], chiaveAssente)) {
+            return pref[0];
+        }
+        return DeFi_ProviderSenzaPreferenza(Rete, chiaveAssente);
+    }
+
+    /**
+     * Una riga di {@code PROVIDERDEFI} che non e' una scelta dell'utente. Il <i>Salva</i> delle preferenze ha sempre scritto una
+     * riga per ogni rete, col provider mostrato (il predefinito o quello automatico) e l'URL Blockscout predefinito: una riga cosi'
+     * vincerebbe per sempre sulla scelta automatica di oggi, e chi non ha la chiave resterebbe su un explorer che senza chiave
+     * non funziona invece di passare ai nodi (D3), o chi aggiunge la chiave resterebbe sui nodi (D5). Conta solo una riga con
+     * un provider diverso da quei due, o con un URL Blockscout suo.
+     *
+     * @param chiaveAssente vero per l'opzione di una chiave non compilata (vedi {@link #DeFi_ProviderSenzaPreferenza})
+     */
+    static boolean DeFi_PreferenzaNonScelta(String Rete, String provider, String url, java.util.function.Predicate<String> chiaveAssente) {
+        if (provider == null || provider.isBlank()) return true;
+        String u = url == null ? "" : url.trim();
+        //L'URL mostrato al Salva era quello predefinito: l'istanza pubblica, o la PRO API se c'era una ApiKey Blockscout
+        String chainIdPro = CHAIN_ID_BLOCKSCOUT_PRO.get(Rete.toUpperCase());
+        boolean urlPredefinito = u.isEmpty() || u.equalsIgnoreCase(Funzioni.TrasformaNullinBlanc(DeFi_ProviderBlockscoutUrlIstanza(Rete)).trim())
+                || (chainIdPro != null && u.equalsIgnoreCase("https://api.blockscout.com/v2/api?chain_id=" + chainIdPro));
+        if (!urlPredefinito) return false;
+        return provider.equalsIgnoreCase(DeFi_ProviderDefault(Rete))
+                || provider.equalsIgnoreCase(DeFi_ProviderSenzaPreferenza(Rete, chiaveAssente));
+    }
+
+    /**
+     * Reti con Etherscan come explorer predefinito che il piano gratuito di Etherscan V2 non copre, e senza un Blockscout gratuito:
+     * HYPEREVM (chainlist del 10/12/2026). La chiave gratuita non basta, quindi si leggono i nodi pubblici anche con la chiave (D3).
+     * Sempre: una riga ETHERSCAN salvata nelle preferenze e' uguale al provider predefinito, quindi non conta come scelta
+     * ({@link #DeFi_PreferenzaNonScelta}), e non si distingue da quelle scritte dal vecchio Salva.
+     */
+    static final Set<String> ETHERSCAN_A_PAGAMENTO = Set.of("HYPEREVM");
+
+    /**
+     * Reti il cui explorer predefinito (provider BLOCKSCOUT) senza la sua chiave non si puo' usare, con l'opzione della chiave.
+     * ROBINHOOD (misurato il 09/10/2026) e GNOSIS ({@code gnosis.blockscout.com} rimanda a {@code gnosisscan.io}, misurato
+     * l'11/12/2026) rispondono ai programmi con la verifica Cloudflare, e con la ApiKey Blockscout gratuita la PRO API le da'
+     * tutte e due. CRO legge {@code explorer-api.cronos.org}, che vuole la ApiKey Cronos.org: senza, l'importazione si ferma.
+     * INK e OP senza chiave rispondono, ma lenti ({@link #BLOCKSCOUT_LENTO_SENZA_CHIAVE}): l'utente ha scelto i nodi anche li'.
+     */
+    static final Map<String, String> CHIAVE_EXPLORER_NECESSARIA = Map.of("GNOSIS", "ApiKey_Blockscout",
+            "ROBINHOOD", "ApiKey_Blockscout", "CRO", "ApiKey_Cronos", "INK", "ApiKey_Blockscout", "OP", "ApiKey_Blockscout");
+
+    /**
+     * Reti il cui Blockscout senza chiave risponde, ma lento: 10 richieste ogni ~22 minuti, circa un wallet ogni 20 minuti
+     * (misurato l'11/12/2026). Senza chiave si leggono i nodi, salvo il caso di {@link #DeFi_ExplorerPrimaDeiNodi}.
+     */
+    static final Set<String> BLOCKSCOUT_LENTO_SENZA_CHIAVE = Set.of("INK", "OP");
+
+    /**
+     * L'explorer da usare per una volta al posto dei nodi pubblici, {@code null} se valgono i nodi (decisione dell'utente
+     * dell'11/12/2026). I nodi di OP partono da Bedrock e quelli di Arbitrum da Nitro ({@code bloccoIniziale}): per un wallet gia'
+     * importato fino a un blocco precedente lascerebbero un tratto senza movimenti, e senza saldo iniziale perche' il wallet e'
+     * gia' in archivio. Se l'explorer predefinito risponde anche senza chiave (il Blockscout di OP, lento ma con tutta la storia),
+     * quel wallet si legge ancora da li': dopo e' oltre il blocco iniziale e torna ai nodi. Solo quando i nodi sono la scelta
+     * automatica: chi li ha scelti avendo la chiave dell'explorer li tiene. Etherscan senza chiave non risponde: su Arbitrum
+     * resta l'avviso del tratto mancante.
+     *
+     * @param ultimoBlocco l'ultimo blocco importato del wallet ("0" se mai importato: allora i nodi danno il saldo iniziale)
+     * @param chiaveAssente vero per l'opzione di una chiave non compilata (vedi {@link #DeFi_ProviderSenzaPreferenza})
+     */
+    static String DeFi_ExplorerPrimaDeiNodi(String Rete, String Provider, String ultimoBlocco,
+            java.util.function.Predicate<String> chiaveAssente) {
+        if (!NodoPubblicoDefi.PROVIDER.equals(Provider) || !NodoPubblicoDefi.PROVIDER.equals(DeFi_ProviderSenzaPreferenza(Rete, chiaveAssente))) {
+            return null;
+        }
+        NodoPubblicoDefi.Configurazione c = NodoPubblicoDefi.ConfigurazioneRete(Rete);
+        long ultimo;
+        try {
+            ultimo = Long.parseLong(ultimoBlocco == null ? "" : ultimoBlocco.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (c == null || ultimo < 1 || ultimo >= c.bloccoIniziale()) return null;
+        String d = DeFi_ProviderDefault(Rete);
+        return "BLOCKSCOUT".equals(d) && BLOCKSCOUT_LENTO_SENZA_CHIAVE.contains(Rete.toUpperCase()) ? d : null;
+    }
+
+    /**
+     * Se il valore di una transazione va dal wallet al wallet stesso: allora non entra e non esce, e non diventa un movimento.
+     * Contato come uscita si sommava a quella interna della stessa transazione (un Abstract Global Wallet che si manda l'ETH e lo
+     * gira a un contratto, misurato l'11/12/2026), e l'ETH usciva due volte.
+     */
+    static boolean DeFi_ValoreASeStesso(String from, String to, String walletAddress) {
+        return from != null && to != null && from.equalsIgnoreCase(walletAddress) && to.equalsIgnoreCase(walletAddress);
+    }
+
+    /** {@link #DeFi_ProviderSenzaPreferenza(String, java.util.function.Predicate)} con le sole chiavi Etherscan e Blockscout. */
+    static String DeFi_ProviderSenzaPreferenza(String Rete, boolean chiaveEtherscanAssente) {
+        return DeFi_ProviderSenzaPreferenza(Rete, chiaveEtherscanAssente, false);
+    }
+
+    /** {@link #DeFi_ProviderSenzaPreferenza(String, java.util.function.Predicate)} con le sole chiavi Etherscan e Blockscout. */
+    static String DeFi_ProviderSenzaPreferenza(String Rete, boolean chiaveEtherscanAssente, boolean chiaveBlockscoutAssente) {
+        return DeFi_ProviderSenzaPreferenza(Rete, chiave -> chiave.equals("ApiKey_Etherscan") ? chiaveEtherscanAssente
+                : chiave.equals("ApiKey_Blockscout") && chiaveBlockscoutAssente);
     }
 
     /**
      * Provider di una chain senza preferenza salvata. Il default e' {@link #DeFi_ProviderDefault}, salvo una chain che
-     * ha Etherscan come default e anche i nodi pubblici ({@link NodoPubblicoDefi#ReteSupportata}, oggi ETH): se l'utente
-     * non ha inserito una ApiKey Etherscan si leggono i nodi, cosi' nessuno deve crearsi un account per importare
-     * Ethereum. Chi ha gia' la chiave resta su Etherscan, senza nessun cambiamento.
+     * si legge anche dai nodi pubblici ({@link NodoPubblicoDefi#ReteSupportata}) e il cui explorer predefinito senza chiave
+     * non si puo' usare: Etherscan senza ApiKey Etherscan (ETH, e le reti di {@code nodoPubblicoV2} in {@code Reti.json}), o
+     * un explorer di {@link #CHIAVE_EXPLORER_NECESSARIA} senza la sua chiave. Allora si leggono i nodi, cosi' nessuno deve
+     * crearsi un account per importare (decisione dell'utente del 10/12/2026). Chi ha la chiave resta sull'explorer.
      *
-     * @param chiaveEtherscanAssente {@code true} se nelle opzioni non c'e' nessuna ApiKey Etherscan
+     * @param chiaveAssente vero per l'opzione di una chiave ({@code ApiKey_Etherscan}, {@code ApiKey_Blockscout},
+     *        {@code ApiKey_Cronos}) non compilata
      */
-    static String DeFi_ProviderSenzaPreferenza(String Rete, boolean chiaveEtherscanAssente) {
+    static String DeFi_ProviderSenzaPreferenza(String Rete, java.util.function.Predicate<String> chiaveAssente) {
         String d = DeFi_ProviderDefault(Rete);
-        return "ETHERSCAN".equals(d) && chiaveEtherscanAssente && NodoPubblicoDefi.ReteSupportata(Rete)
-                ? NodoPubblicoDefi.PROVIDER : d;
+        if (!NodoPubblicoDefi.ReteSupportata(Rete)) return d;
+        if ("ETHERSCAN".equals(d) && (chiaveAssente.test("ApiKey_Etherscan") || ETHERSCAN_A_PAGAMENTO.contains(Rete.toUpperCase()))) {
+            return NodoPubblicoDefi.PROVIDER;
+        }
+        String chiave = CHIAVE_EXPLORER_NECESSARIA.get(Rete.toUpperCase());
+        if ("BLOCKSCOUT".equals(d) && chiave != null && chiaveAssente.test(chiave)) return NodoPubblicoDefi.PROVIDER;
+        return d;
+    }
+
+    /**
+     * Provider disponibili per una chain nella colonna "Provider Scelto" delle opzioni. SOL e BTC hanno un unico provider
+     * fisso (informativo, non c'entra Blockscout). Una rete che si legge anche dai nodi pubblici
+     * ({@link NodoPubblicoDefi#ReteSupportata}, da {@code Reti.json}) li ha in fondo all'elenco, se non ci sono gia'.
+     */
+    static String[] DeFi_ProviderDisponibili(String rete) {
+        String[] base = DeFi_ProviderDisponibiliBase(rete);
+        if (!NodoPubblicoDefi.ReteSupportata(rete) || java.util.Arrays.asList(base).contains(NodoPubblicoDefi.PROVIDER)) return base;
+        String[] conNodi = java.util.Arrays.copyOf(base, base.length + 1);
+        conNodi[base.length] = NodoPubblicoDefi.PROVIDER;
+        return conNodi;
+    }
+
+    /** {@link #DeFi_ProviderDisponibili} senza i nodi pubblici delle reti aggiunte dalla configurazione. */
+    private static String[] DeFi_ProviderDisponibiliBase(String rete) {
+        if (rete.equalsIgnoreCase("SOL")) return new String[]{"HELIUS"};
+        if (rete.equalsIgnoreCase("BTC")) return new String[]{"BITCOIN"};
+        if (rete.equalsIgnoreCase(Trans_XLayer.RETE)) return new String[]{"NODO PUBBLICO"};
+        if (rete.equalsIgnoreCase(Trans_Algorand.RETE)) return new String[]{Trans_Algorand.PROVIDER};
+        if (rete.equalsIgnoreCase(Trans_XRPL.RETE)) return new String[]{Trans_XRPL.PROVIDER};
+        if (rete.equalsIgnoreCase(Trans_Tron.RETE)) return new String[]{Trans_Tron.PROVIDER};
+        if (rete.equalsIgnoreCase(Trans_MiniPay.RETE)) return new String[]{Trans_MiniPay.PROVIDER};
+        //BSC è l'unica chain senza nessun explorer Etherscan-compatibile gratuito: NodeReal (richiede
+        //una ApiKey NodeReal gratuita) è proposto per primo perché è l'alternativa gratuita ed è anche
+        //il default effettivo (DeFi_ProviderDefault), incondizionato dal 15/09/2026 — Moralis non ha
+        //più nessun piano gratuito e un account verificato risponde 401 anche con una chiave già
+        //compilata, quindi non è più un default sicuro per nessuno. Resta comunque selezionabile a
+        //mano in questa combo per chi ha un abbonamento Moralis a pagamento.
+        if (rete.equalsIgnoreCase("BSC")) return new String[]{NodeRealDefi.PROVIDER, "BLOCKSCOUT", "MORALIS"};
+        //BASE: dal 10/10/2026 Blockscout la da' solo a pagamento, il default sono i nodi pubblici (NodoPubblicoDefi)
+        if (rete.equalsIgnoreCase("BASE")) return new String[]{NodoPubblicoDefi.PROVIDER, "BLOCKSCOUT", "MORALIS"};
+        //ETH: senza ApiKey Etherscan il default sono i nodi pubblici, con la chiave resta Etherscan
+        if (rete.equalsIgnoreCase("ETH")) return new String[]{"ETHERSCAN", NodoPubblicoDefi.PROVIDER, "BLOCKSCOUT"};
+        if (rete.equalsIgnoreCase("AVAX")) return new String[]{"BLOCKSCOUT", "MORALIS"};
+        if (rete.equalsIgnoreCase("CRO")) return new String[]{"BLOCKSCOUT", "CRONOSCAN"};
+        //Ink non è mai stata su Etherscan (nemmeno a pagamento, a differenza di OP/GNOSIS): offrire
+        //ETHERSCAN qui punterebbe a Mappa_ChainExplorer.get("INK")[0], lasciato vuoto apposta perché
+        //non esiste nessun endpoint da preservare
+        if (rete.equalsIgnoreCase("INK")) return new String[]{"BLOCKSCOUT"};
+        if (rete.equalsIgnoreCase("ROBINHOOD")) return new String[]{"BLOCKSCOUT"}; //stesso caso di INK
+        return new String[]{"ETHERSCAN", "BLOCKSCOUT"};
     }
 
     /**
@@ -6727,6 +6880,11 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         if (custom != null && !custom.isBlank()) return custom;
         String pro = DeFi_ProviderBlockscoutProUrl(Rete);
         if (pro != null) return pro;
+        return DeFi_ProviderBlockscoutUrlIstanza(Rete);
+    }
+
+    /** L'endpoint pubblico per-istanza di {@link #DeFi_ProviderBlockscoutUrl}, senza URL personalizzato ne' PRO API. */
+    static String DeFi_ProviderBlockscoutUrlIstanza(String Rete) {
         if (Rete.equalsIgnoreCase("ETH")) return "https://eth.blockscout.com/api";
         if (Rete.equalsIgnoreCase("ARB")) return "https://arbitrum.blockscout.com/api";
         if (Rete.equalsIgnoreCase("BASE")) return "https://base.blockscout.com/api";
@@ -6793,17 +6951,19 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
      * l'importazione ({@link #DeFi_RitornaTransazioni}) e la conversione degli NFT ({@link #DeFi_TrasferimentiNFT}).
      */
     static EndpointExplorer DeFi_EndpointExplorer(String Rete, String Provider) {
-        boolean usaCronoscanLegacy = Rete.equalsIgnoreCase("CRO") && !Provider.equals("BLOCKSCOUT");
+        //Cronoscan legacy solo se scelto: prima di dicembre 2026 lo era con ogni provider diverso da Blockscout, nodi compresi
+        boolean usaCronoscanLegacy = Rete.equalsIgnoreCase("CRO") && !Provider.equals("BLOCKSCOUT")
+                && !Provider.equals(NodoPubblicoDefi.PROVIDER);
         String apiKey;
         String Indirizzo = Principale.Mappa_ChainExplorer.get(Rete)[0];
-        if (Rete.equalsIgnoreCase("CRO")) {
+        if (Provider.equals(NodoPubblicoDefi.PROVIDER)) {
+            //Nodi pubblici: nessuna chiave, gli indirizzi stanno in Reti.json
+            apiKey = "";
+        } else if (Rete.equalsIgnoreCase("CRO")) {
             apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Cronos");
         } else if (Provider.equals("BLOCKSCOUT")) {
             apiKey = DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout");
             Indirizzo = DeFi_ProviderBlockscoutUrl(Rete);
-        } else if (Provider.equals(NodoPubblicoDefi.PROVIDER)) {
-            //Nodi pubblici: nessuna chiave, gli indirizzi stanno in NodoPubblicoDefi.RETI
-            apiKey = "";
         } else if (Provider.equals(NodeRealDefi.PROVIDER)) {
             //NodeReal non ha un "dominio explorer": l'endpoint lo compone NodeRealDefi dalla rete
             //e dalla chiave, che sta in un segmento di percorso e non in un parametro
@@ -6935,6 +7095,23 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
     }
 
     /**
+     * Testo dell'avviso per un wallet di una rete chiusa ({@link Reti#Chiusa}): dice l'effetto, una frase per riga.
+     */
+    static String Testo_ReteChiusa(String Rete, String ChiusaIl) {
+        Reti.Rete r = Reti.Get(Rete);
+        String nome = r != null ? r.nome() : Rete;
+        String data = ChiusaIl;
+        try {
+            data = java.time.LocalDate.parse(ChiusaIl).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (java.time.format.DateTimeParseException e) {
+            //data gia' validata da Reti.Interpreta: qui non succede
+        }
+        return "La rete " + nome + " è stata chiusa il " + data + ".\n"
+                + "I suoi wallet non si importano più.\n"
+                + "I movimenti già in archivio restano.";
+    }
+
+    /**
      * Scarica le transazioni DeFi per una lista di wallet (ciascuno nel formato {@code indirizzo;blocco;rete}),
      * instradando ogni wallet verso il provider più adatto in base alla rete: Helius per Solana (via
      * {@link Trans_Solana#fetchAndParseTransactions}), Moralis per BSC/Base/Avalanche quando non gestite da
@@ -6959,6 +7136,9 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         //per ogni wallet di quel provider nella lista (altrimenti piu' wallet BSC senza chiave aprono
         //piu' finestre modali identiche di seguito)
         Set<String> AvvisiApiKeyMostrati = new HashSet<>();
+        //Le reti chiuse (Reti.json, "chiusa") restano per i prezzi e per i movimenti in archivio, ma i loro wallet non si
+        //importano piu': l'avviso una volta per rete, il wallet saltato senza toccare il suo ultimo blocco
+        Set<String> AvvisiReteChiusa = new HashSet<>();
         int avaTot=0;
         //I TradingSafe ether.fi (su Ethereum) si importano insieme al loro Safe: quelli gia' scoperti si aggiungono qui,
         //uno scoperto durante il giro si accoda a quelli ancora da fare
@@ -6972,11 +7152,29 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
             String walletAddress = wallets.split(";")[0];
             String Blocco = wallets.split(";")[1];
             String Rete = wallets.split(";")[2];
+            String ChiusaIl = Reti.Chiusa(Rete);
+            if (ChiusaIl != null) {
+                LoggerGC.logInfo("Importazione: " + walletAddress + " saltato, la rete " + Rete + " e' chiusa dal " + ChiusaIl);
+                if (ccc != null && AvvisiReteChiusa.add(Rete.toUpperCase())) {
+                    JOptionPane.showConfirmDialog(ccc, Testo_ReteChiusa(Rete, ChiusaIl), "Rete chiusa",
+                            JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
+                }
+                continue;
+            }
             String Provider = DeFi_ProviderEffettivo(Rete);
             //Il TradingSafe ether.fi e' un contratto: solo i nodi pubblici sanno leggerlo dai log (NodoPubblicoDefi.EseguiPerLog),
             //anche se c'e' una chiave Etherscan che per un altro wallet Ethereum avrebbe la precedenza
             if (Rete.equalsIgnoreCase(Trans_EtherFi.RETE_TRADING_SAFE) && Trans_EtherFi.isTradingSafeRegistrato(walletAddress)) {
                 Provider = NodoPubblicoDefi.PROVIDER;
+            }
+            //OP dai nodi parte da Bedrock: un wallet gia' importato fino a prima si legge ancora una volta dall'explorer, che
+            //senza chiave e' lento ma ha tutta la storia (decisione dell'utente dell'11/12/2026)
+            String PrimaDeiNodi = DeFi_ExplorerPrimaDeiNodi(Rete, Provider, Blocco,
+                    chiave -> Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(chiave)).isBlank());
+            if (PrimaDeiNodi != null) {
+                LoggerGC.logInfo("Importazione: " + walletAddress + " su " + Rete + " fermo al blocco " + Blocco
+                        + ", prima del primo blocco dei nodi pubblici: questa volta da " + PrimaDeiNodi);
+                Provider = PrimaDeiNodi;
             }
             //System.out.println(Rete);
             //Se trovo delle reti non supportate da etherscan le aggiungo ad un'altra lista e le passo alla funzione successiva
@@ -7252,7 +7450,8 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
             }
 
             //Qui da sostituire con cronoscan
-            else if (Rete.equalsIgnoreCase("CRO")&&!Funzioni.isApiKeyValidaCronos(DatabaseH2.Opzioni_Leggi("ApiKey_Cronos"))){
+            else if (Rete.equalsIgnoreCase("CRO") && !Provider.equals(NodoPubblicoDefi.PROVIDER)
+                    && !Funzioni.isApiKeyValidaCronos(DatabaseH2.Opzioni_Leggi("ApiKey_Cronos"))){
                 //Vale sia con Blockscout che con Cronoscan legacy: entrambi usano lo stesso dominio/ApiKey di explorer-api.cronos.org
                 //Stessa distinzione applicata a Moralis/NodeReal (bug segnalato 2026-09-15): chiave assente
                 //e chiave presente-ma-verifica-fallita sono casi diversi e non vanno confusi nel messaggio
@@ -7436,6 +7635,8 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     trans.MonetaCommissioni = MonetaRete;
                     trans.TransazioneOK = transaction.getString("isError").equalsIgnoreCase("0");
                     trans.Wallet = walletAddress;
+                    //Saldo iniziale dei nodi pubblici (D6): deposito da classificare con la sua nota
+                    if ("1".equals(transaction.optString(NodoPubblicoDefi.CAMPO_SALDO_INIZIALE))) trans.SaldoIniziale = true;
                     BigDecimal gasUsed = new BigDecimal(transaction.getString("gasUsed"));
                     BigDecimal gasPrice = new BigDecimal(transaction.getString("gasPrice"));
                     //I nodi pubblici (NodoPubblicoDefi) mandano la commissione intera in "commissioneWei": sulle reti
@@ -7447,7 +7648,10 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     //trans.QtaCommissioni = "-" + qtaCommissione;
                     //Blockscout, a differenza di Etherscan, non sempre include "functionName" nella risposta
                     trans.TipoTransazione = transaction.optString("functionName", "");
-                    if (!value.equalsIgnoreCase("0")) {
+                    //Valore mandato dal wallet a se stesso: non entra e non esce. Contato come uscita si sommava a quella
+                    //interna della stessa transazione (Abstract Global Wallet che si manda l'ETH e lo gira a un contratto,
+                    //misurato l'11/12/2026) e l'ETH usciva due volte
+                    if (!value.equalsIgnoreCase("0") && !DeFi_ValoreASeStesso(from, to, walletAddress)) {
                         if (from.equalsIgnoreCase(walletAddress)) {
                             AddressNoWallet = to;
                             qta = "-" + value;
@@ -7514,6 +7718,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     trans.HashTransazione = hash;
 
                     trans.MonetaCommissioni = MonetaRete;
+                    if ("1".equals(transaction.optString(NodoPubblicoDefi.CAMPO_SALDO_INIZIALE))) trans.SaldoIniziale = true;
                     // trans.TransazioneOK = transaction.getString("isError").equalsIgnoreCase("0");
     //                BigDecimal gasUsed = new BigDecimal(transaction.getString("gasUsed"));
     //                BigDecimal gasPrice = new BigDecimal(transaction.getString("gasPrice"));
@@ -7758,10 +7963,11 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 }
 
                 //Per TokenTruffa: qui la firma del wallet si conosce (lista delle transazioni, PARTE B1). La storia è
-                //completa se non si legge dai nodi pubblici, nemmeno in passato: su una rete che li ha (BASE) l'archivio
-                //può partire da quando il wallet è stato aggiunto anche se oggi si legge da un explorer
+                //completa se non si legge dai nodi pubblici, nemmeno in passato: su una rete che li aveva gia' (BASE, ETH)
+                //l'archivio può avere movimenti dei nodi anche se oggi si legge da un explorer. Le reti di nodoPubblicoV2
+                //prima della 1.0.67 si leggevano solo dagli explorer: chi ci resta con la chiave ha la storia completa
                 boolean storiaCompleta = !Provider.equals(NodoPubblicoDefi.PROVIDER)
-                        && (Reti.Get(Rete) == null || Reti.Get(Rete).nodoPubblico() == null);
+                        && !NodoPubblicoDefi.RETI_DAI_NODI_PRIMA_DELLA_1067.contains(Rete.toUpperCase());
                 for (Map.Entry<String, TransazioneDefi> e : MappaTransazioniDefi.entrySet()) {
                     TransazioneDefi t = e.getValue();
                     if (e.getKey().startsWith(walletAddress + ".") && Rete.equalsIgnoreCase(t.Rete)) {

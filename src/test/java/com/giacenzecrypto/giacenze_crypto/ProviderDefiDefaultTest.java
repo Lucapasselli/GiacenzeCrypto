@@ -56,10 +56,115 @@ public class ProviderDefiDefaultTest {
         assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("ETH", true));
         assertEquals("ETHERSCAN", Importazioni.DeFi_ProviderSenzaPreferenza("ETH", false));
         //una chain senza nodi pubblici non cambia mai, con o senza chiave
-        assertEquals("ETHERSCAN", Importazioni.DeFi_ProviderSenzaPreferenza("ARB", true));
+        assertEquals("ETHERSCAN", Importazioni.DeFi_ProviderSenzaPreferenza("WORLD", true));
+        //Arbitrum ha i nodi dall'11/12/2026 (da Nitro): come Ethereum, nodi solo senza chiave
+        assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("ARB", true));
+        assertEquals("ETHERSCAN", Importazioni.DeFi_ProviderSenzaPreferenza("ARB", false));
         //e quelle che non hanno Etherscan come default restano quelle del default
         assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("BASE", false));
         assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("OP", true));
+        //OP ha i nodi dall'11/12/2026 (da Bedrock): senza ApiKey Blockscout, che ne legge un wallet ogni 20 minuti, i nodi
+        assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("OP", true, true));
+        assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("OP", false, false));
+    }
+
+    /** Il valore mandato dal wallet a se stesso non e' un movimento: si sommerebbe all'uscita interna della stessa transazione. */
+    @Test
+    public void ilValoreMandatoASeStessoNonEUnMovimento() {
+        String w = "0x00000000000000000000000000000000000000aa";
+        assertTrue(Importazioni.DeFi_ValoreASeStesso(w, w.toUpperCase().replace("0X", "0x"), w));
+        assertFalse(Importazioni.DeFi_ValoreASeStesso(w, "0x00000000000000000000000000000000000000bb", w));
+        assertFalse(Importazioni.DeFi_ValoreASeStesso("0x00000000000000000000000000000000000000bb", w, w));
+        assertFalse(Importazioni.DeFi_ValoreASeStesso(w, null, w), "creazione di contratto: to vuoto");
+    }
+
+    /**
+     * OP dai nodi parte da Bedrock: un wallet gia' importato fino a prima si legge una volta dal Blockscout senza chiave, lento
+     * ma con tutta la storia (decisione dell'utente dell'11/12/2026). Arbitrum no: Etherscan senza chiave non risponde.
+     */
+    @Test
+    public void unWalletOpFermoPrimaDiBedrockSiLeggeUnaVoltaDallExplorer() {
+        java.util.function.Predicate<String> senzaChiavi = k -> true;
+        String nodi = NodoPubblicoDefi.PROVIDER;
+        assertEquals("BLOCKSCOUT", Importazioni.DeFi_ExplorerPrimaDeiNodi("OP", nodi, "100000000", senzaChiavi));
+        assertEquals("BLOCKSCOUT", Importazioni.DeFi_ExplorerPrimaDeiNodi("op", nodi, "105235062", senzaChiavi));
+        assertNull(Importazioni.DeFi_ExplorerPrimaDeiNodi("OP", nodi, "105235063", senzaChiavi), "gia' a Bedrock: i nodi");
+        assertNull(Importazioni.DeFi_ExplorerPrimaDeiNodi("OP", nodi, "0", senzaChiavi), "mai importato: i nodi, col saldo iniziale");
+        assertNull(Importazioni.DeFi_ExplorerPrimaDeiNodi("OP", "BLOCKSCOUT", "100000000", senzaChiavi));
+        //Con la ApiKey Blockscout la scelta automatica e' Blockscout: chi ha scelto i nodi li tiene
+        assertNull(Importazioni.DeFi_ExplorerPrimaDeiNodi("OP", nodi, "100000000", k -> !k.equals("ApiKey_Blockscout")));
+        assertNull(Importazioni.DeFi_ExplorerPrimaDeiNodi("ARB", nodi, "1000000", senzaChiavi), "Etherscan senza chiave non risponde");
+        assertNull(Importazioni.DeFi_ExplorerPrimaDeiNodi("BASE", nodi, "5", senzaChiavi));
+    }
+
+    /**
+     * Un Blockscout che senza chiave risponde con la verifica Cloudflare (GNOSIS dall'11/12/2026, ROBINHOOD) non si puo' usare:
+     * senza ApiKey Blockscout, se la rete ha i nodi pubblici, si leggono quelli. Un Blockscout lento ma usabile (INK) resta,
+     * e senza nodi configurati non cambia niente. Su una rete finta, per non dipendere da cosa c'e' oggi in Reti.json.
+     */
+    @Test
+    public void unBlockscoutBloccatoSenzaChiaveLasciaIlPostoAiNodi() {
+        String nodo = "\"nodoPubblicoV2\":{\"nodiStato\":[\"https://n.example\"],\"nodiLog\":[],\"nodiTracce\":[],\"tokenNoti\":[],"
+                + "\"tokenAvvolti\":[]}";
+        String voce = "{\"id\":\"%s\",\"nome\":\"%s\",\"defi\":true,\"urlTransazione\":\"https://x.example/tx/{hash}\"%s}";
+        String file = "{\"reti\":[" + String.format(voce, "GNOSIS", "Gnosis", "," + nodo) + "," + String.format(voce, "INK", "Ink", "," + nodo)
+                + "," + String.format(voce, "ROBINHOOD", "Robinhood", "") + "]}";
+        try {
+            Reti.ImpostaPerTest(Reti.Interpreta(file, "prova"));
+            assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("GNOSIS", true, true));
+            assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("GNOSIS", true, false));
+            //INK senza chiave risponde, ma un wallet ogni 20 minuti: l'utente ha scelto i nodi (11/12/2026)
+            assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("INK", true, true));
+            assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("INK", true, false));
+            assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("ROBINHOOD", true, true), "senza nodi resta l'explorer");
+            assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("OP", true, true), "OP senza nodi resta l'explorer");
+            assertTrue(java.util.Arrays.asList(Importazioni.DeFi_ProviderDisponibili("INK")).contains(NodoPubblicoDefi.PROVIDER));
+            assertFalse(java.util.Arrays.asList(Importazioni.DeFi_ProviderDisponibili("ROBINHOOD")).contains(NodoPubblicoDefi.PROVIDER));
+            //HyperEVM: Etherscan c'e' ma a pagamento, nessun Blockscout gratuito: nodi anche con la chiave gratuita
+            Reti.ImpostaPerTest(Reti.Interpreta(file.replace("\"INK\",\"nome\":\"Ink\"", "\"HYPEREVM\",\"nome\":\"HyperEVM\""), "prova"));
+            assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("HYPEREVM", true, true));
+            assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("HYPEREVM", false, false));
+            assertTrue(Importazioni.DeFi_PreferenzaNonScelta("HYPEREVM", "ETHERSCAN", "", k -> false),
+                    "la riga ETHERSCAN scritta dal vecchio Salva non e' una scelta");
+            //Cronos: l'explorer vuole la ApiKey Cronos.org, senza si leggono i nodi (se la rete li ha)
+            Reti.ImpostaPerTest(Reti.Interpreta(file.replace("\"INK\",\"nome\":\"Ink\"", "\"CRO\",\"nome\":\"Cronos\""), "prova"));
+            assertEquals(NodoPubblicoDefi.PROVIDER, Importazioni.DeFi_ProviderSenzaPreferenza("CRO", k -> k.equals("ApiKey_Cronos")));
+            assertEquals("BLOCKSCOUT", Importazioni.DeFi_ProviderSenzaPreferenza("CRO", k -> !k.equals("ApiKey_Cronos")));
+        } finally {
+            Reti.ImpostaPerTest(null);
+        }
+    }
+
+    /**
+     * Il Salva delle preferenze scriveva una riga per ogni rete col provider mostrato e l'URL predefinito: una riga cosi' non e'
+     * una scelta e non deve battere la scelta automatica (chi non ha la chiave va ai nodi, chi la aggiunge torna
+     * all'explorer). Conta una riga con un altro provider o con un URL Blockscout dell'utente.
+     */
+    @Test
+    public void unaRigaSalvataUgualeAllaSceltaAutomaticaNonEUnaScelta() {
+        String nodo = "\"nodoPubblicoV2\":{\"nodiStato\":[\"https://n.example\"],\"nodiLog\":[],\"nodiTracce\":[],\"tokenNoti\":[],"
+                + "\"tokenAvvolti\":[]}";
+        String voce = "{\"id\":\"%s\",\"nome\":\"%s\",\"defi\":true,\"urlTransazione\":\"https://x.example/tx/{hash}\"%s}";
+        String file = "{\"reti\":[" + String.format(voce, "GNOSIS", "Gnosis", "," + nodo) + "," + String.format(voce, "BERA", "Bera", "," + nodo)
+                + "," + String.format(voce, "BASE", "Base", "," + nodo.replace("V2", "")) + "]}";
+        java.util.function.Predicate<String> senzaChiavi = k -> true, conChiavi = k -> false;
+        try {
+            Reti.ImpostaPerTest(Reti.Interpreta(file, "prova"));
+            //righe scritte dal Salva senza cambiare nulla
+            assertTrue(Importazioni.DeFi_PreferenzaNonScelta("BERA", "ETHERSCAN", "", senzaChiavi));
+            assertTrue(Importazioni.DeFi_PreferenzaNonScelta("GNOSIS", "BLOCKSCOUT", "https://gnosis.blockscout.com/api", senzaChiavi));
+            assertTrue(Importazioni.DeFi_PreferenzaNonScelta("GNOSIS", "BLOCKSCOUT", "https://api.blockscout.com/v2/api?chain_id=100", conChiavi));
+            //nodi salvati senza chiave: e' la scelta automatica, aggiunta la chiave si torna all'explorer
+            assertTrue(Importazioni.DeFi_PreferenzaNonScelta("BERA", NodoPubblicoDefi.PROVIDER, "", senzaChiavi));
+            //scelte vere: restano
+            assertFalse(Importazioni.DeFi_PreferenzaNonScelta("BERA", NodoPubblicoDefi.PROVIDER, "", conChiavi));
+            assertFalse(Importazioni.DeFi_PreferenzaNonScelta("GNOSIS", "BLOCKSCOUT", "https://mio.example/api", senzaChiavi));
+            assertFalse(Importazioni.DeFi_PreferenzaNonScelta("BASE", "BLOCKSCOUT", "https://base.blockscout.com/api", senzaChiavi));
+            assertFalse(Importazioni.DeFi_PreferenzaNonScelta("BASE", "MORALIS", "", senzaChiavi));
+            assertTrue(Importazioni.DeFi_PreferenzaNonScelta("BERA", "", "", senzaChiavi));
+        } finally {
+            Reti.ImpostaPerTest(null);
+        }
     }
 
     @Test

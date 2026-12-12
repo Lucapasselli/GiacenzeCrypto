@@ -349,6 +349,9 @@ quella vera.
   l'archivio, **rossa** se è diversa. Un saldo che non si riesce a leggere è *n.d.* e non viene mai mostrato come zero.
   Si confronta il solo sotto-wallet *Wallet*, cioè l'indirizzo sulla blockchain: monete messe in una farm o in garanzia
   hanno lasciato l'indirizzo e non fanno parte del confronto.
+  Su **BSC** le quantità alle date passate si leggono con la ApiKey NodeReal (*Opzioni - ApiKey*), la stessa che serve
+  per importare BSC. L'unico nodo pubblico gratuito che dava lo storico di BSC è quello di Blast API, un servizio che ha
+  chiuso e risponde ancora per poco: quando smette, senza la chiave le quantità passate di BSC restano *n.d.*.
 - **Qta OKX**: scegliendo il wallet di OKX con sotto-wallet *Tutti*, il confronto usa i saldi riportati dalle operazioni già
   scaricate, alla data scelta, senza collegamento alla rete.
 - **Qta Binance**: lo stesso per Binance, ma **solo per la data di oggi**, perché Binance non fornisce lo storico dei saldi.

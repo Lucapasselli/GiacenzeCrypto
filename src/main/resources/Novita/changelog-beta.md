@@ -5,6 +5,62 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.13
+
+Questa versione porta la nuova sezione delle pool di liquidità, molte reti in più importabili senza ApiKey dai nodi pubblici e le pool del Liquid Swap di Binance. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Pool di liquidità, la nuova sezione**: in *Analisi Crypto* la nuova scheda *Pool di liquidità* raccoglie le posizioni aperte e chiuse: NFT delle posizioni, token LP e vault, pool interne degli exchange. Per ogni posizione si vedono versato, ritirato, commissioni, costi di rete, valore attuale, risultato economico e il confronto col tenere fermi i token versati, con le plusvalenze fiscali in una colonna a parte. È solo informativa e non cambia nessun calcolo.
+
+- **Nuova versione e movimenti non salvati, visibili dalla Dashboard**: il pulsante della nuova versione sta in coda alla riga delle schede e si vede da tutte. Quando ci sono movimenti non salvati, la *Dashboard* lo dice in testa, con i pulsanti per salvarli o annullarli.
+
+- **Altre reti senza ApiKey, dai nodi pubblici**: Unichain, Berachain, Linea, Taiko, Sonic, Monad, Katana, Gnosis, Ink e Robinhood si importano anche senza la chiave dell'explorer, dai nodi pubblici gratuiti.
+
+- **Arbitrum e OP senza ApiKey, dai nodi pubblici**: senza la ApiKey dell'explorer i movimenti si leggono dai nodi pubblici, che hanno la storia dal passaggio a Nitro (Arbitrum) e a Bedrock (OP). Il saldo che un wallet aveva in quel momento diventa un deposito da classificare con una nota.
+
+- **Polygon, Mantle, Abstract e Cronos senza ApiKey, dai nodi pubblici**: anche su queste reti chi non ha la ApiKey dell'explorer legge i movimenti dai nodi pubblici gratuiti.
+
+- **HyperEVM importabile**: HyperEVM si legge dai nodi pubblici per tutti, compresi HYPE e i token arrivati da HyperCore.
+
+- **Saldo iniziale dai nodi pubblici**: alla prima importazione dai nodi pubblici, il saldo che il wallet ha già al primo blocco leggibile diventa un deposito da classificare, con una nota che lo spiega.
+
+- **Un token, un nome**: un contratto che ha già un nome in archivio lo tiene anche nei movimenti importati dopo, così lo stesso token non si divide più in due righe di giacenza e in due LiFo quando cambia la fonte.
+
+- **Gnosis senza ApiKey Blockscout**: senza la ApiKey Blockscout, Gnosis si legge dai nodi pubblici.
+
+- **Importazione dai nodi pubblici più robusta**: con i nodi che accettano poche richieste alla volta il programma divide le richieste invece di fermarsi, e un nodo senza le ricevute di un blocco non interrompe più il wallet.
+
+- **Confronto con la blockchain su Monad e World Chain**: su Monad le quantità alle date passate si leggono, su World Chain il nodo che non esiste più è stato sostituito.
+
+- **Giacenze passate su BSC con la ApiKey NodeReal**: chi ha inserito nel proprio programma una sua ApiKey NodeReal (*Opzioni - ApiKey*) ha le quantità passate di BSC in *Giacenze a data* anche quando i nodi pubblici non rispondono. La chiave resta nell'installazione di chi la inserisce.
+
+- **Rete Blast chiusa**: la rete Blast non compare più per un wallet nuovo e importando un wallet Blast il programma avvisa che la rete è chiusa. I movimenti già in archivio restano.
+
+**Correzione di bug**
+
+- **Binance, pool del Liquid Swap dal file delle transazioni**: versamenti e ritiri delle pool del Liquid Swap non sono più scartati come causali sconosciute, passano dal sotto-wallet *Liquid Swap* dello stesso exchange.
+
+- **Binance, lo scambio fatto dalle pool del Liquid Swap**: alla fine dell'importazione il programma registra lo scambio fatto dalla pool, uno per ogni ritiro. Il sotto-wallet *Liquid Swap* non resta più con una moneta negativa e la moneta ricevuta in più ha il suo costo di carico.
+
+- **Preferenze Provider DeFi salvate**: premendo *Salva* si registrano solo i provider cambiati davvero, così i cambi automatici continuano a valere per le altre reti.
+
+- **Importazione dai nodi pubblici, token arrivati da un altro conto**: un token arrivato da un altro conto e poi spostato dal wallet ora si importa anche quando il saldo prima e dopo è lo stesso.
+
+- **Nodi pubblici: importazione più veloce dopo un limite di richieste**: dopo un minuto sul nodo di riserva il programma riprova il primo nodo, molto più veloce.
+
+- **Nodi pubblici: un errore passeggero non fa più saltare le ricevute del blocco**: un metodo conta come assente solo se lo dicono tutti i nodi, così non si perde più la moneta mandata al wallet da un contratto.
+
+- **Moneta mandata dal wallet a se stesso**: il valore di una transazione dal wallet al wallet stesso non è più un movimento, e la moneta non esce più due volte.
+
+- **Nodi pubblici che rispondono con un saldo sbagliato**: prima di segnalare moneta entrata senza transazione il programma rilegge i saldi in un altro modo.
+
+- **ApiKey nel file di log**: le chiavi vengono tolte da ogni riga del log e dai messaggi d'errore.
+
+- **Explorer che non risponde**: con un errore 502, 503 o 504 il messaggio dice che il server dell'explorer è in errore o non ha risposto in tempo.
+
+- **Importazione ferma senza il file dei cambi dollaro-euro**: se il file dei cambi manca, il prezzo in euro di un movimento in dollari resta vuoto invece di fermare l'importazione.
+
 ## Versione 1.0.66.12
 
 Questa versione porta le posizioni di liquidità di Uniswap versione 3 classificate da sole, i profili per più contribuenti, la nuova maschera dei movimenti con le commissioni, il fido e la carta di Nexo e i prezzi dalle pool DEX. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

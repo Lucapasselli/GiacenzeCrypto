@@ -56,7 +56,8 @@ public class GUI_VerificaServizi extends JDialog {
     private final JButton avvia = new JButton("Avvia la verifica");
     private final JButton interrompi = new JButton("Interrompi");
     private final JButton copia = new JButton("Copia il rapporto");
-    private final JCheckBox tuttiINodi = new JCheckBox("Controlla anche i nodi pubblici di tutte le altre reti (circa 50 richieste in più)");
+    private final JCheckBox tuttiINodi = new JCheckBox("Controlla anche i nodi pubblici di tutte le altre reti ("
+            + (DiagnosiServizi.NodiDaVerificare(true).size() - DiagnosiServizi.NodiDaVerificare(false).size()) + " richieste in più)");
 
     private final List<DiagnosiServizi.Esito> esiti = new ArrayList<>();
     private volatile boolean interrotto = false;

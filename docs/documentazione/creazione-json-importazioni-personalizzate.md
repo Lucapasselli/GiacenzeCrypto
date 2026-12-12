@@ -196,6 +196,7 @@ Una configurazione condivisa deve rispettare alcune regole in più di una person
 "rinominaMonete": { ... },
 "walletPerCausale": { ... },
 "walletSpecularePerCausale": { ... },
+"sottoWalletPool": [ ... ],
 "girocontoFiat": { ... },
 "causaliDerivati": { ... },
 "causaliAllertaDerivati": [ ... ],
@@ -1229,6 +1230,26 @@ Tre cose da sapere:
 - **La causale va mappata su `TRASFERIMENTO-CRYPTO-INTERNO`** e quel valore va aggiunto anche a `causaliChiuse`. Così le due gambe sono spostamenti interni, che non generano plusvalenze, e restano due movimenti distinti anche quando più righe cadono nello stesso secondo.
 
 - **Vale solo per le righe che muovono una moneta sola.** Su una riga che ne muove già due la gamba speculare non viene creata e l'importazione prosegue con il solo movimento normale.
+
+### `sottoWalletPool` {#sottowalletpool}
+
+**Tipo:** elenco di nomi | **Default:** assente
+
+I sotto-wallet di `walletSpecularePerCausale` che sono **pool interne** dell'exchange, cioè pool di liquidità senza un token di ricevuta (il Liquid Swap di Binance). Le monete versate vanno sul sotto-wallet con la gamba speculare e tornano al ritiro, ma la pool le restituisce in proporzioni diverse da quelle versate, perché nel frattempo ne ha scambiata una parte. Con questa chiave, alla fine di ogni importazione, il programma ricostruisce le pool dalle righe del sotto-wallet e per ogni ritiro registra lo **scambio fatto dalla pool**, nello stesso secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta.
+
+```json
+"sottoWalletPool": ["Liquid Swap"]
+```
+
+Cosa serve perché funzioni:
+
+- **Le due monete di un versamento o di un ritiro devono avere la stessa data e ora, al secondo.** Le righe dello stesso secondo e dello stesso verso sono un'operazione, e la coppia di monete identifica la pool. Non serve nessuna colonna con il nome della pool.
+
+- **La quota ritirata si ricava dalle quantità**, come in una pool a prodotto costante: un ritiro parziale chiude la sua parte di quanto versato, il ritiro che porta via tutto chiude il resto.
+
+- **Alcuni ritiri non si ricostruiscono** e restano come sono, con la differenza sul sotto-wallet: un versamento o un ritiro con una moneta sola, operazioni di più pool nello stesso secondo, ritiri di cui mancano i versamenti nel file importato, differenze che non sono uno scambio. Il resoconto dell'importazione li conta, e alla prossima importazione si riprovano.
+
+- **Gira sull'intero archivio dell'exchange**, come `girocontoFiat`: reimportando il file si completano anche i ritiri già in archivio. Ogni ritiro si decide una volta: uno scambio cancellato a mano non viene ricreato. Uno scambio con la data in un anno con una dichiarazione definitiva non si registra da solo, il resoconto chiede se registrarlo.
 
 ### `girocontoFiat` {#girocontofiat}
 

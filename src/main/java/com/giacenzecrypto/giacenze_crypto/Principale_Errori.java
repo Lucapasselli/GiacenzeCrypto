@@ -137,8 +137,9 @@ public final class Principale_Errori {
         tutte.add(new Voce(ID_GIACENZE_NEGATIVE, "Giacenze negative", c.giacenzeNegative(),
                 "Un wallet ha speso più di quanto ricevuto",
                 "Un wallet o sotto-wallet ha registrato, almeno una volta nello storico, una giacenza negativa: ne è uscita più moneta di quanta ne "
-                + "sia entrata. Le cause tipiche sono un movimento in entrata mai importato oppure il rendimento di un comparto (Earn, Dual "
-                + "Investment e simili) non ancora registrato come reward."));
+                + "sia entrata. Le cause tipiche sono un movimento in entrata mai importato, il rendimento di un comparto (Earn, Dual "
+                + "Investment e simili) non ancora registrato come reward, oppure lo scambio fatto da una pool interna dell'exchange (il "
+                + "Liquid Swap di Binance) che non si è potuto ricostruire dalle righe importate."));
         List<Voce> presenti = new ArrayList<>();
         for (Voce v : tutte) if (v.quanti() > 0) presenti.add(v);
         return presenti;

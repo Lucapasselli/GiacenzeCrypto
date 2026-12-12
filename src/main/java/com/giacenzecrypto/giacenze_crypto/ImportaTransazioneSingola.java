@@ -140,6 +140,10 @@ final class ImportaTransazioneSingola {
         if (wallet == null || wallet.isBlank() || rete == null || rete.isBlank()) {
             return new Controllo(null, -1, "Scegliere il wallet.");
         }
+        //Rete chiusa (Reti.json "chiusa", BLAST): senza nodi ne' explorer la ricerca del blocco darebbe un errore che non
+        //spiega niente
+        String chiusa = Reti.Chiusa(rete.trim());
+        if (chiusa != null) return new Controllo(null, -1, Importazioni.Testo_ReteChiusa(rete.trim(), chiusa));
         if (!ReteGestita(rete)) {
             return new Controllo(null, -1, "La rete " + rete + " non permette l'importazione di una transazione singola.");
         }
@@ -287,7 +291,8 @@ final class ImportaTransazioneSingola {
                 }
             } catch (Exception e) {
                 ultimo = e;
-                LoggerGC.logInfo("Transazione singola: nodo " + url + " non ha risposto (" + e.getMessage() + ")");
+                LoggerGC.logInfo("Transazione singola: nodo " + DocumentiFonte.UrlSenzaChiave(url) + " non ha risposto ("
+                        + DocumentiFonte.UrlSenzaChiave(e.getMessage()) + ")");
             }
         }
         Reti.Rete info = Reti.Get(rete);

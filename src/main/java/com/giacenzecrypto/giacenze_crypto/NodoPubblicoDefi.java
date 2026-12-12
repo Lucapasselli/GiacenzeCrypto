@@ -74,6 +74,14 @@ public final class NodoPubblicoDefi {
 
     private NodoPubblicoDefi() {}
 
+    /**
+     * Reti che si leggevano gia' dai nodi pubblici prima della 1.0.67 (chiave {@code nodoPubblico} di {@code Reti.json}): BASE per
+     * tutti dal 10/10/2026, ETH senza ApiKey Etherscan dal 01/11/2026. Un loro wallet puo' avere in archivio movimenti dei
+     * nodi anche se oggi si legge da un explorer. Le reti di {@code nodoPubblicoV2} no: prima della 1.0.67 si leggevano solo
+     * dagli explorer.
+     */
+    static final java.util.Set<String> RETI_DAI_NODI_PRIMA_DELLA_1067 = java.util.Set.of("BASE", "ETH");
+
     /** Valore del provider in {@code PROVIDERDEFI} e in {@code DeFi_ProviderEffettivo} (lo stesso di X Layer). */
     public static final String PROVIDER = "NODO PUBBLICO";
 
@@ -95,8 +103,11 @@ public final class NodoPubblicoDefi {
     /** Giri di ricerca dei token scoperti nei log (ogni giro puo' scoprirne altri). */
     static final int MASSIMO_GIRI_TOKEN = 10;
 
+    /** Campo aggiunto alle righe txlist/tokentx del saldo iniziale (D6), letto da {@code Importazioni.DeFi_RitornaTransazioni}. */
+    static final String CAMPO_SALDO_INIZIALE = "saldoIniziale";
+
     /** A che cosa serve una richiesta: ogni nodo pubblico sa fare cose diverse. */
-    enum Uso { STATO, LOG, TRACCE }
+    enum Uso { STATO, LOG, TRACCE, SISTEMA }
 
     /**
      * Una rete servita dai nodi pubblici.
@@ -108,9 +119,48 @@ public final class NodoPubblicoDefi {
      * @param tokenAvvolti token avvolti della moneta della rete (WETH9): avvolgere e svolgere non emettono
      *        {@code Transfer} ma {@code Deposit}/{@code Withdrawal}, che si leggono solo da questi contratti, perche'
      *        altri contratti usano la stessa firma per cose che non sono token
+     * @param nodiSistema nodi che danno {@code eth_getSystemTxsByBlockNumber} (HyperEVM): i trasferimenti da HyperCore
+     *        sono transazioni di sistema, fuori dalle transazioni del blocco e da {@code eth_getLogs}. Vuoto sulle altre reti
+     * @param bloccoIniziale il primo blocco di cui i nodi hanno lo stato: la scansione di una prima importazione parte da li'
+     *        (0 sulle reti normali; su Robinhood drpc risponde "First available state is 1")
+     * @param contrattiIgnorati contratti che emettono {@code Transfer} senza essere token (indirizzi minuscoli): su HyperEVM il
+     *        contratto intermedio dell'USDC verso HyperCore, senza simbolo, decimali ne' saldo. I loro log non fanno righe
+     * @param simboli simbolo da usare al posto di quello del contratto (indirizzo minuscolo -> simbolo): sulla catena l'USDC del
+     *        ponte di Arbitrum, OP e Polygon si chiama "USDC" come quello nativo, che gli explorer chiamano "USDC.e". Senza, i due
+     *        token avrebbero lo stesso nome, quindi la stessa pila LIFO. Vince comunque il nome che il contratto ha gia' in
+     *        archivio ({@link NomiTokenArchivio})
+     * @param zkStack rete ZK Stack (Abstract): i conti con codice mandano da se' le loro transazioni (account abstraction
+     *        nativa, nonce compreso), quindi si leggono come gli altri. La commissione e l'ETH interno si leggono dai Transfer
+     *        del contratto dell'ETH {@link #ETH_ZK}, che ne registra ogni spostamento: la commissione e' quello che il wallet
+     *        manda al bootloader meno il rimborso (zero se paga un paymaster), l'ETH interno il resto
      */
     record Configurazione(String rete, List<String> nodiStato, List<String> nodiLog, List<String> nodiTracce,
-            List<String> tokenNoti, List<String> tokenAvvolti) {}
+            List<String> tokenNoti, List<String> tokenAvvolti, List<String> nodiSistema, long bloccoIniziale,
+            List<String> contrattiIgnorati, Map<String, String> simboli, boolean zkStack) {
+
+        Configurazione(String rete, List<String> nodiStato, List<String> nodiLog, List<String> nodiTracce,
+                List<String> tokenNoti, List<String> tokenAvvolti, List<String> nodiSistema, long bloccoIniziale,
+                List<String> contrattiIgnorati, Map<String, String> simboli) {
+            this(rete, nodiStato, nodiLog, nodiTracce, tokenNoti, tokenAvvolti, nodiSistema, bloccoIniziale, contrattiIgnorati, simboli,
+                    false);
+        }
+
+        Configurazione(String rete, List<String> nodiStato, List<String> nodiLog, List<String> nodiTracce,
+                List<String> tokenNoti, List<String> tokenAvvolti, List<String> nodiSistema, long bloccoIniziale,
+                List<String> contrattiIgnorati) {
+            this(rete, nodiStato, nodiLog, nodiTracce, tokenNoti, tokenAvvolti, nodiSistema, bloccoIniziale, contrattiIgnorati, Map.of());
+        }
+
+        Configurazione(String rete, List<String> nodiStato, List<String> nodiLog, List<String> nodiTracce,
+                List<String> tokenNoti, List<String> tokenAvvolti) {
+            this(rete, nodiStato, nodiLog, nodiTracce, tokenNoti, tokenAvvolti, List.of(), 0, List.of());
+        }
+
+        Configurazione(String rete, List<String> nodiStato, List<String> nodiLog, List<String> nodiTracce,
+                List<String> tokenNoti, List<String> tokenAvvolti, List<String> nodiSistema, long bloccoIniziale) {
+            this(rete, nodiStato, nodiLog, nodiTracce, tokenNoti, tokenAvvolti, nodiSistema, bloccoIniziale, List.of());
+        }
+    }
 
     /**
      * La configurazione di una rete: {@code nodoPubblico} della voce in {@code config/varie/Reti.json}. BASE, misure del
@@ -229,8 +279,22 @@ public final class NodoPubblicoDefi {
         }
         Set<String> token = new LinkedHashSet<>(conf.tokenNoti());
         if (tokenDallArchivio) token.addAll(TokenDallArchivio(wallet, Rete));
+        //Saldo iniziale (D6) solo alla prima importazione: un wallet con movimenti in archivio ha gia' i suoi saldi spiegati
         return new Scansione(conf, new NodiPubblici(conf), wallet, interrotto, avanzamento, idDocumento)
+                .ConSaldoIniziale(!WalletInArchivio(wallet, Rete))
                 .Esegui(bloccoDa, token);
+    }
+
+    /** Se l'archivio ha gia' almeno un movimento del wallet su questa rete (di qualunque fonte). */
+    static boolean WalletInArchivio(String wallet, String Rete) {
+        if (Principale.MappaCryptoWallet == null) return false;
+        String w = wallet.toLowerCase();
+        for (String[] v : Principale.MappaCryptoWallet.values()) {
+            if (v.length < 35 || v[3] == null || !v[3].toLowerCase().startsWith(w)) continue;
+            String r = v[34] == null || v[34].isBlank() ? Funzioni.TrovaReteDaIMovimento(v) : v[34];
+            if (Rete.equalsIgnoreCase(r)) return true;
+        }
+        return false;
     }
 
     /**
@@ -430,6 +494,9 @@ public final class NodoPubblicoDefi {
                 scarti.put(t, "e' l'indirizzo del wallet");
             } else if (conf.tokenNoti().contains(t) || archivio.contains(t)) {
                 scarti.put(t, "token gia' seguito dall'importazione, i suoi movimenti ci sono gia'");
+            } else if (conf.contrattiIgnorati().contains(t.toLowerCase())) {
+                //Mantle 0xdead...0000, ZK Stack 0x...800a: il saldo e' quello della moneta della rete, aggiunto la conterebbe due volte
+                scarti.put(t, "contratto di sistema della rete, non un token: il suo saldo e' la moneta della rete");
             } else {
                 JsonArray p = new JsonArray();
                 p.add(t);
@@ -482,14 +549,27 @@ public final class NodoPubblicoDefi {
     /**
      * I nodi pubblici di una rete, scelti per uso. Una richiesta che fallisce (limite di richieste, errore, risposta
      * non JSON) passa al nodo successivo, e dopo un giro completo si aspetta e si riprova: il nodo che ha risposto
-     * resta il primo per quell'uso. Le richieste allo stesso nodo sono distanziate di {@link #INTERVALLO_MS}.
+     * resta il primo per quell'uso, ma un nodo di riserva solo per {@link #RitornoAlPrimoMs}, poi si riprova il primo
+     * dell'elenco. Le richieste allo stesso nodo sono distanziate di {@link #INTERVALLO_MS}.
      */
     static final class NodiPubblici implements Nodo {
         static final long INTERVALLO_MS = 120;
         static final int GIRI = 4;
+        /** Attesa fra un giro e l'altro, moltiplicata per il numero del giro (i test la accorciano). */
+        static long PausaGiroMs = 2000L;
+        /**
+         * Dopo quanto si torna al primo nodo dell'elenco: un 429 del primo e' di solito un limite di pochi secondi, e la riserva
+         * puo' essere molto piu' lenta (su Polygon drpc, misurato l'11/12/2026: una risposta ogni 5 secondi in una scansione
+         * lunga, che dopo un solo 429 di Tenderly restava su drpc fino alla fine). I test lo accorciano.
+         */
+        static long RitornoAlPrimoMs = 60_000L;
+        /** Quando ogni uso e' passato a un nodo diverso dal primo. */
+        private final Map<Uso, Long> passatoAllaRiserva = new EnumMap<>(Uso.class);
         private final Map<Uso, List<String>> nodi = new EnumMap<>(Uso.class);
         private final Map<Uso, Integer> preferito = new EnumMap<>(Uso.class);
         private final Map<String, Long> ultimaRichiesta = new HashMap<>();
+        /** Il lotto piu' grande che un nodo ha accettato dopo averne rifiutato uno piu' grande (vedi {@link #InviaALotti}). */
+        private final Map<String, Integer> lottoMassimo = new HashMap<>();
         private final OkHttpClient client = new OkHttpClient.Builder()
                 .connectTimeout(20, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).build();
         private static final MediaType JSON = MediaType.parse("application/json");
@@ -498,6 +578,7 @@ public final class NodoPubblicoDefi {
             nodi.put(Uso.STATO, c.nodiStato());
             nodi.put(Uso.LOG, c.nodiLog());
             nodi.put(Uso.TRACCE, c.nodiTracce());
+            nodi.put(Uso.SISTEMA, c.nodiSistema());
         }
 
         @Override
@@ -508,30 +589,150 @@ public final class NodoPubblicoDefi {
         @Override
         public List<JsonElement> insieme(Uso uso, List<String> metodi, List<JsonArray> parametri) throws Exception {
             List<String> elenco = nodi.get(uso);
+            //Nessun nodo per quest'uso (tracce su SONIC, MANTLE...): inutile fare i giri di attesa, chi chiama ne fa un avviso
+            if (elenco == null || elenco.isEmpty()) {
+                throw new Exception("nessun nodo pubblico configurato per " + metodi.get(0));
+            }
             Exception ultimo = null;
             int inizio = preferito.getOrDefault(uso, 0);
+            if (inizio != 0 && System.currentTimeMillis() - passatoAllaRiserva.getOrDefault(uso, 0L) >= RitornoAlPrimoMs) inizio = 0;
             for (int giro = 0; giro < GIRI; giro++) {
-                boolean tuttiTroppoGrandi = true;
+                boolean tuttiTroppoGrandi = true, tuttiSenzaMetodo = true, tuttiSenzaMetodoDichiarato = true;
                 for (int k = 0; k < elenco.size(); k++) {
                     int i = (inizio + k) % elenco.size();
                     try {
-                        List<JsonElement> r = Invia(elenco.get(i), metodi, parametri);
-                        preferito.put(uso, i);
+                        //Un rifiuto ambiguo (429) divide il lotto solo se non c'e' un altro nodo da provare
+                        List<JsonElement> r = InviaALotti(elenco.get(i), metodi, parametri, elenco.size() == 1 || giro == GIRI - 1);
+                        Integer prima = preferito.put(uso, i);
+                        if (i != 0 && (prima == null || prima != i || inizio == 0)) passatoAllaRiserva.put(uso, System.currentTimeMillis());
                         return r;
                     } catch (ErroreDefinitivo e) {
                         throw e;
                     } catch (Exception e) {
                         ultimo = e;
                         if (!DimensioneRifiutata(e.getMessage())) tuttiTroppoGrandi = false;
-                        LoggerGC.logInfo("Nodo pubblico " + elenco.get(i) + " (" + metodi.get(0) + "): " + e.getMessage());
+                        if (!MetodoNonDisponibile(e.getMessage())) tuttiSenzaMetodo = false;
+                        if (!MetodoDichiaratoAssente(e.getMessage())) tuttiSenzaMetodoDichiarato = false;
+                        LoggerGC.logInfo("Nodo pubblico " + SenzaChiave(elenco.get(i)) + " (" + metodi.get(0) + "): "
+                                + SenzaChiave(e.getMessage()));
                     }
                 }
                 //Un tratto di log troppo lungo non passa aspettando: lo dice a chi chiama, che lo divide
-                if (uso == Uso.LOG && tuttiTroppoGrandi && ultimo != null) throw new TroppoGrande(ultimo.getMessage());
-                Thread.sleep(2000L * (giro + 1));
+                if (uso == Uso.LOG && tuttiTroppoGrandi && ultimo != null) throw new TroppoGrande(SenzaChiave(ultimo.getMessage()));
+                //Un metodo che nessun nodo ha non arriva aspettando, e chi chiama ha un ripiego. Solo se lo dicono tutti i nodi del
+                //giro: con un nodo che limita (429) e uno senza il metodo l'errore e' passeggero, e saltare perderebbe dati. Subito
+                //solo per un errore JSON-RPC che lo dice; un HTTP 401/403/405 nudo puo' essere un limite o una verifica Cloudflare
+                //(nodies sotto carico, misurato l'11/12/2026), quindi conta solo se e' ancora cosi' all'ultimo giro
+                if (ultimo != null && (tuttiSenzaMetodoDichiarato || (tuttiSenzaMetodo && giro == GIRI - 1))) {
+                    throw new MetodoAssente(SenzaChiave(ultimo.getMessage()));
+                }
+                Thread.sleep(PausaGiroMs * (giro + 1));
             }
             throw new Exception("nessun nodo pubblico ha risposto a " + metodi.get(0) + " ("
-                    + (ultimo == null ? "" : ultimo.getMessage()) + ")");
+                    + (ultimo == null ? "" : SenzaChiave(ultimo.getMessage())) + ")");
+        }
+
+        /** Sotto questa dimensione un rifiuto ambiguo (429) e' un limite di frequenza vero: si cambia nodo, non si divide. */
+        static final int LOTTO_SEMPRE_AMMESSO = 6;
+
+        /**
+         * Le chiamate a un nodo, divise in lotti se il nodo rifiuta quello intero. I nodi gratuiti limitano la dimensione del
+         * batch (misure del 10/12/2026: drpc 3, gateway Tenderly 6, Mantle e Katana ufficiali 4, OP e Unichain ufficiali 10,
+         * Cronos 10) e lo dicono in modi diversi. Il lotto si dimezza e si riprova sullo <b>stesso</b> nodo: le letture di
+         * uno stato non si mescolano fra nodi diversi.
+         * <ul>
+         *   <li>un rifiuto esplicito ({@link #RifiutoEsplicito}: drpc, HTTP 413, -32600) divide, e il lotto riuscito si
+         *       ricorda per il nodo;</li>
+         *   <li>un rifiuto ambiguo (429 e limiti di frequenza: Tenderly lo da' da 8 chiamate, ma lo da' anche quando ha
+         *       ricevuto troppe richieste) divide solo se {@code ancheAmbigui} (nessun altro nodo, o ultimo giro) e il lotto
+         *       supera {@link #LOTTO_SEMPRE_AMMESSO}, e non insegna niente: altrimenti si passa al nodo successivo come
+         *       prima, senza moltiplicare le richieste a un nodo che sta gia' limitando;</li>
+         *   <li>un errore di rete ({@code IOException}) o un revert non si dividono mai.</li>
+         * </ul>
+         */
+        List<JsonElement> InviaALotti(String url, List<String> metodi, List<JsonArray> parametri, boolean ancheAmbigui) throws Exception {
+            int n = metodi.size();
+            int massimo = Math.min(n, lottoMassimo.getOrDefault(url, Integer.MAX_VALUE));
+            boolean esplicito = false;
+            if (massimo >= n) {
+                try {
+                    return Invia(url, metodi, parametri);
+                } catch (Exception e) {
+                    if (!DaDividere(e, n, ancheAmbigui)) throw e;
+                    esplicito = RifiutoEsplicito(e);
+                    massimo = Math.max(1, n / 2);
+                }
+            }
+            while (true) {
+                try {
+                    List<JsonElement> r = new ArrayList<>(n);
+                    for (int da = 0; da < n; da += massimo) {
+                        int a = Math.min(n, da + massimo);
+                        r.addAll(Invia(url, metodi.subList(da, a), parametri.subList(da, a)));
+                    }
+                    Integer prima = lottoMassimo.get(url);
+                    if (esplicito && (prima == null || massimo < prima)) {
+                        lottoMassimo.put(url, massimo);
+                        LoggerGC.logInfo("Nodo pubblico " + SenzaChiave(url) + ": lotti di al massimo " + massimo + " chiamate");
+                    }
+                    return r;
+                } catch (Exception e) {
+                    if (!DaDividere(e, massimo, ancheAmbigui)) throw e;
+                    esplicito |= RifiutoEsplicito(e);
+                    massimo = Math.max(1, massimo / 2);
+                }
+            }
+        }
+
+        /** Se il lotto di {@code dimensione} chiamate rifiutato con {@code e} va diviso e riprovato sullo stesso nodo. */
+        static boolean DaDividere(Exception e, int dimensione, boolean ancheAmbigui) {
+            if (dimensione <= 1) return false;
+            if (RifiutoEsplicito(e)) return true;
+            return ancheAmbigui && dimensione > LOTTO_SEMPRE_AMMESSO && RifiutoAmbiguo(e);
+        }
+
+        /** Il nodo dice che il lotto e' troppo grande: drpc "Batch of more than 3", HTTP 413, -32600 "maximum batch size". */
+        static boolean RifiutoEsplicito(Exception e) {
+            if (!Risposta(e)) return false;
+            String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+            return m.contains("batch") || m.startsWith("http 413") || m.contains("-32600");
+        }
+
+        /** Limite di frequenza o errore generico, che alcuni nodi danno per un lotto grande (Tenderly 429, Mantle, Katana). */
+        static boolean RifiutoAmbiguo(Exception e) {
+            if (!Risposta(e)) return false;
+            String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+            return m.startsWith("http 429") || m.startsWith("http 500") || m.contains("-32005") || m.contains("-32016")
+                    || m.contains("-32017") || m.contains("rate limit") || m.contains("too many requests");
+        }
+
+        /** Il nodo ha risposto (non un errore di rete, non un revert, non un'interruzione). */
+        private static boolean Risposta(Exception e) {
+            return !(e instanceof java.io.IOException || e instanceof ErroreDefinitivo || e instanceof InterruptedException);
+        }
+
+        /**
+         * Il nodo non ha il metodo (o non lo da' al piano gratuito): non e' un errore passeggero. Messaggi misurati il
+         * 10/12/2026: -32601 "method not found" / "not whitelisted" (OP ufficiale), "does not exist/is not available"
+         * (NodeReal), "Only core evm requests are allowed" (Blast), HTTP 401/403/405.
+         */
+        /** Come {@link #MetodoNonDisponibile}, ma solo con un errore JSON-RPC che lo dice, senza i codici HTTP nudi. */
+        static boolean MetodoDichiaratoAssente(String messaggio) {
+            String m = messaggio == null ? "" : messaggio.toLowerCase();
+            return m.contains("-32601") || m.contains("not whitelisted") || m.contains("does not exist") || m.contains("not available")
+                    || m.contains("not supported") || m.contains("method not found") || m.contains("only core evm");
+        }
+
+        static boolean MetodoNonDisponibile(String messaggio) {
+            String m = messaggio == null ? "" : messaggio.toLowerCase();
+            return m.contains("-32601") || m.contains("not whitelisted") || m.contains("does not exist") || m.contains("not available")
+                    || m.contains("not supported") || m.contains("method not found") || m.contains("only core evm")
+                    || m.contains("http 401") || m.contains("http 403") || m.contains("http 405");
+        }
+
+        /** Un indirizzo o un messaggio senza la chiave che alcuni nodi portano nel percorso (NodeReal: {@code /v1/<chiave>}). */
+        static String SenzaChiave(String s) {
+            return s == null ? "" : DocumentiFonte.UrlSenzaChiave(s);
         }
 
         private List<JsonElement> Invia(String url, List<String> metodi, List<JsonArray> parametri) throws Exception {
@@ -592,6 +793,16 @@ public final class NodoPubblicoDefi {
         }
 
         /** Errore che un altro nodo ripeterebbe uguale (revert): non si riprova. */
+        /**
+         * Nessun nodo dell'elenco ha il metodo (lo hanno detto tutti nello stesso giro, vedi {@link #MetodoNonDisponibile}):
+         * non e' un errore passeggero, e chi chiama puo' usare un ripiego (le ricevute del blocco su World).
+         */
+        static final class MetodoAssente extends Exception {
+            MetodoAssente(String m) {
+                super(m);
+            }
+        }
+
         static final class ErroreDefinitivo extends Exception {
             ErroreDefinitivo(String m) {
                 super(m);
@@ -626,11 +837,20 @@ public final class NodoPubblicoDefi {
         final Set<String> esclusi = new HashSet<>();
         final Set<String> conosciuti = new HashSet<>();
         final Set<String> nuovi = new LinkedHashSet<>();
+        /** Blocchi in cui ogni token e' comparso nei log del wallet: i punti di taglio della ricerca da capo ({@link #CercaScoperti}). */
+        final Map<String, java.util.TreeSet<Long>> comparsi = new HashMap<>();
         final Set<Long> elaborati = new HashSet<>();
         final Map<String, String[]> metadati = new HashMap<>();
         int letture = 0;
         /** Ricerca dei soli token ({@link #EseguiToken}): dei blocchi si leggono i log, non transazioni e moneta della rete. */
         private boolean soloToken = false;
+        /**
+         * Prima importazione del wallet su questa rete (D6): i saldi gia' presenti al primo blocco letto diventano un saldo iniziale
+         * da classificare, invece che un avviso. Solo quando l'archivio non ha ancora movimenti del wallet su questa rete.
+         */
+        private boolean saldoIniziale = false;
+        /** Moneta della rete ("") e token che hanno gia' la riga del saldo iniziale. */
+        private final Set<String> saldiInizialiScritti = new HashSet<>();
         private long inizio, fine;
         private int ultimaDecina = -1;
         private String fase = "";
@@ -646,6 +866,12 @@ public final class NodoPubblicoDefi {
             this.interrotto = interrotto;
             this.avanzamento = avanzamento;
             this.idDocumento = idDocumento;
+        }
+
+        /** Con {@code true} i saldi al primo blocco letto diventano il saldo iniziale (D6), vedi {@link #saldoIniziale}. */
+        Scansione ConSaldoIniziale(boolean attivo) {
+            this.saldoIniziale = attivo;
+            return this;
         }
 
         private boolean Fermo() {
@@ -792,7 +1018,8 @@ public final class NodoPubblicoDefi {
                 if (codice != null && codice.length() > 2 && WalletContrattoNoto()) {
                     return EseguiPerLog(bloccoDa);
                 }
-                if (codice != null && codice.length() > 2) {
+                //ZK Stack: un conto con codice manda da se' le sue transazioni e il nonce le conta (misurato su Abstract l'11/12/2026)
+                if (codice != null && codice.length() > 2 && !conf.zkStack()) {
                     //Smart wallet (ERC-4337) o EOA con delega EIP-7702: le sue operazioni non muovono il nonce del
                     //conto, quindi la bisezione non le vedrebbe. Meglio rifiutare che importare una parte.
                     avvisi.add("Il wallet ha del codice (smart wallet o delega EIP-7702): la lettura dai nodi pubblici "
@@ -806,7 +1033,13 @@ public final class NodoPubblicoDefi {
                     log(r + " " + w + ": nessun blocco nuovo dopo il " + (bloccoDa - 1) + ".");
                     return Fine(true);
                 }
-                long da = Math.max(0, bloccoDa - 1);
+                long da = Math.max(conf.bloccoIniziale(), bloccoDa - 1);
+                if (bloccoDa > 1 && bloccoDa - 1 < conf.bloccoIniziale()) {
+                    //Archivio che finisce prima del primo blocco letto dai nodi (Arbitrum Classic, OP prima di Bedrock): il tratto
+                    //in mezzo non si legge, e non deve sparire senza dirlo
+                    avvisi.add("I movimenti dal blocco " + bloccoDa + " al blocco " + conf.bloccoIniziale() + " non si leggono dai nodi "
+                            + "pubblici di " + r + ": non importati.");
+                }
                 List<String> seguiti = new ArrayList<>(tokenIniziali);
                 conosciuti.addAll(seguiti);
                 log(r + " " + w + ": scansione dal blocco " + (da + 1) + " al " + ultimo + " (" + (ultimo - da)
@@ -842,8 +1075,8 @@ public final class NodoPubblicoDefi {
                 conosciuti.addAll(daCercare);
                 log(r + " " + w + ": ricerca di " + daCercare.size() + " token indicati fino al blocco " + ultimo + ".");
                 fase = "Token indicati";
-                if (!Bisezione(0, ultimo, false, daCercare)) return Fine(false);
-                if (!CercaScoperti(0, ultimo)) return Fine(false);
+                if (!Bisezione(conf.bloccoIniziale(), ultimo, false, daCercare)) return Fine(false);
+                if (!CercaScoperti(conf.bloccoIniziale(), ultimo)) return Fine(false);
                 log(r + " " + w + ": ricerca finita, " + letture + " letture dello stato, " + elaborati.size()
                         + " blocchi con movimenti.");
                 return Fine(true);
@@ -870,19 +1103,52 @@ public final class NodoPubblicoDefi {
                 nuovi.clear();
                 log(conf.rete() + ": ricerca dei movimenti di " + lotto.size() + " token scoperti nei log (giro " + giro + ").");
                 fase = "Token scoperti, giro " + giro;
-                if (!Bisezione(da, a, false, lotto)) return false;
+                //Tagli ai blocchi dove questi token sono gia' comparsi: senza, un token entrato da terzi e uscito dal wallet ha
+                //lo stesso saldo ai due estremi e la bisezione salterebbe l'entrata (visto su Linea l'11/12/2026)
+                java.util.TreeSet<Long> tagli = new java.util.TreeSet<>();
+                for (String t : lotto) tagli.addAll(comparsi.getOrDefault(t, new java.util.TreeSet<>()));
+                if (!Bisezione(da, a, false, lotto, tagli)) return false;
             }
             return true;
         }
 
         /** Una bisezione completa su ({@code da}, {@code a}]. @return falso se interrotta o fermata */
         private boolean Bisezione(long da, long a, boolean base, List<String> token) throws Exception {
+            return Bisezione(da, a, base, token, new java.util.TreeSet<>());
+        }
+
+        /**
+         * Come {@link #Bisezione(long, long, boolean, List)}, ma divisa prima ai blocchi {@code tagli} (gia' elaborati): ogni
+         * tratto fra due tagli si confronta da solo. Serve quando lo stato confrontato non cresce sempre (solo i saldi dei
+         * token, senza nonce): un saldo uguale ai due estremi di un tratto lungo non vuol dire che nel mezzo non sia successo
+         * nulla.
+         */
+        private boolean Bisezione(long da, long a, boolean base, List<String> token, java.util.SortedSet<Long> tagli) throws Exception {
             inizio = da;
             fine = a;
             ultimaDecina = -1;
             Stato sDa = LeggiStato(da, base, token);
-            Stato sA = LeggiStato(a, base, token);
-            Dividi(da, a, sDa, sA, base, token);
+            if (da == conf.bloccoIniziale() && saldoIniziale && !soloToken) {
+                SaldoIniziale(da, sDa, base, token);
+            } else if (base && da == conf.bloccoIniziale()) {
+                AvvisoSaldoAllaGenesi(sDa);
+            }
+            long prec = da;
+            Stato sPrec = sDa;
+            for (long k : tagli.subSet(da + 1, a + 1)) {
+                //Tratto (prec, k-1], poi il blocco k (elaborato: le sue righe ci sono gia') fa da nuovo estremo
+                if (k - 1 > prec) {
+                    Stato sPrima = LeggiStato(k - 1, base, token);
+                    Dividi(prec, k - 1, sPrec, sPrima, base, token);
+                }
+                if (Fermo()) break;
+                sPrec = LeggiStato(k, base, token);
+                prec = k;
+            }
+            if (prec < a && !Fermo()) {
+                Stato sA = LeggiStato(a, base, token);
+                Dividi(prec, a, sPrec, sA, base, token);
+            }
             if (Fermo()) {
                 log(conf.rete() + ": scansione interrotta.");
                 return false;
@@ -1067,8 +1333,13 @@ public final class NodoPubblicoDefi {
             String tsTesto = String.valueOf(ts);
             Map<String, JsonObject> txBlocco = new LinkedHashMap<>();
             List<JsonObject> rilevanti = new ArrayList<>();
+            boolean conSistema = !conf.nodiSistema().isEmpty();
             for (JsonElement el : blk.getAsJsonArray("transactions")) {
                 JsonObject tx = el.getAsJsonObject();
+                //HyperEVM: le transazioni di sistema si leggono solo dall'elenco ufficiale (TransazioniDiSistema). Alcuni nodi le
+                //mettono anche nel blocco, gas a zero e un hash diverso da quello ufficiale, e drpc a volte si' e a volte no
+                //(misurato l'11/12/2026): una lettura che dipende dal nodo darebbe hash diversi a ogni importazione
+                if (conSistema && DiSistema(tx)) continue;
                 String hash = Testo(tx, "hash").toLowerCase();
                 txBlocco.put(hash, tx);
                 String da = Testo(tx, "from").toLowerCase(), a = Testo(tx, "to").toLowerCase();
@@ -1096,6 +1367,9 @@ public final class NodoPubblicoDefi {
                 for (JsonElement el : lista.getAsJsonArray()) {
                     JsonObject l = el.getAsJsonObject();
                     if (l.has("removed") && l.get("removed").getAsBoolean()) continue;
+                    //HyperEVM: i log delle transazioni di sistema (che non stanno fra quelle tenute del blocco) arrivano da
+                    //TransazioniDiSistema, con l'hash ufficiale
+                    if (conSistema && !txBlocco.containsKey(Testo(l, "transactionHash").toLowerCase())) continue;
                     long idx = Long.decode(Testo(l, "logIndex"));
                     logs.put(String.format("%08d", idx), l);
                 }
@@ -1130,7 +1404,7 @@ public final class NodoPubblicoDefi {
                 BigInteger valore = Esadecimale(Testo(tx, "value"));
                 BigInteger gasUsato = Esadecimale(Testo(ric, "gasUsed"));
                 BigInteger prezzoGas = Esadecimale(Testo(ric, "effectiveGasPrice"));
-                BigInteger commissione = Commissione(ric);
+                BigInteger commissione = conf.zkStack() ? CommissioneZk(ric, da) : Commissione(ric);
                 JSONObject riga = new JSONObject();
                 riga.put("hash", hash);
                 riga.put("blockNumber", String.valueOf(b));
@@ -1156,12 +1430,22 @@ public final class NodoPubblicoDefi {
                 }
             }
 
+            //ZK Stack: l'ETH interno dai Transfer del contratto dell'ETH, senza tracce
+            if (conf.zkStack() && !soloToken) spiegato = spiegato.add(InterneZk(b, tsTesto, logs.values(), rilevanti));
+
             //Righe dei token dai log, e movimento netto di ogni token nel blocco
             Map<String, BigInteger> nettoToken = new HashMap<>();
             for (JsonObject l : logs.values()) {
                 String hash = Testo(l, "transactionHash").toLowerCase();
                 candidati.add(hash);
                 RigheLog(l, hash, b, tsTesto, nettoToken);
+            }
+
+            //HyperEVM: HYPE e token arrivati da HyperCore sono transazioni di sistema, che non stanno fra le transazioni del
+            //blocco e i cui log non escono da eth_getLogs (misurato il 10/12/2026)
+            List<JsonObject> sistema = new ArrayList<>();
+            if (!conf.nodiSistema().isEmpty()) {
+                spiegato = spiegato.add(TransazioniDiSistema(b, hex, tsTesto, nettoToken, sistema, prima, dopo, token));
             }
 
             //Moneta della rete: quello che le transazioni non spiegano e' ETH interno. Nella ricerca dei soli token il
@@ -1174,6 +1458,24 @@ public final class NodoPubblicoDefi {
                     delta = SaldoMoneta(b).subtract(SaldoMoneta(b - 1));
                 }
                 BigInteger residuo = delta.subtract(spiegato);
+                if (residuo.signum() != 0 && base) {
+                    //Un nodo sotto carico puo' rispondere a una lettura storica con lo stato attuale (HyperEVM, misurato l'11/12/2026:
+                    //un saldo che compare e sparisce in due blocchi di fila). Prima di cercare moneta interna si rileggono i due saldi
+                    //con eth_getBalance, un'altra strada sul nodo: se non torna col residuo, vale la rilettura
+                    BigInteger riletto = SaldoMoneta(b).subtract(SaldoMoneta(b - 1));
+                    if (!riletto.equals(delta)) {
+                        //Due letture diverse: una terza, di nuovo dallo stato, decide. Vale solo un valore su cui due letture
+                        //concordano; se tutte e tre sono diverse il wallet non si importa (meglio niente che una riga sbagliata)
+                        BigInteger terza = LeggiStato(b, true, List.of()).moneta().subtract(LeggiStato(b - 1, true, List.of()).moneta());
+                        LoggerGC.logInfo("Nodo pubblico " + conf.rete() + ", blocco " + b + ": saldo della moneta riletto (" + delta + ", "
+                                + riletto + ", " + terza + ")");
+                        if (terza.equals(riletto)) {
+                            residuo = riletto.subtract(spiegato);
+                        } else if (!terza.equals(delta)) {
+                            throw new Exception("blocco " + b + ": il nodo da' un saldo diverso a ogni lettura");
+                        }
+                    }
+                }
                 if (residuo.signum() != 0) Interne(b, tsTesto, residuo, candidati, txBlocco);
             }
 
@@ -1183,6 +1485,15 @@ public final class NodoPubblicoDefi {
                 BigInteger d = dopo.token().getOrDefault(t, BigInteger.ZERO).subtract(prima.token().getOrDefault(t, BigInteger.ZERO));
                 if (d.signum() == 0) continue;
                 BigInteger n = nettoToken.get(t);
+                if (n == null || !n.equals(d)) {
+                    //Prima di escludere il token o di dare l'avviso, i due saldi riletti uno per uno (vedi la moneta della rete sopra)
+                    BigInteger riletto = SaldoTokenDiretto(t, b).subtract(SaldoTokenDiretto(t, b - 1));
+                    if (!riletto.equals(d)) {
+                        LoggerGC.logInfo("Nodo pubblico " + conf.rete() + ", blocco " + b + ": saldo di " + t + " riletto (" + d + " -> " + riletto + ")");
+                        d = riletto;
+                        if (d.signum() == 0 && n == null) continue;
+                    }
+                }
                 if (n == null) {
                     esclusi.add(t);
                     avvisi.add("Il saldo del token " + Simbolo(t) + " (" + t + ") cambia senza trasferimenti (interessi o "
@@ -1193,21 +1504,214 @@ public final class NodoPubblicoDefi {
                             + "di saldo (" + d + ").");
                 }
             }
+            List<JsonObject> transazioni = new ArrayList<>(rilevanti);
+            transazioni.addAll(sistema);
             DocumentiFonte.AggiungiAllaSessione(idDocumento, "Nodo pubblico " + conf.rete(), "blocco " + b,
-                    Documento(b, ts, rilevanti, ricevute, logs.values()));
+                    Documento(b, ts, transazioni, ricevute, logs.values()));
         }
 
-        /** Commissione pagata: gas L2 al prezzo effettivo, piu' la quota L1 e la quota operatore se la ricevuta le ha. */
+        /** Una transazione di sistema di HyperEVM messa nel blocco da un nodo: gas a prezzo zero, che nessun utente paga. */
+        static boolean DiSistema(JsonObject tx) {
+            return tx.has("gasPrice") && !tx.get("gasPrice").isJsonNull() && Esadecimale(Testo(tx, "gasPrice")).signum() == 0;
+        }
+
+        /** Quanto del cambio di saldo del token nel blocco i trasferimenti letti finora non spiegano, {@code null} se non e' seguito. */
+        private static BigInteger NonSpiegato(String t, Map<String, BigInteger> nettoToken, Stato prima, Stato dopo, List<String> token) {
+            if (prima == null || dopo == null || token == null || !token.contains(t)) return null;
+            BigInteger d = dopo.token().getOrDefault(t, BigInteger.ZERO).subtract(prima.token().getOrDefault(t, BigInteger.ZERO));
+            return d.subtract(nettoToken.getOrDefault(t, BigInteger.ZERO));
+        }
+
+        /**
+         * Il token che una transazione di sistema {@code transfer(wallet, quantita)} sul contratto {@code chiamato} ha portato al
+         * wallet (vedi {@link #TransazioniDiSistema}), {@code null} se non si individua.
+         */
+        private String TokenDiSistema(long b, String hex, String chiamato, BigInteger quantita, Map<String, BigInteger> nettoToken,
+                Stato prima, Stato dopo, List<String> token) throws Exception {
+            BigInteger d = NonSpiegato(chiamato, nettoToken, prima, dopo, token);
+            if (d != null) {
+                if (d.equals(quantita)) return chiamato;
+            } else {
+                //Contratto non seguito: il suo saldo nel wallet prima e dopo il blocco (un contratto che non e' un token
+                //risponde 0x o va in revert, e vale zero)
+                BigInteger dopoB, primaB;
+                try {
+                    dopoB = ValoreDiretto(nodo.chiama(Uso.STATO, "eth_call", ChiamataSaldo(chiamato, hex)));
+                    primaB = ValoreDiretto(nodo.chiama(Uso.STATO, "eth_call", ChiamataSaldo(chiamato, "0x" + Long.toHexString(b - 1))));
+                } catch (NodiPubblici.ErroreDefinitivo e) {
+                    dopoB = primaB = BigInteger.ZERO;
+                }
+                if (dopoB.subtract(primaB).equals(quantita)) return chiamato;
+            }
+            //Contratto intermedio: il token seguito che cresce proprio di quella quantita' senza un trasferimento che lo spieghi
+            String trovato = null;
+            for (String t : token == null ? List.<String>of() : token) {
+                if (t.equals(chiamato) || esclusi.contains(t)) continue;
+                BigInteger n = NonSpiegato(t, nettoToken, prima, dopo, token);
+                if (n != null && n.equals(quantita)) {
+                    if (trovato != null) return null; //due candidati: non si sceglie a caso
+                    trovato = t;
+                }
+            }
+            return trovato;
+        }
+
+        /** {@code transfer(address,uint256)}: 4 byte di selettore e due parole. */
+        private static final String SEL_TRANSFER = "a9059cbb";
+
+        /**
+         * Le transazioni di sistema del blocco che portano qualcosa al wallet (HyperEVM): HYPE con un valore verso il wallet,
+         * un token con una chiamata {@code transfer(wallet, quantita)}. Il mittente e' l'indirizzo di sistema di HyperCore
+         * ({@code 0x2222...} per HYPE, {@code 0x20...} per i token). Nella direzione opposta il wallet manda lui una
+         * transazione normale a quell'indirizzo, gia' letta fra quelle del blocco.
+         * <p>Il contratto chiamato non sempre e' il token: per l'USDC il sistema chiama un contratto intermedio
+         * ({@code 0x6b9e...}), che gira al wallet l'USDC vero (misurato l'11/12/2026), e i log delle transazioni di sistema non si
+         * leggono con l'hash ufficiale. Il token e' quello il cui saldo nel wallet cresce davvero della quantita': il contratto
+         * chiamato se il suo saldo cresce, altrimenti il token seguito che cresce di quella quantita' senza un trasferimento
+         * che lo spieghi. Se nessuno torna, un avviso e nessuna riga: meglio niente che un token sbagliato.
+         *
+         * @return la moneta della rete entrata con le transazioni di sistema
+         */
+        private BigInteger TransazioniDiSistema(long b, String hex, String ts, Map<String, BigInteger> nettoToken,
+                List<JsonObject> documento, Stato prima, Stato dopo, List<String> token) throws Exception {
+            JsonArray p = new JsonArray();
+            p.add(hex);
+            JsonElement r = nodo.chiama(Uso.SISTEMA, "eth_getSystemTxsByBlockNumber", p);
+            BigInteger moneta = BigInteger.ZERO;
+            for (JsonElement el : r != null && r.isJsonArray() ? r.getAsJsonArray() : new JsonArray()) {
+                if (!el.isJsonObject()) continue;
+                JsonObject tx = el.getAsJsonObject();
+                String hash = Testo(tx, "hash").toLowerCase(), da = Testo(tx, "from").toLowerCase(), a = Testo(tx, "to").toLowerCase();
+                BigInteger valore = Esadecimale(Testo(tx, "value"));
+                String input = Testo(tx, "input").toLowerCase();
+                boolean riguarda = false;
+                if (!soloToken && a.equals(w) && valore.signum() > 0) {
+                    JSONObject riga = new JSONObject();
+                    riga.put("hash", hash);
+                    riga.put("blockNumber", String.valueOf(b));
+                    riga.put("timeStamp", ts);
+                    riga.put("from", da);
+                    riga.put("to", a);
+                    riga.put("value", valore.toString());
+                    riga.put("isError", "0");
+                    riga.put("txreceipt_status", "1");
+                    riga.put("gasUsed", "0");
+                    riga.put("gasPrice", "0");
+                    riga.put("commissioneWei", "0");
+                    riga.put("functionName", "");
+                    riga.put("contractAddress", "");
+                    txlist.put(riga);
+                    moneta = moneta.add(valore);
+                    riguarda = true;
+                }
+                if (input.startsWith("0x" + SEL_TRANSFER) && input.length() >= 10 + 128
+                        && ("0x" + input.substring(10 + 24, 10 + 64)).equals(w) && a.matches("0x[0-9a-f]{40}")) {
+                    BigInteger quantita = new BigInteger(input.substring(10 + 64, 10 + 128), 16);
+                    riguarda = true;
+                    String contratto = TokenDiSistema(b, hex, a, quantita, nettoToken, prima, dopo, token);
+                    if (contratto == null) {
+                        avvisi.add("Blocco " + b + ": la transazione di sistema " + hash + " porta al wallet " + quantita
+                                + " unita' di un token che non si riesce a individuare (contratto chiamato " + a + "): non importata.");
+                        documento.add(tx);
+                        continue;
+                    }
+                    String[] m = Metadati(contratto);
+                    Scoperto(contratto, b);
+                    //Mittente: chi ha girato il token al wallet, il contratto chiamato se non e' il token stesso
+                    JSONObject riga = RigaToken(hash, b, ts, contratto.equals(a) ? da : a, w, contratto, m);
+                    riga.put("value", quantita.toString());
+                    riga.put("tokenDecimal", m[2]);
+                    tokentx.put(riga);
+                    nettoToken.merge(contratto, quantita, BigInteger::add);
+                }
+                if (riguarda) documento.add(tx);
+            }
+            return moneta;
+        }
+
+        /**
+         * Commissione pagata: gas L2 al prezzo effettivo, piu' la quota L1 e la quota operatore se la ricevuta le ha. Misurato
+         * sul saldo del mittente (Mantle, 11/12/2026): la quota operatore e' gasUsed x scalare / 1e6 con Isthmus e gasUsed x
+         * scalare x 100 con Jovian, che si riconosce dal campo {@code daFootprintGasScalar}. Mantle v2 (ricevute con
+         * {@code tokenRatio} e senza quota operatore, dal 2024 al blocco 94,3M) scrive la {@code l1Fee} ma non la fa pagare a
+         * parte: e' gia' nel gas. Contarla dava commissioni piu' alte fino al 30%.
+         */
         static BigInteger Commissione(JsonObject ric) {
             BigInteger gas = Esadecimale(Testo(ric, "gasUsed"));
             BigInteger c = gas.multiply(Esadecimale(Testo(ric, "effectiveGasPrice")));
-            c = c.add(Esadecimale(Testo(ric, "l1Fee")));
-            if (ric.has("operatorFeeScalar") || ric.has("operatorFeeConstant")) {
-                //Isthmus: gasUsed x operatorFeeScalar / 1e6 + operatorFeeConstant
-                c = c.add(gas.multiply(Esadecimale(Testo(ric, "operatorFeeScalar"))).divide(BigInteger.valueOf(1_000_000)))
-                        .add(Esadecimale(Testo(ric, "operatorFeeConstant")));
+            boolean operatore = ric.has("operatorFeeScalar") || ric.has("operatorFeeConstant");
+            if (!ric.has("tokenRatio") || operatore) c = c.add(Esadecimale(Testo(ric, "l1Fee")));
+            if (operatore) {
+                BigInteger scalare = Esadecimale(Testo(ric, "operatorFeeScalar"));
+                BigInteger quota = ric.has("daFootprintGasScalar") ? gas.multiply(scalare).multiply(BigInteger.valueOf(100))
+                        : gas.multiply(scalare).divide(BigInteger.valueOf(1_000_000));
+                c = c.add(quota).add(Esadecimale(Testo(ric, "operatorFeeConstant")));
             }
             return c;
+        }
+
+        /**
+         * Commissione su ZK Stack: quello che il mittente manda al bootloader nel contratto dell'ETH, meno il rimborso del gas non
+         * usato. Con un paymaster il mittente non manda niente: zero, anche se la ricevuta ha gas e prezzo (misurato su Abstract
+         * l'11/12/2026, una transazione su otto degli Abstract Global Wallet).
+         */
+        static BigInteger CommissioneZk(JsonObject ric, String mittente) {
+            BigInteger pagato = BigInteger.ZERO;
+            if (!ric.has("logs") || !ric.get("logs").isJsonArray()) return Commissione(ric);
+            String m = mittente.toLowerCase();
+            for (JsonElement el : ric.getAsJsonArray("logs")) {
+                JsonObject l = el.getAsJsonObject();
+                String[] t = TransferEthZk(l);
+                if (t == null) continue;
+                if (t[0].equals(m) && t[1].equals(BOOTLOADER_ZK)) pagato = pagato.add(new BigInteger(t[2]));
+                else if (t[0].equals(BOOTLOADER_ZK) && t[1].equals(m)) pagato = pagato.subtract(new BigInteger(t[2]));
+            }
+            return pagato;
+        }
+
+        /** Il contratto dell'ETH e il bootloader di ZK Stack (contratti di sistema, uguali su tutte le reti ZK Stack). */
+        static final String ETH_ZK = "0x000000000000000000000000000000000000800a";
+        static final String BOOTLOADER_ZK = "0x0000000000000000000000000000000000008001";
+
+        /** {da, a, valore} di un Transfer del contratto dell'ETH di ZK Stack, {@code null} per ogni altro log. */
+        private static String[] TransferEthZk(JsonObject l) {
+            if (!ETH_ZK.equalsIgnoreCase(Testo(l, "address"))) return null;
+            JsonArray tp = l.getAsJsonArray("topics");
+            if (tp == null || tp.size() < 3 || !TOPIC_TRANSFER.equalsIgnoreCase(tp.get(0).getAsString())) return null;
+            return new String[]{Trans_XLayer.Indirizzo(tp.get(1).getAsString()), Trans_XLayer.Indirizzo(tp.get(2).getAsString()),
+                    Esadecimale(Testo(l, "data")).toString()};
+        }
+
+        /**
+         * L'ETH interno di un blocco su ZK Stack: ogni Transfer del contratto dell'ETH da o verso il wallet che non e' la commissione
+         * (verso il bootloader e il suo rimborso) ne' il valore di una transazione del blocco gia' contata, diventa una riga
+         * interna. Il contratto registra ogni spostamento di ETH, anche dentro le chiamate: le tracce non servono.
+         *
+         * @return l'ETH netto entrato nel wallet con queste righe
+         */
+        private BigInteger InterneZk(long b, String ts, java.util.Collection<JsonObject> logs, List<JsonObject> rilevanti) {
+            //Il valore di ogni transazione del wallet o verso il wallet e' gia' contato: il suo Transfer si salta, una volta
+            Map<String, String> valoreGiaContato = new HashMap<>();
+            for (JsonObject tx : rilevanti) {
+                BigInteger v = Esadecimale(Testo(tx, "value"));
+                if (v.signum() > 0) valoreGiaContato.put(Testo(tx, "hash").toLowerCase(),
+                        Testo(tx, "from").toLowerCase() + ">" + Testo(tx, "to").toLowerCase() + ">" + v);
+            }
+            BigInteger netto = BigInteger.ZERO;
+            for (JsonObject l : logs) {
+                String[] t = TransferEthZk(l);
+                if (t == null || (!t[0].equals(w) && !t[1].equals(w)) || t[0].equals(t[1])) continue;
+                if (t[1].equals(BOOTLOADER_ZK) || t[0].equals(BOOTLOADER_ZK)) continue;
+                String hash = Testo(l, "transactionHash").toLowerCase();
+                if ((t[0] + ">" + t[1] + ">" + t[2]).equals(valoreGiaContato.get(hash))) {
+                    valoreGiaContato.remove(hash);
+                    continue;
+                }
+                BigInteger v = new BigInteger(t[2]);
+                txlistinternal.put(RigaInterna(hash, b, ts, t[0], t[1], v));
+                netto = t[1].equals(w) ? netto.add(v) : netto.subtract(v);
+            }
+            return netto;
         }
 
         private JsonArray FiltroLog(String hex, String[] eventi, int posizioneWallet) {
@@ -1236,13 +1740,14 @@ public final class NodoPubblicoDefi {
             if (tp == null || tp.size() == 0) return;
             String evento = tp.get(0).getAsString().toLowerCase();
             String contratto = Testo(l, "address").toLowerCase();
+            if (conf.contrattiIgnorati().contains(contratto)) return;
             String dati = Testo(l, "data");
             if (evento.equals(TOPIC_TRANSFER) && tp.size() >= 3) {
                 String da = Trans_XLayer.Indirizzo(tp.get(1).getAsString()), a = Trans_XLayer.Indirizzo(tp.get(2).getAsString());
                 //Un trasferimento del wallet a se stesso non sposta nulla
                 if (da.equals(w) && a.equals(w)) return;
                 String[] m = Metadati(contratto);
-                Scoperto(contratto);
+                Scoperto(contratto, b);
                 JSONObject riga = RigaToken(hash, b, ts, da, a, contratto, m);
                 if (tp.size() >= 4) {
                     //ERC-721: l'id e' il quarto topic, ogni trasferimento sposta un pezzo
@@ -1301,9 +1806,19 @@ public final class NodoPubblicoDefi {
             return riga;
         }
 
-        /** Un token visto nei log e non ancora seguito: va cercato da capo su tutto il tratto. */
-        private void Scoperto(String contratto) {
+        /** Un token visto nei log al blocco {@code b}: se non era ancora seguito va cercato da capo su tutto il tratto. */
+        private void Scoperto(String contratto, long b) {
+            comparsi.computeIfAbsent(contratto, k -> new java.util.TreeSet<>()).add(b);
             if (conosciuti.add(contratto)) nuovi.add(contratto);
+        }
+
+        /** Saldo di un token dopo un blocco, con una chiamata diretta (un revert o un contratto che non c'e' valgono zero). */
+        private BigInteger SaldoTokenDiretto(String token, long blocco) throws Exception {
+            try {
+                return ValoreDiretto(nodo.chiama(Uso.STATO, "eth_call", ChiamataSaldo(token, "0x" + Long.toHexString(blocco))));
+            } catch (NodiPubblici.ErroreDefinitivo e) {
+                return BigInteger.ZERO;
+            }
         }
 
         /** Saldo della moneta della rete dopo un blocco. */
@@ -1324,10 +1839,24 @@ public final class NodoPubblicoDefi {
             if (candidati.isEmpty()) {
                 JsonArray p = new JsonArray();
                 p.add("0x" + Long.toHexString(b));
-                JsonElement r = nodo.chiama(Uso.STATO, "eth_getBlockReceipts", p);
+                JsonElement r;
+                try {
+                    r = nodo.chiama(Uso.STATO, "eth_getBlockReceipts", p);
+                } catch (NodiPubblici.MetodoAssente e) {
+                    //Solo se nessun nodo di stato ha il metodo (World: Alchemy pubblico) si passa alla traccia del blocco, che a
+                    //sua volta diventa un avviso se manca. Un errore passeggero fa fallire il wallet come prima: meglio niente
+                    //che una parte, la prossima importazione ripartirebbe dopo questo blocco e la moneta interna andrebbe persa.
+                    //Il giudizio e' di tutti i nodi (NodiPubblici.insieme), non dell'ultimo errore: su ARB e OP due nodi su tre
+                    //non hanno il metodo, e un 429 del terzo non deve far saltare le ricevute
+                    LoggerGC.logInfo("Nodo pubblico " + conf.rete() + ", blocco " + b + ": ricevute del blocco non disponibili ("
+                            + e.getMessage() + "), si passa alla traccia del blocco");
+                    r = new JsonArray();
+                }
                 String parola = Trans_XLayer.Parola(w);
-                for (JsonElement el : r.getAsJsonArray()) {
+                for (JsonElement el : r.isJsonArray() ? r.getAsJsonArray() : new JsonArray()) {
                     JsonObject ric = el.getAsJsonObject();
+                    //HyperEVM: le ricevute delle copie delle transazioni di sistema (hash del nodo) non sono candidate, sono gia' contate
+                    if (!conf.nodiSistema().isEmpty() && !txBlocco.containsKey(Testo(ric, "transactionHash").toLowerCase())) continue;
                     for (JsonElement le : ric.getAsJsonArray("logs")) {
                         if (le.toString().toLowerCase().contains(parola)) {
                             candidati.add(Testo(ric, "transactionHash").toLowerCase());
@@ -1338,9 +1867,17 @@ public final class NodoPubblicoDefi {
                 if (candidati.isEmpty()) {
                     //Nessun log nomina il wallet (un cashback o un rimborso mandato da un contratto con una chiamata
                     //semplice): l'unica traccia e' quella dell'intero blocco
-                    BigInteger resta = residuo.subtract(TracciaBlocco(b, ts, txBlocco));
-                    if (resta.signum() != 0) AvvisoResiduo(b, resta);
-                    return;
+                    List<String> errore = new ArrayList<>();
+                    BigInteger tracciato = TracciaBlocco(b, ts, txBlocco, errore);
+                    String unica = tracciato == null ? TransazioneUnicaArbitrum(txBlocco) : null;
+                    if (unica == null) {
+                        if (tracciato == null) avvisi.add("Blocco " + b + ": traccia del blocco non disponibile (" + errore.get(0) + ").");
+                        BigInteger resta = tracciato == null ? residuo : residuo.subtract(tracciato);
+                        if (resta.signum() != 0) AvvisoResiduo(b, resta);
+                        return;
+                    }
+                    //Senza traccia, su Arbitrum: il blocco ha una sola transazione, quindi la differenza e' sua
+                    candidati.add(unica);
                 }
             }
             if (candidati.size() == 1) {
@@ -1381,6 +1918,94 @@ public final class NodoPubblicoDefi {
             if (resta.signum() != 0) AvvisoResiduo(b, resta);
         }
 
+        /** Testo della nota delle righe del saldo iniziale (D6), con il blocco al posto di {@code %d}. */
+        static final String NOTA_SALDO_INIZIALE = "Saldo al primo movimento reperibile: saldo del wallet al blocco %d, il primo che i "
+                + "nodi pubblici leggono. I movimenti precedenti non sono importati.";
+
+        /**
+         * Il saldo iniziale (decisione D6 dell'utente del 10/12/2026): alla prima importazione di un wallet, i saldi che ha gia' al
+         * primo blocco letto dai nodi (la genesi della rete, o l'inizio della storia leggibile: Nitro per Arbitrum, Bedrock per
+         * OP) diventano depositi da classificare, uno per moneta, con la nota {@link #NOTA_SALDO_INIZIALE}. Non classificati il
+         * motore li carica a costo zero; la classificazione automatica li lascia stare
+         * ({@link Principale_DepositiPrelievi#SaldoIniziale}). L'hash e' quello del blocco: un identificativo vero della catena,
+         * uguale a ogni lettura, quindi una seconda importazione non lo duplica.
+         */
+        private void SaldoIniziale(long b, Stato s, boolean base, List<String> token) throws Exception {
+            List<String[]> monete = new ArrayList<>(); //{contratto o "", quantita'}
+            if (base && s.moneta() != null && s.moneta().signum() > 0 && saldiInizialiScritti.add("")) {
+                monete.add(new String[]{"", s.moneta().toString()});
+            }
+            for (String t : token) {
+                BigInteger q = s.token().get(t);
+                if (q != null && q.signum() > 0 && saldiInizialiScritti.add(t)) monete.add(new String[]{t, q.toString()});
+            }
+            if (monete.isEmpty()) return;
+            JsonArray p = new JsonArray();
+            p.add("0x" + Long.toHexString(b));
+            p.add(false);
+            JsonObject blk = nodo.chiama(Uso.STATO, "eth_getBlockByNumber", p).getAsJsonObject();
+            String hash = Testo(blk, "hash").toLowerCase();
+            if (!hash.matches("0x[0-9a-f]{64}")) throw new Exception("hash del blocco " + b + " non valido");
+            String ts = String.valueOf(Long.decode(Testo(blk, "timestamp")));
+            String zero = "0x" + "0".repeat(40);
+            List<String> descritte = new ArrayList<>();
+            for (String[] m : monete) {
+                if (m[0].isEmpty()) {
+                    JSONObject riga = new JSONObject();
+                    riga.put("hash", hash);
+                    riga.put("blockNumber", String.valueOf(b));
+                    riga.put("timeStamp", ts);
+                    riga.put("from", zero);
+                    riga.put("to", w);
+                    riga.put("value", m[1]);
+                    riga.put("isError", "0");
+                    riga.put("txreceipt_status", "1");
+                    riga.put("gasUsed", "0");
+                    riga.put("gasPrice", "0");
+                    riga.put("commissioneWei", "0");
+                    riga.put("functionName", "");
+                    riga.put("contractAddress", "");
+                    riga.put(CAMPO_SALDO_INIZIALE, "1");
+                    txlist.put(riga);
+                    descritte.add(new java.math.BigDecimal(new BigInteger(m[1]), 18).stripTrailingZeros().toPlainString() + " " + MonetaRete());
+                } else {
+                    String[] md = Metadati(m[0]);
+                    JSONObject riga = RigaToken(hash, b, ts, zero, w, m[0], md);
+                    riga.put("value", m[1]);
+                    riga.put("tokenDecimal", md[2]);
+                    riga.put(CAMPO_SALDO_INIZIALE, "1");
+                    tokentx.put(riga);
+                    int decimali = md[2] == null || md[2].isBlank() ? 0 : Integer.parseInt(md[2]);
+                    descritte.add(new java.math.BigDecimal(new BigInteger(m[1]), decimali).stripTrailingZeros().toPlainString() + " " + Simbolo(m[0]));
+                }
+            }
+            avvisi.add("Al blocco " + b + (b == 0 ? " (genesi della rete)" : " (il primo che i nodi pubblici leggono)") + " il wallet aveva gia' "
+                    + String.join(", ", descritte) + ": importati come saldo iniziale, da classificare.");
+        }
+
+        /**
+         * Saldi che il wallet ha gia' al blocco 0: un'allocazione alla genesi della rete (su Berachain, misurato l'11/12/2026),
+         * senza nessuna transazione, quindi senza movimento. La scansione parte da quello stato e li lascerebbe fuori in
+         * silenzio: l'avviso lo dice. Da completare col saldo iniziale della D6 (vedi Analisi_Nodi_Pubblici_Reti_EVM.md).
+         */
+        private void AvvisoSaldoAllaGenesi(Stato s) throws Exception {
+            List<String> saldi = new ArrayList<>();
+            if (s.moneta() != null && s.moneta().signum() > 0) {
+                saldi.add(new java.math.BigDecimal(s.moneta(), 18).stripTrailingZeros().toPlainString() + " " + MonetaRete());
+            }
+            for (Map.Entry<String, BigInteger> e : s.token().entrySet()) {
+                if (e.getValue() == null || e.getValue().signum() <= 0) continue;
+                String[] m = Metadati(e.getKey());
+                int decimali = m[2] == null || m[2].isBlank() ? 0 : Integer.parseInt(m[2]);
+                saldi.add(new java.math.BigDecimal(e.getValue(), decimali).stripTrailingZeros().toPlainString() + " " + Simbolo(e.getKey()));
+            }
+            if (!saldi.isEmpty()) {
+                String blocco = conf.bloccoIniziale() == 0 ? "Al blocco 0 (genesi della rete)"
+                        : "Al blocco " + conf.bloccoIniziale() + " (il primo che i nodi pubblici leggono)";
+                avvisi.add(blocco + " il wallet aveva gia' " + String.join(", ", saldi) + ", senza nessuna transazione: non importati.");
+            }
+        }
+
         private void AvvisoResiduo(long b, BigInteger resta) {
             avvisi.add("Blocco " + b + ": " + new java.math.BigDecimal(resta, 18).stripTrailingZeros().toPlainString() + " "
                     + MonetaRete() + " entrati o usciti senza una transazione individuata: non importati.");
@@ -1390,9 +2015,10 @@ public final class NodoPubblicoDefi {
          * Le chiamate interne del blocco che spostano moneta da o verso il wallet, dalla traccia di tutte le sue
          * transazioni ({@code debug_traceBlockByNumber}, un nodo solo ce l'ha gratis).
          *
-         * @return la moneta netta entrata nel wallet, {@code 0} se la traccia non e' disponibile
+         * @param errore riceve il motivo se la traccia non e' disponibile
+         * @return la moneta netta entrata nel wallet, {@code null} se la traccia non e' disponibile
          */
-        private BigInteger TracciaBlocco(long b, String ts, Map<String, JsonObject> txBlocco) {
+        private BigInteger TracciaBlocco(long b, String ts, Map<String, JsonObject> txBlocco, List<String> errore) {
             BigInteger tracciato = BigInteger.ZERO;
             try {
                 JsonArray p = new JsonArray();
@@ -1408,6 +2034,8 @@ public final class NodoPubblicoDefi {
                     String hash = o.has("txHash") && !o.get("txHash").isJsonNull() ? Testo(o, "txHash").toLowerCase()
                             : (i < hashBlocco.size() ? hashBlocco.get(i) : "");
                     i++;
+                    //HyperEVM: una transazione di sistema nella traccia e' gia' contata da TransazioniDiSistema
+                    if (!conf.nodiSistema().isEmpty() && !txBlocco.containsKey(hash)) continue;
                     JsonObject frame = o.has("result") && o.get("result").isJsonObject() ? o.getAsJsonObject("result") : o;
                     List<String[]> chiamate = new ArrayList<>();
                     ChiamateConValore(frame, true, chiamate);
@@ -1420,9 +2048,39 @@ public final class NodoPubblicoDefi {
                     }
                 }
             } catch (Exception e) {
-                avvisi.add("Blocco " + b + ": traccia del blocco non disponibile (" + e.getMessage() + ").");
+                errore.add(e.getMessage());
+                return null;
             }
             return tracciato;
+        }
+
+        /** Mittente e tipo della transazione interna di ArbOS, la prima di ogni blocco di Arbitrum (Nitro). */
+        static final String MITTENTE_ARBOS = "0x00000000000000000000000000000000000a4b05";
+        static final String TIPO_INTERNA_ARBOS = "0x6a";
+
+        /**
+         * L'unica transazione di un blocco di Arbitrum, esclusa quella interna di ArbOS, {@code null} se il blocco non e' di
+         * Arbitrum o ne ha piu' d'una. Su Arbitrum lo stato cambia solo con le transazioni del blocco (anche i depositi da L1 e i
+         * ticket ritentabili ci sono, con i loro tipi), e un blocco ne ha quasi sempre una sola: con una sola transazione la
+         * moneta entrata o uscita senza log del wallet e' sua, come per una sola candidata. Serve perche' su Arbitrum nessun nodo
+         * gratuito da' le tracce (misurato l'11/12/2026: ETH ricevuto da uno scambio 1inch eseguito da un altro mittente).
+         * Solo Arbitrum, riconosciuto dalla transazione di ArbOS: altrove la moneta si muove anche fuori dalle transazioni del
+         * blocco (prelievi dei validatori e premio del blocco su Ethereum, ponte xDAI su Gnosis, state-sync su Polygon,
+         * transazioni di sistema su HyperEVM), e la stessa regola attribuirebbe a una transazione estranea.
+         */
+        static String TransazioneUnicaArbitrum(Map<String, JsonObject> txBlocco) {
+            boolean arbitrum = false;
+            String unica = null;
+            for (Map.Entry<String, JsonObject> e : txBlocco.entrySet()) {
+                JsonObject tx = e.getValue();
+                if (TIPO_INTERNA_ARBOS.equalsIgnoreCase(Testo(tx, "type")) && MITTENTE_ARBOS.equalsIgnoreCase(Testo(tx, "from"))) {
+                    arbitrum = true;
+                    continue;
+                }
+                if (unica != null) return null;
+                unica = e.getKey();
+            }
+            return arbitrum ? unica : null;
         }
 
         /** Le chiamate interne riuscite che spostano moneta, escluso il livello principale (la transazione stessa). */
@@ -1482,6 +2140,8 @@ public final class NodoPubblicoDefi {
                 }
             }
             String nome = Stringa(ris[0]), simbolo = Stringa(ris[1]);
+            //Il simbolo degli explorer dove il contratto ne ha uno uguale a un altro token (USDC.e del ponte)
+            simbolo = conf.simboli().getOrDefault(contratto.toLowerCase(), simbolo);
             String decimali = "";
             try {
                 if (ris[2] != null && ris[2].length() > 2) decimali = new BigInteger(ris[2].substring(2, Math.min(ris[2].length(), 66)), 16).toString();

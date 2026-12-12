@@ -246,7 +246,7 @@ final class OKX_WalletCarta {
                     return j.get("result");
                 }
             }
-            throw ultimo != null ? ultimo : new Exception("Nodo " + url + ": troppi tentativi");
+            throw ultimo != null ? ultimo : new Exception("Nodo " + DocumentiFonte.UrlSenzaChiave(url) + ": troppi tentativi");
         };
     }
 

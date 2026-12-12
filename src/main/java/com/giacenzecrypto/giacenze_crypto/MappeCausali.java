@@ -70,7 +70,7 @@ public class MappeCausali {
     static final String[] FILE_VARIE = new String[]{
         NoteCompilazione.NOME, AliasPrezziToken.NOME, EmoneyToken.NOME, ListeSimboli.NOME, StatiEsteri.NOME, ParametriAbbinamento.NOME, VersioniRuntime.NOME,
         Reti.NOME, IndirizziServizi.NOME, Trans_EtherFi.NOME, Trans_MiniPay.NOME, TokenTruffa.NOME, ValoriContratti.NOME,
-        Principale_CarteCategorie.NOME, PrezziPoolDex.NOME
+        Principale_CarteCategorie.NOME, PrezziPoolDex.NOME, TokenPool.NOME
     };
 
     /**

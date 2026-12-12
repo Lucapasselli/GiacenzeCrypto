@@ -445,6 +445,9 @@ public class DatabaseH2 {
             //Categorie delle spese con carta scelte dall'utente (scheda Carte, Principale_CarteCategorie): esercente o "movimento:<ID>" -> categoria.
             //Informative: nessun calcolo le legge
             EseguiDDL(connectionPersonale, "CREATE TABLE IF NOT EXISTS CARTE_CATEGORIE (Chiave VARCHAR(1000) PRIMARY KEY, Categoria VARCHAR(255))");
+            //Token LP/vault segnati a mano come di pool o no (sezione Pool di liquidita', TokenPool): chiave RETE|indirizzo o simbolo:SIMBOLO.
+            //Informativi: nessun calcolo fiscale li legge
+            EseguiDDL(connectionPersonale, "CREATE TABLE IF NOT EXISTS TOKEN_POOL (Chiave VARCHAR(1000) PRIMARY KEY, Scelta VARCHAR(3), Simbolo VARCHAR(255))");
             aggiornaDimensioneColonnaValoreH2Opzioni(connectionPersonale);
 
             //Procedure di fallimento delle piattaforme e loro tranche (2026-10-28, FallimentiPiattaforme)
@@ -913,6 +916,43 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         try (PreparedStatement st = connectionPersonale.prepareStatement("MERGE INTO CARTE_CATEGORIE (Chiave, Categoria) KEY (Chiave) VALUES (?, ?)")) {
             st.setString(1, Chiave);
             st.setString(2, Categoria);
+            st.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /** @return le scelte a mano sui token di pool, chiave → SI/NO (vuota se il database non risponde) */
+    public static Map<String, String> Pers_TokenPool_LeggiTutte() {
+        Map<String, String> m = new java.util.HashMap<>();
+        if (connectionPersonale == null) return m;
+        try (PreparedStatement st = connectionPersonale.prepareStatement("SELECT Chiave, Scelta FROM TOKEN_POOL");
+             ResultSet rs = st.executeQuery()) {
+            while (rs.next()) m.put(rs.getString("Chiave"), rs.getString("Scelta"));
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return m;
+    }
+
+    /** Salva (o sostituisce) la scelta a mano su un token di pool: SI è di pool, NO non lo è. */
+    public static void Pers_TokenPool_Scrivi(String Chiave, String Scelta, String Simbolo) {
+        if (connectionPersonale == null || Chiave == null || Chiave.isBlank()) return;
+        try (PreparedStatement st = connectionPersonale.prepareStatement("MERGE INTO TOKEN_POOL (Chiave, Scelta, Simbolo) KEY (Chiave) VALUES (?, ?, ?)")) {
+            st.setString(1, Chiave);
+            st.setString(2, Scelta);
+            st.setString(3, Simbolo);
+            st.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /** Toglie la scelta a mano: il token torna alle regole di TokenPool.json. */
+    public static void Pers_TokenPool_Cancella(String Chiave) {
+        if (connectionPersonale == null || Chiave == null) return;
+        try (PreparedStatement st = connectionPersonale.prepareStatement("DELETE FROM TOKEN_POOL WHERE Chiave = ?")) {
+            st.setString(1, Chiave);
             st.executeUpdate();
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
@@ -3185,6 +3225,17 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
     public static void ProviderDefi_CancellaTutti() {
         String sql = "DELETE FROM PROVIDERDEFI";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /** Cancella la preferenza provider DeFi salvata per una chain: torna la scelta automatica ({@code DeFi_ProviderEffettivo}). */
+    public static void ProviderDefi_Cancella(String Rete) {
+        String sql = "DELETE FROM PROVIDERDEFI WHERE UPPER(Rete)=UPPER(?)";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, Rete);
             ps.executeUpdate();
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);

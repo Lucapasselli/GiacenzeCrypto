@@ -489,6 +489,26 @@ class DocumentiFonteTest {
         assertEquals("", DocumentiFonte.UrlSenzaChiave(null));
     }
 
+    /**
+     * Il file di log parte con <i>Invia log</i>: un'eccezione di rete che riporta l'indirizzo della richiesta (successo l'11/12/2026
+     * con un indirizzo non valido passato a Etherscan) non deve portarci dentro la chiave.
+     */
+    @Test
+    void ilFileDiLogNonContieneLeChiavi() {
+        java.util.logging.LogRecord r = new java.util.logging.LogRecord(java.util.logging.Level.SEVERE,
+                "Illegal character in query at index 9: https://api.example/v2/api?chainid=1&address=0x1 0x2&apikey=SEGRETISSIMO");
+        String riga = new LoggerGC.SimpleMessageFormatter().format(r);
+        assertFalse(riga.contains("SEGRETISSIMO"), riga);
+        assertTrue(riga.contains("apikey=***") && riga.contains("[SEVERE] Illegal character"), riga);
+        assertTrue(new LoggerGC.SimpleMessageFormatter().format(new java.util.logging.LogRecord(java.util.logging.Level.INFO, null))
+                .contains("[INFO] "));
+        //logInfo(messaggio, funzione) passa i parametri: nel file vanno i valori, non il modello
+        java.util.logging.LogRecord p = new java.util.logging.LogRecord(java.util.logging.Level.INFO, "[{0}] {1}");
+        p.setParameters(new Object[]{"Funzione", "messaggio con https://x.example/api?apikey=SEGRETO"});
+        String rigaP = new LoggerGC.SimpleMessageFormatter().format(p);
+        assertTrue(rigaP.contains("[Funzione] messaggio con") && !rigaP.contains("SEGRETO") && !rigaP.contains("{0}"), rigaP);
+    }
+
     @Test
     void sessioneSenzaMovimenti_vieneScartata() {
         int Id = DocumentiFonte.ApriSessione("OKX");

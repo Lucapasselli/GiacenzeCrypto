@@ -134,6 +134,11 @@ private static final long serialVersionUID = 8L;
         //Informativo, non un errore : i giroconti FIAT abbinati (GirocontiFiat), che su un reimport sono
         //l'unico effetto visibile dell'importazione
         String notaGiroconti = GirocontiFiat.TestoResoconto();
+        //Scambi fatti dalle pool interne degli exchange, registrati da soli (PoolInterne)
+        String notaPool = PoolInterne.TestoResoconto();
+        if (!notaPool.isEmpty()) {
+            notaGiroconti = notaGiroconti.isEmpty() ? notaPool : notaGiroconti + "<br><br>" + notaPool;
+        }
         //Prestiti e restituzioni della Credit Line di Nexo classificati da soli (NexoCreditLine)
         String notaNexo = NexoCreditLine.TestoResoconto();
         if (!notaNexo.isEmpty()) {
@@ -497,6 +502,7 @@ private static final long serialVersionUID = 8L;
             avvisoDerivatiMostrato = true;
             if (!avvisoDerivati.isBlank()) MostraAvvisoDerivati();
             ChiediDerivatiAnniDichiarati();
+            ChiediScambiPoolAnniDichiarati();
             ChiediAbbinamentoRientriMargine();
         }
         super.dispose();
@@ -549,6 +555,49 @@ private static final long serialVersionUID = 8L;
             if (Principale_Derivati.ClassificaInAttesa() > 0) Principale.TabellaCryptodaAggiornare = true;
         } else {
             Principale_Derivati.ScartaInAttesa();
+        }
+    }
+
+    /**
+     * Scambi delle pool interne ({@link PoolInterne}) con la data in un anno che ha una dichiarazione definitiva: non sono stati
+     * scritti ({@link PoolInterne#InAttesa}). Si chiede se scriverli adesso, per esempio perché la dichiarazione di quell'anno non è
+     * ancora stata presentata, o lasciare i ritiri come sono.
+     */
+    private void ChiediScambiPoolAnniDichiarati() {
+        java.util.List<PoolInterne.Scambio> inAttesa = PoolInterne.InAttesa();
+        if (inAttesa.isEmpty()) return;
+        String anni = String.join(", ", PoolInterne.AnniInAttesa());
+        int n = inAttesa.size();
+        AppDialog.DialogResult r = AppDialog.builder(this)
+                .windowTitle("Pool interne in anni già dichiarati")
+                .bodyTitle("Scambi delle pool in anni con una dichiarazione definitiva")
+                .showTitleInBody(true)
+                .theme()
+                .type(AppDialog.DialogType.WARNING)
+                .message((n == 1 ? "Lo scambio fatto da una pool interna dell'exchange ha" : n + " scambi fatti dalle pool interne dell'exchange hanno")
+                        + " la data in anni con una dichiarazione definitiva archiviata (" + anni + ").\n"
+                        + (n == 1 ? "Non è stato registrato" : "Non sono stati registrati") + ", per non cambiare i valori di quegli anni.")
+                .details("La pool restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo ne scambia "
+                        + "una parte.\n"
+                        + "Senza lo scambio la differenza resta sul sotto-wallet della pool: una moneta risulta negativa e compare fra le "
+                        + "giacenze negative, la moneta ricevuta in più non ha costo di carico e quella data conserva il suo.\n\n"
+                        + "Registrandoli adesso il costo di carico passa dalla moneta data a quella ricevuta e cambiano le plusvalenze e "
+                        + "le giacenze di quegli anni e dei successivi.\n"
+                        + "Il confronto con la dichiarazione definitiva segnalerà la differenza.\n\n"
+                        + "Lasciandoli così non vengono più proposti alle importazioni successive.")
+                .action(AppDialog.DialogAction.builder("registra", "Registrali adesso")
+                        .role(AppDialog.ActionRole.SECONDARY).build())
+                //Il pulsante principale lascia tutto com'e': un anno dichiarato non cambia senza una scelta
+                .action(AppDialog.DialogAction.builder("lascia", "Lasciali così")
+                        .role(AppDialog.ActionRole.PRIMARY).build())
+                .showDialog();
+        if (r != null && r.isAction("registra")) {
+            PoolInterne.ScriviInAttesa();
+        } else if (r != null && r.isAction("lascia")) {
+            PoolInterne.LasciaInAttesa();
+        } else {
+            //Chiuso con la X: nessuna scelta, la domanda torna alla prossima importazione
+            PoolInterne.ScartaInAttesa();
         }
     }
 

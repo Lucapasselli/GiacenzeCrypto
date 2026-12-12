@@ -114,6 +114,31 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   erano scartate come sconosciute, tranne le commissioni, che entravano come commissioni spot:
   reimportando un file vecchio le righe dei futures entrano, le commissioni già importate restano come
   erano.
+- **Le pool del Liquid Swap** (*Liquid Swap Add/Sell* è il versamento, *Liquidity Farming Remove* il
+  ritiro) sono interne a Binance e non danno un token di ricevuta. Le monete versate passano con un
+  trasferimento interno sul sotto-wallet **Liquid Swap**, che è nello stesso gruppo wallet, e tornano su
+  *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
+  La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
+  ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma registra questo
+  scambio sul sotto-wallet, uno per ogni ritiro, nello stesso secondo del ritiro e prima di lui: il
+  sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta. La
+  rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due monete.
+  Per esempio, con due pool che hanno una moneta in comune: nella pool DOT/BUSD si versano 100 BUSD e
+  10 DOT e se ne ritirano 99 BUSD e 10,1 DOT, quindi lo scambio registrato dà 1 BUSD e riceve 0,1 DOT.
+  Nella pool DOT/USDT si versano 50 USDT e 5 DOT e se ne ritirano 50,5 USDT e 4,95 DOT, quindi lo
+  scambio dà 0,05 DOT e riceve 0,5 USDT. Senza i due scambi sul sotto-wallet resterebbero -0,05 DOT,
+  1 BUSD e -0,5 USDT, cioè il netto delle due pool. Le due monete di un versamento o di un ritiro si riconoscono perché hanno lo stesso secondo,
+  e un ritiro parziale chiude solo la sua parte del versato. Non si ricostruiscono i versamenti o i
+  ritiri con una moneta sola, in cui Binance scambia da sé una parte della moneta. Non si ricostruiscono
+  nemmeno i ritiri che restituiscono più di entrambe le monete versate, o meno di entrambe, come
+  succede se la pool trattiene le commissioni, perché non sono uno scambio. Per quelle pool la
+  differenza resta sul sotto-wallet, la parte negativa compare fra le giacenze negative e il resoconto
+  dell'importazione conta i ritiri che lasciano una moneta negativa. Uno scambio con la data in un anno con una dichiarazione definitiva non
+  si registra da solo, il resoconto chiede se registrarlo. I compensi della pool (*Swap Farming
+  Rewards*) arrivano a parte e diventano ricompense.
+  Fino alla versione 1.021 della configurazione queste righe erano scartate come sconosciute, e fino
+  alla versione 1.0.66 del programma lo scambio non veniva registrato: reimportando lo stesso file
+  entrano le righe e gli scambi che mancano, e i movimenti già importati non si duplicano.
 - **Le operazioni dei bot di trading** si trovano solo in questo file, non nelle API.
 - **P2P, Options e Alpha** hanno export a parte (*C2C History*, lo storico delle Options, quello di
   Binance Alpha) che il programma non legge: se li si è usati e dopo l'import mancano movimenti, vanno

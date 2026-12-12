@@ -162,7 +162,7 @@ final class GestioneWallets {
 
     /** <i>Cerca token mai spostati</i> vale solo per i wallet letti dai nodi pubblici. */
     static Azione CercaToken(boolean lettoDaiNodiPubblici) {
-        return lettoDaiNodiPubblici ? Azione.SI : Azione.No("Solo per i wallet Base o Ethereum letti dai nodi pubblici");
+        return lettoDaiNodiPubblici ? Azione.SI : Azione.No("Solo per i wallet letti dai nodi pubblici");
     }
 
     /**

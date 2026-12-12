@@ -302,6 +302,9 @@ public class Prezzi {
         String risultato = null;
         //come prima cosa devo controllare che la data analizzata sia nel range delle date di cui ho il cambio usd/eur
         Object dateDisponibili[] = MappaConversioneUSDEUR.keySet().toArray();
+        //Nessun tasso (file dei cambi assente e non scaricato): nessun cambio, come per una data fuori dall'elenco.
+        //Prima l'indice -1 qui sotto faceva fallire l'intera importazione in corso (visto l'11/12/2026 su una copia senza il file)
+        if (dateDisponibili.length == 0) return null;
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
         String UltimaData;//e' l'ultima data disponibile nel file delle conversioni
         String DatadiOggi = f.format(System.currentTimeMillis());                   

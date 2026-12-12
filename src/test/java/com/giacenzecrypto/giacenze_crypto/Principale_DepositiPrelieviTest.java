@@ -85,6 +85,24 @@ class Principale_DepositiPrelieviTest {
         assertTrue(Principale_DepositiPrelievi.IDPresenti(null, MappaCryptoWallet).isEmpty());
     }
 
+    /** D6: il saldo iniziale dei nodi pubblici ha la sua nota e resta fuori dalla classificazione automatica. */
+    @Test
+    void ilSaldoInizialeDeiNodiResta_daClassificare_eFuoriDallaClassificazioneAutomatica() {
+        String[] a = movimento("20250310120000_A_001_001_DC", "A", "X", "1", "1.00");
+        String[] c = movimento("20250310120000_C_001_001_DC", "C", "X", "1", "1.00");
+        Principale_DepositiPrelievi.MarcaSaldoIniziale(a, "22207817");
+        assertTrue(a[21].contains("blocco 22207817"), a[21]);
+        assertTrue(Principale_DepositiPrelievi.SaldoIniziale(a));
+        assertFalse(Principale_DepositiPrelievi.SaldoIniziale(c));
+        assertEquals("", a[18], "resta da classificare");
+        MappaCryptoWallet.put(a[0], a);
+        MappaCryptoWallet.put(c[0], c);
+        List<String> lista = List.of(a[0], c[0]);
+        assertEquals(List.of(c[0]), Principale_DepositiPrelievi.IDDaClassificareInAutomatico(lista, MappaCryptoWallet));
+        assertEquals(List.of(a[0], c[0]), Principale_DepositiPrelievi.IDPresenti(lista, MappaCryptoWallet),
+                "la presenza non cambia: altri cicli la usano cosi'");
+    }
+
     @Test
     void idPresenti_eUnaCopia_ChiLaScorrePuoCambiareLaMappa() {
         String[] a = movimento("20250310120000_A_001_001_PC", "A", "X", "-1", "1.00");

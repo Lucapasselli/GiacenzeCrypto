@@ -49,6 +49,46 @@ public final class Principale_DepositiPrelievi {
         return risultato;
     }
 
+    /** Chiave del campo dati ({@link Derivati#CAMPO_DATI}) del saldo iniziale letto dai nodi pubblici: il blocco del saldo. */
+    static final String CHIAVE_SALDO_INIZIALE = "saldoIniziale";
+
+    /**
+     * Segna un deposito come saldo iniziale dei nodi pubblici (decisione D6 dell'utente): nota che lo spiega e chiave
+     * {@link #CHIAVE_SALDO_INIZIALE} nel campo dati. Resta da classificare (il motore lo carica a costo zero) e la
+     * classificazione automatica non lo tocca ({@link #IDDaClassificareInAutomatico}).
+     */
+    static void MarcaSaldoIniziale(String[] v, String blocco) {
+        if (v == null || v.length <= Derivati.CAMPO_DATI) return;
+        long b;
+        try {
+            b = Long.parseLong(blocco == null ? "" : blocco.trim());
+        } catch (NumberFormatException e) {
+            b = -1;
+        }
+        v[21] = b >= 0 ? String.format(NodoPubblicoDefi.Scansione.NOTA_SALDO_INIZIALE, b)
+                : "Saldo al primo movimento reperibile dai nodi pubblici. I movimenti precedenti non sono importati.";
+        Map<String, String> dati = Derivati.Dati(v);
+        dati.put(CHIAVE_SALDO_INIZIALE, b >= 0 ? String.valueOf(b) : "si");
+        Derivati.ImpostaDati(v, dati);
+    }
+
+    /** Se il movimento e' un saldo iniziale dei nodi pubblici ({@link #MarcaSaldoIniziale}). */
+    static boolean SaldoIniziale(String[] v) {
+        return Derivati.Dati(v).containsKey(CHIAVE_SALDO_INIZIALE);
+    }
+
+    /**
+     * Come {@link #IDPresenti}, senza i saldi iniziali dei nodi pubblici: la classificazione automatica non deve abbinarli a un
+     * prelievo (un trasferimento porterebbe il costo di un altro wallet) ne' classificarli in altro modo. Restano all'utente.
+     */
+    public static List<String> IDDaClassificareInAutomatico(Collection<String> id, Map<String, String[]> mappa) {
+        List<String> risultato = new ArrayList<>();
+        for (String x : IDPresenti(id, mappa)) {
+            if (!SaldoIniziale(mappa.get(x))) risultato.add(x);
+        }
+        return risultato;
+    }
+
     /**
      * Vero se simbolo e nome esteso sono di un token di debito AAVE: simbolo che inizia per {@code variableDebt} o
      * {@code stableDebt}, nome con «Aave» e «variable debt» o «stable debt». Senza distinguere maiuscole e minuscole:

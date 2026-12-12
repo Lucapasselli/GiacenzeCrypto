@@ -101,6 +101,7 @@ public class Backup_Compatibilita {
             Map.entry("personale/WALLET_BTC_INDIRIZZI", new String[]{"WALLET", "INDIRIZZO"}),
             Map.entry("personale/ISEE_VALORI_ANNO", new String[]{"CHIAVE", "ANNO"}),
             Map.entry("personale/CARTE_CATEGORIE", new String[]{"CHIAVE"}),
+            Map.entry("personale/TOKEN_POOL", new String[]{"CHIAVE"}),
             Map.entry("personale/SCARTI_IMPORT", new String[]{"ORIGINE", "CHIAVE"}),
             Map.entry("personale/SCARTI_ANALISI", new String[]{"IDDOCUMENTO"}),
             Map.entry("principale/OPZIONI", new String[]{"OPZIONE"}),

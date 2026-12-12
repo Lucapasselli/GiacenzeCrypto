@@ -99,6 +99,8 @@ final class GUI_Dashboard extends JPanel {
     private final JLabel avviso = new JLabel(" ");
     /** I pulsanti di Transazioni Crypto per caricare i dati (CSV, wallet, API), aggiunti da {@link #AggiungiAzioni}. */
     private final JPanel azioni = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    /** Il riquadro dei movimenti non salvati, in fondo alla testata, riempito da {@link #AggiungiSalvataggio}. */
+    private final JPanel nonSalvati = new JPanel(new BorderLayout());
     private final JLabel titoloAnno = new JLabel();
     private final javax.swing.JComboBox<String> sceltaAnno = new javax.swing.JComboBox<>();
     /** Cosa si vede e in che ordine, scelto con <i>Personalizza</i> ({@link Principale_DashboardLayout}). */
@@ -182,6 +184,9 @@ final class GUI_Dashboard extends JPanel {
         JPanel testata = new JPanel(new BorderLayout(0, 0));
         testata.add(riga, BorderLayout.NORTH);
         testata.add(sotto, BorderLayout.CENTER);
+        nonSalvati.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        nonSalvati.setVisible(false);
+        testata.add(nonSalvati, BorderLayout.SOUTH);
         testata.setAlignmentX(Component.LEFT_ALIGNMENT);
         contenuto.add(testata);
         contenuto.add(Box.createVerticalStrut(8));
@@ -325,37 +330,85 @@ final class GUI_Dashboard extends JPanel {
      */
     void AggiungiAzioni(javax.swing.AbstractButton... originali) {
         for (javax.swing.AbstractButton originale : originali) {
-            JButton copia = new JButton(originale.getText(), Icone.Adatta(originale.getIcon()));
-            copia.setToolTipText(originale.getToolTipText());
-            copia.setPreferredSize(originale.getPreferredSize());
-            copia.setEnabled(originale.isEnabled());
-            copia.setVisible(originale.isVisible());
-            copia.addActionListener(e -> originale.doClick());
-            originale.addPropertyChangeListener(e -> {
-                switch (e.getPropertyName()) {
-                    case "enabled" -> copia.setEnabled(originale.isEnabled());
-                    case "icon" -> copia.setIcon(Icone.Adatta(originale.getIcon()));
-                    case "text" -> copia.setText(originale.getText());
-                    case "ToolTipText" -> copia.setToolTipText(originale.getToolTipText());
-                    default -> {
-                    }
-                }
-            });
-            originale.addComponentListener(new java.awt.event.ComponentAdapter() {
-                @Override
-                public void componentShown(java.awt.event.ComponentEvent e) {
-                    copia.setVisible(true);
-                }
-
-                @Override
-                public void componentHidden(java.awt.event.ComponentEvent e) {
-                    copia.setVisible(false);
-                }
-            });
             if (azioni.getComponentCount() > 0) azioni.add(Box.createHorizontalStrut(8));
-            azioni.add(copia);
+            azioni.add(Copia(originale));
         }
         azioni.revalidate();
+    }
+
+    /**
+     * Il riquadro dei movimenti non salvati, in testata, con una copia di <i>Salva</i> e <i>Annulla</i> di Transazioni Crypto (le
+     * copie li premono, come in {@link #AggiungiAzioni}). Si vede finché {@code salva} è abilitato: è lo stesso stato che alla chiusura
+     * fa chiedere se salvare, quindi il riquadro non ha un interruttore suo. Non è fra i riquadri di <i>Personalizza</i>: non si
+     * nasconde e non dipende dall'anno scelto.
+     */
+    void AggiungiSalvataggio(javax.swing.AbstractButton salva, javax.swing.AbstractButton annulla) {
+        JPanel scheda = new JPanel(new BorderLayout(16, 0));
+        Color fondo = UIManager.getColor("TextField.background");
+        scheda.setBackground(fondo == null ? Color.WHITE : fondo);
+        scheda.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Tabelle.rosso, 2),
+                BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+        JLabel titolo = new JLabel("Movimenti non salvati");
+        titolo.setFont(titolo.getFont().deriveFont(Font.BOLD, titolo.getFont().getSize2D() * 1.25f));
+        titolo.setForeground(Tabelle.rosso);
+        JTextArea testo = TestoACapo("Ci sono movimenti importati o modificati che non sono ancora stati salvati.\n"
+                + "Salva li scrive nell'archivio, Annulla torna all'ultimo salvataggio.");
+        JPanel scritte = new JPanel(new BorderLayout(0, 2));
+        scritte.setOpaque(false);
+        scritte.add(titolo, BorderLayout.NORTH);
+        scritte.add(testo, BorderLayout.CENTER);
+        //GridBagLayout: i due pulsanti al centro dell'altezza del riquadro
+        JPanel pulsanti = new JPanel(new java.awt.GridBagLayout());
+        pulsanti.setOpaque(false);
+        java.awt.GridBagConstraints posto = new java.awt.GridBagConstraints();
+        posto.insets = new java.awt.Insets(0, 8, 0, 0);
+        pulsanti.add(Copia(salva), posto);
+        pulsanti.add(Copia(annulla), posto);
+        scheda.add(scritte, BorderLayout.CENTER);
+        scheda.add(pulsanti, BorderLayout.EAST);
+        nonSalvati.removeAll();
+        nonSalvati.add(scheda, BorderLayout.CENTER);
+        nonSalvati.setVisible(salva.isEnabled());
+        salva.addPropertyChangeListener("enabled", e -> {
+            nonSalvati.setVisible(salva.isEnabled());
+            nonSalvati.revalidate();
+            nonSalvati.repaint();
+        });
+    }
+
+    /**
+     * Una copia di un pulsante di un'altra scheda: il clic preme l'originale ({@code doClick}), quindi la logica resta una sola, e testo,
+     * icona, suggerimento, abilitazione e visibilità seguono quelli dell'originale.
+     */
+    private static JButton Copia(javax.swing.AbstractButton originale) {
+        JButton copia = new JButton(originale.getText(), Icone.Adatta(originale.getIcon()));
+        copia.setToolTipText(originale.getToolTipText());
+        copia.setPreferredSize(originale.getPreferredSize());
+        copia.setEnabled(originale.isEnabled());
+        copia.setVisible(originale.isVisible());
+        copia.addActionListener(e -> originale.doClick());
+        originale.addPropertyChangeListener(e -> {
+            switch (e.getPropertyName()) {
+                case "enabled" -> copia.setEnabled(originale.isEnabled());
+                case "icon" -> copia.setIcon(Icone.Adatta(originale.getIcon()));
+                case "text" -> copia.setText(originale.getText());
+                case "ToolTipText" -> copia.setToolTipText(originale.getToolTipText());
+                default -> {
+                }
+            }
+        });
+        originale.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                copia.setVisible(true);
+            }
+
+            @Override
+            public void componentHidden(java.awt.event.ComponentEvent e) {
+                copia.setVisible(false);
+            }
+        });
+        return copia;
     }
 
     /**

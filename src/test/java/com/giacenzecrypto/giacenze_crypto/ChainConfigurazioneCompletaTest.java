@@ -158,6 +158,11 @@ public class ChainConfigurazioneCompletaTest {
     public void OgniChainESceglibileAllaCreazioneDelWallet() {
         Map<String, String> perCodice = EtichettePerCodice(Reti.EtichetteComboWallet());
         for (String rete : RetiConExplorer()) {
+            //Una rete chiusa ("chiusa" in Reti.json, oggi BLAST) e' fuori dalla tendina apposta: wallet nuovi non hanno senso
+            if (Reti.Chiusa(rete) != null) {
+                assertFalse(perCodice.containsKey(rete), "la rete chiusa " + rete + " e' ancora nella tendina");
+                continue;
+            }
             assertTrue(perCodice.containsKey(rete),
                     "la rete " + rete + " non è nella tendina di GUI_GestioneWallets: non si potrebbe "
                     + "creare un wallet su quella chain");

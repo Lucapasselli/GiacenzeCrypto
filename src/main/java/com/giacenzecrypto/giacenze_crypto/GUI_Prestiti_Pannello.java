@@ -333,8 +333,11 @@ public class GUI_Prestiti_Pannello extends JPanel {
         Dettaglio.Mostra(D);
     }
 
-    /** Il pannello del dettaglio: segue la larghezza della finestra (va a capo), scorre in altezza solo se serve. */
-    private static final class PaginaDettaglio extends JPanel implements javax.swing.Scrollable {
+    /**
+     * Il pannello del dettaglio: segue la larghezza della finestra (va a capo), scorre in altezza solo se serve. Lo usa anche la
+     * sezione delle pool di liquidità ({@link GUI_PoolLiquidita_Pannello}).
+     */
+    static final class PaginaDettaglio extends JPanel implements javax.swing.Scrollable {
 
         PaginaDettaglio() {
             super(new BorderLayout(0, 6));

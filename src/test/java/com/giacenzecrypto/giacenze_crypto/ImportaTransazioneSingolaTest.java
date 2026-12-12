@@ -89,6 +89,10 @@ class ImportaTransazioneSingolaTest {
         assertNotNull(ImportaTransazioneSingola.Controlla(WALLET, "ETH", "pippo", archivio).errore());
         assertNotNull(ImportaTransazioneSingola.Controlla(WALLET, "CELO", HASH_B, archivio).errore());
         assertNotNull(ImportaTransazioneSingola.Controlla("", "ETH", HASH_B, archivio).errore());
+        //Rete chiusa: l'avviso che lo dice, non un errore di ricerca del blocco
+        archivio.add(riga(WALLET + " (BLAST)", "300", HASH_A));
+        assertEquals(Importazioni.Testo_ReteChiusa("BLAST", "2026-10-26"),
+                ImportaTransazioneSingola.Controlla(WALLET, "BLAST", HASH_B, archivio).errore());
     }
 
     @Test

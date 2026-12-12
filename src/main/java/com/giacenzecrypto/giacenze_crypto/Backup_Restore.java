@@ -349,6 +349,8 @@ public class Backup_Restore {
         t.add(new Tabella("FALLIMENTI_TRANCHE", DB.PERSONALE, Gruppo.MOVIMENTI));
         //Categorie delle spese con carta scelte a mano: le chiavi "movimento:<ID>" citano gli ID dei movimenti
         t.add(new Tabella("CARTE_CATEGORIE", DB.PERSONALE, Gruppo.MOVIMENTI));
+        //Token LP/vault segnati a mano come di pool o no (sezione Pool di liquidità): una personalizzazione, come le opzioni
+        t.add(new Tabella("TOKEN_POOL", DB.PERSONALE, Gruppo.OPZIONI_CALCOLO));
         //Record scartati dalle importazioni e documenti già riletti (ScartiImport): citano gli Id dei documenti di
         //origine, e lo stato IGNORATO è una scelta dell'utente che senza tornerebbe a essere riproposta
         t.add(new Tabella("SCARTI_IMPORT", DB.PERSONALE, Gruppo.MOVIMENTI));

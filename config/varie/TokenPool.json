@@ -1,0 +1,35 @@
+{
+  "descrizione": "Regole con cui la sezione Pool di liquidita' di Analisi Crypto riconosce i token LP e le quote di vault fungibili (TokenPool.java). Solo informativo: nessun calcolo fiscale legge questo file. Un token e' di pool se il nome esteso inizia con una voce di 'nomeInizia', finisce con una di 'nomeFinisce' o contiene una di 'nomeContiene', oppure se il simbolo (senza l'indirizzo fra parentesi) inizia con una di 'simboloInizia' o finisce con una di 'simboloFinisce'. Un nome che inizia con una voce di 'esclusi' non e' mai di pool (gli aToken di AAVE sono un deposito, non una pool). Le maiuscole non contano. La scelta a mano dell'utente nella sezione vince sempre sulle regole. Gli NFT delle posizioni (Orca, Uniswap V3) li riconosce il programma, non questo file.",
+  "nomeInizia": [
+    "Moo ",
+    "Uniswap V2",
+    "GMX Market",
+    "SushiSwap LP",
+    "Volatile AMM",
+    "VolatileV1 AMM",
+    "VolatileV2 AMM",
+    "Stable AMM",
+    "StableV1 AMM",
+    "StableV2 AMM",
+    "Curve.fi ",
+    "Balancer "
+  ],
+  "nomeFinisce": [
+    " LPs",
+    " LP",
+    " LP Token",
+    " Pool Token"
+  ],
+  "nomeContiene": [],
+  "simboloInizia": [
+    "UNI-V2",
+    "vAMM-",
+    "sAMM-"
+  ],
+  "simboloFinisce": [
+    "-LP"
+  ],
+  "esclusi": [
+    "Aave "
+  ]
+}

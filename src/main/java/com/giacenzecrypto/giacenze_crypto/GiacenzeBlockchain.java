@@ -40,17 +40,42 @@ public class GiacenzeBlockchain {
 
     /**
      * Nodi con lo stato storico, rete per rete: {@code nodiStorico} di {@code config/varie/Reti.json} (verificati il
-     * 10/10/2026: saldo a meta' e a un quinto della catena uguale fra i nodi elencati, diverso da quello di oggi). BASE usa
-     * gli stessi nodi della sua importazione ({@code nodoPubblico}). MONAD non ha nessun nodo pubblico con lo storico
-     * ({@code senzaStorico}): solo la giacenza di oggi.
+     * 10/10/2026 e il 10/12/2026 confrontando il nonce con quello della transazione del blocco). BASE ed ETH usano gli
+     * stessi nodi della loro importazione ({@code nodoPubblico}). Le reti {@code senzaStorico} danno solo la giacenza di
+     * oggi. Su BSC, in coda, NodeReal con la ApiKey dell'utente ({@link #NodoConChiave}).
      *
      * @return i nodi della rete, vuoto se la rete non si legge (SOL, BTC, reti non EVM)
      */
     static List<String> Nodi(String Rete) {
+        return Nodi(Rete, NodoConChiave(Rete));
+    }
+
+    /** {@link #Nodi(String)} con il nodo a chiave gia' risolto ({@code null} se non c'e'): separato per i test. */
+    static List<String> Nodi(String Rete, String nodoConChiave) {
         Reti.Rete r = Reti.Get(Rete);
         if (r == null) return List.of();
         if (r.nodoPubblico() != null) return r.nodoPubblico().nodiStato();
-        return r.nodiStorico();
+        if (nodoConChiave == null || r.nodiStorico().contains(nodoConChiave)) return r.nodiStorico();
+        List<String> l = new ArrayList<>(r.nodiStorico());
+        l.add(nodoConChiave);
+        return List.copyOf(l);
+    }
+
+    /**
+     * BSC: dopo la chiusura di Blast API nessun nodo pubblico gratuito ha lo stato storico. NodeReal lo da' con la ApiKey
+     * gratuita che l'utente ha gia' per importare BSC (provato il 10/12/2026: stato corretto dal 2020, genesi compresa,
+     * batch da 64, niente tracce). Va in coda, dopo i nodi pubblici, e non entra mai in {@code Reti.json} ne' nei log: chi
+     * scrive un indirizzo nei messaggi lo passa da {@link DocumentiFonte#UrlSenzaChiave}.
+     *
+     * @return l'indirizzo con la chiave, o {@code null} se la rete non e' BSC o la chiave manca
+     */
+    static String NodoConChiave(String Rete) {
+        if (!NodeRealDefi.ReteSupportata(Rete) || DatabaseH2.connection == null) return null;
+        try {
+            return NodeRealDefi.Endpoint(Rete, DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY));
+        } catch (RuntimeException e) {
+            return null; //database non leggibile (strumenti di prova): solo i nodi pubblici
+        }
     }
 
     /** Reti i cui nodi pubblici non hanno lo stato storico: si legge solo l'ultimo blocco. */
@@ -286,8 +311,15 @@ public class GiacenzeBlockchain {
                 if (!Oggi && !t.equals(NON_DISPONIBILE)) CacheScrivi(Prefisso + a, t);
             }
         } catch (Exception ex) {
-            avvisi.add("Lettura delle giacenze su " + Rete + " al blocco " + Blocco + " non riuscita: " + ex.getMessage());
+            avvisi.add("Lettura delle giacenze su " + Rete + " al blocco " + Blocco + " non riuscita: "
+                    + DocumentiFonte.UrlSenzaChiave(ex.getMessage()) + AvvisoSenzaChiave(Rete));
         }
+    }
+
+    /** Su BSC senza ApiKey NodeReal: lo storico dipende solo dai nodi pubblici, che non lo hanno piu' (Blast API chiusa). */
+    static String AvvisoSenzaChiave(String Rete) {
+        if (!NodeRealDefi.ReteSupportata(Rete) || NodoConChiave(Rete) != null) return "";
+        return "\nSu BSC le giacenze passate si leggono con la ApiKey NodeReal, che non è inserita.";
     }
 
     //=====================================================================================================

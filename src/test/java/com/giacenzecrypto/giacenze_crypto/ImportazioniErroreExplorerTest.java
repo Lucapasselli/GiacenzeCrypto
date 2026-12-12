@@ -59,4 +59,14 @@ class ImportazioniErroreExplorerTest {
         assertEquals("Errore HTTP 500 durante l'importazione dei dati\nErrore interno: "
                 + "\nRiprovare in un secondo momento, le API dell'Explorer non rispondono correttamente.", t);
     }
+
+    /** Un 504 di nginx e' il server in errore, non una verifica anti-bot (Etherscan l'11/12/2026). */
+    @Test
+    void unaPaginaDiErroreDelServerNonEUnaVerificaAntiBot() {
+        String pagina = "<html><head><title>504 Gateway Time-out</title></head><body><center><h1>504 Gateway Time-out</h1></center></body></html>";
+        String t = Importazioni.DeFi_TestoErroreExplorer(504, pagina, pagina, "https://api.etherscan.io/v2/api?chainid=80094", true);
+        assertFalse(t.contains("anti-bot"), t);
+        assertFalse(t.contains("<html"), t);
+        assertTrue(t.contains("non ha risposto in tempo") && t.contains("Riprovare in un secondo momento"), t);
+    }
 }

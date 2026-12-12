@@ -427,6 +427,11 @@
       "description": "Causale CSV -> wallet su cui creare anche la gamba uguale e contraria. La causale va mappata su TRASFERIMENTO-CRYPTO-INTERNO, che va anche in causaliChiuse. #walletspecularepercausale",
       "additionalProperties": { "type": "string" }
     },
+    "sottoWalletPool": {
+      "type": "array",
+      "description": "Sotto-wallet di walletSpecularePerCausale che sono pool interne dell'exchange senza token di ricevuta: a fine importazione lo scambio fatto dalla pool fra versamento e ritiro diventa un movimento. #sottowalletpool",
+      "items": { "type": "string" }
+    },
     "girocontoFiat": {
       "type": "object",
       "description": "Euro spostati fra due tuoi wallet: le coppie prelievo/deposito diventano un trasferimento. Va dichiarato in entrambe le configurazioni. #girocontofiat",

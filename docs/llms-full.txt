@@ -1507,6 +1507,9 @@ quella vera.
   l'archivio, **rossa** se è diversa. Un saldo che non si riesce a leggere è *n.d.* e non viene mai mostrato come zero.
   Si confronta il solo sotto-wallet *Wallet*, cioè l'indirizzo sulla blockchain: monete messe in una farm o in garanzia
   hanno lasciato l'indirizzo e non fanno parte del confronto.
+  Su **BSC** le quantità alle date passate si leggono con la ApiKey NodeReal (*Opzioni - ApiKey*), la stessa che serve
+  per importare BSC. L'unico nodo pubblico gratuito che dava lo storico di BSC è quello di Blast API, un servizio che ha
+  chiuso e risponde ancora per poco: quando smette, senza la chiave le quantità passate di BSC restano *n.d.*.
 - **Qta OKX**: scegliendo il wallet di OKX con sotto-wallet *Tutti*, il confronto usa i saldi riportati dalle operazioni già
   scaricate, alla data scelta, senza collegamento alla rete.
 - **Qta Binance**: lo stesso per Binance, ma **solo per la data di oggi**, perché Binance non fornisce lo storico dei saldi.
@@ -3836,6 +3839,99 @@ spiegazione compare nel dettaglio del movimento e nel *Giro di un movimento*.
 Nella *Dashboard* la restituzione non conta come cashout, perché nessun euro esce. Il token di debito
 che la piattaforma brucia alla restituzione si classifica da solo (vedi [Token di debito AAVE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#token-di-debito-aave)).
 
+## La sezione Pool di liquidità
+
+La scheda *Analisi Crypto – Pool di liquidità* raccoglie le posizioni nelle pool ricavate dai movimenti, aperte e chiuse,
+con quanto è entrato, quanto è uscito e com'è andata. È solo informativa: non scrive movimenti e non cambia nessun calcolo
+(plusvalenze, quadri, dichiarazioni).
+
+Le famiglie sono tre:
+
+- **Posizioni NFT**: Orca su Solana, Uniswap versione 3 e simili (Pancake, SushiSwap, Slipstream). Una posizione è un NFT,
+  con versamenti, ritiri e commissioni classificati come descritto in
+  [Posizioni di liquidità di Uniswap versione 3](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#posizioni-uniswap-v3).
+- **Token LP e vault**: token fungibili di una pool o di un vault (VVS, Meerkat, Pancake, Uniswap versione 2, Beefy `moo…`,
+  GM di GMX, Aerodrome `vAMM-…`). Il programma li riconosce dal nome esteso o dal simbolo con le regole di
+  `config/varie/TokenPool.json`, aggiornato come gli altri file di configurazione. Gli aToken di AAVE sono esclusi: sono un
+  deposito, non una pool.
+- **Pool interne**: le pool degli exchange senza token di ricevuta, come il Liquid Swap di Binance (vedi
+  [Particolarità degli exchange](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html)).
+
+### Come si forma una posizione
+
+Una posizione va dal primo versamento a quando il token della pool torna a zero. La si segue per token, non per wallet:
+se il token passa da un wallet proprio a un altro (trasferimento interno, *Trasferimento a Vault/Piattaforma a Rendita* e
+ritorno, gambe di uno scambio differito) la posizione resta la stessa e il wallet si aggiunge all'elenco. Contano solo gli
+scambi, che sono il versamento e il ritiro veri, e i depositi o prelievi del token che non sono trasferimenti fra wallet
+propri.
+
+Per i token LP la posizione si considera chiusa quando ne resta meno di un milionesimo della quantità più alta raggiunta (i
+resti degli arrotondamenti). Rientrare dopo la chiusura apre una posizione nuova. Per le pool interne la posizione si chiude
+con il ritiro che porta via tutta la liquidità, con la stessa regola dello scambio della pool.
+
+### Le colonne
+
+- *Versato* e *Ritirato*: il valore dei token versati quando sono entrati e dei token ritirati quando sono usciti, come li ha
+  prezzati il programma nei movimenti.
+- *Commissioni*: le commissioni raccolte dalle posizioni NFT (*REWARD POOL DI LIQUIDITA'*), al valore di quando sono arrivate.
+  Si attribuiscono alla posizione della stessa transazione, o all'unica posizione aperta sulla stessa pool dello stesso
+  wallet. Se le posizioni possibili sono più di una la riga finisce fra i problemi, mai attribuita a caso. Nei token LP le
+  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira.
+- *Costi di rete*: le commissioni pagate alla rete nelle transazioni della posizione.
+- *Valore attuale*: per una posizione aperta, il valore di oggi del token della posizione (per gli NFT lo stesso calcolo di
+  [Il valore della posizione a una data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#valore-posizione), per gli LP il prezzo del token). Per una pool interna è una
+  stima: le monete versate e non ancora ritirate, senza gli scambi che la pool ha fatto nel frattempo.
+- *Risultato*: ritirato più commissioni (più il valore attuale se è aperta), meno versato e costi di rete.
+- *Se tenuti fermi*, *Perdita impermanente*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
+  sotto.
+- *Plusvalenze fiscali*: la somma delle plusvalenze che il calcolo ha scritto sulle righe della posizione. È un dato a parte e
+  non si somma al risultato: dipende dal costo di carico dei token e dalle opzioni (ad esempio *NFT delle posizioni di
+  liquidità*). Uno scambio fra due token di pool (un LP versato in un vault) conta nella posizione da cui si esce.
+
+I valori che chiedono un prezzo si calcolano in sottofondo dopo che la tabella è comparsa: la riga sotto i filtri dice a che
+punto è. Un valore senza prezzo è *n.d.*, mai zero.
+
+### Il confronto col tenere fermi i token
+
+Il confronto valuta tutto alla stessa data: la chiusura, o oggi se la posizione è aperta.
+
+- *Se tenuti fermi*: il valore a quella data dei token versati, come se fossero rimasti nel wallet.
+- *Perdita impermanente*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
+  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni.
+- *Rispetto al tenere*: la perdita impermanente più le commissioni, valutate alla stessa data.
+
+Alla chiusura i prezzi dei token ricevuti sono già nelle righe del ritiro, quindi di solito non serve cercarne altri.
+
+Esempio. Si versano 1 ETH e 2.000 USDC, che valgono 2.000 € e 2.000 €: *Versato* 4.000 €. Si ritirano 0,8 ETH (2.000 €, cioè
+ETH a 2.500 €) e 2.200 USDC (2.200 €): *Ritirato* 4.200 €. Le commissioni raccolte sono 0,06 ETH, 150 €, e le commissioni di
+rete 5 €.
+
+- *Risultato* = 4.200 + 150 − 4.000 − 5 = 345 €.
+- *Se tenuti fermi* = 1 × 2.500 + 2.000 = 4.500 €.
+- *Perdita impermanente* = 4.200 − 4.500 = −300 €.
+- *Rispetto al tenere* = −300 + 0,06 × 2.500 = −300 + 150 = −150 €.
+
+La posizione ha guadagnato 345 € rispetto a quanto versato, ma tenere fermi ETH e USDC avrebbe reso 150 € in più.
+
+### Le schede
+
+- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet. Selezionando una posizione, sotto
+  compaiono le sue operazioni (apertura, versamenti, ritiri, chiusura, commissioni). Le righe di una stessa transazione sono
+  un'operazione sola: l'apertura di una posizione con due token è una riga.
+- **Tutte le operazioni**: le operazioni delle posizioni mostrate, in ordine di data.
+- **Token di pool**: i token LP e vault che le regole riconoscono, con la regola che li riconosce. *Non è una pool* toglie un
+  token riconosciuto per sbaglio, *È una pool* aggiunge un token che le regole non riconoscono, *Segna un altro token* lo
+  sceglie fra i token dei movimenti, *Togli la scelta* lo riporta alle regole. La scelta a mano vale per indirizzo del token
+  (o per simbolo se non ne ha) e vince sempre sulle regole. Le posizioni NFT e le pool interne non passano da qui.
+- **Problemi**: depositi o prelievi da classificare sulla pool di una posizione NFT aperta (un ritiro o un versamento che
+  l'importazione non ha riconosciuto, da classificare come spiegato in
+  [Posizioni di liquidità di Uniswap versione 3](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#posizioni-uniswap-v3)), commissioni della pool che non si sanno attribuire,
+  token della pool che entrano o escono senza contropartita, token che escono più di quanto sono entrati (manca una parte
+  della storia), operazioni di una pool interna con una moneta sola.
+
+Il riquadro in basso spiega la riga selezionata: per una posizione i token versati, ritirati e incassati, poi i passi del
+risultato, del confronto col tenere e la parte fiscale. Con il tasto destro su una riga si apre il menu dei movimenti.
+
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html
 ================================================================================
@@ -5068,6 +5164,31 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   erano scartate come sconosciute, tranne le commissioni, che entravano come commissioni spot:
   reimportando un file vecchio le righe dei futures entrano, le commissioni già importate restano come
   erano.
+- **Le pool del Liquid Swap** (*Liquid Swap Add/Sell* è il versamento, *Liquidity Farming Remove* il
+  ritiro) sono interne a Binance e non danno un token di ricevuta. Le monete versate passano con un
+  trasferimento interno sul sotto-wallet **Liquid Swap**, che è nello stesso gruppo wallet, e tornano su
+  *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
+  La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
+  ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma registra questo
+  scambio sul sotto-wallet, uno per ogni ritiro, nello stesso secondo del ritiro e prima di lui: il
+  sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta. La
+  rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due monete.
+  Per esempio, con due pool che hanno una moneta in comune: nella pool DOT/BUSD si versano 100 BUSD e
+  10 DOT e se ne ritirano 99 BUSD e 10,1 DOT, quindi lo scambio registrato dà 1 BUSD e riceve 0,1 DOT.
+  Nella pool DOT/USDT si versano 50 USDT e 5 DOT e se ne ritirano 50,5 USDT e 4,95 DOT, quindi lo
+  scambio dà 0,05 DOT e riceve 0,5 USDT. Senza i due scambi sul sotto-wallet resterebbero -0,05 DOT,
+  1 BUSD e -0,5 USDT, cioè il netto delle due pool. Le due monete di un versamento o di un ritiro si riconoscono perché hanno lo stesso secondo,
+  e un ritiro parziale chiude solo la sua parte del versato. Non si ricostruiscono i versamenti o i
+  ritiri con una moneta sola, in cui Binance scambia da sé una parte della moneta. Non si ricostruiscono
+  nemmeno i ritiri che restituiscono più di entrambe le monete versate, o meno di entrambe, come
+  succede se la pool trattiene le commissioni, perché non sono uno scambio. Per quelle pool la
+  differenza resta sul sotto-wallet, la parte negativa compare fra le giacenze negative e il resoconto
+  dell'importazione conta i ritiri che lasciano una moneta negativa. Uno scambio con la data in un anno con una dichiarazione definitiva non
+  si registra da solo, il resoconto chiede se registrarlo. I compensi della pool (*Swap Farming
+  Rewards*) arrivano a parte e diventano ricompense.
+  Fino alla versione 1.021 della configurazione queste righe erano scartate come sconosciute, e fino
+  alla versione 1.0.66 del programma lo scambio non veniva registrato: reimportando lo stesso file
+  entrano le righe e gli scambi che mancano, e i movimenti già importati non si duplicano.
 - **Le operazioni dei bot di trading** si trovano solo in questo file, non nelle API.
 - **P2P, Options e Alpha** hanno export a parte (*C2C History*, lo storico delle Options, quello di
   Binance Alpha) che il programma non legge: se li si è usati e dopo l'import mancano movimenti, vanno
@@ -7404,6 +7525,7 @@ Una configurazione condivisa deve rispettare alcune regole in più di una person
 "rinominaMonete": { ... },
 "walletPerCausale": { ... },
 "walletSpecularePerCausale": { ... },
+"sottoWalletPool": [ ... ],
 "girocontoFiat": { ... },
 "causaliDerivati": { ... },
 "causaliAllertaDerivati": [ ... ],
@@ -8438,6 +8560,26 @@ Tre cose da sapere:
 
 - **Vale solo per le righe che muovono una moneta sola.** Su una riga che ne muove già due la gamba speculare non viene creata e l'importazione prosegue con il solo movimento normale.
 
+### `sottoWalletPool`
+
+**Tipo:** elenco di nomi | **Default:** assente
+
+I sotto-wallet di `walletSpecularePerCausale` che sono **pool interne** dell'exchange, cioè pool di liquidità senza un token di ricevuta (il Liquid Swap di Binance). Le monete versate vanno sul sotto-wallet con la gamba speculare e tornano al ritiro, ma la pool le restituisce in proporzioni diverse da quelle versate, perché nel frattempo ne ha scambiata una parte. Con questa chiave, alla fine di ogni importazione, il programma ricostruisce le pool dalle righe del sotto-wallet e per ogni ritiro registra lo **scambio fatto dalla pool**, nello stesso secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta.
+
+```json
+"sottoWalletPool": ["Liquid Swap"]
+```
+
+Cosa serve perché funzioni:
+
+- **Le due monete di un versamento o di un ritiro devono avere la stessa data e ora, al secondo.** Le righe dello stesso secondo e dello stesso verso sono un'operazione, e la coppia di monete identifica la pool. Non serve nessuna colonna con il nome della pool.
+
+- **La quota ritirata si ricava dalle quantità**, come in una pool a prodotto costante: un ritiro parziale chiude la sua parte di quanto versato, il ritiro che porta via tutto chiude il resto.
+
+- **Alcuni ritiri non si ricostruiscono** e restano come sono, con la differenza sul sotto-wallet: un versamento o un ritiro con una moneta sola, operazioni di più pool nello stesso secondo, ritiri di cui mancano i versamenti nel file importato, differenze che non sono uno scambio. Il resoconto dell'importazione li conta, e alla prossima importazione si riprovano.
+
+- **Gira sull'intero archivio dell'exchange**, come `girocontoFiat`: reimportando il file si completano anche i ritiri già in archivio. Ogni ritiro si decide una volta: uno scambio cancellato a mano non viene ricreato. Uno scambio con la data in un anno con una dichiarazione definitiva non si registra da solo, il resoconto chiede se registrarlo.
+
 ### `girocontoFiat`
 
 **Tipo:** oggetto | **Default:** assente
@@ -8888,8 +9030,10 @@ avvertenze sul corretto utilizzo del programma.
 ## Importazioni da blockchain (DeFi)
 
 - Le reti supportate sono oggi: **Bitcoin**, **Solana**, **Algorand**, **XRP Ledger**, **Tron** e le reti EVM **Ethereum, BSC, Cronos, Base,
-  Arbitrum, Polygon, Avalanche, Optimism, Gnosis, Linea, Blast, Unichain, World Chain, Taiko, Abstract,
+  Arbitrum, Polygon, Avalanche, Optimism, Gnosis, Linea, Unichain, World Chain, Taiko, Abstract,
   Katana, Sonic, Mantle, Berachain, Monad**.
+
+- La rete **Blast** ha chiuso il 26/10/2026: i movimenti già in archivio restano, ma i suoi wallet non si importano più.
 
 - Su **Algorand** le ricompense di governance arrivano come normali pagamenti e vanno classificate a mano.
   Le quote delle pool (per esempio TMPOOL2 di Tinyman) di solito non hanno un prezzo di mercato: il valore
@@ -8903,6 +9047,27 @@ avvertenze sul corretto utilizzo del programma.
   risulta più alta di quella reale e va rettificata. Il riconoscimento dei token truffa dipende da TronScan: se
   non risponde, l'importazione prosegue senza.
 
+- Su **Base** e **HyperEVM**, e senza la ApiKey dell'explorer su **Ethereum, Arbitrum, OP, Polygon, Unichain, Berachain, Linea,
+  Taiko, Sonic, Monad, Katana, Mantle, Abstract, Gnosis, Ink, Cronos e Robinhood**, i movimenti si leggono dai nodi pubblici gratuiti. I nodi non vedono un token
+  ricevuto senza fare nulla e mai spostato, di solito un airdrop truffa: se serve, si recupera con *Cerca token mai
+  spostati* in Gestione Portafogli. Un saldo che il wallet ha già al primo blocco leggibile, senza transazione, diventa un
+  deposito da classificare con una nota. Robinhood ha un solo nodo gratuito con la storia: se non risponde, l'importazione
+  di quella rete non riesce. Lo stesso vale per HyperEVM: i trasferimenti da HyperCore si leggono solo dal nodo ufficiale.
+  Su Arbitrum e OP i nodi gratuiti hanno la storia solo da Nitro (31 agosto 2022) e da Bedrock (6 giugno 2023): i movimenti
+  precedenti non si importano dai nodi, e il saldo di quel momento diventa un deposito da classificare. Un wallet OP già
+  importato fino a prima di Bedrock si legge ancora una volta da Blockscout senza chiave, che è lento (circa venti minuti per
+  wallet). Su Arbitrum lo stesso caso resta con un avviso del tratto mancante, perché Etherscan senza chiave non risponde.
+  Inoltre su Arbitrum i nodi non danno le chiamate interne: l'ETH mandato al wallet da un contratto, senza un evento che
+  nomini il wallet, si legge se il blocco ha una transazione sola, che è il caso normale, altrimenti resta un avviso.
+  Su Mantle i nodi gratuiti non danno le chiamate interne in nessun caso: la stessa moneta resta fuori con un avviso che dice
+  blocco e importo, da aggiungere a mano. I token il cui saldo cresce da solo (gli aToken di Aave, per esempio) si seguono solo
+  fino al primo interesse: dopo, i movimenti fatti da altri, come una liquidazione, non si vedono. Su Cronos i CRO arrivati
+  dalla rete Cosmos (IBC) non passano da una transazione: non li vede nemmeno l'explorer, i nodi li segnalano con un avviso.
+  Su World Chain i wallet della World App (Safe) non si leggono dai nodi pubblici, che non permettono di cercarne i movimenti:
+  serve la ApiKey Etherscan. Su Abstract Etherscan conta una commissione anche sulle transazioni pagate da un paymaster, che il
+  wallet non ha pagato: con la ApiKey Etherscan il saldo ETH di un Abstract Global Wallet risulta più basso di quello vero. I nodi
+  pubblici non hanno questo problema e si possono scegliere in *Opzioni – Preferenze Provider DeFi*.
+
 - Alcune movimentazioni gestite **all'interno** di piattaforme DeFi non vengono esposte dagli explorer
   e quindi non possono essere importate dal programma.
 
@@ -8910,7 +9075,7 @@ avvertenze sul corretto utilizzo del programma.
   espone; dove non lo fa, le relative transazioni vanno inserite a mano.
 
 - Per i **Layer 2** (Arbitrum, Base, Optimism, Linea, ecc.) le API base degli explorer non forniscono la
-  quota di commissione relativa alla L1, che quindi non viene importata. Quella parte di fee è
+  quota di commissione relativa alla L1, che quindi non viene importata. I nodi pubblici invece la leggono. Quella parte di fee è
   generalmente molto bassa, ma con migliaia di operazioni può influire sul valore finale degli ETH
   detenuti.
 

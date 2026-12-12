@@ -658,4 +658,97 @@ spiegazione compare nel dettaglio del movimento e nel *Giro di un movimento*.
 Nella *Dashboard* la restituzione non conta come cashout, perché nessun euro esce. Il token di debito
 che la piattaforma brucia alla restituzione si classifica da solo (vedi [Token di debito AAVE](#token-di-debito-aave)).
 
+## La sezione Pool di liquidità {#sezione-pool-liquidita}
+
+La scheda *Analisi Crypto – Pool di liquidità* raccoglie le posizioni nelle pool ricavate dai movimenti, aperte e chiuse,
+con quanto è entrato, quanto è uscito e com'è andata. È solo informativa: non scrive movimenti e non cambia nessun calcolo
+(plusvalenze, quadri, dichiarazioni).
+
+Le famiglie sono tre:
+
+- **Posizioni NFT**: Orca su Solana, Uniswap versione 3 e simili (Pancake, SushiSwap, Slipstream). Una posizione è un NFT,
+  con versamenti, ritiri e commissioni classificati come descritto in
+  [Posizioni di liquidità di Uniswap versione 3](#posizioni-uniswap-v3).
+- **Token LP e vault**: token fungibili di una pool o di un vault (VVS, Meerkat, Pancake, Uniswap versione 2, Beefy `moo…`,
+  GM di GMX, Aerodrome `vAMM-…`). Il programma li riconosce dal nome esteso o dal simbolo con le regole di
+  `config/varie/TokenPool.json`, aggiornato come gli altri file di configurazione. Gli aToken di AAVE sono esclusi: sono un
+  deposito, non una pool.
+- **Pool interne**: le pool degli exchange senza token di ricevuta, come il Liquid Swap di Binance (vedi
+  [Particolarità degli exchange](particolarita-exchange.html)).
+
+### Come si forma una posizione {#pool-posizione}
+
+Una posizione va dal primo versamento a quando il token della pool torna a zero. La si segue per token, non per wallet:
+se il token passa da un wallet proprio a un altro (trasferimento interno, *Trasferimento a Vault/Piattaforma a Rendita* e
+ritorno, gambe di uno scambio differito) la posizione resta la stessa e il wallet si aggiunge all'elenco. Contano solo gli
+scambi, che sono il versamento e il ritiro veri, e i depositi o prelievi del token che non sono trasferimenti fra wallet
+propri.
+
+Per i token LP la posizione si considera chiusa quando ne resta meno di un milionesimo della quantità più alta raggiunta (i
+resti degli arrotondamenti). Rientrare dopo la chiusura apre una posizione nuova. Per le pool interne la posizione si chiude
+con il ritiro che porta via tutta la liquidità, con la stessa regola dello scambio della pool.
+
+### Le colonne {#pool-colonne}
+
+- *Versato* e *Ritirato*: il valore dei token versati quando sono entrati e dei token ritirati quando sono usciti, come li ha
+  prezzati il programma nei movimenti.
+- *Commissioni*: le commissioni raccolte dalle posizioni NFT (*REWARD POOL DI LIQUIDITA'*), al valore di quando sono arrivate.
+  Si attribuiscono alla posizione della stessa transazione, o all'unica posizione aperta sulla stessa pool dello stesso
+  wallet. Se le posizioni possibili sono più di una la riga finisce fra i problemi, mai attribuita a caso. Nei token LP le
+  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira.
+- *Costi di rete*: le commissioni pagate alla rete nelle transazioni della posizione.
+- *Valore attuale*: per una posizione aperta, il valore di oggi del token della posizione (per gli NFT lo stesso calcolo di
+  [Il valore della posizione a una data](#valore-posizione), per gli LP il prezzo del token). Per una pool interna è una
+  stima: le monete versate e non ancora ritirate, senza gli scambi che la pool ha fatto nel frattempo.
+- *Risultato*: ritirato più commissioni (più il valore attuale se è aperta), meno versato e costi di rete.
+- *Se tenuti fermi*, *Perdita impermanente*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
+  sotto.
+- *Plusvalenze fiscali*: la somma delle plusvalenze che il calcolo ha scritto sulle righe della posizione. È un dato a parte e
+  non si somma al risultato: dipende dal costo di carico dei token e dalle opzioni (ad esempio *NFT delle posizioni di
+  liquidità*). Uno scambio fra due token di pool (un LP versato in un vault) conta nella posizione da cui si esce.
+
+I valori che chiedono un prezzo si calcolano in sottofondo dopo che la tabella è comparsa: la riga sotto i filtri dice a che
+punto è. Un valore senza prezzo è *n.d.*, mai zero.
+
+### Il confronto col tenere fermi i token {#pool-confronto}
+
+Il confronto valuta tutto alla stessa data: la chiusura, o oggi se la posizione è aperta.
+
+- *Se tenuti fermi*: il valore a quella data dei token versati, come se fossero rimasti nel wallet.
+- *Perdita impermanente*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
+  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni.
+- *Rispetto al tenere*: la perdita impermanente più le commissioni, valutate alla stessa data.
+
+Alla chiusura i prezzi dei token ricevuti sono già nelle righe del ritiro, quindi di solito non serve cercarne altri.
+
+Esempio. Si versano 1 ETH e 2.000 USDC, che valgono 2.000 € e 2.000 €: *Versato* 4.000 €. Si ritirano 0,8 ETH (2.000 €, cioè
+ETH a 2.500 €) e 2.200 USDC (2.200 €): *Ritirato* 4.200 €. Le commissioni raccolte sono 0,06 ETH, 150 €, e le commissioni di
+rete 5 €.
+
+- *Risultato* = 4.200 + 150 − 4.000 − 5 = 345 €.
+- *Se tenuti fermi* = 1 × 2.500 + 2.000 = 4.500 €.
+- *Perdita impermanente* = 4.200 − 4.500 = −300 €.
+- *Rispetto al tenere* = −300 + 0,06 × 2.500 = −300 + 150 = −150 €.
+
+La posizione ha guadagnato 345 € rispetto a quanto versato, ma tenere fermi ETH e USDC avrebbe reso 150 € in più.
+
+### Le schede {#pool-schede}
+
+- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet. Selezionando una posizione, sotto
+  compaiono le sue operazioni (apertura, versamenti, ritiri, chiusura, commissioni). Le righe di una stessa transazione sono
+  un'operazione sola: l'apertura di una posizione con due token è una riga.
+- **Tutte le operazioni**: le operazioni delle posizioni mostrate, in ordine di data.
+- **Token di pool**: i token LP e vault che le regole riconoscono, con la regola che li riconosce. *Non è una pool* toglie un
+  token riconosciuto per sbaglio, *È una pool* aggiunge un token che le regole non riconoscono, *Segna un altro token* lo
+  sceglie fra i token dei movimenti, *Togli la scelta* lo riporta alle regole. La scelta a mano vale per indirizzo del token
+  (o per simbolo se non ne ha) e vince sempre sulle regole. Le posizioni NFT e le pool interne non passano da qui.
+- **Problemi**: depositi o prelievi da classificare sulla pool di una posizione NFT aperta (un ritiro o un versamento che
+  l'importazione non ha riconosciuto, da classificare come spiegato in
+  [Posizioni di liquidità di Uniswap versione 3](#posizioni-uniswap-v3)), commissioni della pool che non si sanno attribuire,
+  token della pool che entrano o escono senza contropartita, token che escono più di quanto sono entrati (manca una parte
+  della storia), operazioni di una pool interna con una moneta sola.
+
+Il riquadro in basso spiega la riga selezionata: per una posizione i token versati, ritirati e incassati, poi i passi del
+risultato, del confronto col tenere e la parte fiscale. Con il tasto destro su una riga si apre il menu dei movimenti.
+
 [Torna all'indice della documentazione](./)

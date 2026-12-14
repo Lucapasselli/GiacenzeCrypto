@@ -22,6 +22,13 @@ import java.util.function.Consumer;
 
 public class AppDialog extends JDialog {
 
+    /**
+     * Il tema dell'applicazione è stato letto ({@code Principale.tema}): prima (dialoghi d'avvio, database danneggiato) chi mostra un
+     * dialogo senza sapere quando ({@link Dialoghi}) non chiama {@link Builder#theme()}, così non carica {@code Principale} e non
+     * tocca la cartella di lavoro.
+     */
+    static volatile boolean TemaPronto = false;
+
     private JTextField inputField;
     private JTextArea textArea;
     private JComboBox<String> comboBox;
@@ -753,6 +760,45 @@ public class AppDialog extends JDialog {
         return result;
     }
 
+    /**
+     * Scrive nel log la risposta dell'utente, per ricostruire la storia delle scelte: titolo della finestra e del corpo, il
+     * pulsante (anche premuto da tastiera, che il log globale dei pulsanti di {@link LoggerGC} non vede) o la chiusura con la X
+     * o con Esc, e lo stato delle caselle. Mai il testo dei campi, delle tendine o dell'area di testo (possono contenere chiavi
+     * o nomi), e il testo fra virgolette dei titoli è nascosto (nomi dei profili, dei wallet, dei file).
+     *
+     * @param scelta l'etichetta della risposta
+     * @param azione l'azione scelta, {@code null} per una chiusura senza azione
+     */
+    private void RegistraRisposta(String scelta, DialogAction azione) {
+        try {
+            StringBuilder sb = new StringBuilder("[Dialogo] ");
+            sb.append(SenzaVirgolette(config.windowTitle));
+            String corpo = SenzaVirgolette(config.bodyTitle);
+            if (!corpo.isEmpty() && !corpo.equals(SenzaVirgolette(config.windowTitle))) sb.append(" | ").append(corpo);
+            sb.append(" -> ").append(azione != null ? "\"" + SenzaVirgolette(azione.getText()) + "\"" : scelta);
+            if (azione != null) sb.append(" (").append(azione.getId()).append(")");
+            if (!checkBoxes.isEmpty()) {
+                sb.append(" caselle:");
+                for (JCheckBox c : checkBoxes) {
+                    sb.append(" [").append(SenzaVirgolette(c.getText())).append("=").append(c.isSelected() ? "si" : "no").append("]");
+                }
+            }
+            LoggerGC.logInfo(sb.toString());
+        } catch (RuntimeException ex) {
+            //Il log non deve mai impedire la chiusura del dialogo
+        }
+    }
+
+    /** Il testo senza HTML né a capo, con le parti fra virgolette sostituite da {@code "..."}. */
+    static String SenzaVirgolette(String testo) {
+        if (testo == null) return "";
+        return testo.replaceAll("<[^>]+>", " ")
+                .replaceAll("\"[^\"]*\"", "\"...\"")
+                .replaceAll("«[^»]*»", "«...»")
+                .replaceAll("“[^”]*”", "“...”")
+                .replaceAll("\\s+", " ").trim();
+    }
+
     private void initUI() {
         UiTheme theme = config.theme;
 
@@ -783,6 +829,7 @@ public class AppDialog extends JDialog {
             @Override
             public void windowClosing(WindowEvent e) {
                 result = new DialogResult(null, CloseReason.WINDOW_CLOSE);
+                RegistraRisposta("chiuso con la X", null);
             }
         });
 
@@ -1116,6 +1163,7 @@ public class AppDialog extends JDialog {
                 value = null;
             }
             result = new DialogResult(action.getId(), CloseReason.ACTION, value);
+            RegistraRisposta("\"" + action.getText() + "\"", action);
 
             if (action.getHandler() != null) {
                 action.getHandler().accept(AppDialog.this);
@@ -1335,6 +1383,7 @@ public class AppDialog extends JDialog {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 result = new DialogResult(null, CloseReason.WINDOW_CLOSE);
+                RegistraRisposta("chiuso con Esc", null);
                 dispose();
             }
         });

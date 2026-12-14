@@ -202,7 +202,32 @@ class TransSolanaAffittoContiTest {
                         .put(istr(WHIRLPOOL, anchor("f21d86303a6e0e3c"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, METADATI, CONTO_NFT, POOL)));
 
         assertFalse(Trans_Solana.ContiPosizioniLiquidita(tx, WALLET).contains(METADATI));
-        assertEquals(new BigDecimal("-0.00561672"), gambaSol(tx));
+        //Il mint classico non lo chiude nessuno (0,0014616 SOL): resta nella gamba SOL, come i metadati (0,00561672)
+        assertFalse(Trans_Solana.ContiPosizioniLiquidita(tx, WALLET).contains(MINT_POSIZIONE));
+        assertEquals(new BigDecimal("-0.00707832"), gambaSol(tx));
+    }
+
+    @Test
+    void ilMintClassicoDiUnaPosizioneNonSiRimborsa_apertura_e_chiusura() {
+        //open_position / close_position (mint classico, come le posizioni del 2024): all'apertura 0,00239424 posizione + 0,0014616 mint
+        //+ 0,00203928 conto dell'NFT; alla chiusura tornano solo posizione e conto dell'NFT (rimborso 0,00443352, misurato su una chiusura vera)
+        JSONObject apertura = tx(WALLET, 9871,
+                conto(WALLET, -(2394240L + 1461600L + 2039280L) - 9871L),
+                conto(POSIZIONE, 2394240L),
+                conto(MINT_POSIZIONE, 1461600L),
+                conto(CONTO_NFT, 2039280L, saldoToken(CONTO_NFT, WALLET, MINT_POSIZIONE, "1", 0)))
+                .put("instructions", new JSONArray()
+                        .put(istr(WHIRLPOOL, anchor("87802f4d0f98f031"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, CONTO_NFT, POOL)));
+        assertEquals(java.util.Set.of(POSIZIONE), Trans_Solana.ContiPosizioniLiquidita(apertura, WALLET));
+        assertEquals(new BigDecimal("-0.0014616"), gambaSol(apertura), "il mint è speso davvero: resta nello scambio");
+        JSONObject chiusura = tx(WALLET, 9659,
+                conto(WALLET, 2394240L + 2039280L - 9659L),
+                conto(POSIZIONE, -2394240L),
+                conto(CONTO_NFT, -2039280L, saldoToken(CONTO_NFT, WALLET, MINT_POSIZIONE, "-1", 0)))
+                .put("instructions", new JSONArray()
+                        .put(istr(WHIRLPOOL, anchor("7b86510031446262"), WALLET, WALLET, POSIZIONE, MINT_POSIZIONE, CONTO_NFT, TOKEN)));
+        assertEquals(java.util.Set.of(POSIZIONE), Trans_Solana.ContiPosizioniLiquidita(chiusura, WALLET));
+        assertEquals(0, gambaSol(chiusura).signum(), "il rimborso è tutto affitto che resta del wallet");
     }
 
     @Test

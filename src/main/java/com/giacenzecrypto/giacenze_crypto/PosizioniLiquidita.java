@@ -1011,6 +1011,10 @@ public class PosizioniLiquidita {
         return Categoria(v).equalsIgnoreCase("CM") || MovimentiCrypto.IsCampo5Commissione(v[5]);
     }
 
+    private static String T(String s) {
+        return s == null ? "" : s.trim();
+    }
+
     private static boolean Vuoto(String s) {
         return s == null || s.isBlank();
     }
@@ -1431,6 +1435,179 @@ public class PosizioniLiquidita {
         r[19] = "";
         r[21] = "Commissioni raccolte dalla posizione di liquidità";
         return r;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ commissioni Orca
+
+    /** La nota dei movimenti delle commissioni raccolte da una posizione di Orca. */
+    static final String NOTA_COMMISSIONI_ORCA = "Commissioni raccolte dalla posizione di liquidità (lette dalla transazione)";
+
+    /**
+     * Divide, nelle transazioni appena importate, le commissioni raccolte da una posizione Orca dal capitale ritirato (decisione
+     * dell'utente del 13/12/2026: la divisione solo da qui in avanti, il pregresso si legge senza scriverlo, vedi
+     * {@link Principale_PoolLiquidita}). Su Solana la chiusura di una posizione porta al wallet capitale e commissioni insieme:
+     * i movimenti importati hanno una sola quantità per token. Le quantità delle commissioni si leggono dalla transazione
+     * ({@link CommissioniOrca}); ciascuna esce dallo {@code SC} dell'NFT contro quel token e diventa una {@code DC} nuova, campo 5
+     * {@code REWARD POOL DI LIQUIDITA'} e campo 18 reward, come per le posizioni EVM ({@link #Classifica}). Il resto resta
+     * capitale: quantità e valore in proporzione, l'NFT diviso fra le gambe in proporzione ai valori nuovi. Una raccolta senza
+     * ritiro (nessun NFT nelle righe) trasforma la {@code DC} che porta esattamente quelle commissioni.
+     * <p>
+     * Tutto o niente per transazione: senza chiave Helius o rete, con una riga già classificata o che non torna con la transazione,
+     * con una gamba che resterebbe a zero, in un anno con una dichiarazione definitiva, le righe restano come sono e la sezione
+     * le mostra dividendole solo a video. Mai sul pregresso: solo le righe di {@code IDScritti}.
+     *
+     * @param IDScritti gli ID appena scritti dall'importazione
+     * @param firme le firme delle transazioni con una raccolta di commissioni Orca ({@code Trans_Solana})
+     * @return le transazioni divise
+     */
+    static int ClassificaOrca(Collection<String> IDScritti, Map<String, String[]> mappa, Set<String> firme) {
+        if (firme == null || firme.isEmpty()) return 0;
+        Set<String> Dichiarati = AaveAutomatico.AnniConDefinitiva.get();
+        Map<String, List<String[]>> Gruppi = new LinkedHashMap<>();
+        for (String id : IDScritti) {
+            String[] v = mappa.get(id);
+            if (v == null || v.length <= Derivati.CAMPO_DATI || Vuoto(v[24]) || !firme.contains(v[24].trim())) continue;
+            if (Commissione(v) || !"SOL".equalsIgnoreCase(Vuoto(v[34]) ? "" : v[34].trim())) continue;
+            Gruppi.computeIfAbsent(v[24].trim() + "|" + v[3], k -> new ArrayList<>()).add(v);
+        }
+        int Fatte = 0;
+        for (List<String[]> Gruppo : Gruppi.values()) {
+            String[] v0 = Gruppo.get(0);
+            if (v0[1] != null && v0[1].length() >= 4 && Dichiarati.contains(v0[1].substring(0, 4))) continue;
+            boolean Classificato = false;
+            for (String[] v : Gruppo) if (!Vuoto(v[20]) || !Vuoto(v[18])) Classificato = true;
+            if (Classificato) continue;
+            List<CommissioniOrca.Commissione> Fee = CommissioniOrca.DaFirma(v0[24]);
+            if (Fee == null || Fee.isEmpty()) continue;
+            try {
+                if (DividiCommissioniOrca(Gruppo, Fee, mappa)) Fatte++;
+            } catch (RuntimeException ex) {
+                LoggerGC.ScriviErrore(ex);
+            }
+        }
+        return Fatte;
+    }
+
+    /** La divisione di una transazione: vero se ha scritto. Tutto o niente. */
+    private static boolean DividiCommissioniOrca(List<String[]> Gruppo, List<CommissioniOrca.Commissione> Fee, Map<String, String[]> mappa) {
+        List<String[]> Uscite = new ArrayList<>();
+        for (String[] v : Gruppo) if (Gamba(v, true) && !Gamba(v, false)) Uscite.add(v);
+        List<String[]> Originali = new ArrayList<>(), Nuove = new ArrayList<>();
+        if (Uscite.isEmpty()) {
+            //Raccolta senza ritiro: ogni DC porta esattamente le commissioni di un token, e non c'è altro nella transazione
+            List<String[]> Resto = new ArrayList<>(Gruppo);
+            for (CommissioniOrca.Commissione f : Fee) {
+                String[] r = null;
+                for (String[] v : Resto) {
+                    if (!Categoria(v).equalsIgnoreCase("DC") || Gamba(v, false) || !StessoToken(v, f)) continue;
+                    BigDecimal q = Numero(v[13]);
+                    if (q == null || q.subtract(f.Qta()).abs().compareTo(ToleranzaRaccolta(f)) > 0) continue;
+                    if (r != null) return false;
+                    r = v;
+                }
+                if (r == null) return false;
+                Resto.remove(r);
+                Originali.add(r);
+                String[] n = r.clone();
+                n[5] = CAMPO5_REWARD;
+                n[16] = "";
+                n[17] = "";
+                n[18] = CAMPO18_REWARD;
+                n[19] = "";
+                n[21] = NOTA_COMMISSIONI_ORCA;
+                Nuove.add(n);
+            }
+            if (!Resto.isEmpty()) return false;
+            return Scrivi(Originali, Nuove, mappa) > 0;
+        }
+        //Ritiro: le commissioni escono dal capitale dell'NFT a cui appartengono, uno per volta
+        Map<String, List<String[]>> PerNft = new LinkedHashMap<>();
+        for (String[] v : Uscite) PerNft.computeIfAbsent(T(v[26]), k -> new ArrayList<>()).add(v);
+        for (CommissioniOrca.Commissione f : Fee) if (!PerNft.containsKey(f.nft())) return false;
+        //Altre righe nella transazione (un'entrata non collegata all'NFT): non si sa a chi appartengono, a mano
+        if (Uscite.size() != Gruppo.size()) return false;
+        int k = 0;
+        for (Map.Entry<String, List<String[]>> e : PerNft.entrySet()) {
+            List<CommissioniOrca.Commissione> Sue = new ArrayList<>();
+            for (CommissioniOrca.Commissione f : Fee) if (f.nft().equals(e.getKey())) Sue.add(f);
+            if (Sue.isEmpty()) continue;
+            Map<String[], BigDecimal> Resti = new java.util.IdentityHashMap<>();
+            List<String[]> Rewards = new ArrayList<>();
+            for (CommissioniOrca.Commissione f : Sue) {
+                String[] r = null;
+                for (String[] v : e.getValue()) {
+                    if (!StessoToken(v, f)) continue;
+                    if (r != null) return false;
+                    r = v;
+                }
+                if (r == null) return false;
+                BigDecimal q = Numero(r[13]);
+                if (q == null || q.signum() <= 0 || f.Qta().signum() <= 0) return false;
+                BigDecimal Resto = q.subtract(f.Qta());
+                //Una gamba che resterebbe a zero (o con meno delle commissioni) non si divide: la riga porta l'NFT, non la si svuota
+                if (Resto.signum() <= 0) return false;
+                Resti.put(r, Resto);
+                String[] n = r.clone();
+                n[0] = NuovoID(r, "DC", ++k);
+                n[5] = CAMPO5_REWARD;
+                n[6] = "-> " + T(r[11]);
+                n[8] = "";
+                n[9] = "";
+                n[10] = "";
+                n[25] = "";
+                n[26] = "";
+                n[13] = f.Qta().stripTrailingZeros().toPlainString();
+                n[15] = Euro(Numero(r[15]), f.Qta(), q);
+                n[16] = "";
+                n[17] = "";
+                n[18] = CAMPO18_REWARD;
+                n[19] = "";
+                n[21] = NOTA_COMMISSIONI_ORCA;
+                Rewards.add(n);
+            }
+            //Capitale: quantità e valore di ogni gamba al netto delle commissioni, e l'NFT diviso in proporzione ai valori nuovi
+            BigDecimal NftTotale = BigDecimal.ZERO, ValoreNuovo = BigDecimal.ZERO;
+            Map<String[], BigDecimal> Valori = new java.util.IdentityHashMap<>();
+            for (String[] v : e.getValue()) {
+                NftTotale = NftTotale.add(Numero(v[10]) == null ? BigDecimal.ZERO : Numero(v[10]).abs());
+                BigDecimal q = Numero(v[13]), Val = Numero(v[15]);
+                BigDecimal Nuovo = Resti.containsKey(v) && q != null && q.signum() > 0 && Val != null
+                        ? Val.multiply(Resti.get(v), MC).divide(q, MC) : Val == null ? BigDecimal.ZERO : Val;
+                Valori.put(v, Nuovo);
+                ValoreNuovo = ValoreNuovo.add(Nuovo);
+            }
+            for (String[] v : e.getValue()) {
+                Originali.add(v);
+                String[] n = v.clone();
+                n[0] = NuovoID(v, "SC", 0);
+                if (Resti.containsKey(v)) {
+                    BigDecimal q = Numero(v[13]);
+                    n[13] = Resti.get(v).stripTrailingZeros().toPlainString();
+                    n[15] = Euro(Numero(v[15]), Resti.get(v), q);
+                }
+                if (ValoreNuovo.signum() > 0 && NftTotale.signum() > 0) {
+                    BigDecimal Parte = NftTotale.multiply(Valori.get(v), MC).divide(ValoreNuovo, MC);
+                    n[10] = "-" + Parte.stripTrailingZeros().toPlainString();
+                }
+                n[16] = "";
+                n[17] = "";
+                n[19] = "";
+                Nuove.add(n);
+            }
+            Nuove.addAll(0, Rewards);
+        }
+        return Scrivi(Originali, Nuove, mappa) > 0;
+    }
+
+    /** Vero se la gamba in entrata della riga è il token delle commissioni (il SOL avvolto è il SOL che il wallet vede). */
+    private static boolean StessoToken(String[] v, CommissioniOrca.Commissione f) {
+        if (f.EOSol()) return T(v[11]).equalsIgnoreCase("SOL") && (Vuoto(v[28]) || T(v[28]).equalsIgnoreCase("SOL"));
+        return T(v[28]).equals(f.mint());
+    }
+
+    /** Quanto può differire la quantità di una DC dalle commissioni: il SOL ha il resto di conti di servizio, gli altri un'unità minima. */
+    private static BigDecimal ToleranzaRaccolta(CommissioniOrca.Commissione f) {
+        return f.EOSol() ? new BigDecimal("0.00001") : BigDecimal.ONE.movePointLeft(f.decimali());
     }
 
     // ------------------------------------------------------------------------------------------------------ classificazione a mano

@@ -140,6 +140,16 @@ final class Principale_PoolLiquidita {
         final Set<String> Pool = new HashSet<>(), Transazioni = new LinkedHashSet<>();
         /** Prezzi unitari dei token nelle righe dell'ultima operazione: alla chiusura il confronto col tenere li usa senza cercarli. */
         final Map<String, BigDecimal> PrezziUltimaOperazione = new HashMap<>();
+        /** Come {@link #PrezziUltimaOperazione}, per transazione (chiave {@code firma minuscola|wallet}): le commissioni di una raccolta si valutano col prezzo della sua transazione. */
+        final Map<String, Map<String, BigDecimal>> PrezziPerTx = new HashMap<>();
+        /** Orca: le firme originali (maiuscole e minuscole contano) delle transazioni della posizione, per leggere le commissioni dalla blockchain. */
+        final Set<String> FirmeSolana = new LinkedHashSet<>();
+        /** Le transazioni che hanno già le commissioni in righe a parte (importate col programma da quando le divide): la blockchain non si legge. */
+        final Set<String> TxConCommissioni = new HashSet<>();
+        /** Orca, posizioni già in archivio: valore delle commissioni lette dalla blockchain e spostate da ritirato a commissioni, solo a video. */
+        BigDecimal CommissioniLette = BigDecimal.ZERO;
+        boolean CommissioniLetteFatto;
+        String NotaCommissioniLette = "";
         /** Per le pool interne: le monete ancora nel sotto-wallet (stima del valore attuale). */
         final Map<String, Token> Residuo = new LinkedHashMap<>();
         /** Il riconoscimento del token LP (regola o scelta a mano), vuoto per NFT e pool interne. */
@@ -151,6 +161,8 @@ final class Principale_PoolLiquidita {
         volatile boolean Valutata;
         BigDecimal ValoreAttuale, ValoreTenuti, ValoreRitiratiFine, ValoreCommissioniFine;
         String DataFine = "", NotaValutazione = "";
+        /** Con che prezzi è valutata una posizione aperta: di adesso, o con l'ultimo prezzo salvato (vuoto per le chiuse). */
+        String PrezziUsati = "";
 
         Posizione(Tipo tipo, String identita, int episodio, String token, String nome, String address, String rete) {
             Tipo = tipo;
@@ -173,15 +185,19 @@ final class Principale_PoolLiquidita {
             return ValoreAttuale == null ? null : r.add(ValoreAttuale);
         }
 
-        /** Valore alla fine dei token ritirati (più il valore attuale se aperta) meno il valore alla fine dei token versati. */
-        BigDecimal PerditaImpermanente() {
+        /**
+         * Valore alla fine dei token ritirati (più il valore attuale se aperta) meno il valore alla fine dei token versati: quanto la pool
+         * ha reso rispetto al tenerli fermi. Non è la perdita impermanente: dentro ci sono i rendimenti dei vault e le commissioni già nel
+         * token LP, e vale anche quando si esce con token diversi da quelli versati.
+         */
+        BigDecimal PoolControTenere() {
             if (ValoreTenuti == null || ValoreRitiratiFine == null || (Aperta && ValoreAttuale == null)) return null;
             return ValoreRitiratiFine.add(Aperta ? ValoreAttuale : BigDecimal.ZERO).subtract(ValoreTenuti);
         }
 
-        /** Perdita impermanente più le commissioni valutate alla fine. */
+        /** Pool contro tenere fermi più le commissioni raccolte a parte, valutate alla fine. */
         BigDecimal RispettoAlTenere() {
-            BigDecimal pi = PerditaImpermanente();
+            BigDecimal pi = PoolControTenere();
             return pi == null || ValoreCommissioniFine == null ? null : pi.add(ValoreCommissioniFine);
         }
     }
@@ -452,6 +468,7 @@ final class Principale_PoolLiquidita {
             }
             p.Wallet.add(Wallet(v));
             p.UltimoId = v[0];
+            if (p.Tipo == Tipo.NFT && "SOL".equalsIgnoreCase(Rete(v)) && !Funzioni.noData(v[24])) p.FirmeSolana.add(T(v[24]));
             if (!T(v[30]).isEmpty()) p.Pool.add(T(v[30]).toLowerCase(Locale.ROOT) + "|" + T(v[3]));
             if (!Funzioni.noData(v[24])) {
                 p.Transazioni.add(Tx(v));
@@ -667,6 +684,7 @@ final class Principale_PoolLiquidita {
                 Operazione op = Op(p, v, TipoOperazione.COMMISSIONI, "C");
                 Aggiungi(op.Ricevuti, v, false, Abs(v[13]));
                 Aggiungi(p.TokenCommissioni, v, false, Abs(v[13]));
+                if (!Funzioni.noData(v[24])) p.TxConCommissioni.add(Tx(v));
                 op.Valore = op.Valore.add(Abs(v[15]));
                 p.Commissioni = p.Commissioni.add(Abs(v[15]));
                 SenzaPrezzo(p, op, v);
@@ -727,6 +745,125 @@ final class Principale_PoolLiquidita {
         return s == null || !Funzioni.isNumeric(s, false) ? null : new BigDecimal(s);
     };
 
+    /** Il testo con cui {@link #Valuta} elenca le monete senza prezzo: lo riusa {@link #ValutaAdesso} per dire quali non hanno un prezzo di adesso. */
+    private static final String SENZA_PREZZO_ALLA_DATA = "Senza prezzo alla data: ";
+
+    /**
+     * Le monete da valutare delle posizioni <b>aperte</b>: il token della posizione e tutti i token versati, ritirati, delle commissioni e
+     * quelli ancora nel sotto-wallet (le pool interne). Servono a scaricare in un colpo solo i prezzi di adesso ({@link PrezziIstantanei#Ottieni}).
+     */
+    static List<Moneta> MoneteDelleAperte(Collection<Posizione> posizioni) {
+        Map<String, Moneta> monete = new LinkedHashMap<>();
+        for (Posizione p : posizioni) {
+            if (!p.Aperta) continue;
+            if (p.Tipo != Tipo.INTERNA) {
+                Token t = new Token(p.Token, p.Tipo == Tipo.NFT ? "NFT" : "Crypto", p.Address, p.Rete);
+                monete.putIfAbsent(t.Chiave(), t.Moneta(BigDecimal.ONE));
+            }
+            for (Map<String, Token> m : List.of(p.TokenVersati, p.TokenRitirati, p.TokenCommissioni, p.Residuo)) {
+                for (Token t : m.values()) monete.putIfAbsent(t.Chiave(), t.Moneta(BigDecimal.ONE));
+            }
+        }
+        return new ArrayList<>(monete.values());
+    }
+
+    /**
+     * I prezzi di adesso, <b>solo quelli</b>: per una moneta il prezzo personalizzato, l'euro, l'E-Money in euro, il cambio del dollaro o
+     * il prezzo di adesso dell'istantanea, mai un prezzo di mercato già salvato. {@code null} se la moneta non ne ha uno (un NFT di
+     * posizione, un token LP senza spot): in quel caso {@link #ValutaAdesso} valuta la posizione per intero sulla strada normale.
+     */
+    static Prezzatore PrezziDiAdesso(PrezziIstantanei.Istantanea istantanea, long marcatore) {
+        return (m, ist) -> {
+            //Solo l'istante di adesso: un istante passato resta storico (non si mescolano)
+            if (ist < marcatore || m.Tipo != null && m.Tipo.trim().equalsIgnoreCase("NFT")) return null;
+            //Senza rete: lo spot e' gia' scaricato, e un prezzo che non c'e' non si cerca in giro
+            Prezzi.InfoPrezzo ip = Funzioni.SenzaRete(() -> PrezziIstantanei.Con(istantanea, marcatore,
+                    () -> Prezzi.DammiPrezzoInfoTransazione(m, null, marcatore, m.Rete, "")));
+            if (ip == null || !PrezziIstantanei.FonteDiAdesso(ip.Fonte)) return null;
+            if (ip.prezzoQta != null) return ip.prezzoQta.abs();
+            if (ip.prezzoUnitario == null || ip.Qta == null) return null;
+            return ip.prezzoUnitario.multiply(ip.Qta).abs();
+        };
+    }
+
+    /**
+     * Valuta la posizione: se è <b>aperta</b> e c'è un'istantanea, tutti i suoi valori (attuale, tenuti, ritirati, commissioni) con i prezzi di
+     * adesso, altrimenti, se anche una sola moneta non ha un prezzo di adesso, <b>tutta</b> la posizione sulla strada normale ({@code normale}),
+     * dicendolo in {@link Posizione#PrezziUsati}: i due insiemi di prezzi non si mescolano mai in una stessa posizione. Le chiuse restano
+     * valutate alla chiusura.
+     */
+    static void ValutaAdesso(Posizione p, Prezzatore normale, PrezziIstantanei.Istantanea istantanea, long marcatore, long Adesso) {
+        p.PrezziUsati = "";
+        if (!p.Aperta || istantanea == null) {
+            Valuta(p, normale, Adesso);
+            return;
+        }
+        Valuta(p, PrezziDiAdesso(istantanea, marcatore), Adesso);
+        if (p.NotaValutazione.isEmpty()) {
+            p.PrezziUsati = "Prezzi di adesso, alle " + istantanea.Ora() + ".";
+            return;
+        }
+        String senza = p.NotaValutazione.startsWith(SENZA_PREZZO_ALLA_DATA) ? p.NotaValutazione.substring(SENZA_PREZZO_ALLA_DATA.length()) : p.NotaValutazione;
+        Valuta(p, normale, Adesso);
+        p.PrezziUsati = "Senza un prezzo di adesso per " + senza + ": tutta la posizione è valutata con l'ultimo prezzo salvato.";
+    }
+
+    /**
+     * Orca, posizioni già in archivio: le commissioni raccolte dalla posizione sono dentro l'importo ritirato, perché l'importazione
+     * vedeva solo il saldo del wallet. Si leggono dalla blockchain ({@link CommissioniOrca}) e si <b>spostano a video</b> da
+     * <i>Ritirato</i> a <i>Commissioni</i>: nessun movimento cambia, il risultato economico e il confronto col tenere restano gli
+     * stessi (cambia solo come si dividono). Le transazioni importate da quando il programma divide le commissioni
+     * ({@link PosizioniLiquidita#ClassificaOrca}) le hanno già in righe proprie e non si toccano: mai le due cose sulla stessa transazione.
+     * Da chiamare <b>prima</b> di {@link #Valuta}, in sottofondo (legge la rete), una volta per posizione.
+     *
+     * @param Lettura le commissioni di una transazione dalla firma, {@code null} se non si leggono ({@link CommissioniOrca#DaFirma})
+     */
+    static void CommissioniOrcaDaCatena(Posizione p, Function<String, List<CommissioniOrca.Commissione>> Lettura) {
+        if (p.Tipo != Tipo.NFT || p.CommissioniLetteFatto || p.FirmeSolana.isEmpty()) return;
+        p.CommissioniLetteFatto = true;
+        int NonLette = 0, Saltate = 0;
+        for (String Firma : p.FirmeSolana) {
+            String Chiave = Firma.toLowerCase(Locale.ROOT);
+            boolean Gia = false;
+            for (String t : p.TxConCommissioni) if (t.startsWith(Chiave + "|")) Gia = true;
+            if (Gia) continue;
+            List<CommissioniOrca.Commissione> Fee = Lettura.apply(Firma);
+            if (Fee == null) {
+                NonLette++;
+                continue;
+            }
+            for (CommissioniOrca.Commissione f : Fee) {
+                if (!f.nft().equals(p.Address)) continue;
+                Token T = null;
+                for (Token x : p.TokenRitirati.values()) {
+                    if (f.EOSol() ? x.Simbolo.equalsIgnoreCase("SOL") : x.Address.equals(f.mint())) T = x;
+                }
+                BigDecimal Qta = f.Qta();
+                Map<String, BigDecimal> Prezzi = null;
+                for (Map.Entry<String, Map<String, BigDecimal>> e : p.PrezziPerTx.entrySet()) if (e.getKey().startsWith(Chiave + "|")) Prezzi = e.getValue();
+                BigDecimal U = T == null ? null : Prezzi != null && Prezzi.get(T.Chiave()) != null ? Prezzi.get(T.Chiave()) : p.PrezziUltimaOperazione.get(T.Chiave());
+                //Non torna con i movimenti (quantità più grande di quella ritirata, token o prezzo che mancano): niente, e lo si dice
+                if (T == null || U == null || Qta.compareTo(T.Qta) > 0) {
+                    Saltate++;
+                    continue;
+                }
+                BigDecimal Valore = U.multiply(Qta, MC);
+                T.Qta = T.Qta.subtract(Qta);
+                final Token Ritirato = T;
+                Token C = p.TokenCommissioni.computeIfAbsent(T.Chiave(), k -> new Token(Ritirato.Simbolo, Ritirato.Tipo, Ritirato.Address, Ritirato.Rete));
+                C.Qta = C.Qta.add(Qta);
+                p.Ritirato = p.Ritirato.subtract(Valore);
+                p.Commissioni = p.Commissioni.add(Valore);
+                p.CommissioniLette = p.CommissioniLette.add(Valore);
+            }
+        }
+        StringBuilder N = new StringBuilder();
+        if (NonLette > 0) N.append(NonLette).append(NonLette == 1 ? " transazione non si è potuta leggere" : " transazioni non si sono potute leggere")
+                .append(" (serve la chiave Helius e la rete): le sue commissioni restano dentro il ritirato.");
+        if (Saltate > 0) N.append(N.length() > 0 ? "\n" : "").append("Commissioni lette che non tornano con i movimenti della posizione: restano dentro il ritirato.");
+        p.NotaCommissioniLette = N.toString();
+    }
+
     /**
      * Valore attuale (se aperta) e confronto col tenere alla data di fine: la chiusura, o {@code Adesso} se aperta. I prezzi a quella
      * data vengono prima dalle righe dell'ultima operazione (la chiusura li ha già), poi dal prezzatore.
@@ -747,7 +884,7 @@ final class Principale_PoolLiquidita {
         p.ValoreTenuti = Somma(p.TokenVersati, p, P, Fine, Mancanti, false);
         p.ValoreRitiratiFine = Somma(p.TokenRitirati, p, P, Fine, Mancanti, false);
         p.ValoreCommissioniFine = Somma(p.TokenCommissioni, p, P, Fine, Mancanti, false);
-        p.NotaValutazione = Mancanti.isEmpty() ? "" : "Senza prezzo alla data: " + String.join(", ", new LinkedHashSet<>(Mancanti));
+        p.NotaValutazione = Mancanti.isEmpty() ? "" : SENZA_PREZZO_ALLA_DATA + String.join(", ", new LinkedHashSet<>(Mancanti));
         p.Valutata = true;
     }
 
@@ -790,6 +927,13 @@ final class Principale_PoolLiquidita {
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Ritirato", E(p.Ritirato), "Valore dei token ritirati quando sono usciti"));
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Commissioni della pool", E(p.Commissioni), "Valore delle commissioni raccolte quando sono arrivate"));
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Costi di rete", E(p.CostiRete), "Commissioni pagate alla rete nelle transazioni della posizione"));
+        if (p.CommissioniLette.signum() > 0) {
+            D.add(Principale_Prestiti.RigaDettaglio.Campo("Commissioni lette dalla blockchain", E(p.CommissioniLette),
+                    "Alla chiusura Orca restituisce capitale e commissioni insieme e i movimenti importati hanno una quantità sola per token.\n"
+                    + "Qui le commissioni sono separate leggendo la transazione, solo a video: nei movimenti sono ancora dentro il ritirato.\n"
+                    + "Il risultato economico non cambia, cambia come si divide"));
+        }
+        if (!p.NotaCommissioniLette.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("", "", p.NotaCommissioniLette));
         if (p.Ricompense.signum() != 0) {
             D.add(Principale_Prestiti.RigaDettaglio.Campo("Ricompense nel token della pool", E(p.Ricompense),
                     "Token della pool ricevuti senza versare niente: il loro valore è già nel ritirato quando escono"));
@@ -805,10 +949,12 @@ final class Principale_PoolLiquidita {
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Se tenuti fermi", p.Valutata ? ND(p.ValoreTenuti) : "in calcolo", "Valore alla data dei token versati"));
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Ritirati, alla data", p.Valutata ? ND(p.ValoreRitiratiFine) : "in calcolo",
                 "Valore alla data dei token ritirati" + (p.Aperta ? ", a cui si aggiunge il valore attuale" : "")));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Perdita impermanente", p.Valutata ? ND(p.PerditaImpermanente()) : "in calcolo",
-                "Ritirati" + (p.Aperta ? " più valore attuale" : "") + " meno tenuti fermi: quanto la pool ha reso rispetto al tenere, senza le commissioni"));
+        D.add(Principale_Prestiti.RigaDettaglio.Campo("Pool contro tenere fermi", p.Valutata ? ND(p.PoolControTenere()) : "in calcolo",
+                "Ritirati" + (p.Aperta ? " più valore attuale" : "") + " meno tenuti fermi: quanto la pool ha reso rispetto al tenere, senza le commissioni raccolte a parte.\n"
+                + "Positivo se la pool ha reso più dei token fermi. Dentro ci sono i rendimenti dei vault e le commissioni già nel token LP, e conta anche l'uscita con token diversi da quelli versati: non è la perdita impermanente"));
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Rispetto al tenere", p.Valutata ? ND(p.RispettoAlTenere()) : "in calcolo",
-                "Perdita impermanente più le commissioni, valutate alla stessa data"));
+                "Pool contro tenere fermi più le commissioni raccolte a parte, valutate alla stessa data"));
+        if (!p.PrezziUsati.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("Prezzi usati", "", p.PrezziUsati));
         if (!p.NotaValutazione.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("", "", p.NotaValutazione));
         D.add(Principale_Prestiti.RigaDettaglio.Sezione("Fiscale"));
         D.add(Principale_Prestiti.RigaDettaglio.Campo("Plusvalenze fiscali", E(p.Plusvalenze),
@@ -873,6 +1019,7 @@ final class Principale_PoolLiquidita {
         BigDecimal val = Abs(v[15]), q = Funzioni.noData(v[11]) ? Abs(v[10]) : Abs(v[13]);
         if (!"SI".equalsIgnoreCase(T(v[32])) || q.signum() == 0) return;
         p.PrezziUltimaOperazione.put(t.Chiave(), val.divide(q, MC));
+        p.PrezziPerTx.computeIfAbsent(Tx(v), k -> new HashMap<>()).put(t.Chiave(), val.divide(q, MC));
     }
 
     private static void SenzaPrezzo(Posizione p, Operazione op, String[] v) {

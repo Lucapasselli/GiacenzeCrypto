@@ -22,10 +22,10 @@ class Principale_DashboardLayoutTest {
 
     @Test
     void ordineENascostiSiConservano() {
-        String s = "PLUSVALENZA_MESI,-TABELLA_ANNI,CAPITALE_MESI,-BARRE_ANNI";
+        String s = "PLUSVALENZA_MESI,-TORTA_POSSEDIMENTI,-TABELLA_ANNI,CAPITALE_MESI,-BARRE_ANNI";
         List<Voce<Grafico>> l = Principale_DashboardLayout.Leggi(s, Grafico.class);
-        assertEquals(List.of(new Voce<>(PLUSVALENZA_MESI, true), new Voce<>(TABELLA_ANNI, false), new Voce<>(CAPITALE_MESI, true),
-                new Voce<>(BARRE_ANNI, false)), l);
+        assertEquals(List.of(new Voce<>(PLUSVALENZA_MESI, true), new Voce<>(TORTA_POSSEDIMENTI, false), new Voce<>(TABELLA_ANNI, false),
+                new Voce<>(CAPITALE_MESI, true), new Voce<>(BARRE_ANNI, false)), l);
         assertEquals(s, Principale_DashboardLayout.Scrivi(l));
         assertEquals(List.of(PLUSVALENZA_MESI, CAPITALE_MESI), Principale_DashboardLayout.Visibili(l));
     }
@@ -35,7 +35,7 @@ class Principale_DashboardLayoutTest {
         List<Voce<Grafico>> l = Principale_DashboardLayout.Leggi(" BARRE_ANNI , VECCHIO, -BARRE_ANNI,TABELLA_ANNI,CAPITALE_MESI,PLUSVALENZA_MESI",
                 Grafico.class);
         assertEquals(List.of(new Voce<>(BARRE_ANNI, true), new Voce<>(TABELLA_ANNI, true), new Voce<>(CAPITALE_MESI, true),
-                new Voce<>(PLUSVALENZA_MESI, true)), l);
+                new Voce<>(PLUSVALENZA_MESI, true), new Voce<>(TORTA_POSSEDIMENTI, true)), l);
     }
 
     @Test
@@ -51,12 +51,25 @@ class Principale_DashboardLayoutTest {
     void unElementoNuovoCompareDopoIlSuoPredecessore() {
         //Salvato da una versione che non aveva CAPITALE_MESI: compare visibile dopo BARRE_ANNI, che lo precede nel predefinito
         List<Voce<Grafico>> l = Principale_DashboardLayout.Leggi("-BARRE_ANNI,PLUSVALENZA_MESI,TABELLA_ANNI", Grafico.class);
+        //(anche la torta dei possedimenti, arrivata dopo, compare dopo il suo predecessore PLUSVALENZA_MESI)
         assertEquals(List.of(new Voce<>(BARRE_ANNI, false), new Voce<>(CAPITALE_MESI, true), new Voce<>(PLUSVALENZA_MESI, true),
-                new Voce<>(TABELLA_ANNI, true)), l);
+                new Voce<>(TORTA_POSSEDIMENTI, true), new Voce<>(TABELLA_ANNI, true)), l);
         //Senza predecessori salvati va in testa
         List<Voce<Grafico>> m = Principale_DashboardLayout.Leggi("PLUSVALENZA_MESI,CAPITALE_MESI,BARRE_ANNI", Grafico.class);
         assertEquals(TABELLA_ANNI, m.get(0).elemento());
-        assertEquals(4, m.size());
+        assertEquals(5, m.size());
+    }
+
+    @Test
+    void laTortaDeiPossedimentiCompareVisibileInCodaNelleImpostazioniGiaSalvate() {
+        //Salvato prima che la torta esistesse, con un grafico nascosto: la torta si vede, dopo l'ultimo grafico di prima
+        List<Voce<Grafico>> l = Principale_DashboardLayout.Leggi("TABELLA_ANNI,-BARRE_ANNI,CAPITALE_MESI,PLUSVALENZA_MESI", Grafico.class);
+        assertEquals(new Voce<>(TORTA_POSSEDIMENTI, true), l.get(l.size() - 1));
+        assertTrue(Principale_DashboardLayout.Visibili(l).contains(TORTA_POSSEDIMENTI));
+        //Nell'ordine predefinito è l'ultimo elemento, quindi da sola nell'ultima riga
+        assertEquals(TORTA_POSSEDIMENTI, Grafico.values()[Grafico.values().length - 1]);
+        assertEquals(List.of(List.of(TABELLA_ANNI, BARRE_ANNI), List.of(CAPITALE_MESI, PLUSVALENZA_MESI), List.of(TORTA_POSSEDIMENTI)),
+                Principale_DashboardLayout.Righe(Principale_DashboardLayout.Visibili(Principale_DashboardLayout.Predefinito(Grafico.class))));
     }
 
     @Test

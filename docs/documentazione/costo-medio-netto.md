@@ -358,7 +358,7 @@ no.
 - **Movimenti non classificati.** Più ce ne sono, meno il numero è affidabile: la nota lo ricorda.
 - **Commissioni in euro.** Entrano nello speso solo se il programma le ha collegate a un unico acquisto.
 - **Prezzo alla data.** I profitti/perdite dei token che si possiedono usano lo stesso prezzo della tabella per la data
-  scelta. Con la data di oggi il prezzo è quello attuale. Se il token non ha prezzo, la colonna resta vuota. Con giacenza
+  scelta. Con la data di oggi il prezzo è quello di adesso (lo stesso della tabella, tenuto in memoria per dieci minuti e mai salvato). Se il token non ha prezzo, la colonna resta vuota. Con giacenza
   zero non serve nessun prezzo.
 - **Nessuna distinzione fra periodi.** Il calcolo parte dal primo movimento dell'archivio, a prescindere dall'anno.
 

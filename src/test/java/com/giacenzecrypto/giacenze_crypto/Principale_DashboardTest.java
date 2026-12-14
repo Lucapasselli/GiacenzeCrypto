@@ -245,6 +245,101 @@ class Principale_DashboardTest {
         assertEquals(0, v.senzaPrezzo(), "il prezzo iniziale mancante di un rigo di apertura non è un prezzo mancante");
     }
 
+    /** Una riga di giacenza con la quantità di fine ({@code [8]}), per la composizione. */
+    private static String[] rigaConQuantita(String moneta, String qtaFine, String valoreFine) {
+        String[] r = rigaGiacenza(moneta, "1", valoreFine, "");
+        r[8] = qtaFine;
+        return r;
+    }
+
+    @Test
+    void laComposizioneUnisceIGruppiESommaAlValoreDiFine() {
+        Map<String, List<String[]>> righe = new java.util.TreeMap<>();
+        righe.put("Wallet 1", List.of(rigaConQuantita("BTC", "0.5", "30000"), rigaConQuantita("ETH", "2", "4000"),
+                rigaConQuantita("DOGE", "-3", "0.0000")));
+        //La stessa moneta in un altro gruppo si somma, una senza prezzo e una SCAM senza prezzo non hanno una posizione
+        righe.put("Wallet 2", List.of(rigaConQuantita("BTC", "0.25", "15000"), rigaConQuantita("SOL", "10", null),
+                rigaConQuantita("FAKE **", "1000", null), rigaConQuantita("DOGE", "5", "1.50")));
+        Principale_Dashboard.ValoreAnno v = Principale_Dashboard.ValoreDaRighe(righe, true, "2024-12-31");
+        Principale_Dashboard.Composizione c = v.composizione();
+        assertNotNull(c);
+        assertEquals(List.of("BTC", "ETH", "DOGE"), c.posizioni().stream().map(Principale_Dashboard.Posizione::moneta).toList(),
+                "in ordine di valore, e DOGE ha una posizione solo per il gruppo in cui vale qualcosa");
+        assertEquals(0, bd("45000").compareTo(c.posizioni().get(0).valore()), "BTC dei due gruppi");
+        assertEquals(0, bd("0.75").compareTo(c.posizioni().get(0).quantita()));
+        assertEquals(0, bd("5").compareTo(c.posizioni().get(2).quantita()),
+                "la quantità segue il valore: i -3 del gruppo dove vale zero non si sottraggono ai 5 che valgono");
+        assertEquals(List.of("SOL"), c.senzaPrezzo(), "la SCAM senza prezzo non si segnala, come per i contatori");
+        assertEquals(0, v.fine().compareTo(c.Totale()), "la torta somma al riquadro Valore a fine anno");
+        assertNull(Principale_Dashboard.ValoreDaRighe(righe, false, null).composizione(), "senza fine non c'è una composizione");
+    }
+
+    @Test
+    void unTokenScamConUnPrezzoFaPartedelValoreEquindiDellaTorta() {
+        //Una sola regola: il riquadro Valore a fine anno conta ogni valore numerico, e la torta lo stesso
+        Map<String, List<String[]>> righe = Map.of("Wallet 1", List.of(rigaConQuantita("BTC", "1", "100"), rigaConQuantita("TRUFFA **", "9", "7")));
+        Principale_Dashboard.ValoreAnno v = Principale_Dashboard.ValoreDaRighe(righe, true, "2024-12-31");
+        assertEquals(0, bd("107").compareTo(v.fine()));
+        assertEquals(0, v.fine().compareTo(v.composizione().Totale()));
+    }
+
+    private static List<Principale_Dashboard.Posizione> posizioni(String... valori) {
+        List<Principale_Dashboard.Posizione> l = new ArrayList<>();
+        for (int i = 0; i < valori.length; i++) l.add(new Principale_Dashboard.Posizione("T" + i, BigDecimal.ONE, bd(valori[i])));
+        return l;
+    }
+
+    @Test
+    void leFetteDellaTortaRaggruppanoLeMonetePiccoleInAltri() {
+        //Dodici monete: le prime otto (tutte sopra il 2%) hanno la loro fetta, le altre quattro vanno insieme
+        List<Principale_Dashboard.Posizione> p = posizioni("1000", "900", "800", "700", "600", "500", "400", "300", "200", "100", "50", "50");
+        List<Principale_Dashboard.Fetta> fette = Principale_Dashboard.Fette(p);
+        assertEquals(9, fette.size());
+        assertEquals("T0", fette.get(0).etichetta());
+        Principale_Dashboard.Fetta altri = fette.get(8);
+        assertTrue(altri.altri());
+        assertEquals("Altri (4)", altri.etichetta());
+        assertEquals(4, altri.contenute().size());
+        assertEquals(0, bd("400").compareTo(altri.valore()));
+        BigDecimal somma = BigDecimal.ZERO;
+        for (Principale_Dashboard.Fetta f : fette) somma = somma.add(f.valore());
+        assertEquals(0, bd("5600").compareTo(somma), "le fette sommano alle posizioni");
+    }
+
+    @Test
+    void unaMonetaPiccolaDaSolaResta_conIlSuoNomeEUnaSogliaDelDuePerCento() {
+        //Otto grandi e una sola piccola: «Altri» di una moneta non avrebbe senso
+        List<Principale_Dashboard.Fetta> fette = Principale_Dashboard.Fette(posizioni("100", "100", "100", "100", "100", "100", "100", "100", "10"));
+        assertEquals(9, fette.size());
+        assertEquals("T8", fette.get(8).etichetta());
+        assertTrue(!fette.get(8).altri());
+        //Sotto il 2% del totale una moneta non ha la fetta sua, anche se le fette non sono finite
+        List<Principale_Dashboard.Fetta> poche = Principale_Dashboard.Fette(posizioni("1000", "500", "10", "5"));
+        assertEquals(List.of("T0", "T1", "Altri (2)"), poche.stream().map(Principale_Dashboard.Fetta::etichetta).toList());
+        //Una moneta sola è una fetta intera, nessun possedimento nessuna fetta
+        assertEquals(1, Principale_Dashboard.Fette(posizioni("5")).size());
+        assertTrue(Principale_Dashboard.Fette(List.of()).isEmpty());
+    }
+
+    @Test
+    void ilTotaleStoricoGuardaLAnnoInCorso() {
+        assertEquals(2024, Principale_Dashboard.AnnoValore(2024, LocalDate.of(2026, 12, 12)), "un anno scelto resta quello");
+        assertEquals(2026, Principale_Dashboard.AnnoValore(0, LocalDate.of(2026, 12, 12)), "il registro finisce oggi");
+        assertEquals(2025, Principale_Dashboard.AnnoValore(0, LocalDate.of(2026, 1, 1)), "il 1° gennaio l'anno in corso non ha ancora un giorno da valutare");
+        assertEquals(2026, Principale_Dashboard.AnnoValore(0, LocalDate.of(2026, 1, 2)));
+    }
+
+    @Test
+    void quotaEQuantitaDellaTorta() {
+        assertEquals("25.00", Principale_Dashboard.Quota(bd("1"), bd("4")).toPlainString());
+        assertEquals("33.33", Principale_Dashboard.Quota(bd("1"), bd("3")).toPlainString());
+        assertEquals("0.00", Principale_Dashboard.Quota(bd("1"), BigDecimal.ZERO).toPlainString(), "totale zero: nessuna divisione");
+        assertEquals("0,00000001", Principale_Dashboard.Quantita(bd("1E-8")), "mai la notazione scientifica");
+        assertEquals("1500", Principale_Dashboard.Quantita(bd("1.5E3")));
+        assertEquals("12,5", Principale_Dashboard.Quantita(bd("12.500")));
+        assertEquals("0", Principale_Dashboard.Quantita(bd("0.000")));
+    }
+
     private static String[] rigaGiacenza(String moneta, String inizio, String fine, String errore) {
         String[] r = new String[17];
         Arrays.fill(r, "");

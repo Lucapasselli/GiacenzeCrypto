@@ -1,0 +1,7 @@
+{
+  "descrizione": "Token il cui saldo cresce (o cala) da solo, senza trasferimenti: stETH, AMPL e simili (RebasingAutomatico). Per ogni movimento di uno di questi token il programma legge il saldo sulla blockchain subito prima e, se e' diverso da quello dell'archivio, scrive la differenza come ricompensa (se sale) o come prelievo da classificare (se scende). Non vanno qui i token che non cambiano saldo da soli (wstETH, rETH) ne' gli aToken di AAVE, che hanno il loro trattamento.",
+  "token": [
+    {"rete": "ETH", "indirizzo": "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84", "simbolo": "stETH"},
+    {"rete": "ETH", "indirizzo": "0xD46bA6D942050d489DBd938a2C909A5d5039A161", "simbolo": "AMPL"}
+  ]
+}

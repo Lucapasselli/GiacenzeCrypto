@@ -46,14 +46,14 @@ public class GUI_CondividiConfigurazione extends JDialog {
             byte[] dati = Files.readAllBytes(Json.toPath());
             //Si condivide il file provato, non una sua versione modificata dopo la prova
             if (!CommunityConfigurazioni.Sha256(dati).equals(Esito.impronta)) {
-                JOptionPane.showMessageDialog(Proprietario, "La configurazione e' cambiata dopo la prova.\n"
+                Dialoghi.showMessageDialog(Proprietario, "La configurazione e' cambiata dopo la prova.\n"
                         + "Premi \"Ripeti la prova\" e condividila se la prova e' ancora senza problemi.",
                         "Condividi con la community", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             testo = new String(dati, StandardCharsets.UTF_8);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(Proprietario, "Il file non si puo' leggere: " + ex.getMessage(),
+            Dialoghi.showMessageDialog(Proprietario, "Il file non si puo' leggere: " + ex.getMessage(),
                     "Condividi con la community", JOptionPane.ERROR_MESSAGE);
             return;
         }
@@ -129,7 +129,7 @@ public class GUI_CondividiConfigurazione extends JDialog {
                         CommunityConfigClient.EsitoInvio r = get();
                         if (r.ok()) {
                             CommunityConfigurazioni.RegistraProposta(r.id(), Json.getName(), r.codiceRitiro());
-                            JOptionPane.showMessageDialog(GUI_CondividiConfigurazione.this, r.messaggio()
+                            Dialoghi.showMessageDialog(GUI_CondividiConfigurazione.this, r.messaggio()
                                     + "\n\nNumero della proposta: " + r.id()
                                     + "\nPuoi ritirarla dalla finestra \"Configurazioni della community\" in Importazioni.",
                                     "Condividi con la community", JOptionPane.INFORMATION_MESSAGE);
@@ -138,7 +138,7 @@ public class GUI_CondividiConfigurazione extends JDialog {
                         }
                         StringBuilder m = new StringBuilder(r.messaggio());
                         for (String err : r.errori().subList(0, Math.min(r.errori().size(), 12))) m.append("\n- ").append(err);
-                        JOptionPane.showMessageDialog(GUI_CondividiConfigurazione.this, m.toString(),
+                        Dialoghi.showMessageDialog(GUI_CondividiConfigurazione.this, m.toString(),
                                 "Condividi con la community", JOptionPane.WARNING_MESSAGE);
                     } catch (Exception ex) {
                         LoggerGC.ScriviErrore(ex);

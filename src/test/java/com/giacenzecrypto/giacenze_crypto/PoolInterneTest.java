@@ -100,6 +100,12 @@ class PoolInterneTest {
         return PoolInterne.Chiudi(cfg.nomeExchange, cfg.sottoWalletPool, cfg.walletSpecularePerCausale);
     }
 
+    /** Il calcolo di fine importazione e poi la conferma dell'utente nel resoconto («Registrali»): gli scambi scritti. */
+    private static int conferma() {
+        chiudi();
+        return PoolInterne.ScriviInAttesa();
+    }
+
     private static List<String[]> scambi() {
         return Principale.MappaCryptoWallet.values().stream()
                 .filter(m -> Derivati.Dati(m).containsKey(PoolInterne.CHIAVE_RITIRO)).toList();
@@ -156,8 +162,15 @@ class PoolInterneTest {
         assertSaldo(prima, SOTTOWALLET + " BUSD", "1");
         assertSaldo(prima, SOTTOWALLET + " USDT", "-0.5");
 
+        //Il calcolo non scrive niente: gli scambi aspettano la conferma dell'utente
         assertEquals(2, chiudi());
         assertEquals(2, PoolInterne.ScambiImportazione);
+        assertTrue(scambi().isEmpty(), "nessuno scambio senza conferma");
+        assertEquals(prima, saldi());
+        assertEquals(2, PoolInterne.InAttesa().size());
+        assertTrue(PoolInterne.AnniDichiaratiInAttesa().isEmpty());
+        assertEquals(2, PoolInterne.ScriviInAttesa());
+        assertTrue(PoolInterne.InAttesa().isEmpty());
         assertEquals(0, PoolInterne.NonRicostruitiImportazione);
         //DOT/BUSD: la pool ha dato 0,1 DOT per 1 BUSD; DOT/USDT: 0,5 USDT per 0,05 DOT
         String[] s1 = scambio("BUSD/DOT");
@@ -207,17 +220,17 @@ class PoolInterneTest {
     @Test
     void ogniRitiroSiDecideUnaVolta() throws Exception {
         importa(DUE_POOL);
-        assertEquals(2, chiudi());
+        assertEquals(2, conferma());
         //Una seconda importazione non aggiunge niente
-        assertEquals(0, chiudi());
+        assertEquals(0, conferma());
         assertEquals(2, scambi().size());
         //Uno scambio cancellato a mano non torna
         Principale.MappaCryptoWallet.remove(scambio("BUSD/DOT")[0]);
-        assertEquals(0, chiudi());
+        assertEquals(0, conferma());
         assertEquals(1, scambi().size());
         //Reimportare il file non duplica nulla
         importa(DUE_POOL);
-        assertEquals(0, chiudi());
+        assertEquals(0, conferma());
         assertEquals(1, scambi().size());
     }
 
@@ -234,7 +247,7 @@ class PoolInterneTest {
                 //Il resto, quando la pool è tornata al prezzo del versamento
                 riga("2023-05-20 10:00:00", RITIRO, "ADA", "50"),
                 riga("2023-05-20 10:00:00", RITIRO, "BUSD", "50")));
-        assertEquals(1, chiudi());
+        assertEquals(1, conferma());
         //Il ritiro parziale chiude metà del versato (50 + 50): la pool ha dato 12,5 ADA per 10 BUSD
         String[] s = scambio("ADA/BUSD");
         assertNotNull(s);
@@ -258,7 +271,7 @@ class PoolInterneTest {
                 riga("2023-06-01 10:00:00", VERSAMENTO, "USDT", "-100"),
                 riga("2023-06-09 10:00:00", RITIRO, "BTC", "0.002"),
                 riga("2023-06-09 10:00:00", RITIRO, "USDT", "49")));
-        assertEquals(0, chiudi());
+        assertEquals(0, conferma());
         assertEquals(1, PoolInterne.NonRicostruitiImportazione, "il ritiro lascia il sotto-wallet negativo in BTC");
         assertTrue(scambi().isEmpty());
         assertTrue(Funzioni.ControllaSaldiNegativi().contains("Binance;" + SOTTOWALLET + ";BTC"));
@@ -276,7 +289,7 @@ class PoolInterneTest {
                 riga("2023-08-05 10:00:00", VERSAMENTO, "BUSD", "-50"),
                 riga("2023-08-20 10:00:00", RITIRO, "ADA", "125"),
                 riga("2023-08-20 10:00:00", RITIRO, "BUSD", "80")));
-        assertEquals(0, chiudi(), "il ritiro porta via il doppio della liquidità nota");
+        assertEquals(0, conferma(), "il ritiro porta via il doppio della liquidità nota");
         assertEquals(1, PoolInterne.NonRicostruitiImportazione);
         for (String[] g : gambe("20230820", RITIRO)) assertFalse(Derivati.Dati(g).containsKey(PoolInterne.CHIAVE_SCAMBIO), g[0]);
         //Poi il file più vecchio con il primo versamento: ora la pool torna
@@ -285,7 +298,7 @@ class PoolInterneTest {
                 riga("2023-07-25 09:00:00", "Deposit", "BUSD", "50"),
                 riga("2023-07-25 10:00:00", VERSAMENTO, "ADA", "-50"),
                 riga("2023-07-25 10:00:00", VERSAMENTO, "BUSD", "-50")));
-        assertEquals(1, chiudi());
+        assertEquals(1, conferma());
         String[] s = scambio("ADA/BUSD");
         assertNotNull(s);
         assertEquals("BUSD", s[8]);
@@ -307,7 +320,7 @@ class PoolInterneTest {
                 //Più di entrambe le monete: commissioni della pool, non uno scambio
                 riga("2023-07-30 10:00:00", RITIRO, "ADA", "10.1"),
                 riga("2023-07-30 10:00:00", RITIRO, "BUSD", "10.1")));
-        assertEquals(0, chiudi());
+        assertEquals(0, conferma());
         assertEquals(1, PoolInterne.NonRicostruitiImportazione);
         assertTrue(scambi().isEmpty());
     }
@@ -316,18 +329,31 @@ class PoolInterneTest {
     void inUnAnnoConUnaDefinitivaLoScambioAspettaLaScelta() throws Exception {
         PoolInterne.AnniConDefinitiva = () -> Set.of("2022");
         importa(DUE_POOL);
-        assertEquals(0, chiudi());
+        assertEquals(2, chiudi());
         assertTrue(scambi().isEmpty());
         assertEquals(2, PoolInterne.InAttesa().size());
         assertEquals(Set.of("2022"), PoolInterne.AnniInAttesa());
+        assertEquals(Set.of("2022"), PoolInterne.AnniDichiaratiInAttesa(), "la domanda avvisa degli anni dichiarati");
         //Una seconda passata prima della scelta non li duplica
-        chiudi();
+        assertEquals(0, chiudi());
         assertEquals(2, PoolInterne.InAttesa().size());
         //Registrandoli adesso nascono come gli altri
         assertEquals(2, PoolInterne.ScriviInAttesa());
         assertEquals(2, scambi().size());
         assertTrue(PoolInterne.InAttesa().isEmpty());
         assertEquals(0, chiudi());
+    }
+
+    @Test
+    void piuTardiNonScriveNeMarcaETornaAllaProssima() throws Exception {
+        importa(DUE_POOL);
+        assertEquals(2, chiudi());
+        PoolInterne.ScartaInAttesa();
+        assertTrue(scambi().isEmpty());
+        for (String[] g : gambe("20220302", RITIRO)) assertFalse(Derivati.Dati(g).containsKey(PoolInterne.CHIAVE_SCAMBIO), g[0]);
+        //Alla prossima importazione la domanda torna
+        assertEquals(2, chiudi());
+        assertEquals(2, PoolInterne.InAttesa().size());
     }
 
     @Test
@@ -345,6 +371,75 @@ class PoolInterneTest {
         assertTrue(scambi().isEmpty());
     }
 
+    /** I sotto-wallet della configurazione di Binance, come li legge il ripiego dalle configurazioni di importazione. */
+    private static PoolInterne.Ripiego ripiego() {
+        java.util.Set<String> causali = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        causali.addAll(List.of(VERSAMENTO, RITIRO));
+        return PoolInterne.CalcolaRipiego(List.of(new Principale_PoolLiquidita.SottoWalletPool(cfg.nomeExchange, SOTTOWALLET, causali)));
+    }
+
+    @Test
+    void ilRipiegoRiproponeILasciatiESoloConLaConfermaScrive() throws Exception {
+        importa(DUE_POOL);
+        chiudi();
+        PoolInterne.LasciaInAttesa();
+        assertEquals(0, chiudi(), "l'importazione non li ripropone");
+        //Il ripiego sì, anche senza configurazione (li trova dai marcatori), e calcolarlo non scrive né marca niente
+        PoolInterne.Ripiego r = PoolInterne.CalcolaRipiego(List.of());
+        assertEquals(2, r.proposte.size());
+        assertTrue(r.daSistemare.isEmpty());
+        assertTrue(scambi().isEmpty());
+        for (String[] g : gambe("20220302", RITIRO)) {
+            assertEquals(PoolInterne.SCAMBIO_LASCIATO, Derivati.Dati(g).get(PoolInterne.CHIAVE_SCAMBIO), g[0]);
+        }
+        //Confermati, si scrivono e le gambe passano a "si"
+        assertEquals(2, PoolInterne.ScriviRipiego(r.proposte));
+        assertEquals(2, scambi().size());
+        for (String[] g : gambe("20220302", RITIRO)) {
+            assertEquals(PoolInterne.SCAMBIO_CREATO, Derivati.Dati(g).get(PoolInterne.CHIAVE_SCAMBIO), g[0]);
+        }
+        assertTrue(ripiego().proposte.isEmpty());
+        Map<String, BigDecimal> dopo = saldi();
+        assertSaldo(dopo, SOTTOWALLET + " DOT", "0");
+        assertSaldo(dopo, SOTTOWALLET + " USDT", "0");
+    }
+
+    @Test
+    void unoScambioCancellatoTornaSoloNelRipiego() throws Exception {
+        importa(DUE_POOL);
+        assertEquals(2, conferma());
+        Principale.MappaCryptoWallet.remove(scambio("BUSD/DOT")[0]);
+        assertEquals(0, chiudi());
+        PoolInterne.Ripiego r = ripiego();
+        assertEquals(1, r.proposte.size());
+        assertTrue(r.proposte.get(0).chiave.startsWith("BUSD/DOT@"), r.proposte.get(0).chiave);
+    }
+
+    @Test
+    void ilRipiegoNonInventaNienteSuiRitiriNonRicostruiti() throws Exception {
+        importa(List.of(
+                riga("2023-06-01 09:00:00", "Deposit", "USDT", "100"),
+                riga("2023-06-01 10:00:00", VERSAMENTO, "USDT", "-100"),
+                riga("2023-06-09 10:00:00", RITIRO, "BTC", "0.002"),
+                riga("2023-06-09 10:00:00", RITIRO, "USDT", "49")));
+        PoolInterne.Ripiego r = ripiego();
+        assertTrue(r.proposte.isEmpty(), "nessuna proposta per un ritiro che non si ricostruisce");
+        assertEquals(1, r.daSistemare.size());
+        PoolInterne.DaSistemare d = r.daSistemare.get(0);
+        assertEquals("BTC/USDT", d.monete);
+        assertEquals(PoolInterne.MOTIVO_INCERTA, d.motivo);
+        assertEquals(SOTTOWALLET, d.sottoWallet);
+        assertTrue(d.idGamba.startsWith("20230609100000_"), d.idGamba);
+    }
+
+    /** Il sotto-wallet della pool si riconosce dalle configurazioni, per l'avviso della scheda delle giacenze negative. */
+    @Test
+    void ilSottoWalletDellaPoolSiRiconosceDalleConfigurazioni() {
+        assertEquals(1, Principale_PoolLiquidita.SottoWalletDa("{\"nomeExchange\":\"Binance\",\"sottoWalletPool\":[\"Liquid Swap\"],"
+                + "\"walletSpecularePerCausale\":{\"" + VERSAMENTO + "\":\"Liquid Swap\"}}").size());
+        assertFalse(PoolInterne.IsSottoWalletPool("Binance", null));
+    }
+
     /**
      * Il motore: con lo scambio la moneta ricevuta dalla pool ha il suo costo di carico, senza la parte del LIFO mancante. Un
      * prelievo di tutti i 20,05 DOT di Principale trova nella pila del gruppo i 20 depositati più i 0,1 ricevuti dalla pool DOT/BUSD
@@ -358,7 +453,7 @@ class PoolInterneTest {
         Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
         assertTrue(lifoMancante().contains("DOT"), "senza lo scambio al prelievo mancano 0,05 DOT nella pila: " + lifoMancante());
 
-        assertEquals(2, chiudi());
+        assertEquals(2, conferma());
         Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
         assertFalse(lifoMancante().contains("DOT"), lifoMancante()::toString);
     }

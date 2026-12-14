@@ -658,6 +658,47 @@ spiegazione compare nel dettaglio del movimento e nel *Giro di un movimento*.
 Nella *Dashboard* la restituzione non conta come cashout, perché nessun euro esce. Il token di debito
 che la piattaforma brucia alla restituzione si classifica da solo (vedi [Token di debito AAVE](#token-di-debito-aave)).
 
+## Lo staking nativo di Solana {#staking-solana}
+
+Chi delega SOL a un validatore li mette in un *conto di staking* che controlla lui. Il SOL lascia il wallet, e le ricompense
+maturano dentro il conto senza nessuna transazione.
+
+- **Importazioni da adesso in poi**: alla delega due giroconti portano il SOL dal wallet al sottowallet *Staking SOL*, e al
+  prelievo lo riportano indietro. Il saldo del wallet resta uguale a quello della blockchain e il SOL in staking si vede con un
+  nome che dice cos'è. Prima la delega era un prelievo da classificare e il prelievo un deposito nuovo, senza costo di carico.
+- Un giroconto fra sottowallet dello stesso wallet non ha effetti fiscali: nessuna plusvalenza e il costo di carico resta quello
+  di prima.
+- **La ricompensa si registra al prelievo**: quello che torna in più del capitale versato diventa un movimento *STAKING REWARD*
+  in SOL, valutato al prezzo di quel momento. Mentre il SOL è in staking non si scrive niente.
+- **Prima il capitale**: un prelievo restituisce capitale finché ce n'è. Un prelievo parziale da un conto ancora attivo conta
+  quindi come capitale, e la ricompensa compare quando il capitale è finito, di solito alla chiusura del conto. Il totale delle
+  ricompense è lo stesso.
+- **Un conto di staking alla volta**: il capitale si tiene per conto, quindi chiuderne uno non consuma quello di un altro.
+  L'indirizzo del conto è nel campo dati dei movimenti.
+- **Cosa resta com'è**: un conto delegato con una versione precedente (il prelievo è un deposito di SOL come prima), la divisione,
+  l'unione e il cambio di autorità di un conto, e lo staking liquido (Jito, Marinade e simili), dove si riceve un token.
+  Una transazione che non si riconosce per intero non si tocca.
+- Il resoconto dell'importazione di una transazione dice quanti movimenti riguardano lo staking.
+
+## I token a saldo variabile (stETH e simili) {#token-saldo-variabile}
+
+Alcuni token cambiano quantità da soli, senza nessun trasferimento: lo stETH cresce a ogni rebase, l'AMPL cresce e cala. L'archivio resta
+indietro rispetto alla blockchain finché il token non si muove.
+
+- **L'interesse si registra al primo movimento successivo del token**, come per gli aToken di AAVE: per ogni movimento il programma legge sulla
+  blockchain il saldo del wallet a fine del blocco prima, e la differenza con quello dell'archivio diventa un movimento *STAKING REWARD*
+  che entra subito prima del movimento, valutato al prezzo di quel momento.
+- **Se il saldo sulla blockchain è più basso** (taglio di un validatore, ribasamento negativo, ma anche un'uscita non importata) si scrive
+  un prelievo **da classificare**, con una nota che dice da dove viene. Il programma non può sapere se è una cessione o una perdita.
+- Tra due movimenti il programma resta più basso della blockchain, e il maturato non ancora registrato al 31/12 non entra nel W/RW.
+- Una differenza sotto 0,000001 è un arrotondamento (lo stETH perde 1-2 wei a ogni trasferimento) e non si scrive. Una differenza che non può
+  essere un interesse (oltre il 25% annuo del saldo, o con saldo zero nell'archivio) non si scrive: sarebbe un movimento mancante. Un saldo
+  che non si riesce a leggere non scrive niente e viene detto nel log.
+- **Solo per le importazioni da adesso in poi**, sulle reti con i nodi che conservano lo storico, e mai negli anni con una dichiarazione
+  definitiva. I token sono in `config/varie/TokenRebasing.json` (oggi stETH e AMPL su Ethereum), che si può completare.
+- Non sono qui i token che non cambiano quantità (wstETH, rETH) né gli aToken di AAVE.
+- Il resoconto dell'importazione di una transazione dice quanti movimenti sono interessi o cali di questi token.
+
 ## La sezione Pool di liquidità {#sezione-pool-liquidita}
 
 La scheda *Analisi Crypto – Pool di liquidità* raccoglie le posizioni nelle pool ricavate dai movimenti, aperte e chiuse,
@@ -690,18 +731,24 @@ con il ritiro che porta via tutta la liquidità, con la stessa regola dello scam
 
 ### Le colonne {#pool-colonne}
 
+La tabella delle posizioni mostra nove colonne: *Famiglia*, *Pool*, *Periodo* (dal primo versamento alla chiusura, o «aperta»),
+*Versato*, *Ritirato* (con le commissioni raccolte), *Valore attuale*, *Risultato*, *Rispetto al tenere* e *Plusvalenze fiscali*.
+Token, rete, wallet, commissioni, costi di rete, *Se tenuti fermi* e *Pool contro tenere fermi* sono nel dettaglio sotto la
+tabella, per la riga selezionata. Le voci qui sotto valgono per la tabella e per il dettaglio.
+
 - *Versato* e *Ritirato*: il valore dei token versati quando sono entrati e dei token ritirati quando sono usciti, come li ha
   prezzati il programma nei movimenti.
 - *Commissioni*: le commissioni raccolte dalle posizioni NFT (*REWARD POOL DI LIQUIDITA'*), al valore di quando sono arrivate.
   Si attribuiscono alla posizione della stessa transazione, o all'unica posizione aperta sulla stessa pool dello stesso
   wallet. Se le posizioni possibili sono più di una la riga finisce fra i problemi, mai attribuita a caso. Nei token LP le
-  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira.
+  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira. Per le posizioni di Orca su Solana
+  vedi [Le commissioni di Orca](#pool-commissioni-orca).
 - *Costi di rete*: le commissioni pagate alla rete nelle transazioni della posizione.
 - *Valore attuale*: per una posizione aperta, il valore di oggi del token della posizione (per gli NFT lo stesso calcolo di
   [Il valore della posizione a una data](#valore-posizione), per gli LP il prezzo del token). Per una pool interna è una
   stima: le monete versate e non ancora ritirate, senza gli scambi che la pool ha fatto nel frattempo.
 - *Risultato*: ritirato più commissioni (più il valore attuale se è aperta), meno versato e costi di rete.
-- *Se tenuti fermi*, *Perdita impermanente*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
+- *Se tenuti fermi*, *Pool contro tenere fermi*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
   sotto.
 - *Plusvalenze fiscali*: la somma delle plusvalenze che il calcolo ha scritto sulle righe della posizione. È un dato a parte e
   non si somma al risultato: dipende dal costo di carico dei token e dalle opzioni (ad esempio *NFT delle posizioni di
@@ -710,14 +757,60 @@ con il ritiro che porta via tutta la liquidità, con la stessa regola dello scam
 I valori che chiedono un prezzo si calcolano in sottofondo dopo che la tabella è comparsa: la riga sotto i filtri dice a che
 punto è. Un valore senza prezzo è *n.d.*, mai zero.
 
+Le posizioni **aperte** si valutano ai prezzi di adesso, scaricati in sottofondo da Binance e DefiLlama e tenuti in memoria per
+dieci minuti, senza mai salvarli fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso. Se anche una
+sola moneta di una posizione non ha un prezzo di adesso, tutta la posizione usa l'ultimo prezzo salvato e il dettaglio lo dice,
+così in una posizione non si mescolano due insiemi di prezzi. Senza connessione si usa sempre l'ultimo prezzo salvato. Le
+posizioni chiuse si valutano alla chiusura, come prima.
+
+### Le commissioni di Orca {#pool-commissioni-orca}
+
+Su Solana la chiusura di una posizione di Orca restituisce al wallet il capitale e le commissioni nella stessa transazione, e il
+wallet vede solo il totale: i movimenti importati hanno una quantità sola per token. Il programma legge le due parti dalla
+transazione, con le quantità esatte (serve la chiave Helius e la rete).
+
+- **Importazioni da adesso in poi**: le commissioni diventano movimenti a parte, come per le posizioni EVM (campo 5 *REWARD POOL
+  DI LIQUIDITA'*, campo 18 *DAI - Reward da Piattaforma Defi*, che segue la casella *Reward*). Il capitale resta sullo scambio
+  dell'NFT con quantità e valore ridotti delle commissioni, e l'NFT si divide fra le gambe in proporzione ai valori nuovi. Una
+  raccolta senza ritiro trasforma il deposito che porta esattamente quelle commissioni. Tutto o niente per transazione: senza
+  chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione definitiva
+  le righe restano come l'importazione le ha scritte.
+- **Movimenti già in archivio**: non si toccano. La scheda legge le commissioni dalla blockchain e le sposta a video da *Ritirato* a
+  *Commissioni*, valutate al prezzo della transazione. *Risultato* e *Rispetto al tenere* non cambiano, cambia come si dividono
+  e *Pool contro tenere fermi*. Il dettaglio dice quanto è stato letto, o quali transazioni non si sono potute leggere. Le
+  transazioni che hanno già le commissioni in movimenti a parte non si leggono: le due cose non si sommano mai.
+- Le ricompense di Orca (`collect_reward`) non sono separate: restano dentro il capitale.
+
+### Il SOL dell'affitto delle posizioni su Solana {#pool-cauzione-orca}
+
+Aprire una posizione di liquidità su Solana costringe il wallet a versare qualche millesimo di SOL (per Meteora circa 0,02) come affitto dei
+conti della posizione, e la chiusura lo restituisce. Sulla blockchain si vede uscire e rientrare, ma è sempre del wallet.
+
+- **Importazioni da adesso in poi**: l'affitto non entra più nello scambio contro l'NFT. Due giroconti lo portano dal wallet al
+  sottowallet *Deposito cauzionale* all'apertura, e lo riportano indietro alla chiusura. Il saldo del wallet resta uguale a
+  quello della blockchain, e il SOL parcheggiato si vede con un nome che dice cos'è. Il sottowallet è uno solo per tutti i protocolli.
+- **Protocolli riconosciuti**, ognuno verificato su transazioni vere: *Orca*, *Raydium CLMM* (posizioni con NFT Token-2022: mint e posizione
+  personale) e *Meteora DLMM* (conto della posizione, aperto con *initialize_position* o *initialize_position_pda* e chiuso con
+  *close_position_if_empty*). Gli altri conti che il wallet crea (tick array, bin array, protocol position) non si riconoscono come
+  rimborsabili e restano nello scambio, come una spesa. Le versioni non ancora verificate restano come prima.
+- **Il deposito si tiene conto per conto**, quindi una posizione vecchia non consuma il deposito di una nuova.
+- Un giroconto fra sottowallet dello stesso wallet non ha effetti fiscali: nessuna plusvalenza e il costo di carico resta quello di prima.
+- Su Orca il mint dell'NFT delle posizioni classiche non si rimborsa mai, quindi non passa dal sottowallet: resta nello scambio, come una spesa.
+- **Posizione aperta con una versione precedente**: l'affitto è già dentro lo scambio di apertura. La chiusura non riporta niente dal
+  sottowallet e il rimborso torna nello scambio come prima, così apertura e chiusura restano coerenti.
+- I movimenti già in archivio non si toccano.
+- Il resoconto dell'importazione di una transazione dice quanti movimenti spostano l'affitto.
+
 ### Il confronto col tenere fermi i token {#pool-confronto}
 
 Il confronto valuta tutto alla stessa data: la chiusura, o oggi se la posizione è aperta.
 
 - *Se tenuti fermi*: il valore a quella data dei token versati, come se fossero rimasti nel wallet.
-- *Perdita impermanente*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
-  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni.
-- *Rispetto al tenere*: la perdita impermanente più le commissioni, valutate alla stessa data.
+- *Pool contro tenere fermi*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
+  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni raccolte a parte. È positivo se la pool
+  ha reso più dei token fermi. Non è la perdita impermanente in senso stretto: dentro ci sono i rendimenti dei vault e le
+  commissioni già nel token LP, e conta anche l'uscita con token diversi da quelli versati.
+- *Rispetto al tenere*: *Pool contro tenere fermi* più le commissioni raccolte a parte, valutate alla stessa data.
 
 Alla chiusura i prezzi dei token ricevuti sono già nelle righe del ritiro, quindi di solito non serve cercarne altri.
 
@@ -727,14 +820,14 @@ rete 5 €.
 
 - *Risultato* = 4.200 + 150 − 4.000 − 5 = 345 €.
 - *Se tenuti fermi* = 1 × 2.500 + 2.000 = 4.500 €.
-- *Perdita impermanente* = 4.200 − 4.500 = −300 €.
+- *Pool contro tenere fermi* = 4.200 − 4.500 = −300 €.
 - *Rispetto al tenere* = −300 + 0,06 × 2.500 = −300 + 150 = −150 €.
 
 La posizione ha guadagnato 345 € rispetto a quanto versato, ma tenere fermi ETH e USDC avrebbe reso 150 € in più.
 
 ### Le schede {#pool-schede}
 
-- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet. Selezionando una posizione, sotto
+- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet, il campo *Cerca* (cerca il testo in tutte le colonne che si vedono) e il filtro per colonna col tasto destro sull'intestazione. Il pulsante *Info* mostra o nasconde la spiegazione che sta in cima alla scheda. Selezionando una posizione, sotto
   compaiono le sue operazioni (apertura, versamenti, ritiri, chiusura, commissioni). Le righe di una stessa transazione sono
   un'operazione sola: l'apertura di una posizione con due token è una riga.
 - **Tutte le operazioni**: le operazioni delle posizioni mostrate, in ordine di data.

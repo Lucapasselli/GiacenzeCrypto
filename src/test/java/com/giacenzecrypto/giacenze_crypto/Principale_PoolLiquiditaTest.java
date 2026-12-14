@@ -158,7 +158,7 @@ class Principale_PoolLiquiditaTest {
         //ETH alla chiusura: 2.000 / 0,8 = 2.500 €
         assertEquals(0, new BigDecimal("4500").compareTo(p.ValoreTenuti), "1 ETH a 2.500 più 2.000 USDC");
         assertEquals(0, new BigDecimal("4200").compareTo(p.ValoreRitiratiFine));
-        assertEquals(0, new BigDecimal("-300").compareTo(p.PerditaImpermanente()));
+        assertEquals(0, new BigDecimal("-300").compareTo(p.PoolControTenere()));
         assertEquals(0, new BigDecimal("-150").compareTo(p.RispettoAlTenere()), "0,06 ETH di commissioni a 2.500");
     }
 
@@ -244,11 +244,11 @@ class Principale_PoolLiquiditaTest {
         assertEquals(0, new BigDecimal("80").compareTo(Aperta.ValoreAttuale), "4 LP a 20");
         assertEquals(0, new BigDecimal("20").compareTo(Aperta.Risultato()), "80 - 60");
         assertEquals(0, new BigDecimal("75").compareTo(Aperta.ValoreTenuti), "50 CRO a 1,5");
-        assertEquals(0, new BigDecimal("5").compareTo(Aperta.PerditaImpermanente()), "80 - 75");
+        assertEquals(0, new BigDecimal("5").compareTo(Aperta.PoolControTenere()), "80 - 75");
         //Senza prezzo: n.d., mai zero
         Principale_PoolLiquidita.Valuta(Aperta, (m, ist) -> null, 0L);
         assertNull(Aperta.ValoreAttuale);
-        assertNull(Aperta.PerditaImpermanente());
+        assertNull(Aperta.PoolControTenere());
         assertFalse(Aperta.NotaValutazione.isEmpty());
     }
 

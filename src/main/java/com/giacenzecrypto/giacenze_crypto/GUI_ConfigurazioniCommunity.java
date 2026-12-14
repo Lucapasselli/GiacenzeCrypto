@@ -201,7 +201,7 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
         List<CommunityConfigClient.VoceCatalogo> scelte = Selezionate();
         scelte.removeIf(v -> v.sha256().isBlank());
         if (scelte.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Seleziona una o piu' configurazioni del catalogo.", getTitle(),
+            Dialoghi.showMessageDialog(this, "Seleziona una o piu' configurazioni del catalogo.", getTitle(),
                     JOptionPane.INFORMATION_MESSAGE);
             return;
         }
@@ -234,7 +234,7 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
             protected void done() {
                 setCursor(Cursor.getDefaultCursor());
                 try {
-                    JOptionPane.showMessageDialog(GUI_ConfigurazioniCommunity.this, String.join("\n", get())
+                    Dialoghi.showMessageDialog(GUI_ConfigurazioniCommunity.this, String.join("\n", get())
                             + "\n\nLe configurazioni scaricate sono nelle tendine della finestra Importazioni con il prefisso"
                             + " \"Community:\".\nPrima di importare, provale sul tuo file con \"Prova configurazione\".",
                             getTitle(), JOptionPane.INFORMATION_MESSAGE);
@@ -250,11 +250,11 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
         List<CommunityConfigClient.VoceCatalogo> scelte = Selezionate();
         scelte.removeIf(v -> !CommunityConfigurazioni.FileLocale(v.id()).isFile());
         if (scelte.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nessuna delle righe selezionate e' sul tuo PC.", getTitle(),
+            Dialoghi.showMessageDialog(this, "Nessuna delle righe selezionate e' sul tuo PC.", getTitle(),
                     JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        int ok = JOptionPane.showConfirmDialog(this, "Eliminare dal tuo PC " + scelte.size()
+        int ok = Dialoghi.showConfirmDialog(this, "Eliminare dal tuo PC " + scelte.size()
                 + " configurazioni della community?\nI movimenti gia' importati non cambiano.", getTitle(),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (ok != JOptionPane.OK_OPTION) return;
@@ -268,7 +268,7 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
     private void LeMieProposte() {
         List<CommunityConfigurazioni.PropostaInviata> proposte = CommunityConfigurazioni.ProposteInviate();
         if (proposte.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Da questo PC non e' stata inviata nessuna configurazione.\n"
+            Dialoghi.showMessageDialog(this, "Da questo PC non e' stata inviata nessuna configurazione.\n"
                     + "Si propone una configurazione dalla finestra della prova, con \"Condividi con la community\".",
                     getTitle(), JOptionPane.INFORMATION_MESSAGE);
             return;
@@ -282,11 +282,11 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
         JScrollPane s = new JScrollPane(Elenco);
         s.setPreferredSize(new Dimension(520, 160));
         Object[] opzioni = {"Ritira la proposta selezionata", "Chiudi"};
-        int scelta = JOptionPane.showOptionDialog(this, new Object[]{"Le configurazioni inviate da questo PC:", s},
+        int scelta = Dialoghi.showOptionDialog(this, new Object[]{"Le configurazioni inviate da questo PC:", s},
                 "Le mie proposte", JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opzioni, opzioni[1]);
         if (scelta != 0 || Elenco.getSelectedIndex() < 0) return;
         CommunityConfigurazioni.PropostaInviata p = proposte.get(Elenco.getSelectedIndex());
-        if (JOptionPane.showConfirmDialog(this, "Ritirare la proposta n. " + p.id() + "?\n"
+        if (Dialoghi.showConfirmDialog(this, "Ritirare la proposta n. " + p.id() + "?\n"
                 + "Se e' gia' pubblicata sparisce dal catalogo. Chi l'ha gia' scaricata ne conserva la copia.",
                 "Le mie proposte", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
@@ -294,16 +294,16 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
         try {
             if (CommunityConfigClient.Ritira(p.id(), p.codice())) {
                 CommunityConfigurazioni.TogliProposta(p.id());
-                JOptionPane.showMessageDialog(this, "Proposta n. " + p.id() + " ritirata.", "Le mie proposte",
+                Dialoghi.showMessageDialog(this, "Proposta n. " + p.id() + " ritirata.", "Le mie proposte",
                         JOptionPane.INFORMATION_MESSAGE);
                 Carica();
             } else {
-                JOptionPane.showMessageDialog(this, "Il servizio non ha ritirato la proposta n. " + p.id()
+                Dialoghi.showMessageDialog(this, "Il servizio non ha ritirato la proposta n. " + p.id()
                         + ": forse era gia' stata rifiutata o ritirata.", "Le mie proposte", JOptionPane.WARNING_MESSAGE);
             }
         } catch (Exception ex) {
             LoggerGC.ScriviErrore(ex);
-            JOptionPane.showMessageDialog(this, "Servizio non raggiungibile: " + ex.getMessage(), "Le mie proposte",
+            Dialoghi.showMessageDialog(this, "Servizio non raggiungibile: " + ex.getMessage(), "Le mie proposte",
                     JOptionPane.ERROR_MESSAGE);
         }
     }

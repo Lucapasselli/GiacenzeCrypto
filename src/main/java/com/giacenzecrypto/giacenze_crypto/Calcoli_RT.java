@@ -31,6 +31,18 @@ public class Calcoli_RT {
   
     
     /**
+     * L'istantanea dei prezzi di adesso con cui l'ultimo calcolo ha valutato l'anno in corso ({@link PrezziIstantanei}), {@code null} se
+     * non c'era (anni chiusi, niente rete). Il dettaglio LiFo si apre dopo il calcolo, magari oltre i dieci minuti: deve usare la stessa
+     * istantanea del riepilogo, o le righe dei lotti non sommerebbero al totale.
+     */
+    private static volatile PrezziIstantanei.Istantanea IstantaneaCorrenteRT;
+
+    /** L'istantanea dei prezzi di adesso dell'ultimo calcolo, {@code null} se l'anno in corso non è stato valutato con quella. */
+    static PrezziIstantanei.Istantanea IstantaneaAnnoCorrente() {
+        return IstantaneaCorrenteRT;
+    }
+
+    /**
      * Ricalcola da zero il quadro RT (plusvalenze fiscali) per tutti gli anni presenti in
      * {@code Principale.MappaCryptoWallet}: è il metodo che orchestra l'intero motore del quadro
      * RT, analogo a {@code Calcoli_PlusvalenzeNew.AggiornaPlusvalenze} per il motore LIFO
@@ -44,6 +56,7 @@ public class Calcoli_RT {
      * @return un {@link AnalisiPlus} con le plusvalenze per anno e la mappa completa gruppo wallet/moneta, oppure {@code null} se l'elaborazione è stata interrotta dall'utente
      */
     public static AnalisiPlus CalcoliPlusvalenzeXAnno(Download progress){
+        IstantaneaCorrenteRT = null;
         // DefaultTableModel ModelloTabellaRT = (DefaultTableModel) RT_Tabella_Principale.getModel();
       //  Funzioni_Tabelle_PulisciTabella(ModelloTabellaRT);
         String Errori="0";
@@ -555,6 +568,14 @@ public class Calcoli_RT {
                         }
                     }
                 }
+                //Anno in corso: prezzi di adesso (PrezziIstantanei, solo in memoria) al posto di quelli di stamattina. Il personalizzato vince, e una
+                //moneta senza un prezzo di adesso ripiega sulla strada normale (cache, poi rete) come prima: solo queste si pre-scaricano
+                final PrezziIstantanei.Istantanea IstantaneaAnno = AnnoAttuale.equals(Anno) ? PrezziIstantanei.Ottieni(MoneteDaValorizzare) : null;
+                if (IstantaneaAnno != null) {
+                    IstantaneaCorrenteRT = IstantaneaAnno;
+                    final long dMarcatore = d;
+                    MoneteDaValorizzare.removeIf(mv -> IstantaneaAnno.CopreMoneta(mv, dMarcatore));
+                }
                 Prezzi.PreScaricaPrezziMonete(MoneteDaValorizzare, d, progress, "RT");
 
                 for (String Wallet : MappaGrWallet_MappaMoneta_PlusXMoneta.keySet()){
@@ -586,7 +607,10 @@ public class Calcoli_RT {
                             //mon.MonetaAddress="";
                             
                             //System.out.println(mon.Moneta+"-"+mon.MonetaAddress+"-"+mon.Qta+"-"+mon.Rete+"-"+d);
-                            BigDecimal PrezzoV = new BigDecimal(Prezzi.DammiPrezzoTransazione(mon, null, d, "0", false, 2, mon.Rete,""));
+                            final Moneta monPrezzo = mon;
+                            final long dPrezzo = d;
+                            BigDecimal PrezzoV = new BigDecimal(PrezziIstantanei.Con(IstantaneaAnno, dPrezzo,
+                                    () -> Prezzi.DammiPrezzoTransazione(monPrezzo, null, dPrezzo, "0", false, 2, monPrezzo.Rete, "")));
                             //Token X.DA_CONSEGNARE: la moneta è già stata ceduta con lo scambio e la sua plusvalenza è realizzata alla data
                             //del deposito, quindi qui il costo è il valore di fine anno: la riga resta visibile, il valore entra nelle
                             //rimanenze e la plusvalenza latente è zero (senza lotti, il costo zero darebbe una latente pari all'intero valore)
@@ -1084,6 +1108,9 @@ public class Calcoli_RT {
                 String Data1 = String.valueOf(Integer.parseInt(Anno) + 1) + "-01-01 00:00";
                 d = FunzioniDate.ConvertiDatainLongMinuto(Data1);
             }
+            //Anno in corso: la stessa istantanea dei prezzi di adesso del riepilogo (anche se e' passato piu' di un quarto d'ora)
+            final PrezziIstantanei.Istantanea IstantaneaLiFo = AnnoAttuale.equals(Anno) ? IstantaneaCorrenteRT : null;
+            final long dLiFo = d;
 
         while (qtaRimanente.compareTo(new BigDecimal ("0"))>0 && !stack.isEmpty()){ //in sostanza fino a che la qta rimanente è maggiore di zero oppure ho finito lo stack
            // System.out.println(Moneta+" - "+stack.size()+" - "+qtaRimanente.compareTo(new BigDecimal ("0")));
@@ -1115,7 +1142,9 @@ public class Calcoli_RT {
                 rigaTabella[4]=costoEstratta.setScale(2, RoundingMode.HALF_UP);
                 Moneta monCalcoli=PlusXMon.Mon.ClonaMoneta();
                 monCalcoli.Qta=qtaEstratta.stripTrailingZeros().toPlainString();
-                String PrezzoEsatto=Prezzi.DammiPrezzoTransazione(monCalcoli, null, d, null, true, VarStatiche.DecimaliCalcoli, PlusXMon.Mon.Rete,"");
+                final Moneta monLotto = monCalcoli;
+                String PrezzoEsatto=PrezziIstantanei.Con(IstantaneaLiFo, dLiFo,
+                        () -> Prezzi.DammiPrezzoTransazione(monLotto, null, dLiFo, null, true, VarStatiche.DecimaliCalcoli, PlusXMon.Mon.Rete,""));
                 rigaTabella[5]=new BigDecimal(PrezzoEsatto).setScale(2, RoundingMode.HALF_UP).toPlainString();
                 BigDecimal PlusLatenteEsatta=new BigDecimal(PrezzoEsatto).subtract(costoEstratta);
                 rigaTabella[6]=new BigDecimal((String)rigaTabella[5]).subtract(costoEstratta).setScale(2, RoundingMode.HALF_UP).toPlainString();
@@ -1148,7 +1177,9 @@ public class Calcoli_RT {
                 Moneta monCalcoli=PlusXMon.Mon.ClonaMoneta();
                 monCalcoli.Qta=qtaEstratta.stripTrailingZeros().toPlainString();
                 //System.out.println(DecimaliCalcoli);
-                String PrezzoEsatto=Prezzi.DammiPrezzoTransazione(monCalcoli, null, d, null, true, VarStatiche.DecimaliCalcoli, PlusXMon.Mon.Rete,"");
+                final Moneta monLotto = monCalcoli;
+                String PrezzoEsatto=PrezziIstantanei.Con(IstantaneaLiFo, dLiFo,
+                        () -> Prezzi.DammiPrezzoTransazione(monLotto, null, dLiFo, null, true, VarStatiche.DecimaliCalcoli, PlusXMon.Mon.Rete,""));
                 rigaTabella[5]=new BigDecimal(PrezzoEsatto).setScale(2, RoundingMode.HALF_UP).toPlainString();
                 BigDecimal PlusLatenteEsatta=new BigDecimal(PrezzoEsatto).subtract(costoEstratta);
                 rigaTabella[6]=new BigDecimal((String)rigaTabella[5]).subtract(costoEstratta).setScale(2, RoundingMode.HALF_UP).toPlainString();

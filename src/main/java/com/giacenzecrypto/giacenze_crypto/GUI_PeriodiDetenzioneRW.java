@@ -388,7 +388,7 @@ public class GUI_PeriodiDetenzioneRW extends javax.swing.JDialog {
     }//GEN-LAST:event_Bottone_RipristinaRigaActionPerformed
 
     private void Bottone_RipristinaTuttiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_RipristinaTuttiActionPerformed
-        int scelta = JOptionPane.showConfirmDialog(this,
+        int scelta = Dialoghi.showConfirmDialog(this,
                 "Rimuovere le personalizzazioni e riportare tutti i periodi di detenzione di questo\n"
                 + "gruppo ai valori predefiniti del programma?", "Ripristina tutti al default",
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);

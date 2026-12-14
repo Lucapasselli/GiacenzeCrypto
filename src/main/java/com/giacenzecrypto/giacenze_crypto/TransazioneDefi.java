@@ -23,6 +23,29 @@ public class TransazioneDefi {
   public String Wallet;
   public String DataOra;
   public String HashTransazione;
+  /**
+   * Solana: la transazione raccoglie le commissioni di una posizione Orca ({@code collect_fees}): all'importazione le righe si
+   * dividono in capitale e commissioni ({@link PosizioniLiquidita#ClassificaOrca}).
+   */
+  public boolean RaccoltaCommissioniOrca;
+  /**
+   * Solana: SOL dei conti di una posizione Orca (affitto) che questa transazione versa dal wallet (positivo) o gli restituisce
+   * (negativo) e che l'importazione sposta con due giroconti da e verso il sottowallet {@link CauzionePosizioni#SOTTOWALLET}.
+   * Zero se non c'è niente da spostare.
+   */
+  public BigDecimal Cauzione = BigDecimal.ZERO;
+  /** Solana: per conto della posizione, quanto di {@link #Cauzione} va nel libro dell'archivio ({@link CauzionePosizioni#Libro}). */
+  public java.util.Map<String, BigDecimal> CauzioneSegnati = new java.util.LinkedHashMap<>();
+  /**
+   * Solana: operazioni di staking nativo di questa transazione (delega, prelievo dal conto di staking), che l'importazione scrive con
+   * giroconti verso e dal sottowallet {@link StakingSolana#SOTTOWALLET} e, al prelievo, con la ricompensa. Vuota se non ce ne sono.
+   */
+  public java.util.List<StakingSolana.Operazione> Staking = new java.util.ArrayList<>();
+  /**
+   * Solana: per conto token del wallet, l'affitto che questa transazione ha lasciato fuori dalla gamba SOL (positivo) o reso (negativo),
+   * da scrivere nel libro dell'archivio ({@link AffittoContiToken}). Vuota se il libro non cambia.
+   */
+  public java.util.Map<String, BigDecimal> AffittoEscluso = new java.util.LinkedHashMap<>();
   public String Blocco;
   public String Rete;
   public boolean TransazioneOK;
@@ -854,7 +877,7 @@ public class TransazioneDefi {
               
       }else{
           System.out.println("Transazione non contemplata "+HashTransazione);
-                      JOptionPane.showConfirmDialog(null, "Transazione non contemplata "+HashTransazione,
+                      Dialoghi.showConfirmDialog(null, "Transazione non contemplata "+HashTransazione,
                     "Transazione non contemplata",JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE,null);
           
       }

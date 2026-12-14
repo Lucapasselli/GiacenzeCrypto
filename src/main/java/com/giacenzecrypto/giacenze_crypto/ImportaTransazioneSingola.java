@@ -423,6 +423,13 @@ final class ImportaTransazioneSingola {
                     } else {
                         scritti = e.scritti();
                         messaggio = scritti == 1 ? "Importato un movimento." : "Importati " + scritti + " movimenti.";
+                        //Il SOL dell'affitto di una posizione Orca va nel sottowallet della cauzione: l'utente deve vederlo
+                        if (e.cauzioni() > 0) messaggio += "<br>Di questi " + e.cauzioni() + " spostano il SOL dell'affitto della posizione "
+                                + "da e verso «" + CauzionePosizioni.SOTTOWALLET + "».";
+                        if (e.staking() > 0) messaggio += "<br>Di questi " + e.staking() + " riguardano lo staking nativo: il SOL va da e verso «"
+                                + StakingSolana.SOTTOWALLET + "» e quello che torna in più del versato è ricompensa.";
+                        if (e.rebasing() > 0) messaggio += "<br>Di questi " + e.rebasing() + " sono interessi (o cali) di un token a saldo variabile, "
+                                + "letti dal saldo sulla blockchain: i cali sono da classificare.";
                     }
                 }
             }

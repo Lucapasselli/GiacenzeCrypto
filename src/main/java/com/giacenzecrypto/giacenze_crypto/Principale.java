@@ -504,6 +504,7 @@ private static final long serialVersionUID = 3L;
         Tabelle.Tabelle_InizializzaHeader(SaldiNegativi_TabellaDettaglioMovimenti);
         //Qta Residua (7) e le tre Rimanenze (10-12) sono saldi progressivi dopo ogni movimento: sommarli non ha senso
         SaldiNegativi_TabellaDettaglioMovimenti.putClientProperty("ColonneSenzaSomma", java.util.Set.of(7, 10, 11, 12));
+        SaldiNegativi_CostruisciPannelloPool();
         Tabelle.Tabelle_InizializzaHeader(RW_Tabella_Dettagli);
         //L'anno (0) e' un numero ma non si somma. Le quantità (3 e 8) si sommano solo se le righe visibili hanno la stessa
         //moneta (2 e 7): il quadro mescola token diversi, una somma di LINK e BTC non e' una quantità
@@ -977,6 +978,7 @@ private static final long serialVersionUID = 3L;
         SaldiNegativi_Dettaglio_Label = new javax.swing.JLabel();
         SaldiNegativi_Bottone_RettificaQta = new javax.swing.JButton();
         SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative = new javax.swing.JCheckBox();
+        SaldiNegativi_PannelloPool = new javax.swing.JPanel();
         SituazioneImport = new javax.swing.JPanel();
         jScrollPane3 = new javax.swing.JScrollPane();
         SituazioneImport_Tabella1 = new javax.swing.JTable();
@@ -2821,6 +2823,8 @@ private static final long serialVersionUID = 3L;
             }
         });
 
+        SaldiNegativi_PannelloPool.setLayout(new java.awt.BorderLayout());
+
         javax.swing.GroupLayout SaldiNegativiLayout = new javax.swing.GroupLayout(SaldiNegativi);
         SaldiNegativi.setLayout(SaldiNegativiLayout);
         SaldiNegativiLayout.setHorizontalGroup(
@@ -2842,7 +2846,9 @@ private static final long serialVersionUID = 3L;
                                 .addComponent(SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative, javax.swing.GroupLayout.PREFERRED_SIZE, 213, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addContainerGap())))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, SaldiNegativiLayout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap()
+                .addComponent(SaldiNegativi_PannelloPool, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(SaldiNegativi_Bottone_RettificaQta, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
@@ -2861,7 +2867,9 @@ private static final long serialVersionUID = 3L;
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(SaldiNegativi_ScrollPaneDettaglioMovimenti, javax.swing.GroupLayout.DEFAULT_SIZE, 496, Short.MAX_VALUE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(SaldiNegativi_Bottone_RettificaQta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(SaldiNegativi_PannelloPool, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(SaldiNegativi_Bottone_RettificaQta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap())
         );
 
@@ -7540,6 +7548,32 @@ private void SettaIcone(){
         return p;
     }
 
+    /**
+     * L'avviso sotto il dettaglio dei saldi negativi quando uno è sul sotto-wallet di una pool interna ({@link PoolInterne}): per una
+     * pool la rettifica di <i>Sistema Qta Residua</i> non descrive quello che è successo, il ripiego guidato ({@link GUI_RipiegoPool})
+     * sì. Si mostra da {@link #SaldiNegativi_Applica}, nascosto finché non serve.
+     */
+    private void SaldiNegativi_CostruisciPannelloPool() {
+        javax.swing.JTextArea Testo = GUI_Dashboard.TestoACapo("Alcune giacenze negative sono sul sotto-wallet di una pool interna dell'exchange (come il Liquid Swap di Binance).\n"
+                + "Per queste Sistema Qta Residua aggiunge una rettifica di giacenza, che non corrisponde a quello che la pool ha fatto.\n"
+                + "Scambi delle pool mostra i ritiri senza scambio, propone quelli che si possono ricostruire e li registra solo dopo la conferma.");
+        Testo.setFont(Testo.getFont().deriveFont(Font.BOLD));
+        javax.swing.JButton Bottone = new javax.swing.JButton("Scambi delle pool");
+        Icone.Imposta(Bottone, "Cerca");
+        Bottone.addActionListener(e -> {
+            if (GUI_RipiegoPool.Apri(this)) {
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+            }
+        });
+        javax.swing.JPanel Destra = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        Destra.setOpaque(false);
+        Destra.add(Bottone);
+        SaldiNegativi_PannelloPool.add(Testo, java.awt.BorderLayout.CENTER);
+        SaldiNegativi_PannelloPool.add(Destra, java.awt.BorderLayout.EAST);
+        SaldiNegativi_PannelloPool.setVisible(false);
+    }
+
     private void SaldiNegativi_CompilaTabellaPrincipale(){
         //Percorso sincrono, usato dai chiamanti diretti: calcola e applica in un colpo solo.
         //Il percorso asincrono (Funzione_CaricaTabelleSecondarieInBackgroud) chiama invece
@@ -7593,11 +7627,15 @@ private void SettaIcone(){
         
         //I saldi sono già stati calcolati dal chiamante (eventualmente fuori dall'EDT)
         boolean NascondiScam=SaldiNegativi_CheckBox_NascondiScam.isSelected();
+        boolean SuPool=false;
         for (String v : SaldiNegativit) {
             String riga[]=v.split(";");
-            if (!NascondiScam||!Funzioni.isSCAM(riga[2]))
+            if (!NascondiScam||!Funzioni.isSCAM(riga[2])){
                 ModelloPrincipale.addRow(riga);
+                if (!SuPool && riga.length > 1 && PoolInterne.IsSottoWalletPool(riga[0], riga[1])) SuPool=true;
+            }
         }
+        SaldiNegativi_PannelloPool.setVisible(SuPool);
         
         
         //SEZIONE RIPRISTINO SELEZIONI SU TABELLE
@@ -10091,7 +10129,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                     "Non ci sono movimenti di exchange riconosciuti (Binance, Coinbase, Kraken, …) da raggruppare.", this);
             return;
         }
-        int scelta = JOptionPane.showConfirmDialog(this,
+        int scelta = Dialoghi.showConfirmDialog(this,
                 "<html><div style='width: 460px'>Assegno i wallet degli exchange riconosciuti ai rispettivi gruppi "
                 + "preconfigurati (<b>Wallet 101…</b>), utili al quadro RW.<br><br>"
                 + "Vengono spostati solo i wallet ancora \"da classificare\" (Wallet 99) : quelli che hai già "
@@ -11063,7 +11101,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 DataRiferimento = FunzioniDate.ConvertiDatainLong(Data) + 86400000;
                 long DatadiOggi = System.currentTimeMillis();
                 if (DatadiOggi < DataRiferimento) {
-                    DataRiferimento = DatadiOggi;
+                    //Data di oggi: il prezzo (e quello messo a mano) e' alla mezzanotte di oggi, come nella tabella
+                    DataRiferimento = PrezziIstantanei.MezzanotteDiOggi();
                 }
                 SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH");
                 sdf.setTimeZone(java.util.TimeZone.getTimeZone(ZoneId.of("Europe/Rome")));
@@ -11097,7 +11136,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 MU.Tipo=Tipo;
                 Prezzi.InfoPrezzo IPr;
                 long timestampDaCancellare=0;
-                if (!InfoPR.isBlank())
+                //Un prezzo di adesso non e' un prezzo salvato: il dialogo parte come per una moneta senza prezzo e niente si cancella
+                if (!InfoPR.isBlank() && !PrezziIstantanei.EIstantaneo(new Prezzi.InfoPrezzo(InfoPR).Fonte))
                 {
                     IPr=new Prezzi.InfoPrezzo(InfoPR);
                     IPr.prezzoQta=new BigDecimal(Prezzo);
@@ -14117,20 +14157,21 @@ if (result.isAction("delete-all")) {
                     String Data=f.format(GiacenzeaData_Data_DataChooser.getDate());
                     LocalDate current_date = LocalDate.now();
                     
-                    long dataIeri=Funzioni_Date_ConvertiDatainLong(current_date.toString())-86400000;
-                    Date DataIeri=f.parse(FunzioniDate.ConvertiDatadaLong(dataIeri));
+                    long dataOggi=Funzioni_Date_ConvertiDatainLong(current_date.toString());
+                    Date DataOggi=f.parse(FunzioniDate.ConvertiDatadaLong(dataOggi));
                     
                     long dataInserita=Funzioni_Date_ConvertiDatainLong(Data);
-                    //adesso devo mettere un blocco ovvero impedire che venga selezionata una data maggiore di quella di ieri
+                    //adesso devo mettere un blocco ovvero impedire che venga selezionata una data maggiore di quella di oggi
+                    //(oggi si puo' scegliere: le giacenze arrivano ad adesso e i prezzi sono quelli di adesso, vedi PrezziIstantanei)
                     //nel qual caso emettere un messaggio
                     
-                    if (dataInserita<=dataIeri){
+                    if (dataInserita<=dataOggi){
                         //Gestisco il fatto che la data indicata va bene e la salvo anche nel database
                         DatabaseH2.Pers_Opzioni_Scrivi("GiacenzeAData_Data", Data);
                     }
                     else if(Funzioni_Date_ConvertiDatainLong(Data)>Funzioni_Date_ConvertiDatainLong(CDC_DataFinale)) {
-                        Messaggi.WarningMessage("Data errata", "Attenzione, la data inserita non può essere superiore alla data di ieri", this);
-                        GiacenzeaData_Data_DataChooser.setDate(DataIeri);                       
+                        Messaggi.WarningMessage("Data errata", "Attenzione, la data inserita non può essere superiore alla data di oggi", this);
+                        GiacenzeaData_Data_DataChooser.setDate(DataOggi);                       
                     }   } catch (ParseException ex) {
                     LoggerGC.ScriviErrore(ex);
                 }
@@ -15453,6 +15494,10 @@ if (result.isAction("delete-all")) {
             ModelloTabellaRT.addRow(Val);
         }
         Tabelle.updateRowHeights(RT_Tabella_Principale);
+        //L'anno in corso e' valutato a prezzi di adesso (PrezziIstantanei): la tabella lo dice a chi ci passa sopra col mouse
+        PrezziIstantanei.Istantanea istantaneaRT = Calcoli_RT.IstantaneaAnnoCorrente();
+        RT_Tabella_Principale.setToolTipText(istantaneaRT == null ? null : "<html>Nel rigo dell'anno in corso la plusvalenza latente e il valore di fine anno sono a prezzi di adesso (" + istantaneaRT.Ora() + ").<br>"
+                + "Il rigo dell'anno in corso non si stampa né si archivia.</html>");
         RT_ControllaDefinitive();
                 }
         setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
@@ -16157,7 +16202,7 @@ if (erroreScelto != null) {
                                         + "Le cause tipiche sono un movimento in entrata mai importato, il rendimento di un comparto "
                                         + "(Earn, Dual Investment e simili) non ancora registrato come reward, oppure lo scambio fatto "
                                         + "da una pool interna dell'exchange (il Liquid Swap di Binance) che non si è potuto ricostruire "
-                                        + "dalle righe importate.<br><br>"
+                                        + "dalle righe importate o che non è stato registrato.<br><br>"
                                         + "Si verrà ora reindirizzati alla funzione <b>'Verifica Saldi Negativi'</b>.<br><br>";
                                 Messaggi.InfoMessage("Giacenze negative", t, this);
                                 SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
@@ -17678,7 +17723,8 @@ if (erroreScelto != null) {
                 DataRiferimento = FunzioniDate.ConvertiDatainLong(Data) + 86400000;
                 long DatadiOggi = System.currentTimeMillis();
                 if (DatadiOggi < DataRiferimento) {
-                    DataRiferimento = DatadiOggi;
+                    //Data di oggi: il prezzo e' alla mezzanotte di oggi, come nella tabella
+                    DataRiferimento = PrezziIstantanei.MezzanotteDiOggi();
                 }
                 SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH");
                 sdf.setTimeZone(java.util.TimeZone.getTimeZone(ZoneId.of("Europe/Rome")));
@@ -19196,6 +19242,14 @@ if (erroreScelto != null) {
                 return;
         }
         String AnnoS = m.getValueAt(RT_Tabella_Principale.convertRowIndexToModel(rigoVista), 0).toString();
+        //L'anno in corso non e' chiuso: il suo rigo si basa sui prezzi di oggi (PrezziIstantanei) e cambia a ogni calcolo, quindi non e'
+        //una dichiarazione che si possa archiviare, ne' stampare (ogni stampa e' archiviata). Decisione dell'utente, 12/12/2026
+        if (AnnoS.trim().equals(String.valueOf(Year.now().getValue()))) {
+            Messaggi.WarningMessage("Anno in corso", "<b>L'anno " + AnnoS + " è ancora in corso.</b><br>"
+                    + "Il suo rigo si basa sui prezzi di adesso e cambia a ogni calcolo.<br>"
+                    + "Per questo non si può stampare né archiviare.<br>", this);
+            return;
+        }
         //Calcolo non piu' allineato a movimenti e opzioni (o mai completato): si rifa', e il rigo si ritrova
         //per anno, non per posizione
         if (RT_Label_Avviso.isVisible() || APlus == null) {
@@ -19394,6 +19448,10 @@ if (erroreScelto != null) {
         StringBuilder dettaglio = new StringBuilder();
         for (int i = 0; i < m.getRowCount(); i++) {
             String anno = m.getValueAt(i, 0).toString();
+            //L'anno in corso non si archivia (RT_GeneraDichiarazione) e i suoi valori cambiano a ogni calcolo: non c'e' una definitiva da confrontare
+            if (anno.trim().equals(String.valueOf(Year.now().getValue()))) {
+                continue;
+            }
             Dichiarazioni.Dichiarazione def = com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Definitiva(
                     com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia.RT, anno);
             if (def == null) {
@@ -20583,10 +20641,15 @@ try {
     private void MostraCostiNetti(final String DataTesto, final boolean NascondiScam) {
         //Stessa data di riferimento della tabella: la mezzanotte del giorno dopo, limitata ad adesso
         final long DataRiferimento = Math.min(FunzioniDate.ConvertiDatainLong(DataTesto) + 86400000, System.currentTimeMillis());
+        //Data di oggi: le giacenze arrivano ad adesso e i prezzi sono quelli di adesso (PrezziIstantanei), valutati alla mezzanotte di oggi
+        //come nella tabella, dove stanno anche i prezzi messi a mano. Per le altre date niente cambia
+        final boolean Oggi = DataTesto.equals(java.time.LocalDate.now().toString());
+        final long DataPrezzi = Oggi ? PrezziIstantanei.MezzanotteDiOggi() : DataRiferimento;
         final String Gruppo = Funzioni.getGruppoWalletXPrezzi("Tutti");
         final Download progress = new Download();
         progress.setLocationRelativeTo(this);
         final java.util.List<Principale_GiacenzeaData_CostoNetto.Voce> Voci = new ArrayList<>();
+        final String[] NotaPrezziAdesso = new String[1];
         //FineThread() diventa vero anche a lavoro finito (la chiusura della finestra lo accende): serve un segnale proprio
         final java.util.concurrent.atomic.AtomicBoolean Completato = new java.util.concurrent.atomic.AtomicBoolean();
         final java.util.concurrent.atomic.AtomicBoolean Errore = new java.util.concurrent.atomic.AtomicBoolean();
@@ -20609,7 +20672,15 @@ try {
                         Principale_GiacenzeaData.SommaQuantitaAData(MappaCryptoWallet.values(), DataRiferimento,
                                 "Tutti", "Tutti").values(), Scarta);
                 progress.SetMassimo(Righe.size());
-                Prezzi.PreScaricaPrezziMonete(Righe, DataRiferimento, progress, "costi netti");
+                //Fuori da "senza rete": e' qui che si scaricano. Una moneta senza prezzo di adesso resta sulla strada di sempre
+                final PrezziIstantanei.Istantanea Istantanea = Oggi ? PrezziIstantanei.Ottieni(Righe) : null;
+                java.util.List<Moneta> DaPreScaricare = new ArrayList<>(Righe);
+                if (Istantanea != null) DaPreScaricare.removeIf(M -> Istantanea.CopreMoneta(M, DataPrezzi));
+                Prezzi.PreScaricaPrezziMonete(DaPreScaricare, DataPrezzi, progress, "costi netti");
+                if (Istantanea != null) {
+                    NotaPrezziAdesso[0] = "Valori a prezzi di adesso, alle " + Istantanea.Ora() + ", per i token che ne hanno uno.<br>"
+                            + "Gli altri usano l'ultimo prezzo salvato.";
+                }
                 progress.SetLabel("Calcolo dei valori in corso....");
                 progress.SetMassimo(Righe.size());
                 progress.SetAvanzamento(0);
@@ -20617,7 +20688,8 @@ try {
                 Map<String, Principale_GiacenzeaData_CostoNetto.ValoreGiacenza> Valori =
                         Principale_GiacenzeaData_CostoNetto.ValoriGiacenze(Righe, M -> {
                             progress.SetAvanzamento(Fatte.incrementAndGet());
-                            Prezzi.InfoPrezzo IP = Prezzi.DammiPrezzoInfoTransazione(M, null, DataRiferimento, M.Rete, Gruppo);
+                            Prezzi.InfoPrezzo IP = PrezziIstantanei.Con(Istantanea, DataPrezzi,
+                                    () -> Prezzi.DammiPrezzoInfoTransazione(M, null, DataPrezzi, M.Rete, Gruppo));
                             return IP == null ? null : IP.prezzoUnitario;
                         }, progress::FineThread);
                 if (!progress.FineThread()) {
@@ -20634,7 +20706,7 @@ try {
         thread.start();
         progress.setVisible(true);
         if (Completato.get()) {
-            new GUI_CostiNetti(this, DataTesto, Voci).setVisible(true);
+            new GUI_CostiNetti(this, DataTesto, Voci, NotaPrezziAdesso[0]).setVisible(true);
         } else if (Errore.get()) {
             Messaggi.WarningMessage("Attenzione", "Non è stato possibile calcolare i costi netti. Il dettaglio è nel log.", this);
         }
@@ -20694,6 +20766,29 @@ try {
             for (String a : Avvisi) LoggerGC.logInfo("Giacenze a data, " + Exchange + ": " + a);
             GiacenzeaData_ScriviColonnaConfronto(Testi, Generazione);
         }, "GiacenzeExchange");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /**
+     * Legge in background il saldo di oggi del wallet Solana ({@link GiacenzeSolana}) e lo scrive nella colonna 12, come
+     * {@link #GiacenzeaData_LeggiGiacenzeExchange}. Se la lettura non riesce le righe diventano "n.d.", mai zero.
+     */
+    private void GiacenzeaData_LeggiGiacenzeSolana(String Indirizzo, java.util.List<GiacenzeBlockchain.Richiesta> Richieste,
+            Map<String, String> QtaArchivio, int Generazione) {
+        if (Richieste.isEmpty()) return;
+        Thread t = new Thread(() -> {
+            java.util.List<String> Avvisi = new java.util.ArrayList<>();
+            Map<String, String> Testi;
+            try {
+                Testi = GiacenzeSolana.Testi(Richieste, GiacenzeSolana.Leggi(Indirizzo, Avvisi), QtaArchivio);
+            } catch (RuntimeException ex) {
+                LoggerGC.ScriviErrore(ex);
+                Testi = GiacenzeSolana.Testi(Richieste, null, QtaArchivio);
+            }
+            for (String a : Avvisi) LoggerGC.logInfo("Giacenze a data, Solana: " + a);
+            GiacenzeaData_ScriviColonnaConfronto(Testi, Generazione);
+        }, "GiacenzeSolana");
         t.setDaemon(true);
         t.start();
     }
@@ -20868,7 +20963,18 @@ try {
                 //data e' una sola, quindi si chiedono tutte le quotazioni in un lotto solo invece di
                 //lasciare che il ciclo qui sotto lanci un processo Node per ogni moneta non in cache.
                 //Non cambia QUALE prezzo viene scelto: riempie la cache che il ciclo interroga.
-                Prezzi.PreScaricaPrezziMonete(Principale_GiacenzeaData.MoneteDaPrezzare(QtaCrypto.values()), DataRiferimento, progress, "giacenze a data");
+                //Data di oggi: i prezzi sono quelli di adesso (PrezziIstantanei, in memoria, mai nella cache) e si valutano alla mezzanotte di
+                //oggi, l'istante dei prezzi messi a mano. Una moneta senza prezzo di adesso resta sulla strada di sempre. Per le altre date niente cambia
+                final boolean PrezziDiOggi = DataAdOggi && GiacenzeaData_Data_DataChooser.getDate() != null;
+                final long DataPrezzi = PrezziDiOggi ? PrezziIstantanei.MezzanotteDiOggi() : DataRiferimento;
+                final java.util.List<Moneta> MoneteDaPrezzare = Principale_GiacenzeaData.MoneteDaPrezzare(QtaCrypto.values());
+                final PrezziIstantanei.Istantanea Istantanea = PrezziDiOggi ? PrezziIstantanei.Ottieni(MoneteDaPrezzare) : null;
+                java.util.List<Moneta> DaPreScaricare = new ArrayList<>(MoneteDaPrezzare);
+                if (Istantanea != null) DaPreScaricare.removeIf(M -> Istantanea.CopreMoneta(M, DataPrezzi));
+                Prezzi.PreScaricaPrezziMonete(DaPreScaricare, DataPrezzi, progress, "giacenze a data");
+                final String NotaPrezzi = Istantanea == null ? null : "Prezzi di adesso, alle " + Istantanea.Ora()
+                        + ", per le monete che ne hanno uno. Le altre usano l'ultimo prezzo salvato.";
+                SwingUtilities.invokeLater(() -> GiacenzeaData_Totali_TextField.setToolTipText(NotaPrezzi));
 
                 //Il massimo torna quello dei token: il pre-scarico ha usato la stessa finestra con un
                 //massimo diverso (le quotazioni), e SetMassimo non azzera il valore corrente.
@@ -20887,7 +20993,13 @@ try {
                 if (GiacenzeExchange.OKX.equals(ExchangeScelto) && GiacenzeExchange.OKX() == null) ExchangeScelto = null;
                 if (GiacenzeExchange.BINANCE.equals(ExchangeScelto) && (!DataAdOggi || !GiacenzeExchange.BinanceConfigurato())) ExchangeScelto = null;
                 final String ExchangeConfronto = ExchangeScelto;
-                SwingUtilities.invokeLater(() -> GiacenzeaData_MostraColonnaBlockchain(WalletBlockchain != null || ExchangeConfronto != null,
+                final Map<String, String> QtaArchivioSolana = new java.util.HashMap<>();
+                //Wallet Solana (singolo, sotto-wallet "Wallet"): il saldo di oggi da Helius. Solo ad oggi, perche' Solana non ha uno storico dei saldi
+                final String IndirizzoSolana = CompiloTabella && WalletBlockchain == null && ExchangeConfronto == null && DataAdOggi
+                        && GiacenzeSolana.Configurato() ? GiacenzeSolana.IndirizzoDaLeggere(Wallet, SottoWallet,
+                        Mappa_Wallets_e_Dettagli.get(Wallet)) : null;
+                SwingUtilities.invokeLater(() -> GiacenzeaData_MostraColonnaBlockchain(
+                        WalletBlockchain != null || ExchangeConfronto != null || IndirizzoSolana != null,
                         ExchangeConfronto == null ? "Blockchain" : ExchangeConfronto));
 
                 int i = 0;
@@ -20918,11 +21030,12 @@ try {
                     Moneta M1 = QtaCrypto.get(moneta);
                     //Riga del conto derivati: il simbolo porta il suffisso (identita' della riga), prezzi e alias usano quello vero
                     final boolean RigaConto = ContoDerivati.IsChiaveConto(M1.Moneta);
-                    Moneta MPrezzo = M1;
+                    Moneta MPrezzoRiga = M1;
                     if (RigaConto) {
-                        MPrezzo = M1.ClonaMoneta();
-                        MPrezzo.Moneta = ContoDerivati.SimboloDaChiave(M1.Moneta);
+                        MPrezzoRiga = M1.ClonaMoneta();
+                        MPrezzoRiga.Moneta = ContoDerivati.SimboloDaChiave(M1.Moneta);
                     }
+                    final Moneta MPrezzo = MPrezzoRiga;
                     String Rete = M1.Rete;
                     String Address = M1.MonetaAddress;
                     Object riga[] = new Object[13];
@@ -20947,7 +21060,8 @@ try {
                         if (M1.Qta.equals("0")) {
                             riga[5] = "0.00";
                         } else {
-                            Prezzi.InfoPrezzo IP=Prezzi.DammiPrezzoInfoTransazione(MPrezzo, null, DataRiferimento, Rete,Gruppo);
+                            Prezzi.InfoPrezzo IP=PrezziIstantanei.Con(Istantanea, DataPrezzi,
+                                    () -> Prezzi.DammiPrezzoInfoTransazione(MPrezzo, null, DataPrezzi, Rete, Gruppo));
                            /* if(M1.Moneta.contains("PORN")){
                                 System.out.println(M1.Moneta+"-"+M1.MonetaAddress+"-"+Rete+"-"+Gruppo+"-"+DataRiferimento+"-"+IP.prezzoQta);
                                     }*/
@@ -20995,6 +21109,14 @@ try {
                                 riga[12] = GiacenzeBlockchain.IN_LETTURA;
                                 RichiesteBlockchain.add(Richiesta);
                             }
+                        } else if (IndirizzoSolana != null) {
+                            //Solo SOL e token Crypto: NFT e righe senza mint restano vuoti, non "n.d."
+                            if (GiacenzeSolana.Classifica(M1.Moneta, M1.Tipo, Address) != GiacenzeBlockchain.TipoRiga.ESCLUSA) {
+                                riga[12] = GiacenzeBlockchain.IN_LETTURA;
+                                String ChiaveSolana = Principale_GiacenzeaData.ChiaveRiga(M1.Moneta, M1.Tipo, Address, Rete);
+                                RichiesteBlockchain.add(new GiacenzeBlockchain.Richiesta(ChiaveSolana, M1.Moneta, M1.Tipo, Address));
+                                QtaArchivioSolana.put(ChiaveSolana, M1.Qta);
+                            }
                         } else if (ExchangeConfronto != null) {
                             //Il saldo dell'exchange non comprende il conto derivati (OKX: il margine di una posizione isolata esce dal saldo all'apertura e
                             //rientra alla chiusura, verificato sui bill; Binance: Spot, Funding ed Earn senza i futures): si confronta con la sola riga spot
@@ -21039,6 +21161,8 @@ try {
                             RichiesteBlockchain, GenerazioneBlockchain);
                 } else if (ExchangeConfronto != null && !progress.FineThread()) {
                     GiacenzeaData_LeggiGiacenzeExchange(ExchangeConfronto, DataRiferimento, RichiesteBlockchain, GenerazioneBlockchain);
+                } else if (IndirizzoSolana != null && !progress.FineThread()) {
+                    GiacenzeaData_LeggiGiacenzeSolana(IndirizzoSolana, RichiesteBlockchain, QtaArchivioSolana, GenerazioneBlockchain);
                 }
                 
                 
@@ -23304,6 +23428,7 @@ try {
     private javax.swing.ButtonGroup RW_Trasferimenti;
     private javax.swing.JPanel SaldiNegativi;
     private javax.swing.JButton SaldiNegativi_Bottone_RettificaQta;
+    private javax.swing.JPanel SaldiNegativi_PannelloPool;
     private javax.swing.JCheckBox SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative;
     private javax.swing.JCheckBox SaldiNegativi_CheckBox_NascondiScam;
     private javax.swing.JLabel SaldiNegativi_Dettaglio_Label;

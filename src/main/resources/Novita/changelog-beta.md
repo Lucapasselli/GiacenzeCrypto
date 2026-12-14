@@ -5,6 +5,48 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.14
+
+Questa versione porta Solana molto più vicina alla blockchain (staking nativo, affitto dei conti e delle posizioni, confronto dei saldi), le commissioni delle posizioni di Orca, i token a saldo variabile come stETH, i prezzi di adesso per i valori informativi dell'anno in corso e il grafico a torta dei possedimenti nella Dashboard. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Dashboard, grafico a torta dei possedimenti**: nuovo grafico in fondo alla *Dashboard* con ciò che possiedi alla fine del periodo scelto, moneta per moneta e con tutti i wallet insieme. Le monete più grandi hanno una fetta ciascuna, le altre stanno insieme in *Altri*, e con un clic si apre l'elenco completo con quantità, valore e quota. Il totale è quello del riquadro *Valore a fine anno*. Si mostra, si nasconde e si sposta da *Personalizza*.
+
+- **Prezzi di adesso per l'anno in corso**: dove i prezzi servono solo a far vedere un valore e non a dichiarare qualcosa, il programma usa il prezzo del momento (Binance e DefiLlama) invece di quello di stamattina. Vale per la *Dashboard*, per le posizioni aperte della sezione *Pool di liquidità* e per il quadro *RT* dell'anno in corso. I prezzi restano in memoria per dieci minuti e non vengono mai salvati. In *Giacenze a data* ora si può scegliere la data di oggi, e con quella la tabella e i *Costi netti* usano i prezzi di adesso.
+
+- **Quadro RT, anno in corso**: il rigo dell'anno in corso non si può più stampare né archiviare, perché i suoi valori seguono i prezzi di adesso e cambiano a ogni calcolo.
+
+- **Pool di liquidità, ricerca e filtri**: la tabella delle posizioni ha ora 9 colonne invece di 19 (il resto è nel dettaglio), il campo *Cerca*, il filtro per colonna col tasto destro sull'intestazione e un pulsante *Info* per mostrare o nascondere la spiegazione. Il confronto col tenere fermi si chiama *Pool contro tenere fermi*: non è la perdita impermanente, perché comprende i rendimenti dei vault e le commissioni già nel token LP.
+
+- **Pool di liquidità, commissioni di Orca**: su Solana la chiusura di una posizione di Orca restituisce capitale e commissioni insieme. Nelle importazioni da adesso in poi le commissioni diventano movimenti a parte (*REWARD POOL DI LIQUIDITA'*, come per Uniswap versione 3) e il capitale resta sullo scambio dell'NFT. I movimenti già in archivio non cambiano, la sezione *Pool di liquidità* le separa solo a video. Serve la chiave Helius.
+
+- **Pool di liquidità, il SOL dell'affitto delle posizioni Orca**: l'affitto dei conti di una posizione non finisce più dentro lo scambio contro l'NFT. Nelle transazioni importate da adesso due giroconti lo portano nel sottowallet *Deposito cauzionale* e lo riportano indietro alla chiusura, senza effetti fiscali.
+
+- **Pool di liquidità, l'affitto delle posizioni di Raydium e Meteora**: lo stesso vale per Raydium CLMM e Meteora DLMM. Il *Deposito cauzionale* è uno solo per tutti i protocolli e si tiene per conto della posizione. Sono riconosciute solo le forme verificate su transazioni vere.
+
+- **Staking nativo di Solana**: nelle transazioni importate da adesso la delega porta il SOL nel sottowallet *Staking SOL* e il prelievo lo riporta nel wallet, con due giroconti senza effetti fiscali. Quello che torna in più del capitale è una ricompensa *STAKING REWARD*, valutata al prezzo del momento del prelievo. Lo staking liquido (Jito, Marinade e simili) resta come prima.
+
+- **Token a saldo variabile (stETH, AMPL)**: nelle transazioni importate da adesso l'interesse di questi token si registra al primo movimento successivo, come *STAKING REWARD*, leggendo sulla blockchain il saldo a fine del blocco prima. Se il saldo è più basso si scrive un prelievo da classificare con una nota. Una differenza che non può essere un interesse non si scrive.
+
+- **Giacenze a data, confronto con la blockchain anche per Solana**: scegliendo un singolo wallet Solana la tabella mostra la colonna *Qta Blockchain* con il saldo di oggi di SOL e dei token letto da Helius con la tua ApiKey. Vale solo per la data di oggi. Se la differenza si spiega con l'affitto dei conti token, la cella lo dice e non si colora.
+
+- **Binance, avviso sui file Auto-Invest**: prima di scegliere i file di dettaglio Auto-Invest il programma spiega cosa scrive da solo e cosa ricostruisce.
+
+- **Scambi differiti abbinati all'importazione, elencati nel resoconto**: il resoconto dell'importazione elenca gli scambi che il programma ha formato da solo unendo un prelievo e un deposito vicini nel tempo e nel valore.
+
+- **Le risposte ai messaggi nel log**: ogni risposta data a un messaggio del programma finisce nel file di log, così con *Invia log* si ricostruisce la storia delle scelte. Tutti i messaggi hanno la stessa veste, con le icone e il tema del programma. Il testo scritto nei campi non viene mai registrato.
+
+**Correzione di bug**
+
+- **Binance, lo scambio fatto dalle pool del Liquid Swap**: alla fine dell'importazione il programma ricava lo scambio fatto dalla pool, uno per ogni ritiro, e chiede se registrarlo: nessuno scambio si scrive senza conferma. Da *Verifica Saldi Negativi* il pulsante *Scambi delle pool* ripropone quelli che mancano ed elenca i ritiri che il programma non sa ricostruire.
+
+- **Solana, transazioni con la sola commissione**: una transazione che apre un conto token o una delega di staking, senza altre gambe, non è più segnalata come «Transazione non contemplata» e scrive la riga della commissione. Il SOL del programma torna così con quello della blockchain.
+
+- **Solana, SOL dei conti token che rendono lamport in eccesso**: nelle transazioni importate da adesso il programma tiene conto, per ogni conto token, di quanto affitto ha lasciato fuori, e dal deposito toglie al massimo quello. Il SOL non viene più contato due volte.
+
+- **Giacenze a data, conti ether.fi Cash**: la colonna *Qta Blockchain* non confronta più i conti ether.fi Cash, i cui fondi stanno nel collaterale del protocollo e che mostravano differenze inesistenti.
+
 ## Versione 1.0.66.13
 
 Questa versione porta la nuova sezione delle pool di liquidità, molte reti in più importabili senza ApiKey dai nodi pubblici e le pool del Liquid Swap di Binance. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

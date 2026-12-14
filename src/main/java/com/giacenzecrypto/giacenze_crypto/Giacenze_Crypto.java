@@ -113,7 +113,7 @@ public class Giacenze_Crypto {
         ProfiliUtente.Scelta sceltaProfilo = ProfiliUtente.Risolvi(VarStatiche.getCartellaComune(), ProfiliUtente.DaArgomenti(avvio.puliti()));
         if (sceltaProfilo.errore() != null) {
             SplashAvvio.chiudi();
-            JOptionPane.showMessageDialog(null, sceltaProfilo.errore(), "Profilo", JOptionPane.WARNING_MESSAGE);
+            Dialoghi.showMessageDialog(null, sceltaProfilo.errore(), "Profilo", JOptionPane.WARNING_MESSAGE);
             System.exit(0);
         }
         VarStatiche.setCartellaProfilo(ProfiliUtente.CartellaDi(VarStatiche.getCartellaComune(), sceltaProfilo.profilo()));
@@ -156,7 +156,7 @@ public class Giacenze_Crypto {
                 messaggio = "Attenzione, non è stato possibile aprire il database, questa sessione verrà terminata!!\n"
                         + "Dettaglio errore: " + DatabaseH2.getUltimaEccezioneConnessione();
             }
-            JOptionPane.showConfirmDialog(
+            Dialoghi.showConfirmDialog(
                     null,
                     messaggio,
                     "Attenzione",
@@ -175,6 +175,7 @@ public class Giacenze_Crypto {
             SplashAvvio.fase(SplashAvvio.Fase.AMBIENTE);
             LoggerGC.init();
             LoggerGC.installaLogPulsantiGlobale();
+            LoggerGC.installaLogFinestre();
 
             //Profilo appena creato come copia o da un backup: prima il backup iniziale (movimenti, opzioni, documenti...),
             //poi le preferenze copiate dal profilo di origine, che aggiungono solo quello che il backup non ha (il tema
@@ -192,12 +193,13 @@ public class Giacenze_Crypto {
             if (Principale.tema == null) {
                 Principale.tema = "Chiaro";
             }
+            AppDialog.TemaPronto = true;
 
             impostaFontGlobale(fontFamily, fontSize);
         } catch (Throwable t) {
             SplashAvvio.chiudi();
             t.printStackTrace();
-            JOptionPane.showConfirmDialog(
+            Dialoghi.showConfirmDialog(
                     null,
                     "Attenzione, errore durante l'avvio del programma, questa sessione verrà terminata!!\n"
                             + "Dettaglio errore: " + t,
@@ -354,7 +356,7 @@ public class Giacenze_Crypto {
 
         if (dir.getPath().contains("..") || dir.getPath().contains(";") || dir.getPath().contains("|")) {
             SplashAvvio.chiudi();
-            JOptionPane.showConfirmDialog(
+            Dialoghi.showConfirmDialog(
                     null,
                     "Attenzione! il parametro passato a --workdir '" + workingDir + "' non è valido!\n Il Programma verrà terminato.",
                     "Attenzione",
@@ -367,7 +369,7 @@ public class Giacenze_Crypto {
 
         if (dir.isFile()) {
             SplashAvvio.chiudi();
-            JOptionPane.showConfirmDialog(
+            Dialoghi.showConfirmDialog(
                     null,
                     "Attenzione! il parametro passato a --workdir '" + workingDir + "' non è un file e non una directory!\n Il Programma verrà terminato.",
                     "Attenzione",
@@ -382,7 +384,7 @@ public class Giacenze_Crypto {
             boolean created = dir.mkdirs();
             if (!created) {
                 SplashAvvio.chiudi();
-                JOptionPane.showConfirmDialog(
+                Dialoghi.showConfirmDialog(
                         null,
                         "Attenzione! non è possibile creare la directory specificata : '" + workingDir + "'\n Il Programma verrà terminato.",
                         "Attenzione",
@@ -397,7 +399,7 @@ public class Giacenze_Crypto {
         if (!dir.canWrite()) {
             System.err.println("La directory specificata non è scrivibile: " + dir.getAbsolutePath());
             SplashAvvio.chiudi();
-            JOptionPane.showConfirmDialog(
+            Dialoghi.showConfirmDialog(
                     null,
                     "Attenzione! La directory specificata : '" + workingDir + "' non è scrivibile\n Il Programma verrà terminato.",
                     "Attenzione",
@@ -420,7 +422,7 @@ public class Giacenze_Crypto {
                             .toURI()
             ).getParentFile().toPath().toString();
         } catch (URISyntaxException e) {
-            JOptionPane.showConfirmDialog(
+            Dialoghi.showConfirmDialog(
                     null,
                     "Attenzione! non è possibile recuperare la path del file Jar principale!\n Il Programma verrà terminato.",
                     "Attenzione",

@@ -429,7 +429,7 @@
     },
     "sottoWalletPool": {
       "type": "array",
-      "description": "Sotto-wallet di walletSpecularePerCausale che sono pool interne dell'exchange senza token di ricevuta: a fine importazione lo scambio fatto dalla pool fra versamento e ritiro diventa un movimento. #sottowalletpool",
+      "description": "Sotto-wallet di walletSpecularePerCausale che sono pool interne dell'exchange senza token di ricevuta: a fine importazione il programma ricava lo scambio fatto dalla pool fra versamento e ritiro e chiede se registrarlo come movimento. #sottowalletpool",
       "items": { "type": "string" }
     },
     "girocontoFiat": {

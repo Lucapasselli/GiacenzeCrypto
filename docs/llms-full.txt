@@ -1082,6 +1082,15 @@ totale dei costi di carico*. Per quanto riguarda il valore di fine anno, tenere 
 token potrebbero essere stati valorizzati: guardare la Tabella 2 per il dettaglio e assegnare un prezzo
 alla moneta.
 
+**L'anno in corso.** Il rigo dell'anno in corso non è un anno chiuso: la sua plusvalenza latente e il suo valore di fine anno
+usano i prezzi di adesso di Binance e DefiLlama, scaricati quando si preme **Calcola**
+e mai salvati fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, e le monete che non hanno un
+prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sulla tabella si vede a
+che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, il rigo
+dell'anno in corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. La casella
+**Non calcolare l'anno corrente** lo esclude dal calcolo e evita di scaricare i prezzi di tutte le monete in giacenza, che è la
+parte più lenta dell'elaborazione.
+
 **Tabella 2** — selezionando una riga della Tabella 1 compare la composizione dei wallet token per token
 per l'anno selezionato (e, se è attivo il calcolo per gruppo wallet, gruppo per gruppo). Anche qui si
 vedono plusvalenze e minusvalenze, realizzate e latenti, e le rimanenze di fine anno. Nella colonna
@@ -1507,12 +1516,21 @@ quella vera.
   l'archivio, **rossa** se è diversa. Un saldo che non si riesce a leggere è *n.d.* e non viene mai mostrato come zero.
   Si confronta il solo sotto-wallet *Wallet*, cioè l'indirizzo sulla blockchain: monete messe in una farm o in garanzia
   hanno lasciato l'indirizzo e non fanno parte del confronto.
+  Un conto *ether.fi Cash* non si confronta: i suoi fondi stanno nel collaterale del protocollo e non all'indirizzo.
   Su **BSC** le quantità alle date passate si leggono con la ApiKey NodeReal (*Opzioni - ApiKey*), la stessa che serve
   per importare BSC. L'unico nodo pubblico gratuito che dava lo storico di BSC è quello di Blast API, un servizio che ha
   chiuso e risponde ancora per poco: quando smette, senza la chiave le quantità passate di BSC restano *n.d.*.
 - **Qta OKX**: scegliendo il wallet di OKX con sotto-wallet *Tutti*, il confronto usa i saldi riportati dalle operazioni già
   scaricate, alla data scelta, senza collegamento alla rete.
 - **Qta Binance**: lo stesso per Binance, ma **solo per la data di oggi**, perché Binance non fornisce lo storico dei saldi.
+- **Qta Blockchain su Solana**: scegliendo un singolo wallet Solana con sotto-wallet *Wallet* (o *Tutti*, se il wallet non ne
+  ha altri), il programma legge da Helius il saldo di SOL e dei token e lo mette accanto a *Qta*. Serve la ApiKey Helius
+  (*Opzioni - ApiKey*), la stessa dell'importazione, e vale **solo per la data di oggi**, perché Solana non conserva uno
+  storico dei saldi. Il SOL comprende anche quello incartato (wSOL). Ogni conto token trattiene circa 0,00203928 SOL di
+  affitto che non fanno parte del saldo del wallet. Se il programma ha più SOL del saldo vero e la differenza è proprio
+  l'affitto di alcuni conti, la cella porta in coda *(+ la differenza, affitto conti token)* e non si colora. Ogni altra
+  differenza resta un numero, verde o rosso come per le altre reti. Gli NFT e i token che nell'archivio non hanno
+  l'indirizzo del mint non si confrontano e la cella resta vuota.
 
 Anche il dettaglio dei movimenti ha la colonna di confronto, riga per riga, e *Sistema Qta Residua* propone come
 giacenza finale quella letta dalla fonte esterna.
@@ -1573,9 +1591,12 @@ Non compaiono le posizioni aperte con la versione 1.0.66 né quelle di Binance, 
 **Perché devo premere Calcola?** Il calcolo scarica i prezzi e può richiedere tempo, quindi parte solo quando lo chiedi. Dopo
 una modifica che cambia i valori compare l'avviso rosso che ricorda di premere *Calcola*.
 
-**Perché con la data di oggi è più lento?** Per oggi non esiste una quotazione già salvata, quindi il programma cerca i prezzi
-attuali dei token che non ne hanno. La prima volta può richiedere anche più di un minuto se ci sono molti token senza prezzo.
-Per una data passata i prezzi trovati, e quelli non trovabili, vengono ricordati e le volte dopo il calcolo è rapido.
+**Come si valuta la data di oggi?** Per oggi non esiste una quotazione già salvata, quindi il programma scarica in una o due
+chiamate i prezzi di adesso di Binance e DefiLlama, in un paio di secondi, e li tiene in memoria per dieci minuti senza salvarli
+fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, che si riconosce dalla colonna del prezzo e
+dall'ora scritta passando il mouse sul totale. I token che non hanno un prezzo di adesso usano l'ultimo prezzo salvato, o lo
+cercano come per una data passata, e solo per questi il calcolo può richiedere più tempo. Senza connessione si usano solo i
+prezzi già salvati. Il prezzo di adesso non è un prezzo fiscale: serve solo a vedere il valore di oggi.
 
 **Perché un token ha quantità negativa?** Perché in archivio ci sono più uscite che entrate: di solito manca un deposito, un
 acquisto o un trasferimento, oppure un'importazione è incompleta. Il dettaglio con *Mostra solo Qta residue negative* mostra
@@ -1608,7 +1629,7 @@ con le sue opzioni e i suoi periodi, descritto nel manuale
   movimenti di un wallet sono incompleti.
 - **Il grafico** usa prezzi giornalieri solo per il disegno.
 - **Il confronto con la blockchain** vale per i wallet DeFi su reti supportate e per le date in cui un nodo pubblico
-  conserva lo storico. Dove non è disponibile la colonna non compare.
+  conserva lo storico (su Solana solo per oggi). Dove non è disponibile la colonna non compare.
 
 [Torna all'elenco dei manuali](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/index.html)
 
@@ -1971,7 +1992,7 @@ no.
 - **Movimenti non classificati.** Più ce ne sono, meno il numero è affidabile: la nota lo ricorda.
 - **Commissioni in euro.** Entrano nello speso solo se il programma le ha collegate a un unico acquisto.
 - **Prezzo alla data.** I profitti/perdite dei token che si possiedono usano lo stesso prezzo della tabella per la data
-  scelta. Con la data di oggi il prezzo è quello attuale. Se il token non ha prezzo, la colonna resta vuota. Con giacenza
+  scelta. Con la data di oggi il prezzo è quello di adesso (lo stesso della tabella, tenuto in memoria per dieci minuti e mai salvato). Se il token non ha prezzo, la colonna resta vuota. Con giacenza
   zero non serve nessun prezzo.
 - **Nessuna distinzione fra periodi.** Il calcolo parte dal primo movimento dell'archivio, a prescindere dall'anno.
 
@@ -3141,6 +3162,9 @@ programma conservasse i file, o inseriti a mano). Anche le copie sono di sola le
 come PDF ed Excel. Nel dettaglio della dichiarazione una riga le riassume e un doppio clic apre la loro
 cartella.
 
+Il rigo dell'anno in corso del quadro T/RT non si può stampare né archiviare: i suoi valori seguono i prezzi di adesso e cambiano
+a ogni calcolo, quindi non sono una dichiarazione che si possa conservare. Il quadro W/RW non ha questo limite.
+
 Una nuova stampa identica all'ultima archiviata per lo stesso anno propone di aprire quella invece di
 crearne una copia. Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza
 mai sovrascrivere o cancellare quelle già presenti.
@@ -3839,6 +3863,47 @@ spiegazione compare nel dettaglio del movimento e nel *Giro di un movimento*.
 Nella *Dashboard* la restituzione non conta come cashout, perché nessun euro esce. Il token di debito
 che la piattaforma brucia alla restituzione si classifica da solo (vedi [Token di debito AAVE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#token-di-debito-aave)).
 
+## Lo staking nativo di Solana
+
+Chi delega SOL a un validatore li mette in un *conto di staking* che controlla lui. Il SOL lascia il wallet, e le ricompense
+maturano dentro il conto senza nessuna transazione.
+
+- **Importazioni da adesso in poi**: alla delega due giroconti portano il SOL dal wallet al sottowallet *Staking SOL*, e al
+  prelievo lo riportano indietro. Il saldo del wallet resta uguale a quello della blockchain e il SOL in staking si vede con un
+  nome che dice cos'è. Prima la delega era un prelievo da classificare e il prelievo un deposito nuovo, senza costo di carico.
+- Un giroconto fra sottowallet dello stesso wallet non ha effetti fiscali: nessuna plusvalenza e il costo di carico resta quello
+  di prima.
+- **La ricompensa si registra al prelievo**: quello che torna in più del capitale versato diventa un movimento *STAKING REWARD*
+  in SOL, valutato al prezzo di quel momento. Mentre il SOL è in staking non si scrive niente.
+- **Prima il capitale**: un prelievo restituisce capitale finché ce n'è. Un prelievo parziale da un conto ancora attivo conta
+  quindi come capitale, e la ricompensa compare quando il capitale è finito, di solito alla chiusura del conto. Il totale delle
+  ricompense è lo stesso.
+- **Un conto di staking alla volta**: il capitale si tiene per conto, quindi chiuderne uno non consuma quello di un altro.
+  L'indirizzo del conto è nel campo dati dei movimenti.
+- **Cosa resta com'è**: un conto delegato con una versione precedente (il prelievo è un deposito di SOL come prima), la divisione,
+  l'unione e il cambio di autorità di un conto, e lo staking liquido (Jito, Marinade e simili), dove si riceve un token.
+  Una transazione che non si riconosce per intero non si tocca.
+- Il resoconto dell'importazione di una transazione dice quanti movimenti riguardano lo staking.
+
+## I token a saldo variabile (stETH e simili)
+
+Alcuni token cambiano quantità da soli, senza nessun trasferimento: lo stETH cresce a ogni rebase, l'AMPL cresce e cala. L'archivio resta
+indietro rispetto alla blockchain finché il token non si muove.
+
+- **L'interesse si registra al primo movimento successivo del token**, come per gli aToken di AAVE: per ogni movimento il programma legge sulla
+  blockchain il saldo del wallet a fine del blocco prima, e la differenza con quello dell'archivio diventa un movimento *STAKING REWARD*
+  che entra subito prima del movimento, valutato al prezzo di quel momento.
+- **Se il saldo sulla blockchain è più basso** (taglio di un validatore, ribasamento negativo, ma anche un'uscita non importata) si scrive
+  un prelievo **da classificare**, con una nota che dice da dove viene. Il programma non può sapere se è una cessione o una perdita.
+- Tra due movimenti il programma resta più basso della blockchain, e il maturato non ancora registrato al 31/12 non entra nel W/RW.
+- Una differenza sotto 0,000001 è un arrotondamento (lo stETH perde 1-2 wei a ogni trasferimento) e non si scrive. Una differenza che non può
+  essere un interesse (oltre il 25% annuo del saldo, o con saldo zero nell'archivio) non si scrive: sarebbe un movimento mancante. Un saldo
+  che non si riesce a leggere non scrive niente e viene detto nel log.
+- **Solo per le importazioni da adesso in poi**, sulle reti con i nodi che conservano lo storico, e mai negli anni con una dichiarazione
+  definitiva. I token sono in `config/varie/TokenRebasing.json` (oggi stETH e AMPL su Ethereum), che si può completare.
+- Non sono qui i token che non cambiano quantità (wstETH, rETH) né gli aToken di AAVE.
+- Il resoconto dell'importazione di una transazione dice quanti movimenti sono interessi o cali di questi token.
+
 ## La sezione Pool di liquidità
 
 La scheda *Analisi Crypto – Pool di liquidità* raccoglie le posizioni nelle pool ricavate dai movimenti, aperte e chiuse,
@@ -3871,18 +3936,24 @@ con il ritiro che porta via tutta la liquidità, con la stessa regola dello scam
 
 ### Le colonne
 
+La tabella delle posizioni mostra nove colonne: *Famiglia*, *Pool*, *Periodo* (dal primo versamento alla chiusura, o «aperta»),
+*Versato*, *Ritirato* (con le commissioni raccolte), *Valore attuale*, *Risultato*, *Rispetto al tenere* e *Plusvalenze fiscali*.
+Token, rete, wallet, commissioni, costi di rete, *Se tenuti fermi* e *Pool contro tenere fermi* sono nel dettaglio sotto la
+tabella, per la riga selezionata. Le voci qui sotto valgono per la tabella e per il dettaglio.
+
 - *Versato* e *Ritirato*: il valore dei token versati quando sono entrati e dei token ritirati quando sono usciti, come li ha
   prezzati il programma nei movimenti.
 - *Commissioni*: le commissioni raccolte dalle posizioni NFT (*REWARD POOL DI LIQUIDITA'*), al valore di quando sono arrivate.
   Si attribuiscono alla posizione della stessa transazione, o all'unica posizione aperta sulla stessa pool dello stesso
   wallet. Se le posizioni possibili sono più di una la riga finisce fra i problemi, mai attribuita a caso. Nei token LP le
-  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira.
+  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira. Per le posizioni di Orca su Solana
+  vedi [Le commissioni di Orca](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#pool-commissioni-orca).
 - *Costi di rete*: le commissioni pagate alla rete nelle transazioni della posizione.
 - *Valore attuale*: per una posizione aperta, il valore di oggi del token della posizione (per gli NFT lo stesso calcolo di
   [Il valore della posizione a una data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#valore-posizione), per gli LP il prezzo del token). Per una pool interna è una
   stima: le monete versate e non ancora ritirate, senza gli scambi che la pool ha fatto nel frattempo.
 - *Risultato*: ritirato più commissioni (più il valore attuale se è aperta), meno versato e costi di rete.
-- *Se tenuti fermi*, *Perdita impermanente*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
+- *Se tenuti fermi*, *Pool contro tenere fermi*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
   sotto.
 - *Plusvalenze fiscali*: la somma delle plusvalenze che il calcolo ha scritto sulle righe della posizione. È un dato a parte e
   non si somma al risultato: dipende dal costo di carico dei token e dalle opzioni (ad esempio *NFT delle posizioni di
@@ -3891,14 +3962,60 @@ con il ritiro che porta via tutta la liquidità, con la stessa regola dello scam
 I valori che chiedono un prezzo si calcolano in sottofondo dopo che la tabella è comparsa: la riga sotto i filtri dice a che
 punto è. Un valore senza prezzo è *n.d.*, mai zero.
 
+Le posizioni **aperte** si valutano ai prezzi di adesso, scaricati in sottofondo da Binance e DefiLlama e tenuti in memoria per
+dieci minuti, senza mai salvarli fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso. Se anche una
+sola moneta di una posizione non ha un prezzo di adesso, tutta la posizione usa l'ultimo prezzo salvato e il dettaglio lo dice,
+così in una posizione non si mescolano due insiemi di prezzi. Senza connessione si usa sempre l'ultimo prezzo salvato. Le
+posizioni chiuse si valutano alla chiusura, come prima.
+
+### Le commissioni di Orca
+
+Su Solana la chiusura di una posizione di Orca restituisce al wallet il capitale e le commissioni nella stessa transazione, e il
+wallet vede solo il totale: i movimenti importati hanno una quantità sola per token. Il programma legge le due parti dalla
+transazione, con le quantità esatte (serve la chiave Helius e la rete).
+
+- **Importazioni da adesso in poi**: le commissioni diventano movimenti a parte, come per le posizioni EVM (campo 5 *REWARD POOL
+  DI LIQUIDITA'*, campo 18 *DAI - Reward da Piattaforma Defi*, che segue la casella *Reward*). Il capitale resta sullo scambio
+  dell'NFT con quantità e valore ridotti delle commissioni, e l'NFT si divide fra le gambe in proporzione ai valori nuovi. Una
+  raccolta senza ritiro trasforma il deposito che porta esattamente quelle commissioni. Tutto o niente per transazione: senza
+  chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione definitiva
+  le righe restano come l'importazione le ha scritte.
+- **Movimenti già in archivio**: non si toccano. La scheda legge le commissioni dalla blockchain e le sposta a video da *Ritirato* a
+  *Commissioni*, valutate al prezzo della transazione. *Risultato* e *Rispetto al tenere* non cambiano, cambia come si dividono
+  e *Pool contro tenere fermi*. Il dettaglio dice quanto è stato letto, o quali transazioni non si sono potute leggere. Le
+  transazioni che hanno già le commissioni in movimenti a parte non si leggono: le due cose non si sommano mai.
+- Le ricompense di Orca (`collect_reward`) non sono separate: restano dentro il capitale.
+
+### Il SOL dell'affitto delle posizioni su Solana
+
+Aprire una posizione di liquidità su Solana costringe il wallet a versare qualche millesimo di SOL (per Meteora circa 0,02) come affitto dei
+conti della posizione, e la chiusura lo restituisce. Sulla blockchain si vede uscire e rientrare, ma è sempre del wallet.
+
+- **Importazioni da adesso in poi**: l'affitto non entra più nello scambio contro l'NFT. Due giroconti lo portano dal wallet al
+  sottowallet *Deposito cauzionale* all'apertura, e lo riportano indietro alla chiusura. Il saldo del wallet resta uguale a
+  quello della blockchain, e il SOL parcheggiato si vede con un nome che dice cos'è. Il sottowallet è uno solo per tutti i protocolli.
+- **Protocolli riconosciuti**, ognuno verificato su transazioni vere: *Orca*, *Raydium CLMM* (posizioni con NFT Token-2022: mint e posizione
+  personale) e *Meteora DLMM* (conto della posizione, aperto con *initialize_position* o *initialize_position_pda* e chiuso con
+  *close_position_if_empty*). Gli altri conti che il wallet crea (tick array, bin array, protocol position) non si riconoscono come
+  rimborsabili e restano nello scambio, come una spesa. Le versioni non ancora verificate restano come prima.
+- **Il deposito si tiene conto per conto**, quindi una posizione vecchia non consuma il deposito di una nuova.
+- Un giroconto fra sottowallet dello stesso wallet non ha effetti fiscali: nessuna plusvalenza e il costo di carico resta quello di prima.
+- Su Orca il mint dell'NFT delle posizioni classiche non si rimborsa mai, quindi non passa dal sottowallet: resta nello scambio, come una spesa.
+- **Posizione aperta con una versione precedente**: l'affitto è già dentro lo scambio di apertura. La chiusura non riporta niente dal
+  sottowallet e il rimborso torna nello scambio come prima, così apertura e chiusura restano coerenti.
+- I movimenti già in archivio non si toccano.
+- Il resoconto dell'importazione di una transazione dice quanti movimenti spostano l'affitto.
+
 ### Il confronto col tenere fermi i token
 
 Il confronto valuta tutto alla stessa data: la chiusura, o oggi se la posizione è aperta.
 
 - *Se tenuti fermi*: il valore a quella data dei token versati, come se fossero rimasti nel wallet.
-- *Perdita impermanente*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
-  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni.
-- *Rispetto al tenere*: la perdita impermanente più le commissioni, valutate alla stessa data.
+- *Pool contro tenere fermi*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
+  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni raccolte a parte. È positivo se la pool
+  ha reso più dei token fermi. Non è la perdita impermanente in senso stretto: dentro ci sono i rendimenti dei vault e le
+  commissioni già nel token LP, e conta anche l'uscita con token diversi da quelli versati.
+- *Rispetto al tenere*: *Pool contro tenere fermi* più le commissioni raccolte a parte, valutate alla stessa data.
 
 Alla chiusura i prezzi dei token ricevuti sono già nelle righe del ritiro, quindi di solito non serve cercarne altri.
 
@@ -3908,14 +4025,14 @@ rete 5 €.
 
 - *Risultato* = 4.200 + 150 − 4.000 − 5 = 345 €.
 - *Se tenuti fermi* = 1 × 2.500 + 2.000 = 4.500 €.
-- *Perdita impermanente* = 4.200 − 4.500 = −300 €.
+- *Pool contro tenere fermi* = 4.200 − 4.500 = −300 €.
 - *Rispetto al tenere* = −300 + 0,06 × 2.500 = −300 + 150 = −150 €.
 
 La posizione ha guadagnato 345 € rispetto a quanto versato, ma tenere fermi ETH e USDC avrebbe reso 150 € in più.
 
 ### Le schede
 
-- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet. Selezionando una posizione, sotto
+- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet, il campo *Cerca* (cerca il testo in tutte le colonne che si vedono) e il filtro per colonna col tasto destro sull'intestazione. Il pulsante *Info* mostra o nasconde la spiegazione che sta in cima alla scheda. Selezionando una posizione, sotto
   compaiono le sue operazioni (apertura, versamenti, ritiri, chiusura, commissioni). Le righe di una stessa transazione sono
   un'operazione sola: l'apertura di una posizione con due token è una riga.
 - **Tutte le operazioni**: le operazioni delle posizioni mostrate, in ordine di data.
@@ -5169,10 +5286,14 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   trasferimento interno sul sotto-wallet **Liquid Swap**, che è nello stesso gruppo wallet, e tornano su
   *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
   La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
-  ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma registra questo
-  scambio sul sotto-wallet, uno per ogni ritiro, nello stesso secondo del ritiro e prima di lui: il
-  sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta. La
-  rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due monete.
+  ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma ricava questo
+  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto elenca gli
+  scambi ricavati e chiede se registrarli. *Registrali* li scrive sul sotto-wallet, nello stesso
+  secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla
+  moneta data a quella ricevuta. *Più tardi*, o la chiusura della finestra, non scrive niente e la
+  domanda torna alla prossima importazione. *Lasciali così* non scrive niente e quei ritiri non
+  vengono più proposti all'importazione. La rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due
+  monete.
   Per esempio, con due pool che hanno una moneta in comune: nella pool DOT/BUSD si versano 100 BUSD e
   10 DOT e se ne ritirano 99 BUSD e 10,1 DOT, quindi lo scambio registrato dà 1 BUSD e riceve 0,1 DOT.
   Nella pool DOT/USDT si versano 50 USDT e 5 DOT e se ne ritirano 50,5 USDT e 4,95 DOT, quindi lo
@@ -5183,12 +5304,20 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   nemmeno i ritiri che restituiscono più di entrambe le monete versate, o meno di entrambe, come
   succede se la pool trattiene le commissioni, perché non sono uno scambio. Per quelle pool la
   differenza resta sul sotto-wallet, la parte negativa compare fra le giacenze negative e il resoconto
-  dell'importazione conta i ritiri che lasciano una moneta negativa. Uno scambio con la data in un anno con una dichiarazione definitiva non
-  si registra da solo, il resoconto chiede se registrarlo. I compensi della pool (*Swap Farming
+  dell'importazione conta i ritiri che lasciano una moneta negativa. Se uno degli scambi ha la data in un anno con una
+  dichiarazione definitiva la domanda lo dice. I compensi della pool (*Swap Farming
   Rewards*) arrivano a parte e diventano ricompense.
+  Quando una giacenza negativa è sul sotto-wallet di una pool, la scheda *Verifica Saldi Negativi*
+  lo dice sotto il dettaglio dei movimenti. Per queste giacenze *Sistema Qta Residua* aggiunge una
+  rettifica, che non corrisponde a quello che la pool ha fatto. Il pulsante *Scambi delle pool*
+  apre il ripiego guidato, che elenca in alto gli scambi che si possono ricostruire e non sono
+  registrati, anche quelli lasciati o cancellati, da spuntare e confermare. In basso elenca i ritiri
+  che il programma non sa ricostruire, con il motivo: per questi non propone niente e vanno
+  sistemati a mano, per esempio con un movimento di scambio sul sotto-wallet della pool.
   Fino alla versione 1.021 della configurazione queste righe erano scartate come sconosciute, e fino
-  alla versione 1.0.66 del programma lo scambio non veniva registrato: reimportando lo stesso file
-  entrano le righe e gli scambi che mancano, e i movimenti già importati non si duplicano.
+  alla versione 1.0.66 del programma lo scambio non veniva ricavato: reimportando lo stesso file
+  entrano le righe che mancano, il programma propone gli scambi e i movimenti già importati non si
+  duplicano.
 - **Le operazioni dei bot di trading** si trovano solo in questo file, non nelle API.
 - **P2P, Options e Alpha** hanno export a parte (*C2C History*, lo storico delle Options, quello di
   Binance Alpha) che il programma non legge: se li si è usati e dopo l'import mancano movimenti, vanno
@@ -5333,6 +5462,8 @@ Il risultato è un gran numero di movimenti da classificare.
 indice) e **Redemption** (i riscatti). Si importano con la voce *Dettaglio Auto-Invest*, **dopo** il
 file delle transazioni, scegliendoli **tutti insieme** nella finestra di selezione (anche se Binance li
 ha divisi in più parti). Chi non ha mai usato piani legati a un indice avrà solo il file Subscription.
+Prima della scelta dei file il programma mostra un avviso che riassume cosa scrive da solo e cosa
+ricostruisce, come descritto qui sotto: si prosegue con *Scegli i file*.
 
 **I file si possono rinominare.** Il programma riconosce il tipo di ciascun file dal contenuto (la prima
 riga), non dal nome. Il fuso orario invece Binance lo scrive solo nel nome (per esempio `UTC2`): se un
@@ -8359,7 +8490,7 @@ avviene prima di ogni altra elaborazione delle righe.
 
 ### La causale `SCAMBIO DIFFERITO` e `minutiScambioDifferito`
 
-Alcune operazioni (l'Auto-Invest di Binance, un recupero fondi, una redistribuzione di token) mostrano nel CSV due righe indipendenti — un prelievo e un deposito, spesso di monete diverse — che in realtà sono le due metà dello stesso scambio, avvenuto "dietro le quinte" dell'exchange. Mappando la causale su `SCAMBIO DIFFERITO` (invece che su `TRASFERIMENTO-CRYPTO`) quella riga entra anche nella ricerca automatica di abbinamento a fine import: se, fra tutte le righe `SCAMBIO DIFFERITO` di questa importazione, un prelievo trova un deposito entro `minutiScambioDifferito` minuti e con un controvalore che non si scosta di oltre il 10%, i due movimenti vengono trasformati in un vero scambio (trasferimento verso una piattaforma fittizia, scambio, trasferimento di ritorno) invece di restare due movimenti scollegati.
+Alcune operazioni (l'Auto-Invest di Binance, un recupero fondi, una redistribuzione di token) mostrano nel CSV due righe indipendenti — un prelievo e un deposito, spesso di monete diverse — che in realtà sono le due metà dello stesso scambio, avvenuto "dietro le quinte" dell'exchange. Mappando la causale su `SCAMBIO DIFFERITO` (invece che su `TRASFERIMENTO-CRYPTO`) quella riga entra anche nella ricerca automatica di abbinamento a fine import: se, fra tutte le righe `SCAMBIO DIFFERITO` di questa importazione, un prelievo trova un deposito entro `minutiScambioDifferito` minuti e con un controvalore che non si scosta di oltre il 10%, i due movimenti vengono trasformati in un vero scambio (trasferimento verso una piattaforma fittizia, scambio, trasferimento di ritorno) invece di restare due movimenti scollegati. La scelta della coppia la fa il programma, quindi il resoconto dell'importazione elenca ogni scambio abbinato così (data, exchange, monete date e ricevute, minuti fra le due righe): annullando la classificazione di uno dei due movimenti la coppia torna da classificare.
 
 `SCAMBIO DIFFERITO` va sempre aggiunta anche a `causaliChiuse` (è un movimento a gamba singola, come `TRASFERIMENTO-CRYPTO`).
 
@@ -8564,7 +8695,7 @@ Tre cose da sapere:
 
 **Tipo:** elenco di nomi | **Default:** assente
 
-I sotto-wallet di `walletSpecularePerCausale` che sono **pool interne** dell'exchange, cioè pool di liquidità senza un token di ricevuta (il Liquid Swap di Binance). Le monete versate vanno sul sotto-wallet con la gamba speculare e tornano al ritiro, ma la pool le restituisce in proporzioni diverse da quelle versate, perché nel frattempo ne ha scambiata una parte. Con questa chiave, alla fine di ogni importazione, il programma ricostruisce le pool dalle righe del sotto-wallet e per ogni ritiro registra lo **scambio fatto dalla pool**, nello stesso secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta.
+I sotto-wallet di `walletSpecularePerCausale` che sono **pool interne** dell'exchange, cioè pool di liquidità senza un token di ricevuta (il Liquid Swap di Binance). Le monete versate vanno sul sotto-wallet con la gamba speculare e tornano al ritiro, ma la pool le restituisce in proporzioni diverse da quelle versate, perché nel frattempo ne ha scambiata una parte. Con questa chiave, alla fine di ogni importazione, il programma ricostruisce le pool dalle righe del sotto-wallet e per ogni ritiro ricava lo **scambio fatto dalla pool**. Non lo registra da solo: il resoconto dell'importazione elenca gli scambi ricavati e chiede se registrarli. Registrati, stanno nello stesso secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta.
 
 ```json
 "sottoWalletPool": ["Liquid Swap"]

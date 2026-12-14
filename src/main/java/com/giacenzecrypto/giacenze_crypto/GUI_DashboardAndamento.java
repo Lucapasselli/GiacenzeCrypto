@@ -140,7 +140,7 @@ final class GUI_DashboardAndamento {
     }
 
     /** Tema scuro riconosciuto dal colore dello sfondo, non dal nome: vale per qualunque tema. */
-    private static boolean Scuro() {
+    static boolean Scuro() {
         Color c = UIManager.getColor("TextField.background");
         if (c == null) return false;
         return (0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue()) < 128;

@@ -1078,6 +1078,15 @@ totale dei costi di carico*. Per quanto riguarda il valore di fine anno, tenere 
 token potrebbero essere stati valorizzati: guardare la Tabella 2 per il dettaglio e assegnare un prezzo
 alla moneta.
 
+**L'anno in corso.** Il rigo dell'anno in corso non è un anno chiuso: la sua plusvalenza latente e il suo valore di fine anno
+usano i prezzi di adesso di Binance e DefiLlama, scaricati quando si preme **Calcola**
+e mai salvati fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, e le monete che non hanno un
+prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sulla tabella si vede a
+che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, il rigo
+dell'anno in corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. La casella
+**Non calcolare l'anno corrente** lo esclude dal calcolo e evita di scaricare i prezzi di tutte le monete in giacenza, che è la
+parte più lenta dell'elaborazione.
+
 **Tabella 2** — selezionando una riga della Tabella 1 compare la composizione dei wallet token per token
 per l'anno selezionato (e, se è attivo il calcolo per gruppo wallet, gruppo per gruppo). Anche qui si
 vedono plusvalenze e minusvalenze, realizzate e latenti, e le rimanenze di fine anno. Nella colonna

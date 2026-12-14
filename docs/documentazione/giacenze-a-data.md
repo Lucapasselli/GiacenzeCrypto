@@ -349,12 +349,21 @@ quella vera.
   l'archivio, **rossa** se è diversa. Un saldo che non si riesce a leggere è *n.d.* e non viene mai mostrato come zero.
   Si confronta il solo sotto-wallet *Wallet*, cioè l'indirizzo sulla blockchain: monete messe in una farm o in garanzia
   hanno lasciato l'indirizzo e non fanno parte del confronto.
+  Un conto *ether.fi Cash* non si confronta: i suoi fondi stanno nel collaterale del protocollo e non all'indirizzo.
   Su **BSC** le quantità alle date passate si leggono con la ApiKey NodeReal (*Opzioni - ApiKey*), la stessa che serve
   per importare BSC. L'unico nodo pubblico gratuito che dava lo storico di BSC è quello di Blast API, un servizio che ha
   chiuso e risponde ancora per poco: quando smette, senza la chiave le quantità passate di BSC restano *n.d.*.
 - **Qta OKX**: scegliendo il wallet di OKX con sotto-wallet *Tutti*, il confronto usa i saldi riportati dalle operazioni già
   scaricate, alla data scelta, senza collegamento alla rete.
 - **Qta Binance**: lo stesso per Binance, ma **solo per la data di oggi**, perché Binance non fornisce lo storico dei saldi.
+- **Qta Blockchain su Solana**: scegliendo un singolo wallet Solana con sotto-wallet *Wallet* (o *Tutti*, se il wallet non ne
+  ha altri), il programma legge da Helius il saldo di SOL e dei token e lo mette accanto a *Qta*. Serve la ApiKey Helius
+  (*Opzioni - ApiKey*), la stessa dell'importazione, e vale **solo per la data di oggi**, perché Solana non conserva uno
+  storico dei saldi. Il SOL comprende anche quello incartato (wSOL). Ogni conto token trattiene circa 0,00203928 SOL di
+  affitto che non fanno parte del saldo del wallet. Se il programma ha più SOL del saldo vero e la differenza è proprio
+  l'affitto di alcuni conti, la cella porta in coda *(+ la differenza, affitto conti token)* e non si colora. Ogni altra
+  differenza resta un numero, verde o rosso come per le altre reti. Gli NFT e i token che nell'archivio non hanno
+  l'indirizzo del mint non si confrontano e la cella resta vuota.
 
 Anche il dettaglio dei movimenti ha la colonna di confronto, riga per riga, e *Sistema Qta Residua* propone come
 giacenza finale quella letta dalla fonte esterna.
@@ -415,9 +424,12 @@ Non compaiono le posizioni aperte con la versione 1.0.66 né quelle di Binance, 
 **Perché devo premere Calcola?** Il calcolo scarica i prezzi e può richiedere tempo, quindi parte solo quando lo chiedi. Dopo
 una modifica che cambia i valori compare l'avviso rosso che ricorda di premere *Calcola*.
 
-**Perché con la data di oggi è più lento?** Per oggi non esiste una quotazione già salvata, quindi il programma cerca i prezzi
-attuali dei token che non ne hanno. La prima volta può richiedere anche più di un minuto se ci sono molti token senza prezzo.
-Per una data passata i prezzi trovati, e quelli non trovabili, vengono ricordati e le volte dopo il calcolo è rapido.
+**Come si valuta la data di oggi?** Per oggi non esiste una quotazione già salvata, quindi il programma scarica in una o due
+chiamate i prezzi di adesso di Binance e DefiLlama, in un paio di secondi, e li tiene in memoria per dieci minuti senza salvarli
+fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, che si riconosce dalla colonna del prezzo e
+dall'ora scritta passando il mouse sul totale. I token che non hanno un prezzo di adesso usano l'ultimo prezzo salvato, o lo
+cercano come per una data passata, e solo per questi il calcolo può richiedere più tempo. Senza connessione si usano solo i
+prezzi già salvati. Il prezzo di adesso non è un prezzo fiscale: serve solo a vedere il valore di oggi.
 
 **Perché un token ha quantità negativa?** Perché in archivio ci sono più uscite che entrate: di solito manca un deposito, un
 acquisto o un trasferimento, oppure un'importazione è incompleta. Il dettaglio con *Mostra solo Qta residue negative* mostra
@@ -450,6 +462,6 @@ con le sue opzioni e i suoi periodi, descritto nel manuale
   movimenti di un wallet sono incompleti.
 - **Il grafico** usa prezzi giornalieri solo per il disegno.
 - **Il confronto con la blockchain** vale per i wallet DeFi su reti supportate e per le date in cui un nodo pubblico
-  conserva lo storico. Dove non è disponibile la colonna non compare.
+  conserva lo storico (su Solana solo per oggi). Dove non è disponibile la colonna non compare.
 
 [Torna all'elenco dei manuali](index.html)

@@ -968,8 +968,8 @@ private VoceImport voceSelezionata() {
     private File ScegliConfigurazioneDaProvare() {
         VoceImport voce = voceSelezionata();
         if (voce != null && voce.isJson() && voce.fileJson.exists()) {
-            Object[] opzioni = {"Usa la configurazione selezionata", "Scegli un altro file JSON...", "Annulla"};
-            int scelta = JOptionPane.showOptionDialog(this,
+            Object[] opzioni = {"Usa la configurazione selezionata", "Scegli un altro file JSON", "Annulla"};
+            int scelta = Dialoghi.showOptionDialog(this,
                     "Provare la configurazione selezionata (" + voce.fileJson.getName() + ")\n"
                     + "oppure un altro file JSON?",
                     "Prova della configurazione", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
@@ -1052,7 +1052,7 @@ private VoceImport voceSelezionata() {
                 continue;
             }
             Object[] opzioni = {"Salta il file", "Importa comunque"};
-            int scelta = JOptionPane.showOptionDialog(this, messaggio, "File non riconosciuto",
+            int scelta = Dialoghi.showOptionDialog(this, messaggio, "File non riconosciuto",
                     JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opzioni, opzioni[0]);
             if (scelta == 1) {
                 daImportare.add(file);
@@ -1591,6 +1591,47 @@ private VoceImport voceSelezionata() {
     }
 
     /**
+     * L'avviso mostrato prima di scegliere i file Auto-Invest: cosa cambia nei movimenti importati, cosa il programma aggiunge
+     * con le quantità del file e cosa ricostruisce da sé (il verso e gli abbinamenti dei ribilanciamenti). La risposta va nel log
+     * come ogni {@link AppDialog}.
+     *
+     * @return {@code true} per proseguire con la scelta dei file
+     */
+    private boolean AvvisoAutoInvest() {
+        AppDialog.DialogResult r = AppDialog.builder(this)
+                .windowTitle("Piani Auto-Invest di Binance")
+                .bodyTitle("Come vengono usati i file Auto-Invest")
+                .showTitleInBody(true)
+                .theme()
+                .type(AppDialog.DialogType.INFO)
+                .message("I file Subscription, Rebalancing e Redemption completano i movimenti già importati dal file delle transazioni.\n"
+                        + "Le righe importate cambiano solo nella classificazione, quantità e valori restano quelli del file.\n"
+                        + "Il resto viene scritto subito su un sotto-wallet Auto-Invest dello stesso exchange, senza una conferma "
+                        + "riga per riga, e alla fine il resoconto conta quello che è stato scritto.")
+                .detailsScrollable()
+                .details("Acquisti dei piani.\n"
+                        + "Ogni acquisto del file Subscription diventa uno scambio sul sotto-wallet, con le quantità del file.\n"
+                        + "Per esempio un piano BTC ed ETH da 100 USDT diventa il trasferimento dei 100 USDT sul sotto-wallet, "
+                        + "uno scambio da 60 USDT in BTC e uno da 40 USDT in ETH, e il ritorno di BTC ed ETH sullo Spot.\n\n"
+                        + "Piani pagati da Flexible Savings prima di metà 2023.\n"
+                        + "Il file delle transazioni non registra il prelievo da Flexible Savings, c'è solo l'entrata delle monete comprate.\n"
+                        + "Il programma aggiunge quel prelievo, con l'importo del file Subscription e il valore delle monete ricevute.\n\n"
+                        + "Ribilanciamenti dei piani legati a un indice.\n"
+                        + "Il file Rebalancing dà le quantità ma non dice quali monete sono state vendute e quali comprate.\n"
+                        + "Per un piano già riscattato il verso è l'unico che riporta tutte le monete a zero, per un piano ancora "
+                        + "aperto il programma lo stima dai prezzi di mercato.\n"
+                        + "Le monete vendute si dividono fra quelle comprate in proporzione al valore: gli scambi fra cripto dei "
+                        + "ribilanciamenti sono quindi ricostruiti dal programma, il file non li mostra.\n\n"
+                        + "I tre file vanno scelti insieme: il verso dei ribilanciamenti si ricava da tutti.\n"
+                        + "Annullando la classificazione di un movimento si toglie l'intera esecuzione, il ribilanciamento o il "
+                        + "riscatto di cui fa parte, e i movimenti importati tornano com'erano.")
+                .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
+                .action(AppDialog.DialogAction.builder("continua", "Scegli i file").role(AppDialog.ActionRole.PRIMARY).build())
+                .showDialog();
+        return r != null && r.isAction("continua");
+    }
+
+    /**
      * Abbina i piani Auto-Invest ({@link Binance_AutoInvest}) in background: gli acquisti dei piani indice pagati in
      * stablecoin e i ribilanciamenti vanno prezzati, anche in rete. Alla fine il resoconto, come per il Dual Investment.
      */
@@ -1697,6 +1738,8 @@ private VoceImport voceSelezionata() {
         private final Importazioni.Esito esito = new Importazioni.Esito();
         private final java.util.Set<String> derivati = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         private int giroconti = 0;
+        private int poolNonRicostruiti = 0;
+        private final java.util.List<String> scambiDifferiti = new java.util.ArrayList<>();
         private int numeroFile = 0;
         /** L'ultimo file e' stato interrotto dall'utente: i successivi non vanno importati. */
         boolean interrotto = false;
@@ -1706,6 +1749,11 @@ private VoceImport voceSelezionata() {
             esito.Somma(Importazioni.Esito.daiContatori(file.getName()));
             derivati.addAll(Importazioni.CausaliDerivatiSegnalate);
             giroconti += GirocontiFiat.AbbinatiImportazione;
+            //Ogni passata conta i ritiri di tutto l'archivio dell'exchange: vale la più recente con delle pool
+            if (PoolInterne.NonRicostruitiImportazione > 0) poolNonRicostruiti = PoolInterne.NonRicostruitiImportazione;
+            synchronized (Importazioni.ScambiDifferitiAutomatici) {
+                scambiDifferiti.addAll(Importazioni.ScambiDifferitiAutomatici);
+            }
             interrotto = DocumentiFonte.UltimoImportInterrotto;
             numeroFile++;
         }
@@ -1718,6 +1766,9 @@ private VoceImport voceSelezionata() {
             Importazioni.CausaliDerivatiSegnalate.clear();
             Importazioni.CausaliDerivatiSegnalate.addAll(derivati);
             GirocontiFiat.AbbinatiImportazione = giroconti;
+            if (poolNonRicostruiti > 0) PoolInterne.NonRicostruitiImportazione = poolNonRicostruiti;
+            Importazioni.ScambiDifferitiAutomatici.clear();
+            Importazioni.ScambiDifferitiAutomatici.addAll(scambiDifferiti);
             DocumentiFonte.UltimoImportInterrotto = interrotto;
             Importazioni_Resoconto res = new Importazioni_Resoconto();
             if (numeroFile == 1) {
@@ -1750,7 +1801,7 @@ if (voce.isJson()) {
     final String percorsoJson = voce.fileJson.getAbsolutePath();
 
     if (!voce.fileJson.exists()) {
-        JOptionPane.showMessageDialog(
+        Dialoghi.showMessageDialog(
                 this,
                 "Configurazione JSON non trovata.",
                 "Attenzione",
@@ -1782,7 +1833,7 @@ if (voce.isJson()) {
 
             if (nomeExchangeFinale[0].equalsIgnoreCase("----------")
                     || nomeExchangeFinale[0].isBlank()) {
-                JOptionPane.showMessageDialog(
+                Dialoghi.showMessageDialog(
                         this,
                         "Selezionare un Exchange/Wallet prima di procedere.",
                         "Attenzione",
@@ -1794,7 +1845,7 @@ if (voce.isJson()) {
 
             // Gestione nome personalizzato
             if (nomeExchangeFinale[0].equalsIgnoreCase("Nome Personalizzato")) {
-                nomeExchangeFinale[0] = JOptionPane.showInputDialog(
+                nomeExchangeFinale[0] = Dialoghi.showInputDialog(
                         this,
                         "Inserisci il nome personalizzato",
                         "Nome Exchange",
@@ -1810,7 +1861,7 @@ if (voce.isJson()) {
 
     } catch (Exception ex) {
         LoggerGC.ScriviErrore(ex);
-        JOptionPane.showMessageDialog(
+        Dialoghi.showMessageDialog(
                 this,
                 "Errore nella lettura della configurazione JSON.",
                 "Errore",
@@ -1950,7 +2001,9 @@ if (voce.isJson()) {
             //Come il Dual Investment: completa i movimenti gia' importati dal CSV principale, con un resoconto suo.
             //I file Subscription, Rebalancing e Redemption vanno scelti insieme: il verso dei ribilanciamenti si
             //ricava da tutti e tre
-            File[] files = ScegliFileAutoInvest();
+            //Prima della scelta dei file, ogni volta: cosa il programma scrive da solo e cosa ricostruisce (decisione dell'utente
+            //del 12/12/2026, niente conferma riga per riga ma un avviso che spiega il funzionamento)
+            File[] files = AvvisoAutoInvest() ? ScegliFileAutoInvest() : null;
             if (files != null) {
                 AbbinaAutoInvest(files);
             }
@@ -2054,7 +2107,7 @@ if (voce.isJson()) {
                     comboBox
                 };
 
-                int result = JOptionPane.showConfirmDialog(
+                int result = Dialoghi.showConfirmDialog(
                         this,
                         message,
                         "Scegli il nome del Wallet",
@@ -2090,7 +2143,7 @@ if (voce.isJson()) {
 
                 //QUA Devo gestire il joptionpane che mi avvisa di scegliere un exchange dalla lista
                 //Poi devo anche gestire la corretta importazione del nome dell'exchange
-                JOptionPane.showInternalConfirmDialog(null, "Attenzione, non è stata fatta nessuna scelta dal menù a tendina",
+                Dialoghi.showInternalConfirmDialog(null, "Attenzione, non è stata fatta nessuna scelta dal menù a tendina",
                             "Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
                 
                 
@@ -2120,7 +2173,7 @@ if (voce.isJson()) {
                     comboBox
                 };
 
-                int result = JOptionPane.showConfirmDialog(
+                int result = Dialoghi.showConfirmDialog(
                         this,
                         message,
                         "Scegli il nome del Wallet",
@@ -2156,7 +2209,7 @@ if (voce.isJson()) {
 
                 //QUA Devo gestire il joptionpane che mi avvisa di scegliere un exchange dalla lista
                 //Poi devo anche gestire la corretta importazione del nome dell'exchange
-                JOptionPane.showInternalConfirmDialog(null, "Attenzione, non è stata fatta nessuna scelta dal menù a tendina",
+                Dialoghi.showInternalConfirmDialog(null, "Attenzione, non è stata fatta nessuna scelta dal menù a tendina",
                             "Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
                 
                 

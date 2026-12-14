@@ -40,7 +40,7 @@ public class GUI_PoolDex extends JDialog {
      */
     public static void Mostra(Window owner, List<String[]> token, long istante) {
         if (token == null || token.isEmpty()) {
-            JOptionPane.showMessageDialog(owner, "Nessun token della maschera ha un indirizzo di contratto.\n"
+            Dialoghi.showMessageDialog(owner, "Nessun token della maschera ha un indirizzo di contratto.\n"
                     + "Le pool dei DEX si cercano solo per i token con indirizzo.", "Pool e liquidità", JOptionPane.INFORMATION_MESSAGE);
             return;
         }

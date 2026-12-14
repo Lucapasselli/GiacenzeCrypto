@@ -406,7 +406,7 @@ public class NodeRealDefi {
         LoggerGC.ScriviErrore(Messaggio);
         if (progressb != null) progressb.ChiudiFinestra();
         if (ccc != null) {
-            JOptionPane.showConfirmDialog(ccc, Messaggio + "\nRiprovare in un secondo momento.",
+            Dialoghi.showConfirmDialog(ccc, Messaggio + "\nRiprovare in un secondo momento.",
                     "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
         }
     }

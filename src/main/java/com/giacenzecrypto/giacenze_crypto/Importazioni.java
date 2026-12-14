@@ -211,6 +211,16 @@ public class Importazioni {
     public static int ClassificazioniAnnullate=0;
 
     /**
+     * Gli scambi differiti abbinati da soli durante l'importazione corrente ({@link #ConsolidaMovimentiDifferiti}), uno per coppia,
+     * per l'avviso del resoconto ({@link #TestoScambiDifferitiAutomatici}). L'abbinamento lo decide il programma da tempo e valore,
+     * quindi l'utente deve poterlo vedere (decisione del 12/12/2026: un avviso, senza conferma). Azzerato da {@link #AzzeraContatori()}.
+     */
+    public static final List<String> ScambiDifferitiAutomatici = java.util.Collections.synchronizedList(new ArrayList<>());
+
+    /** Righe dell'elenco degli scambi differiti automatici mostrate nel resoconto: il resto è nel log. */
+    static final int SCAMBI_DIFFERITI_NEL_RESOCONTO = 30;
+
+    /**
      * Causali CSV (testo grezzo) incontrate durante l'importazione corrente e presenti nella
      * {@code causaliAllertaDerivati} della configurazione — tipicamente prodotti derivati/a termine
      * che il programma importa e tratta come cripto per approssimazione. Popolata da
@@ -342,6 +352,7 @@ public class Importazioni {
                 NexoCreditLine.RestituzioniImportazione=0;
                 NexoCreditLine.TolteImportazione=0;
                 ClassificazioniAnnullate=0;
+                ScambiDifferitiAutomatici.clear();
                 ChiaviConfigSconosciute.clear();
                 TipiConfigSconosciuti.clear();
             }
@@ -389,6 +400,47 @@ public class Importazioni {
                 + "<center>Le righe con questi valori sono state importate come movimenti generici, classificati solo dalle"
                 + " monete e dal verso: una ricompensa, per esempio, risulta un deposito da classificare. I tipi ammessi sono"
                 + " elencati nel manuale delle configurazioni JSON, scritti in maiuscolo.";
+    }
+
+    /** Nota del resoconto sugli scambi differiti abbinati dal programma ({@link #ScambiDifferitiAutomatici}), o stringa vuota. */
+    public static String TestoScambiDifferitiAutomatici() {
+        List<String> elenco;
+        synchronized (ScambiDifferitiAutomatici) {
+            elenco = new ArrayList<>(ScambiDifferitiAutomatici);
+        }
+        if (elenco.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder("<b><center>SCAMBI DIFFERITI ABBINATI DAL PROGRAMMA : ").append(elenco.size()).append("</b><br><br>")
+                .append("<center>Per queste causali il file mostra l'uscita e l'entrata separate.<br>")
+                .append("<center>Il programma ha unito in uno scambio un prelievo e un deposito arrivati a pochi minuti l'uno dall'altro")
+                .append(" e con valori in euro che differiscono al massimo del 10%.<br>")
+                .append("<center>Le quantità sono quelle del file, la scelta della coppia l'ha fatta il programma.<br>")
+                .append("<center>Annullando la classificazione di uno dei due movimenti la coppia torna da classificare.<br><br>");
+        int n = 0;
+        for (String r : elenco) {
+            if (n == SCAMBI_DIFFERITI_NEL_RESOCONTO) {
+                sb.append("<center>e altri ").append(elenco.size() - n).append(", l'elenco completo è nel log<br>");
+                break;
+            }
+            sb.append("<center>").append(r.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")).append("<br>");
+            n++;
+        }
+        return sb.toString();
+    }
+
+    /** La quantità senza il segno in testa (mai {@code replace("-","")}: toglierebbe il meno di un esponente, bug M7). */
+    private static String QtaSenzaSegno(String q) {
+        if (q == null) return "";
+        String t = q.trim();
+        return t.startsWith("-") ? t.substring(1) : t;
+    }
+
+    /**
+     * Una coppia abbinata, per {@link #ScambiDifferitiAutomatici} e per il log: istante del prelievo, exchange e wallet, quantità
+     * e monete date e ricevute, minuti fra le due righe.
+     */
+    static String DescriviScambioDifferitoAutomatico(String[] prelievo, String[] deposito, long minuti) {
+        return prelievo[1] + ", " + prelievo[3] + " " + prelievo[4] + ": dà " + QtaSenzaSegno(prelievo[10]) + " " + prelievo[8]
+                + ", riceve " + QtaSenzaSegno(deposito[13]) + " " + deposito[11] + " dopo " + minuti + " minuti";
     }
 
     /**
@@ -529,7 +581,7 @@ public class Importazioni {
         //un import riuscito con zero movimenti
         TrasazioniSconosciute++;
         LoggerGC.ScriviErrore(messaggio);
-        javax.swing.JOptionPane.showMessageDialog(c, messaggio, "Mappa causali non disponibile",
+        Dialoghi.showMessageDialog(c, messaggio, "Mappa causali non disponibile",
                 javax.swing.JOptionPane.ERROR_MESSAGE);
     }
            
@@ -3971,8 +4023,12 @@ public static List<String[]> Ex_BinanceTaxReport_Consolida(String movimento,Map<
                                 //i movimenti, li marco come già usati e passo al prossimo prelievo (break): un prelievo
                                 //si abbina al più a un deposito, e viceversa.
                                 //Se gli ID dello scambio non si possono generare la coppia resta com'era e si prova
-                                //il deposito successivo
+                                //il deposito successivo. La descrizione si prende prima: l'abbinamento rinumera gli ID
+                                String descrizione = DescriviScambioDifferitoAutomatico(riga, rigaConfronto,
+                                        (timestampDeposito - timestampPrelievo) / 60000L);
                                 if (GUI_ClassificazioneMovimento.CreaMovimentiScambioCryptoDifferito(riga[0], rigaConfronto[0])) {
+                                    ScambiDifferitiAutomatici.add(descrizione);
+                                    LoggerGC.logInfo("[ScambioDifferito] abbinato dal programma: " + descrizione);
                                     giaAssociati.add(riga[0]);
                                     giaAssociati.add(rigaConfronto[0]);
                                     break;
@@ -5181,7 +5237,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                 if (!(messaggioTxlist.startsWith("no ") && messaggioTxlist.endsWith("found"))) {
                     if (progressb!=null)progressb.ChiudiFinestra();
                     LoggerGC.ScriviErrore("Errore durante l'importazione dei dati\n" + jsonObjectTxlist.getString("message"));
-                    JOptionPane.showConfirmDialog(ccc, "Errore durante l'importazione dei dati\n" + jsonObjectTxlist.getString("message")+
+                    Dialoghi.showConfirmDialog(ccc, "Errore durante l'importazione dei dati\n" + jsonObjectTxlist.getString("message")+
                             "\n"+Risposta+"\n"+"Riprovare in un secondo momento, le API dell'Explorer non rispondono correttamente.",
                             "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
                     return null;
@@ -5398,7 +5454,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                     if (progressb != null) progressb.ChiudiFinestra();
                     LoggerGC.ScriviErrore(messaggio);
                     if (ccc != null) {
-                        JOptionPane.showConfirmDialog(ccc, messaggio, "Limite di richieste raggiunto",
+                        Dialoghi.showConfirmDialog(ccc, messaggio, "Limite di richieste raggiunto",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                     }
                     return null;
@@ -5441,7 +5497,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                 }
                 if (progressb!=null)progressb.ChiudiFinestra();
                 LoggerGC.ScriviErrore("Errore HTTP "+codiceRisposta+" durante l'importazione dei dati da "+urls+"\n"+messaggioErrore);
-                JOptionPane.showConfirmDialog(ccc, DeFi_TestoErroreExplorer(codiceRisposta, Risposta, messaggioErrore, Dominio,
+                Dialoghi.showConfirmDialog(ccc, DeFi_TestoErroreExplorer(codiceRisposta, Risposta, messaggioErrore, Dominio,
                         vespa != null && !vespa.isBlank()),
                         "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
                 return null;
@@ -5469,7 +5525,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                 if (!(messaggioTxlist.startsWith("no ") && messaggioTxlist.endsWith("found"))) {
                     if (progressb!=null)progressb.ChiudiFinestra();
                     LoggerGC.ScriviErrore("Errore durante l'importazione dei dati\n" + jsonObjectTxlist.getString("message"));
-                    JOptionPane.showConfirmDialog(ccc, "Errore durante l'importazione dei dati\n" + jsonObjectTxlist.getString("message")+
+                    Dialoghi.showConfirmDialog(ccc, "Errore durante l'importazione dei dati\n" + jsonObjectTxlist.getString("message")+
                             "\n"+Risposta+"\n"+"Riprovare in un secondo momento, le API dell'Explorer non rispondono correttamente.",
                             "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
                     return null;
@@ -5505,7 +5561,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
             LoggerGC.ScriviErrore(ex);
             if (progressb!=null)progressb.ChiudiFinestra();
             //Il testo dell'eccezione puo' contenere l'indirizzo della richiesta, ApiKey compresa
-            JOptionPane.showConfirmDialog(ccc, "Errore di rete durante l'importazione dei dati per la tipologia "+Tipo+"\n"
+            Dialoghi.showConfirmDialog(ccc, "Errore di rete durante l'importazione dei dati per la tipologia "+Tipo+"\n"
                     +DocumentiFonte.UrlSenzaChiave(String.valueOf(ex))+
                     "\n"+"Riprovare in un secondo momento, le API dell'Explorer non rispondono correttamente.",
                     "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
@@ -5889,7 +5945,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                                     String testoMessaggio="""
                                                        Errore nello scaricamento delle rimanenze dei singoli blocchi di CRO
                                                        Verra' interrotta l'analisi, riprovare pi\u00f9 tardi""";
-                                    JOptionPane.showConfirmDialog(ccc,testoMessaggio,"Errore",JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE,null);
+                                    Dialoghi.showConfirmDialog(ccc,testoMessaggio,"Errore",JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE,null);
                                     LoggerGC.ScriviErrore(testoMessaggio);
                                     return null;
 
@@ -5973,7 +6029,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                         "(limite di profondità dell'archivio) e la riconciliazione è stata saltata per quei blocchi:\n"+elenco+
                         "\nIl totale calcolato dai movimenti importati non è stato verificato contro la blockchain per questi tratti storici.";
                 LoggerGC.logInfo(testoAvviso);
-                JOptionPane.showConfirmDialog(ccc,testoAvviso,"Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
+                Dialoghi.showConfirmDialog(ccc,testoAvviso,"Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
             }
     return "Ok";
 
@@ -6175,7 +6231,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         for (String Movimento[]:MappaCryptoWallet.values()){
             setBlockHash.add(Movimento[23]+Movimento[24]);
         }
-       /* JOptionPane.showConfirmDialog(ccc, Block,
+       /* Dialoghi.showConfirmDialog(ccc, Block,
                     "Scaricati 5000 movimenti",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);*/
         
         
@@ -6221,7 +6277,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     if (responseCode != 200) {
                         String Errore="Errore nella richiesta API Moralis, codice: " + responseCode;
                         LoggerGC.ScriviErrore(Errore);
-                        JOptionPane.showConfirmDialog(ccc, Errore+
+                        Dialoghi.showConfirmDialog(ccc, Errore+
                             "\nRiprovare in un secondo momento.",
                             "Errore", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null);
                         return null;
@@ -6261,7 +6317,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         String text="Sono stati scaricati molti movimenti per il wallet "+walletAddress+" su chain "+chain+".\n\n"
                                 + "Lo scaricamento viene interrotto per evitare di terminare le chiamate api a Moralis senza terminare l'import.\n\n"
                                 + "Per continuare con l'import degli altri movimenti scaricare nuovamente i dati dal wallet.\n";
-                        JOptionPane.showConfirmDialog(ccc, text,
+                        Dialoghi.showConfirmDialog(ccc, text,
                     "Scaricati molti movimenti",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     }
                     //cursor=null;
@@ -7156,7 +7212,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
             if (ChiusaIl != null) {
                 LoggerGC.logInfo("Importazione: " + walletAddress + " saltato, la rete " + Rete + " e' chiusa dal " + ChiusaIl);
                 if (ccc != null && AvvisiReteChiusa.add(Rete.toUpperCase())) {
-                    JOptionPane.showConfirmDialog(ccc, Testo_ReteChiusa(Rete, ChiusaIl), "Rete chiusa",
+                    Dialoghi.showConfirmDialog(ccc, Testo_ReteChiusa(Rete, ChiusaIl), "Rete chiusa",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                 }
                 continue;
@@ -7186,7 +7242,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
             Trans_EtherFi.Strada stradaEtherFi = Rete.equalsIgnoreCase(Trans_EtherFi.RETE) ? Trans_EtherFi.Strada(walletAddress) : null;
             if (stradaEtherFi == Trans_EtherFi.Strada.NON_VERIFICABILE) {
                 LoggerGC.ScriviErrore("ether.fi " + walletAddress + ": riconoscimento non riuscito, wallet saltato");
-                if (ccc != null) JOptionPane.showConfirmDialog(ccc,
+                if (ccc != null) Dialoghi.showConfirmDialog(ccc,
                         "Non è stato possibile verificare se il wallet " + walletAddress + " su Optimism è un conto ether.fi Cash "
                         + "(nodi di Optimism non raggiungibili). Per non importare movimenti sbagliati non si importa nulla.\n"
                         + "Riprovare più tardi.", "ether.fi", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7197,7 +7253,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     //Movimenti scritti prima dalla strada generica: per questo tipo di conto sono quelli sbagliati
                     List<String> precedenti = Trans_EtherFi.MovimentiPrecedenti(MappaCryptoWallet, walletAddress);
                     if (ccc != null && !precedenti.isEmpty()) {
-                        int scelta = JOptionPane.showConfirmDialog(ccc, (nuovoEtherFi ? Trans_EtherFi.TestoRiconosciuto(walletAddress) + "\n\n" : "")
+                        int scelta = Dialoghi.showConfirmDialog(ccc, (nuovoEtherFi ? Trans_EtherFi.TestoRiconosciuto(walletAddress) + "\n\n" : "")
                                 + "In archivio ci sono " + precedenti.size() + " movimenti di questo wallet importati prima con la lettura "
                                 + "generica, che per un conto ether.fi è incompleta (ricariche e scambi mancanti, spese con la carta "
                                 + "assenti). Toglierli e reimportare tutto dagli eventi ether.fi?\n"
@@ -7205,7 +7261,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                                 "ether.fi", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null);
                         if (scelta == JOptionPane.YES_OPTION) Funzioni.RimuoviMovimenti(precedenti);
                     } else if (ccc != null && nuovoEtherFi) {
-                        JOptionPane.showConfirmDialog(ccc, Trans_EtherFi.TestoRiconosciuto(walletAddress), "ether.fi",
+                        Dialoghi.showConfirmDialog(ccc, Trans_EtherFi.TestoRiconosciuto(walletAddress), "ether.fi",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                     }
                 }
@@ -7221,7 +7277,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 }
                 if (!esito.completo()) {
                     //Come gli altri importatori nativi: meglio niente che una parte
-                    if (ccc != null && !progressb.FineThread()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !progressb.FineThread()) Dialoghi.showConfirmDialog(ccc,
                             "Scaricamento del conto ether.fi " + walletAddress + " non completato, nessun movimento importato.\n"
                             + String.join("\n", esito.avvisi()), "ether.fi", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
@@ -7236,7 +7292,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         //Nessun avviso all'utente (13/11): il TradingSafe si importa da solo insieme al Safe, non c'e' niente da decidere
                         LoggerGC.logInfo("ether.fi: scoperto il TradingSafe " + ts + " del conto " + walletAddress + ", importato insieme al Safe");
                     }
-                    if (ccc != null && !esito.avvisi().isEmpty()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Conto ether.fi " + walletAddress + ":\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
                             "ether.fi", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7256,12 +7312,12 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 if (!esito.completo()) {
                     //Meglio niente che una parte: il blocco di partenza della prossima importazione e' l'ultimo
                     //movimento scritto, e i movimenti non letti resterebbero indietro per sempre
-                    if (ccc != null && !progressb.FineThread()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !progressb.FineThread()) Dialoghi.showConfirmDialog(ccc,
                             "Scansione del wallet " + walletAddress + " su X Layer non completata, nessun movimento importato.\n"
                             + String.join("\n", esito.avvisi()), "X Layer", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_XLayer.ComeTransazioniDefi(walletAddress, esito.transazioni()));
-                    if (ccc != null && !esito.avvisi().isEmpty()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su X Layer:\n" + String.join("\n", esito.avvisi()),
                             "X Layer", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                 }
@@ -7278,13 +7334,13 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 }
                 if (!esito.completo()) {
                     //Come X Layer: meglio niente che una parte, la prossima importazione riparte dall'ultimo round scritto
-                    if (ccc != null && !progressb.FineThread()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !progressb.FineThread()) Dialoghi.showConfirmDialog(ccc,
                             "Scaricamento del wallet " + walletAddress + " su Algorand non completato, nessun movimento importato.\n"
                             + String.join("\n", esito.avvisi()), "Algorand", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_Algorand.ComeTransazioniDefi(walletAddress, esito));
                     //Gli avvisi di un'importazione completa sono saldi che non tornano (Trans_Algorand.VerificaSaldi)
-                    if (ccc != null && !esito.avvisi().isEmpty()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su Algorand: la somma dei movimenti scaricati non coincide con il saldo"
                             + " sulla blockchain.\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque, le differenze vanno controllate a mano.",
@@ -7304,15 +7360,15 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 }
                 if (!esito.completo()) {
                     //Come gli altri importatori nativi: meglio niente che una parte
-                    if (ccc != null && !progressb.FineThread()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !progressb.FineThread()) Dialoghi.showConfirmDialog(ccc,
                             "Scaricamento del wallet " + walletAddress + " su Celo non completato, nessun movimento importato.\n"
                             + String.join("\n", esito.avvisi()), "Celo", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
-                    if (ccc != null && esito.safeNuova()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && esito.safeNuova()) Dialoghi.showConfirmDialog(ccc,
                             Trans_MiniPay.TestoRiconosciuto(walletAddress, esito.safe()), "MiniPay",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                     MappaTransazioniDefi.putAll(Trans_MiniPay.ComeTransazioniDefi(esito.transazioni()));
-                    if (ccc != null && !esito.avvisi().isEmpty()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su Celo:\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
                             "Celo", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7329,12 +7385,12 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     LoggerGC.ScriviErrore("Tron " + walletAddress + ": " + avviso);
                 }
                 if (!esito.completo()) {
-                    if (ccc != null && !progressb.FineThread()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !progressb.FineThread()) Dialoghi.showConfirmDialog(ccc,
                             "Scaricamento del wallet " + walletAddress + " su Tron non completato, nessun movimento importato.\n"
                             + String.join("\n", esito.avvisi()), "Tron", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_Tron.ComeTransazioniDefi(walletAddress, esito));
-                    if (ccc != null && !esito.avvisi().isEmpty()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su Tron:\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
                             "Tron", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7351,12 +7407,12 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     LoggerGC.ScriviErrore("XRP Ledger " + walletAddress + ": " + avviso);
                 }
                 if (!esito.completo()) {
-                    if (ccc != null && !progressb.FineThread()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !progressb.FineThread()) Dialoghi.showConfirmDialog(ccc,
                             "Scaricamento del wallet " + walletAddress + " su XRP Ledger non completato, nessun movimento importato.\n"
                             + String.join("\n", esito.avvisi()), "XRP Ledger", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_XRPL.ComeTransazioniDefi(walletAddress, esito));
-                    if (ccc != null && !esito.avvisi().isEmpty()) JOptionPane.showConfirmDialog(ccc,
+                    if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su XRP Ledger:\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
                             "XRP Ledger", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7397,7 +7453,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     String msg = "Non è stata inserita una ApiKey Moralis, necessaria per scaricare " + Rete + ".\n"
                             + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
                     LoggerGC.ScriviErrore(msg);
-                    if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "ApiKey Moralis mancante",
+                    if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey Moralis mancante",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 }
             }
@@ -7421,7 +7477,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + "Il wallet " + walletAddress + " (" + Rete + ") non può essere scaricato da Moralis.\n"
                             + "Controllare che la chiave sia corretta e attiva, o riprovare più tardi (dettaglio nel log).";
                     LoggerGC.ScriviErrore(msg);
-                    if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "Verifica ApiKey Moralis non riuscita",
+                    if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "Verifica ApiKey Moralis non riuscita",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 }
             }
@@ -7461,7 +7517,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         String msg = "Non è stata inserita una ApiKey Cronos.org, necessaria per scaricare " + Rete + ".\n"
                                 + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
                         LoggerGC.ScriviErrore(msg);
-                        if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "ApiKey Cronos.org mancante",
+                        if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey Cronos.org mancante",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                     }
                 } else if (AvvisiApiKeyMostrati.add("CRONOS_NON_VALIDA")) {
@@ -7469,7 +7525,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + "Il wallet " + walletAddress + " (" + Rete + ") non può essere scaricato.\n"
                             + "Controllare che la chiave sia corretta e attiva, o riprovare più tardi (dettaglio nel log).";
                     LoggerGC.ScriviErrore(msg);
-                    if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "Verifica ApiKey Cronos.org non riuscita",
+                    if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "Verifica ApiKey Cronos.org non riuscita",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 }
             }
@@ -7482,7 +7538,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     String msg = "Non è stata inserita una ApiKey NodeReal, necessaria per scaricare BSC.\n"
                             + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
                     LoggerGC.ScriviErrore(msg);
-                    if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "ApiKey NodeReal mancante",
+                    if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey NodeReal mancante",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 }
             }
@@ -7507,7 +7563,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         String msg = "Non è stata inserita una ApiKey Etherscan, necessaria per scaricare " + Rete + ".\n"
                                 + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
                         LoggerGC.ScriviErrore(msg);
-                        if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "ApiKey Etherscan mancante",
+                        if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey Etherscan mancante",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                     }
                 } else if (AvvisiApiKeyMostrati.add("ETHERSCAN_NON_VALIDA")) {
@@ -7515,7 +7571,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + "Il wallet " + walletAddress + " (" + Rete + ") non può essere scaricato.\n"
                             + "Controllare che la chiave sia corretta e attiva, o riprovare più tardi (dettaglio nel log).";
                     LoggerGC.ScriviErrore(msg);
-                    if (ccc != null) JOptionPane.showConfirmDialog(ccc, msg, "Verifica ApiKey Etherscan non riuscita",
+                    if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "Verifica ApiKey Etherscan non riuscita",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 }
             }

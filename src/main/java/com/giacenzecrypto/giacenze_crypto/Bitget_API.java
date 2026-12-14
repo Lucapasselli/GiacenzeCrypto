@@ -341,7 +341,7 @@ final class Bitget_API {
         int n = MovimentiNonDaAPI();
         if (n == 0) return true;
         Object[] scelte = {"Scarica comunque", "Annulla"};
-        int r = JOptionPane.showOptionDialog(c,
+        int r = Dialoghi.showOptionDialog(c,
                 "<html><div style='width:420px'>In archivio ci sono gia' <b>" + n + "</b> movimenti Bitget che non vengono"
                 + " da uno scaricamento via API (importati da CSV o inseriti a mano).<br><br>"
                 + "L'export CSV di Bitget scrive gli orari con uno scostamento fisso che cambia da un export all'altro"
@@ -447,7 +447,7 @@ final class Bitget_API {
             elenco.append("<br>&nbsp;&nbsp;").append(e.getKey()).append(" (").append(e.getValue()).append(")");
         }
         Object[] scelte = {"Annulla", "Importa senza questi movimenti"};
-        int r = JOptionPane.showOptionDialog(null,
+        int r = Dialoghi.showOptionDialog(null,
                 "<html><div style='width:420px'>Bitget ha restituito movimenti di tipo non riconosciuto:" + elenco
                 + "<br><br>Se si importa lo stesso, quei movimenti restano fuori, e i prossimi scaricamenti partono"
                 + " dall'ultimo movimento importato, quindi non li richiederanno piu'. Annullando non viene scritto"
@@ -462,6 +462,6 @@ final class Bitget_API {
      * dalla finestra modale di avanzamento.
      */
     private static void Avviso(Component c, String testo) {
-        JOptionPane.showConfirmDialog(null, testo, "Attenzione", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
+        Dialoghi.showConfirmDialog(null, testo, "Attenzione", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
     }
 }

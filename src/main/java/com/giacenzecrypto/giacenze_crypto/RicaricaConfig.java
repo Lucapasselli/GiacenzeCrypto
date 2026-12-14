@@ -45,6 +45,7 @@ final class RicaricaConfig {
             new Voce("varie", ValoriContratti.NOME, ValoriContratti::Ricarica, "valori dei contratti derivati"),
             new Voce("varie", PrezziPoolDex.NOME, PrezziPoolDex::Ricarica, "DEX dei prezzi dalle pool"),
             new Voce("varie", TokenPool.NOME, TokenPool::Ricarica, "regole dei token di pool"),
+            new Voce("varie", TokenRebasing.NOME, TokenRebasing::Ricarica, "token a saldo variabile"),
             new Voce("importmappe", DatiPredefinitiRW.NOME, Principale_GruppiWalletRW::RicaricaExchangeNoti, "exchange noti"));
 
     /** I file che si rileggono a ogni uso (nessuna cache): un file nuovo ha effetto da solo. Formato {@code cartella/nome}. */

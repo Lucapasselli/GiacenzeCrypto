@@ -119,10 +119,14 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   trasferimento interno sul sotto-wallet **Liquid Swap**, che è nello stesso gruppo wallet, e tornano su
   *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
   La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
-  ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma registra questo
-  scambio sul sotto-wallet, uno per ogni ritiro, nello stesso secondo del ritiro e prima di lui: il
-  sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta. La
-  rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due monete.
+  ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma ricava questo
+  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto elenca gli
+  scambi ricavati e chiede se registrarli. *Registrali* li scrive sul sotto-wallet, nello stesso
+  secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla
+  moneta data a quella ricevuta. *Più tardi*, o la chiusura della finestra, non scrive niente e la
+  domanda torna alla prossima importazione. *Lasciali così* non scrive niente e quei ritiri non
+  vengono più proposti all'importazione. La rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due
+  monete.
   Per esempio, con due pool che hanno una moneta in comune: nella pool DOT/BUSD si versano 100 BUSD e
   10 DOT e se ne ritirano 99 BUSD e 10,1 DOT, quindi lo scambio registrato dà 1 BUSD e riceve 0,1 DOT.
   Nella pool DOT/USDT si versano 50 USDT e 5 DOT e se ne ritirano 50,5 USDT e 4,95 DOT, quindi lo
@@ -133,12 +137,20 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   nemmeno i ritiri che restituiscono più di entrambe le monete versate, o meno di entrambe, come
   succede se la pool trattiene le commissioni, perché non sono uno scambio. Per quelle pool la
   differenza resta sul sotto-wallet, la parte negativa compare fra le giacenze negative e il resoconto
-  dell'importazione conta i ritiri che lasciano una moneta negativa. Uno scambio con la data in un anno con una dichiarazione definitiva non
-  si registra da solo, il resoconto chiede se registrarlo. I compensi della pool (*Swap Farming
+  dell'importazione conta i ritiri che lasciano una moneta negativa. Se uno degli scambi ha la data in un anno con una
+  dichiarazione definitiva la domanda lo dice. I compensi della pool (*Swap Farming
   Rewards*) arrivano a parte e diventano ricompense.
+  Quando una giacenza negativa è sul sotto-wallet di una pool, la scheda *Verifica Saldi Negativi*
+  lo dice sotto il dettaglio dei movimenti. Per queste giacenze *Sistema Qta Residua* aggiunge una
+  rettifica, che non corrisponde a quello che la pool ha fatto. Il pulsante *Scambi delle pool*
+  apre il ripiego guidato, che elenca in alto gli scambi che si possono ricostruire e non sono
+  registrati, anche quelli lasciati o cancellati, da spuntare e confermare. In basso elenca i ritiri
+  che il programma non sa ricostruire, con il motivo: per questi non propone niente e vanno
+  sistemati a mano, per esempio con un movimento di scambio sul sotto-wallet della pool.
   Fino alla versione 1.021 della configurazione queste righe erano scartate come sconosciute, e fino
-  alla versione 1.0.66 del programma lo scambio non veniva registrato: reimportando lo stesso file
-  entrano le righe e gli scambi che mancano, e i movimenti già importati non si duplicano.
+  alla versione 1.0.66 del programma lo scambio non veniva ricavato: reimportando lo stesso file
+  entrano le righe che mancano, il programma propone gli scambi e i movimenti già importati non si
+  duplicano.
 - **Le operazioni dei bot di trading** si trovano solo in questo file, non nelle API.
 - **P2P, Options e Alpha** hanno export a parte (*C2C History*, lo storico delle Options, quello di
   Binance Alpha) che il programma non legge: se li si è usati e dopo l'import mancano movimenti, vanno
@@ -283,6 +295,8 @@ Il risultato è un gran numero di movimenti da classificare.
 indice) e **Redemption** (i riscatti). Si importano con la voce *Dettaglio Auto-Invest*, **dopo** il
 file delle transazioni, scegliendoli **tutti insieme** nella finestra di selezione (anche se Binance li
 ha divisi in più parti). Chi non ha mai usato piani legati a un indice avrà solo il file Subscription.
+Prima della scelta dei file il programma mostra un avviso che riassume cosa scrive da solo e cosa
+ricostruisce, come descritto qui sotto: si prosegue con *Scegli i file*.
 
 **I file si possono rinominare.** Il programma riconosce il tipo di ciascun file dal contenuto (la prima
 riga), non dal nome. Il fuso orario invece Binance lo scrive solo nel nome (per esempio `UTC2`): se un

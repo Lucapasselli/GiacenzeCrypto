@@ -71,7 +71,7 @@ public class GUI_ProvaConfigurazione extends JDialog {
                     d.setVisible(true);
                 } catch (Exception ex) {
                     LoggerGC.ScriviErrore(ex);
-                    JOptionPane.showMessageDialog(Proprietario, "La prova non e' riuscita: " + ex.getMessage(),
+                    Dialoghi.showMessageDialog(Proprietario, "La prova non e' riuscita: " + ex.getMessage(),
                             "Prova della configurazione", JOptionPane.ERROR_MESSAGE);
                 }
             }
@@ -101,7 +101,7 @@ public class GUI_ProvaConfigurazione extends JDialog {
                 + "Contiene le righe scartate cosi' come sono nel CSV: controlla che non ci siano dati che non vuoi condividere.</html>");
         Copia.addActionListener(e -> {
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(this.Esito.TestoPerIA()), null);
-            JOptionPane.showMessageDialog(this, "Resoconto copiato negli appunti.\n\n"
+            Dialoghi.showMessageDialog(this, "Resoconto copiato negli appunti.\n\n"
                     + "Contiene le righe scartate cosi' come sono nel CSV: prima di incollarlo controlla che non ci siano\n"
                     + "dati che non vuoi condividere, come identificativi o indirizzi.",
                     "Copia resoconto", JOptionPane.INFORMATION_MESSAGE);

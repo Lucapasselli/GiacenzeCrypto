@@ -46,6 +46,11 @@ public class GUI_CostiNetti extends JDialog {
     private final JCheckBox nascondiZero = new JCheckBox("Nascondi i token con giacenza zero");
 
     public GUI_CostiNetti(Window owner, String data, List<Principale_GiacenzeaData_CostoNetto.Voce> voci) {
+        this(owner, data, voci, null);
+    }
+
+    /** @param notaPrezzi con la data di oggi, da dove vengono i prezzi (prezzi di adesso), {@code null} negli altri casi */
+    public GUI_CostiNetti(Window owner, String data, List<Principale_GiacenzeaData_CostoNetto.Voce> voci, String notaPrezzi) {
         super(owner, "Costi netti dei token", ModalityType.APPLICATION_MODAL);
         this.voci = voci;
 
@@ -55,6 +60,7 @@ public class GUI_CostiNetti extends JDialog {
                 + "Costo totale e Vendite sono i valori in euro dei movimenti, compresi gli scambi cripto/cripto, che "
                 + "per il calcolo delle plusvalenze possono non essere rilevanti. "
                 + "<b>Profitti e perdite di questa tabella possono quindi non coincidere con quelli fiscali.</b><br>"
+                + (notaPrezzi == null ? "" : notaPrezzi + "<br>")
                 + "Costo medio netto = (Costo totale - Vendite) / Qta.<br>"
                 + "Profitti/Perdite = Valore + Vendite - Costo totale, e con giacenza zero Vendite - Costo totale.</html>");
         intestazione.setBorder(BorderFactory.createEmptyBorder(12, 12, 8, 12));

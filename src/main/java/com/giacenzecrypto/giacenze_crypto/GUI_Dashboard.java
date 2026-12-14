@@ -122,6 +122,7 @@ final class GUI_Dashboard extends JPanel {
     private final JTable tabella = new JTable(modello);
     private final Grafico grafico = new Grafico(this::SelezionaAnno, this::ApriTransazioni);
     private final GUI_DashboardAndamento andamento = new GUI_DashboardAndamento();
+    private final GUI_DashboardTorta torta = new GUI_DashboardTorta();
 
     private Principale_Dashboard.Riepilogo riepilogo;
     private Principale_Errori.Contatori errori;
@@ -294,6 +295,7 @@ final class GUI_Dashboard extends JPanel {
             case BARRE_ANNI -> riquadroBarre;
             case CAPITALE_MESI -> andamento.RiquadroCapitale();
             case PLUSVALENZA_MESI -> andamento.RiquadroPlusvalenza();
+            case TORTA_POSSEDIMENTI -> torta.Riquadro();
         };
     }
 
@@ -615,7 +617,7 @@ final class GUI_Dashboard extends JPanel {
         if (epocaRichiesta != epoca) return;
         richiesti.remove(anno);
         valori.put(anno, valore);
-        if (anno == annoScelto && riepilogo != null) AggiornaSchede();
+        if (ServeAlloScelto(anno) && riepilogo != null) AggiornaSchede();
     }
 
     /** Il valore di un anno non si è potuto calcolare adesso: si scrive il motivo, e si riprova alla prossima scelta di quell'anno. */
@@ -623,7 +625,12 @@ final class GUI_Dashboard extends JPanel {
         if (epocaRichiesta != epoca) return;
         richiesti.remove(anno);
         rimandati.put(anno, motivo);
-        if (anno == annoScelto && riepilogo != null) AggiornaSchede();
+        if (ServeAlloScelto(anno) && riepilogo != null) AggiornaSchede();
+    }
+
+    /** Il valore di quest'anno serve a ciò che si vede ora: alle schede dell'anno scelto o alla torta (per il totale storico è l'anno in corso). */
+    private boolean ServeAlloScelto(int anno) {
+        return anno == annoScelto || anno == Principale_Dashboard.AnnoValore(annoScelto, LocalDate.now());
     }
 
     /** Apre le transazioni dell'anno (0 = dal primo all'ultimo anno del registro). */
@@ -651,7 +658,9 @@ final class GUI_Dashboard extends JPanel {
     private void SelezionaAnno(int anno) {
         if (riepilogo == null || (anno != 0 && riepilogo.anno(anno) == null)) return;
         annoScelto = anno;
+        //Riscegliere un anno e' il modo di riprovare un valore rimandato: anche quello dell'anno in corso del totale storico
         rimandati.remove(anno);
+        rimandati.remove(Principale_Dashboard.AnnoValore(anno, LocalDate.now()));
         grafico.Imposta(riepilogo.anni(), annoScelto);
         andamento.Imposta(riepilogo, annoScelto);
         SelezionaRigaTabella();
@@ -731,7 +740,7 @@ final class GUI_Dashboard extends JPanel {
                 r.plusvalenze()), Principale_Dashboard.Voce.PLUSVALENZE));
         fatte.put(Principale_DashboardLayout.Riquadro.MINUSVALENZE, Elenco(Scheda("Minusvalenze", Principale_Dashboard.EuroConSegno(r.minusvalenze()), "Solo le righe in perdita",
                 r.minusvalenze()), Principale_Dashboard.Voce.MINUSVALENZE));
-        boolean daRichiedere = AggiungiSchedeValore(fatte);
+        AggiungiSchedeValore(fatte);
         AggiungiSchedeCapitale(r, fatte);
         fatte.put(Principale_DashboardLayout.Riquadro.MOVIMENTI, Cliccabile(Scheda("Movimenti", Integer.toString(r.movimenti()), "Righe del registro, comprese le generate", null),
                 annoScelto == 0 ? "Clic per aprire tutte le transazioni" : "Clic per aprire le transazioni del " + annoScelto,
@@ -749,28 +758,38 @@ final class GUI_Dashboard extends JPanel {
         List<Principale_DashboardLayout.Riquadro> visibili = Principale_DashboardLayout.Visibili(sceltaRiquadri);
         for (Principale_DashboardLayout.Riquadro q : visibili) schede.add(fatte.get(q));
         schede.setVisible(!visibili.isEmpty());
-        //Il valore di inizio e fine anno (prezzi da cercare) si chiede solo se almeno uno dei due riquadri si vede
-        daRichiedere = daRichiedere && (visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_INIZIO) || visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_FINE));
+        //Il valore (prezzi da cercare) si chiede solo se serve a qualcosa che si vede: uno dei due riquadri del valore (che non hanno senso
+        //per il totale storico) o la torta dei possedimenti, che per il totale storico guarda l'anno in corso
+        int annoValore = Principale_Dashboard.AnnoValore(annoScelto, oggi);
+        boolean riquadriValore = annoScelto != 0 && (visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_INIZIO)
+                || visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_FINE));
+        boolean tortaVisibile = Principale_DashboardLayout.Visibili(sceltaGrafici).contains(Principale_DashboardLayout.Grafico.TORTA_POSSEDIMENTI);
+        //Un valore con i prezzi di adesso piu' vecchio di dieci minuti si chiede di nuovo (resta a video quello vecchio finche' non arriva il nuovo):
+        //e' il momento in cui i prezzi in memoria sono scaduti, quindi la richiesta li scarica di nuovo
+        Principale_Dashboard.ValoreAnno attuale = valori.get(annoValore);
+        boolean scaduto = attuale != null && attuale.ConPrezziDiAdesso() && PrezziIstantanei.Scaduta(attuale.prezziIstante());
+        boolean daRichiedere = (riquadriValore || tortaVisibile) && (attuale == null || scaduto) && !rimandati.containsKey(annoValore)
+                && !richiesti.contains(annoValore);
+        AggiornaTorta(annoValore);
         schede.revalidate();
         schede.repaint();
         //La richiesta parte per ultima: se risponde subito (anno rimandato) la scheda e' gia' completa
         if (daRichiedere && richiedi) {
-            richiesti.add(annoScelto);
-            richiediValore.richiedi(annoScelto, epoca);
+            richiesti.add(annoValore);
+            richiediValore.richiedi(annoValore, epoca);
         }
     }
 
     /**
-     * Le due schede del valore delle cripto-attività a inizio e fine anno.
-     *
-     * @return {@code true} se il valore dell'anno scelto va ancora chiesto
+     * Le due schede del valore delle cripto-attività a inizio e fine anno. Se il valore non c'è ancora lo scrive «in corso» o col motivo
+     * del rinvio: chiederlo lo decide {@link #AggiornaSchede(boolean)}.
      */
-    private boolean AggiungiSchedeValore(java.util.Map<Principale_DashboardLayout.Riquadro, JPanel> fatte) {
+    private void AggiungiSchedeValore(java.util.Map<Principale_DashboardLayout.Riquadro, JPanel> fatte) {
         final String nota = "A prezzi di mercato o personalizzati";
         if (annoScelto == 0) {
             fatte.put(Principale_DashboardLayout.Riquadro.VALORE_INIZIO, Scheda("Valore a inizio anno", "-", "Scegli un anno", null));
             fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", "-", "Scegli un anno", null));
-            return false;
+            return;
         }
         Principale_Dashboard.ValoreAnno v = valori.get(annoScelto);
         if (v == null) {
@@ -779,7 +798,7 @@ final class GUI_Dashboard extends JPanel {
             String sotto = motivo != null ? motivo : "Calcolo in corso, la scheda resta utilizzabile";
             fatte.put(Principale_DashboardLayout.Riquadro.VALORE_INIZIO, Scheda("Valore a inizio anno", simbolo, sotto, null, motivo != null));
             fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", simbolo, motivo != null ? "Premi Aggiorna o riseleziona l'anno" : "Cerco i prezzi", null));
-            return motivo == null && !richiesti.contains(annoScelto);
+            return;
         }
         String avvisoPrezzi = v.senzaPrezzo() > 0 ? "Prezzo non trovato per " + v.senzaPrezzo()
                 + " asset, valore parziale" : null;
@@ -789,11 +808,32 @@ final class GUI_Dashboard extends JPanel {
             fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", "-", "Anno appena iniziato", null));
         } else {
             boolean parziale = !v.fineAl().endsWith("-12-31");
-            String data = parziale ? "Al " + LocalDate.parse(v.fineAl()).format(FORMATO_DATA) + ", anno in corso" : nota;
+            String data = nota;
+            if (parziale) {
+                data = "Al " + LocalDate.parse(v.fineAl()).format(FORMATO_DATA) + (v.ConPrezziDiAdesso()
+                        ? ", prezzi di adesso (" + PrezziIstantanei.OraDi(v.prezziIstante()) + ")" + (v.daCache() > 0
+                                ? ", " + v.daCache() + (v.daCache() == 1 ? " moneta" : " monete") + " con l'ultimo prezzo salvato" : "")
+                        : ", anno in corso");
+            }
             fatte.put(Principale_DashboardLayout.Riquadro.VALORE_FINE, Scheda("Valore a fine anno", Principale_Dashboard.Euro(v.fine()), avvisoPrezzi != null ? avvisoPrezzi : data, null,
                     avvisoPrezzi != null));
         }
-        return false;
+    }
+
+    /**
+     * La torta dei possedimenti a fine periodo, dal valore dell'anno già calcolato (o il motivo per cui non c'è). Lo stesso valore delle
+     * schede, quindi la torta somma al riquadro <i>Valore a fine anno</i>.
+     */
+    private void AggiornaTorta(int annoValore) {
+        Principale_Dashboard.ValoreAnno v = valori.get(annoValore);
+        if (v == null) {
+            String motivo = rimandati.get(annoValore);
+            torta.Messaggio(motivo != null ? motivo + ". Premi Aggiorna o riseleziona l'anno" : "Calcolo in corso, cerco i prezzi");
+        } else if (v.composizione() == null) {
+            torta.Messaggio("Anno appena iniziato");
+        } else {
+            torta.Imposta(v.composizione(), v.fineAl(), v.ConPrezziDiAdesso() ? v.prezziIstante() : 0, v.daCache());
+        }
     }
 
     /**

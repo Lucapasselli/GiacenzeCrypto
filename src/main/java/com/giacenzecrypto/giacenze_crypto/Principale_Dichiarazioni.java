@@ -987,7 +987,7 @@ public final class Principale_Dichiarazioni {
         p.add(new javax.swing.JLabel(diff.size() + (diff.size() == 1 ? " differenza" : " differenze")
                 + " fra le dichiarazioni " + A.Fam.Etichetta + " " + colA + " e " + colB + "."), java.awt.BorderLayout.NORTH);
         p.add(sp, java.awt.BorderLayout.CENTER);
-        javax.swing.JOptionPane.showMessageDialog(owner, p, "Confronto fra dichiarazioni", javax.swing.JOptionPane.PLAIN_MESSAGE);
+        Dialoghi.showMessageDialog(owner, p, "Confronto fra dichiarazioni", javax.swing.JOptionPane.PLAIN_MESSAGE);
     }
 
     /** Scrive nello zip i file della cartella della dichiarazione (manifest e documenti di origine compresi). */

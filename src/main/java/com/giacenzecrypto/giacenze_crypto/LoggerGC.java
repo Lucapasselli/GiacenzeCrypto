@@ -2,7 +2,9 @@ package com.giacenzecrypto.giacenze_crypto;
 
 import java.awt.AWTEvent;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowEvent;
 import java.io.*;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
@@ -11,6 +13,7 @@ import java.util.Deque;
 import java.util.logging.*;
 import javax.swing.AbstractButton;
 import javax.swing.JTextPane;
+import javax.swing.SwingUtilities;
 
 public class LoggerGC {
     private static final Logger logger = Logger.getLogger(LoggerGC.class.getName());
@@ -70,6 +73,9 @@ public class LoggerGC {
             if (me.getID() != MouseEvent.MOUSE_RELEASED) return;
             if (!(me.getSource() instanceof AbstractButton pulsante)) return;
             if (!pulsante.contains(me.getPoint())) return;
+            //Già registrato dal suo ActionListener (finestre aperte, vedi installaLogFinestre) o dal dialogo stesso (AppDialog)
+            if (pulsante.getClientProperty(PROPRIETA_REGISTRATO) != null) return;
+            if (SwingUtilities.getWindowAncestor(pulsante) instanceof AppDialog) return;
             String nome = pulsante.getText();
             //Molti pulsanti generati da NetBeans hanno l'etichetta in HTML (a-capo, grassetto): qui
             //serve solo il testo per il log, non la formattazione.
@@ -77,6 +83,69 @@ public class LoggerGC {
             if (nome == null || nome.isBlank()) nome = pulsante.getClass().getSimpleName();
             logger.info("[Pulsante] " + nome);
         }, AWTEvent.MOUSE_EVENT_MASK);
+    }
+
+    /** Segna un pulsante a cui {@link #installaLogFinestre} ha già agganciato il suo listener. */
+    private static final String PROPRIETA_REGISTRATO = "LoggerGC.registrato";
+
+    /**
+     * Le finestre fatte a mano ({@code GUI_*}, {@code Principale}) non passano da {@link AppDialog}, che registra da sé la risposta:
+     * qui, all'apertura di ogni finestra, si aggancia a ogni pulsante e casella un {@code ActionListener} che scrive nel log il
+     * titolo della finestra, il testo del pulsante e, per le caselle, lo stato. L'{@code ActionEvent} arriva anche da tastiera
+     * (Invio sul pulsante predefinito, Spazio), che il log col mouse di {@link #installaLogPulsantiGlobale} non vede. Si registra
+     * anche la chiusura con la X. I componenti aggiunti dopo l'apertura restano al log col mouse. Mai il testo dei campi, e il
+     * testo fra virgolette dei titoli è nascosto ({@link AppDialog#SenzaVirgolette}).
+     */
+    public static void installaLogFinestre() {
+        Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
+            if (!(event instanceof WindowEvent we)) return;
+            Window w = we.getWindow();
+            if (w instanceof AppDialog) return;
+            try {
+                if (we.getID() == WindowEvent.WINDOW_OPENED) {
+                    AgganciaPulsanti(w, w);
+                } else if (we.getID() == WindowEvent.WINDOW_CLOSING) {
+                    String t = TitoloFinestra(w);
+                    if (!t.isEmpty()) logger.info("[Finestra] " + t + " -> chiusa con la X");
+                }
+            } catch (RuntimeException ex) {
+                //Il log non deve mai disturbare la finestra
+            }
+        }, AWTEvent.WINDOW_EVENT_MASK);
+    }
+
+    private static void AgganciaPulsanti(java.awt.Container c, Window w) {
+        for (java.awt.Component figlio : c.getComponents()) {
+            if (figlio instanceof AbstractButton b && b.getClientProperty(PROPRIETA_REGISTRATO) == null) {
+                b.putClientProperty(PROPRIETA_REGISTRATO, Boolean.TRUE);
+                b.addActionListener(e -> {
+                    try {
+                        //Solo i clic e i tasti dell'utente: un doClick() fatto dal programma dentro un altro gestore non è una scelta
+                        AWTEvent ev = java.awt.EventQueue.getCurrentEvent();
+                        boolean utente = ev instanceof MouseEvent me ? me.getSource() == b
+                                : ev instanceof java.awt.event.KeyEvent ke && (ke.getSource() == b
+                                || (b instanceof javax.swing.JButton jb && jb.isDefaultButton()));
+                        if (!utente) return;
+                        String nome = b.getText();
+                        if (nome != null) nome = nome.replaceAll("<[^>]+>", " ").trim().replaceAll("\\s+", " ");
+                        if (nome == null || nome.isBlank()) nome = b.getToolTipText() != null ? b.getToolTipText() : b.getClass().getSimpleName();
+                        String riga = "[Pulsante] " + TitoloFinestra(w) + " -> \"" + AppDialog.SenzaVirgolette(nome) + "\"";
+                        if (b instanceof javax.swing.JToggleButton) riga += " = " + (b.isSelected() ? "si" : "no");
+                        logger.info(riga);
+                    } catch (RuntimeException ex) {
+                        //niente
+                    }
+                });
+            }
+            if (figlio instanceof java.awt.Container sotto) AgganciaPulsanti(sotto, w);
+        }
+    }
+
+    private static String TitoloFinestra(Window w) {
+        //Il titolo della finestra principale contiene il nome del profilo aperto, che non va mai nel log
+        if (w instanceof Principale) return "Finestra principale";
+        String t = w instanceof java.awt.Dialog d ? d.getTitle() : w instanceof java.awt.Frame f ? f.getTitle() : null;
+        return t == null ? "" : AppDialog.SenzaVirgolette(t);
     }
 
     private static FileHandler fileHandler;

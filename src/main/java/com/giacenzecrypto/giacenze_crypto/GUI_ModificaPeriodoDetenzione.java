@@ -530,7 +530,7 @@ public class GUI_ModificaPeriodoDetenzione extends javax.swing.JDialog {
         // segnalano e si lascia decidere, senza bloccare (vedi Principale_GruppiWalletRW.avvisiPeriodi).
         List<String> avvisi = Principale_GruppiWalletRW.avvisiPeriodi(prospettiva);
         if (!avvisi.isEmpty()) {
-            int scelta = javax.swing.JOptionPane.showConfirmDialog(this,
+            int scelta = Dialoghi.showConfirmDialog(this,
                     "Il periodo è valido, ma con gli altri lascia scoperto un tratto :\n\n- "
                     + String.join("\n- ", avvisi)
                     + "\n\nPuò essere corretto (un conto chiuso e poi riaperto). Confermare?",

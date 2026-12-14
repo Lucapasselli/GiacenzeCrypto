@@ -56,7 +56,8 @@ final class Principale_DashboardLayout {
         TABELLA_ANNI("Tabella di tutti gli anni"),
         BARRE_ANNI("Grafico delle plusvalenze e minusvalenze per anno"),
         CAPITALE_MESI("Grafico del capitale nel tempo"),
-        PLUSVALENZA_MESI("Grafico della plusvalenza mese per mese");
+        PLUSVALENZA_MESI("Grafico della plusvalenza mese per mese"),
+        TORTA_POSSEDIMENTI("Grafico a torta dei possedimenti a fine periodo");
 
         final String nome;
 

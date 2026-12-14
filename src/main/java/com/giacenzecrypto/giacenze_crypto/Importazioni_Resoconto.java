@@ -144,6 +144,11 @@ private static final long serialVersionUID = 8L;
         if (!notaNexo.isEmpty()) {
             notaGiroconti = notaGiroconti.isEmpty() ? notaNexo : notaGiroconti + "<br><br>" + notaNexo;
         }
+        //Gli scambi differiti che il programma ha abbinato da solo per tempo e valore: l'utente deve poterli vedere
+        String notaDifferiti = Importazioni.TestoScambiDifferitiAutomatici();
+        if (!notaDifferiti.isEmpty()) {
+            notaGiroconti = notaGiroconti.isEmpty() ? notaDifferiti : notaGiroconti + "<br><br>" + notaDifferiti;
+        }
         //Anche questa informativa: i movimenti classificati che «sovrascrivi esistenti» ha riportato da classificare
         String notaClassificazioni = Importazioni.TestoClassificazioniAnnullate();
         if (!notaClassificazioni.isEmpty()) {
@@ -502,7 +507,7 @@ private static final long serialVersionUID = 8L;
             avvisoDerivatiMostrato = true;
             if (!avvisoDerivati.isBlank()) MostraAvvisoDerivati();
             ChiediDerivatiAnniDichiarati();
-            ChiediScambiPoolAnniDichiarati();
+            ChiediScambiPool();
             ChiediAbbinamentoRientriMargine();
         }
         super.dispose();
@@ -559,36 +564,54 @@ private static final long serialVersionUID = 8L;
     }
 
     /**
-     * Scambi delle pool interne ({@link PoolInterne}) con la data in un anno che ha una dichiarazione definitiva: non sono stati
-     * scritti ({@link PoolInterne#InAttesa}). Si chiede se scriverli adesso, per esempio perché la dichiarazione di quell'anno non è
-     * ancora stata presentata, o lasciare i ritiri come sono.
+     * Scambi delle pool interne ({@link PoolInterne}) calcolati dall'importazione: nessuno è stato scritto, perché sono movimenti
+     * ricavati dal programma e non dal file (decisione dell'utente del 12/12/2026). Si elencano e si chiede se registrarli, con un
+     * avviso a parte per quelli in anni con una dichiarazione definitiva. Né il pulsante principale né la X creano movimenti.
      */
-    private void ChiediScambiPoolAnniDichiarati() {
+    private void ChiediScambiPool() {
         java.util.List<PoolInterne.Scambio> inAttesa = PoolInterne.InAttesa();
         if (inAttesa.isEmpty()) return;
-        String anni = String.join(", ", PoolInterne.AnniInAttesa());
         int n = inAttesa.size();
+        String dichiarati = String.join(", ", PoolInterne.AnniDichiaratiInAttesa());
+        StringBuilder elenco = new StringBuilder();
+        int mostrati = 0;
+        for (PoolInterne.Scambio s : inAttesa) {
+            if (mostrati == 100) {
+                elenco.append("e altri ").append(n - mostrati).append(".\n");
+                break;
+            }
+            elenco.append(PoolInterne.Descrizione(s)).append("\n");
+            mostrati++;
+        }
+        String avvisoDichiarati = dichiarati.isEmpty() ? ""
+                : "\nAlcuni scambi hanno la data in anni con una dichiarazione definitiva archiviata (" + dichiarati + ").\n"
+                + "Registrandoli cambiano le plusvalenze e le giacenze di quegli anni e il confronto con la definitiva segnalerà la differenza.";
         AppDialog.DialogResult r = AppDialog.builder(this)
-                .windowTitle("Pool interne in anni già dichiarati")
-                .bodyTitle("Scambi delle pool in anni con una dichiarazione definitiva")
+                .windowTitle("Scambi delle pool interne")
+                .bodyTitle(n == 1 ? "Uno scambio di una pool interna da confermare" : n + " scambi delle pool interne da confermare")
                 .showTitleInBody(true)
                 .theme()
-                .type(AppDialog.DialogType.WARNING)
-                .message((n == 1 ? "Lo scambio fatto da una pool interna dell'exchange ha" : n + " scambi fatti dalle pool interne dell'exchange hanno")
-                        + " la data in anni con una dichiarazione definitiva archiviata (" + anni + ").\n"
-                        + (n == 1 ? "Non è stato registrato" : "Non sono stati registrati") + ", per non cambiare i valori di quegli anni.")
-                .details("La pool restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo ne scambia "
-                        + "una parte.\n"
-                        + "Senza lo scambio la differenza resta sul sotto-wallet della pool: una moneta risulta negativa e compare fra le "
+                .type(dichiarati.isEmpty() ? AppDialog.DialogType.INFO : AppDialog.DialogType.WARNING)
+                .message("La pool interna dell'exchange restituisce le due monete in proporzioni diverse da quelle versate, perché nel "
+                        + "frattempo ne scambia una parte.\n"
+                        + "Il programma ha ricavato questo scambio dalle quantità versate e ritirate, uno per ogni ritiro, ma non "
+                        + (n == 1 ? "lo ha registrato" : "li ha registrati") + ".\n"
+                        + "Registrandoli il sotto-wallet della pool torna a zero e il costo di carico passa dalla moneta data a quella "
+                        + "ricevuta."
+                        + avvisoDichiarati)
+                .detailsScrollable()
+                .details("Scambi calcolati (data del ritiro, pool, moneta data e ricevuta):\n" + elenco
+                        + "\nSenza lo scambio la differenza resta sul sotto-wallet della pool: una moneta risulta negativa e compare fra le "
                         + "giacenze negative, la moneta ricevuta in più non ha costo di carico e quella data conserva il suo.\n\n"
-                        + "Registrandoli adesso il costo di carico passa dalla moneta data a quella ricevuta e cambiano le plusvalenze e "
-                        + "le giacenze di quegli anni e dei successivi.\n"
-                        + "Il confronto con la dichiarazione definitiva segnalerà la differenza.\n\n"
-                        + "Lasciandoli così non vengono più proposti alle importazioni successive.")
-                .action(AppDialog.DialogAction.builder("registra", "Registrali adesso")
+                        + "Più tardi: non si registra niente e la domanda torna alla prossima importazione di questo exchange.\n"
+                        + "Lasciali così: non si registra niente e questi ritiri non vengono più proposti all'importazione.\n"
+                        + "Si possono riprendere da Analisi Crypto, Verifica Saldi Negativi, pulsante Scambi delle pool.")
+                .action(AppDialog.DialogAction.builder("registra", n == 1 ? "Registralo" : "Registrali")
                         .role(AppDialog.ActionRole.SECONDARY).build())
-                //Il pulsante principale lascia tutto com'e': un anno dichiarato non cambia senza una scelta
                 .action(AppDialog.DialogAction.builder("lascia", "Lasciali così")
+                        .role(AppDialog.ActionRole.NEUTRAL).build())
+                //Il pulsante principale e la X non registrano e non marcano niente: la domanda torna alla prossima importazione
+                .action(AppDialog.DialogAction.builder("dopo", "Più tardi")
                         .role(AppDialog.ActionRole.PRIMARY).build())
                 .showDialog();
         if (r != null && r.isAction("registra")) {
@@ -596,7 +619,6 @@ private static final long serialVersionUID = 8L;
         } else if (r != null && r.isAction("lascia")) {
             PoolInterne.LasciaInAttesa();
         } else {
-            //Chiuso con la X: nessuna scelta, la domanda torna alla prossima importazione
             PoolInterne.ScartaInAttesa();
         }
     }

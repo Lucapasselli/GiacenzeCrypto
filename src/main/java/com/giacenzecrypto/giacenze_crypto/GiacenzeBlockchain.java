@@ -121,13 +121,28 @@ public class GiacenzeBlockchain {
      * @return {@code [indirizzo, rete]}, oppure {@code null} se il confronto non si fa
      */
     public static String[] WalletDaLeggere(String Wallet, String SottoWallet, java.util.Collection<String> SottoWallets) {
-        if (SottoWallet == null) return null;
+        if (!SottoWalletConfrontabile(SottoWallet, SottoWallets)) return null;
+        String[] r = IndirizzoERete(Wallet);
+        //Un conto ether.fi Cash non tiene i fondi all'indirizzo: stanno nel collaterale del protocollo (Trans_EtherFi.VerificaSaldi), e il saldo
+        //del nodo sarebbe zero contro quello dell'archivio, una differenza che non esiste
+        if (r != null && Trans_EtherFi.isRegistrato(r[0])) return null;
+        return r;
+    }
+
+    /**
+     * La regola dei sotto-wallet, comune a ogni confronto con la blockchain (EVM e {@link GiacenzeSolana}): il sotto-wallet
+     * {@link #SOTTOWALLET_INDIRIZZO}, oppure "Tutti" solo quando il wallet non ne ha altri (per esempio il sottowallet
+     * della cauzione delle posizioni Orca, o "Piattaforma/DeFi").
+     *
+     * @param SottoWallets i sotto-wallet del wallet ({@code Mappa_Wallets_e_Dettagli}), {@code null} se ignoti
+     */
+    static boolean SottoWalletConfrontabile(String SottoWallet, java.util.Collection<String> SottoWallets) {
+        if (SottoWallet == null) return false;
         String sw = SottoWallet.trim();
         boolean Indirizzo = sw.equalsIgnoreCase(SOTTOWALLET_INDIRIZZO);
         boolean TuttiSoloIndirizzo = sw.equalsIgnoreCase("Tutti") && (SottoWallets == null
                 || SottoWallets.stream().allMatch(x -> x == null || x.trim().equalsIgnoreCase(SOTTOWALLET_INDIRIZZO)));
-        if (!Indirizzo && !TuttiSoloIndirizzo) return null;
-        return IndirizzoERete(Wallet);
+        return Indirizzo || TuttiSoloIndirizzo;
     }
 
     /** Come si legge una riga della tabella. */

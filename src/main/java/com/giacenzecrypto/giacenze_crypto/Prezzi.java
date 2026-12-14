@@ -411,6 +411,10 @@ public class Prezzi {
         }
 
        
+        //Prezzo di adesso (PrezziIstantanei), come in CambioXXXEUR: dopo i personalizzati e il vecchio archivio, prima della cache
+        IPrezzo = PrezziIstantanei.PrezzoIndirizzo(Simbolo, Qta, Datalong, Address, Rete, Fonte);
+        if (IPrezzo != null) return IPrezzo;
+
         //Se non ci riesco cerco nel nuovo database
         if (IPrezzo==null){
             //Il nome della coin in questo caso non serve anzi non va messo proprio           
@@ -708,6 +712,10 @@ public class Prezzi {
             return risultato;
         }
         }
+        //Prezzo di adesso (PrezziIstantanei): solo dentro il suo ambito e solo all'istante marcatore (le 00:00 di oggi), dopo i
+        //prezzi personalizzati (nuovi e vecchi), che vincono sempre, e prima della cache. Se non c'e' si prosegue come sempre.
+        InfoPrezzo istantaneo = PrezziIstantanei.PrezzoSimbolo(Crypto, Qta, Datalong, Fonte);
+        if (istantaneo != null) return istantaneo;
         //Prezzi precisi (5 min) gia' in cache.
         //ATTENZIONE: qui NON si ritorna subito qualunque cosa si trovi. Se il prezzo viene da uno dei
         //7 exchange CCXT lo si restituisce (e' la "scorciatoia": per questo istante gli exchange sono
@@ -2022,7 +2030,15 @@ public class Prezzi {
 
         //Tutte le altre monete: prima il prezzo personalizzato, poi la ricerca sulle fonti
         IP = PrezzoPersonalizzatoTokenConAlias(m, AddressPrimaDellAlias, Rete, Data, fonte);
-        if (IP == null) IP = CambioXXXEUR(m.Moneta, m.Qta, Data, m.MonetaAddress, Rete, fonte, true);
+        if (IP == null) {
+            //Un NFT non ha un prezzo di adesso: lo valuta ValorePosizioniLiquidita (solo se nessuna fonte ha un prezzo), quindi qui l'ambito si sospende
+            if (m.Tipo.trim().equalsIgnoreCase("NFT")) {
+                final Moneta mn = m;
+                IP = PrezziIstantanei.Sospeso(() -> CambioXXXEUR(mn.Moneta, mn.Qta, Data, mn.MonetaAddress, Rete, fonte, true));
+            } else {
+                IP = CambioXXXEUR(m.Moneta, m.Qta, Data, m.MonetaAddress, Rete, fonte, true);
+            }
+        }
         return IP;
     }
 

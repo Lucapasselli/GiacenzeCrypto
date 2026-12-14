@@ -412,7 +412,7 @@ final class GUI_Carte extends JPanel {
         menu.addSeparator();
         javax.swing.JMenuItem altra = new javax.swing.JMenuItem("Altra categoria...");
         altra.addActionListener(a -> {
-            String nome = javax.swing.JOptionPane.showInputDialog(this, "Nome della categoria", "Altra categoria",
+            String nome = Dialoghi.showInputDialog(this, "Nome della categoria", "Altra categoria",
                     javax.swing.JOptionPane.PLAIN_MESSAGE);
             if (nome != null && !nome.isBlank()) CambiaCategoria(chiave, nome.trim());
         });

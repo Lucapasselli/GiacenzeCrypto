@@ -932,7 +932,7 @@ public class GUI_ExchangeAPI extends javax.swing.JDialog {
         
         
         
-     /*   String token = JOptionPane.showInputDialog(
+     /*   String token = Dialoghi.showInputDialog(
                 this,
                 "Inserisci il nome del token:",
                 "Nuovo Token",

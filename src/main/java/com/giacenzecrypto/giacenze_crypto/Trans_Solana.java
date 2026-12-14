@@ -225,6 +225,14 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
         //InserisciMonete li chieda uno per uno
         PrezziImportDeFi.PreScarica(PrezziImportDeFi.RaccogliSolana(transactions, walletAddress), "import SOL", null);
 
+        //Affitto delle posizioni di liquidità per conto, letto dall'archivio alla prima transazione che ne ha bisogno e aggiornato in ordine
+        //di tempo: una chiusura restituisce al wallet solo quello che quel conto ha davvero nel deposito (CauzionePosizioni.Applica)
+        Map<String, BigDecimal> LibroCauzione = null;
+        //Capitale in staking per conto di staking, letto dall'archivio alla prima transazione di staking e aggiornato in ordine di tempo
+        Map<String, BigDecimal> LibroStaking = null;
+        //Affitto lasciato fuori dalle gambe SOL per conto token, letto dall'archivio alla prima transazione che ne ha bisogno (AffittoContiToken)
+        Map<String, BigDecimal> LibroAffitto = null;
+
         for (int i = 0; i < transactions.length(); i++) {
             int numMovimenti = 0;
             TransazioneDefi trans = new TransazioneDefi();
@@ -248,6 +256,7 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
 
             trans.Blocco = block;
             trans.HashTransazione = signature;
+            trans.RaccoltaCommissioniOrca = HaRaccoltaCommissioniOrca(tx);
             trans.MonetaCommissioni = "SOL";
             if (VarCondivise.LogJsonDefi) {
                 System.out.println("\nTimestamp: " + formattedTimestamp + " - Transazione #" + (i + 1) + " - Signature: " + signature);
@@ -261,6 +270,48 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
             //SOL entrati o usciti dai conti token del wallet stesso (affitto alla creazione, rimborso alla chiusura):
             //restano del wallet, quindi non devono finire nella gamba SOL dello scambio
             BigDecimal SolContiPropri = VariazioneSolContiTokenPropri(tx, walletAddress);
+            //L'affitto dei conti di una posizione Orca resta fuori dalla gamba SOL, ma non sparisce: due giroconti lo portano nel
+            //sottowallet della cauzione e lo riportano indietro alla chiusura (CauzionePosizioni). Quello che il sottowallet
+            //non ha (posizione aperta da un'importazione precedente, che l'affitto lo contava nello scambio) torna nella gamba SOL
+            Map<String, BigDecimal> ContiPosizione = VariazioniContiPosizione(tx, walletAddress);
+            BigDecimal Cauzione = BigDecimal.ZERO;
+            Map<String, BigDecimal> CauzioneSegnati = new LinkedHashMap<>();
+            if (!ContiPosizione.isEmpty()) {
+                if (LibroCauzione == null) LibroCauzione = CauzionePosizioni.Libro(Principale.MappaCryptoWallet.values(), walletAddress);
+                BigDecimal PosizioneOrca = BigDecimal.ZERO;
+                for (BigDecimal v : ContiPosizione.values()) PosizioneOrca = PosizioneOrca.add(v);
+                CauzionePosizioni.Esito esitoCauzione = CauzionePosizioni.Applica(ContiPosizione, LibroCauzione);
+                Cauzione = esitoCauzione.netto();
+                CauzioneSegnati = esitoCauzione.segnati();
+                SolContiPropri = SolContiPropri.subtract(PosizioneOrca).add(Cauzione);
+            }
+
+            //L'affitto dei conti token si lascia fuori dalla gamba SOL conto per conto: un conto che rende lamport senza chiudersi
+            //(withdrawExcessLamports) conta solo per quanto ne era stato lasciato fuori all'apertura (AffittoContiToken)
+            Set<String> SoloSeNelLibro = new HashSet<>();
+            Map<String, BigDecimal> CambiConti = VariazioniContiTokenPropri(tx, walletAddress, SoloSeNelLibro);
+            if (!CambiConti.isEmpty()) {
+                if (LibroAffitto == null) LibroAffitto = AffittoContiToken.Libro(Principale.MappaCryptoWallet.values(), walletAddress);
+                BigDecimal SommaConti = BigDecimal.ZERO;
+                for (Map.Entry<String, BigDecimal> c : CambiConti.entrySet()) {
+                    if (!SoloSeNelLibro.contains(c.getKey())) SommaConti = SommaConti.add(c.getValue());
+                }
+                AffittoContiToken.Esito affitto = AffittoContiToken.Applica(CambiConti, SoloSeNelLibro, LibroAffitto);
+                SolContiPropri = SolContiPropri.subtract(SommaConti).add(affitto.escluso());
+                trans.AffittoEscluso = affitto.segnati();
+            }
+
+            //Staking nativo: il SOL versato a un conto di staking o prelevato da lì non e' una gamba SOL, lo scrivono righe a parte
+            //(StakingSolana). Tutto o niente: una forma non riconosciuta resta com'e'
+            BigDecimal NettoStaking = BigDecimal.ZERO;
+            if (StakingSolana.HaIstruzioniStake(tx)) {
+                if (LibroStaking == null) LibroStaking = StakingSolana.Libro(Principale.MappaCryptoWallet.values(), walletAddress);
+                List<StakingSolana.Operazione> OpStaking = StakingSolana.Riconosci(tx, walletAddress, LibroStaking);
+                if (!OpStaking.isEmpty()) {
+                    trans.Staking = OpStaking;
+                    NettoStaking = StakingSolana.NettoSol(OpStaking);
+                }
+            }
 
             JSONArray AccountChanges = tx.optJSONArray("accountData");
             BigDecimal NativeSOL = new BigDecimal(0);
@@ -276,7 +327,7 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
                     if (account.equalsIgnoreCase(walletAddress) && nativeSolAmount.compareTo(BigDecimal.ZERO) != 0) {
                         //Se arrivo qua vuol dire che ho dei nativeSOL da gestire
                         //Il totale dei NativeSol Movimentati sarà quindi quello che vedo nel change meno le fee
-                        NativeSOL = nativeSolAmount.add(fee).add(SolContiPropri);
+                        NativeSOL = nativeSolAmount.add(fee).add(SolContiPropri).add(NettoStaking);
                         if (ResiduoDaCommissione(NativeSOL, tx, walletAddress)) {
                             //Resto minuscolo di una transazione di posizione: costo della transazione, non moneta scambiata
                             fee = fee.subtract(NativeSOL);
@@ -333,7 +384,13 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
                 }
             }
 
+            //Una transazione senza gambe ha solo la commissione: una delega o disattivazione di staking, o l'apertura di un conto token il cui affitto
+            //resta fuori dalla gamba SOL (M13). Senza un tipo il classificatore la direbbe «non contemplata», con una finestra per ognuna e
+            //senza nemmeno la riga della commissione: il SOL del programma resterebbe più alto della blockchain
+            if (trans.TipoTransazione == null && trans.isEmpty()) trans.TipoTransazione = StakingSolana.HaIstruzioniStake(tx) ? "Staking" : "Senza movimenti";
             if (numMovimenti > 0) {
+                trans.Cauzione = Cauzione;
+                trans.CauzioneSegnati = CauzioneSegnati;
                 MappaTransazioniDefi.put(walletAddress + "." + trans.HashTransazione, trans);
             }
 
@@ -347,6 +404,45 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
             "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",  //SPL Token
             "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"); //Token-2022
     private static final String PROGRAMMA_ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+
+    /**
+     * Variazione, in SOL, dei soli conti di una posizione di liquidità Orca ({@link #ContiPosizioniLiquidita}): positiva se la
+     * transazione versa l'affitto (apertura, tick array che crescono), negativa se lo restituisce (chiusura, tick array che si
+     * svuotano). È la parte di {@link #VariazioneSolContiTokenPropri} che l'importazione porta nel sottowallet
+     * {@link CauzionePosizioni#SOTTOWALLET}. Zero se il wallet non paga la transazione.
+     * @param tx transazione nel formato "enhanced" di Helius
+     * @param walletAddress indirizzo del wallet
+     */
+    static Map<String, BigDecimal> VariazioniContiPosizione(JSONObject tx, String walletAddress) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        if (!tx.optString("feePayer", "").equalsIgnoreCase(walletAddress)) return m;
+        Set<String> conti = ContiPosizioniLiquidita(tx, walletAddress);
+        JSONArray AccountChanges = tx.optJSONArray("accountData");
+        if (conti.isEmpty() || AccountChanges == null) return m;
+        for (int j = 0; j < AccountChanges.length(); j++) {
+            JSONObject AccountChange = AccountChanges.getJSONObject(j);
+            String conto = AccountChange.optString("account", "");
+            BigDecimal lamport = AccountChange.optBigDecimal("nativeBalanceChange", BigDecimal.ZERO);
+            if (conti.contains(conto) && lamport.signum() != 0) m.merge(conto, lamport.divide(new BigDecimal(1_000_000_000)), BigDecimal::add);
+        }
+        return m;
+    }
+
+    /** Somma di {@link #VariazioniContiPosizione}. */
+    static BigDecimal VariazioneSolContiPosizione(JSONObject tx, String walletAddress) {
+        if (!tx.optString("feePayer", "").equalsIgnoreCase(walletAddress)) return BigDecimal.ZERO;
+        Set<String> conti = ContiPosizioniLiquidita(tx, walletAddress);
+        JSONArray AccountChanges = tx.optJSONArray("accountData");
+        if (conti.isEmpty() || AccountChanges == null) return BigDecimal.ZERO;
+        BigDecimal lamport = BigDecimal.ZERO;
+        for (int j = 0; j < AccountChanges.length(); j++) {
+            JSONObject AccountChange = AccountChanges.getJSONObject(j);
+            if (conti.contains(AccountChange.optString("account", ""))) {
+                lamport = lamport.add(AccountChange.optBigDecimal("nativeBalanceChange", BigDecimal.ZERO));
+            }
+        }
+        return lamport.divide(new BigDecimal(1_000_000_000));
+    }
 
     /**
      * Variazione, in SOL, dei conti token di proprietà del wallet in una transazione firmata dal wallet stesso.
@@ -380,6 +476,63 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
             }
         }
         return lamport.divide(new BigDecimal(1_000_000_000));
+    }
+
+    /**
+     * Variazione di SOL di ogni conto token del wallet in una transazione firmata dal wallet stesso, conto per conto: quella che
+     * {@link #VariazioneSolContiTokenPropri} somma. Comprende anche i conti da cui il wallet ritira lamport in eccesso senza chiuderli
+     * (istruzione {@code withdrawExcessLamports}, tag 38, [conto, destinazione, autorità]), che da sole non dicono se il loro affitto era
+     * stato lasciato fuori: quelli finiscono in {@code soloSeNelLibro} ({@link AffittoContiToken}).
+     *
+     * @param soloSeNelLibro riceve i conti riconosciuti solo dall'istruzione di ritiro dell'eccesso
+     * @return conto → variazione in SOL (solo i conti con variazione diversa da zero), vuoto se il wallet non paga la transazione
+     */
+    static Map<String, BigDecimal> VariazioniContiTokenPropri(JSONObject tx, String walletAddress, Set<String> soloSeNelLibro) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        if (!tx.optString("feePayer", "").equalsIgnoreCase(walletAddress)) return m;
+        Set<String> conti = ContiTokenDelWallet(tx, walletAddress);
+        Set<String> eccesso = ContiEccessoLamport(tx, walletAddress);
+        for (String c : eccesso) {
+            if (!conti.contains(c)) soloSeNelLibro.add(c);
+        }
+        conti.addAll(eccesso);
+        JSONArray AccountChanges = tx.optJSONArray("accountData");
+        if (conti.isEmpty() || AccountChanges == null) return m;
+        for (int j = 0; j < AccountChanges.length(); j++) {
+            JSONObject AccountChange = AccountChanges.getJSONObject(j);
+            String conto = AccountChange.optString("account", "");
+            if (!conti.contains(conto)) continue;
+            BigDecimal lamport = AccountChange.optBigDecimal("nativeBalanceChange", BigDecimal.ZERO);
+            if (lamport.signum() != 0) m.merge(conto, lamport.divide(new BigDecimal(1_000_000_000)), BigDecimal::add);
+        }
+        return m;
+    }
+
+    /** Conti da cui il wallet ritira lamport in eccesso con l'istruzione del programma token {@code withdrawExcessLamports} (tag 38). */
+    static Set<String> ContiEccessoLamport(JSONObject tx, String walletAddress) {
+        Set<String> conti = new HashSet<>();
+        JSONArray istruzioni = tx.optJSONArray("instructions");
+        if (istruzioni == null) return conti;
+        for (int i = 0; i < istruzioni.length(); i++) {
+            JSONObject istruzione = istruzioni.getJSONObject(i);
+            AggiungiEccesso(istruzione, walletAddress, conti);
+            JSONArray interne = istruzione.optJSONArray("innerInstructions");
+            if (interne == null) continue;
+            for (int k = 0; k < interne.length(); k++) AggiungiEccesso(interne.getJSONObject(k), walletAddress, conti);
+        }
+        conti.remove("");
+        conti.removeIf(c -> c.equalsIgnoreCase(walletAddress));
+        return conti;
+    }
+
+    private static void AggiungiEccesso(JSONObject istruzione, String walletAddress, Set<String> conti) {
+        if (!PROGRAMMI_TOKEN.contains(istruzione.optString("programId", ""))) return;
+        JSONArray account = istruzione.optJSONArray("accounts");
+        byte[] dati = DecodificaBase58(istruzione.optString("data", ""));
+        if (account == null || dati == null || dati.length != 1 || dati[0] != 38) return;
+        if (account.length() > 2 && account.optString(1).equalsIgnoreCase(walletAddress) && account.optString(2).equalsIgnoreCase(walletAddress)) {
+            conti.add(account.optString(0));
+        }
     }
 
     /**
@@ -429,12 +582,18 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
      * liquidità (i tick array dinamici crescono quando si apre un tick e restituiscono l'affitto quando si svuota). Il conto
      * dei metadati di {@code open_position_with_metadata} (posizione 4) non c'è di proposito: Orca non lo chiude, quel SOL è
      * speso davvero. Il conto token dell'NFT è già fra i conti token del wallet.
+     * <p>
+     * <b>Il mint dell'NFT conta solo con le istruzioni {@code _with_token_extensions}</b> (mint Token-2022, che la chiusura chiude e
+     * rimborsa). Il mint classico ({@code open_position}, {@code open_position_with_metadata}, {@code close_position}) non lo chiude
+     * nessuno: 0,0014616 SOL versati all'apertura che non tornano, verificato il 13/12/2026 su una chiusura vera (rimborso 0,00443352 =
+     * posizione 0,00239424 + conto token 0,00203928, mint escluso). Contarlo qui lo faceva sparire dalla gamba SOL dell'apertura e,
+     * col sottowallet {@link CauzionePosizioni}, lo lasciava per sempre come «cauzione» che non torna.
      */
     private static final Map<String, int[]> CONTI_RIMBORSABILI_WHIRLPOOL = Map.of(
-            "87802f4d0f98f031", new int[]{2, 3},    //open_position
-            "f21d86303a6e0e3c", new int[]{2, 3},    //open_position_with_metadata
+            "87802f4d0f98f031", new int[]{2},       //open_position (mint classico: non si rimborsa)
+            "f21d86303a6e0e3c", new int[]{2},       //open_position_with_metadata (idem)
             "d42f5f5c726683fa", new int[]{2, 3},    //open_position_with_token_extensions
-            "7b86510031446262", new int[]{2, 3},    //close_position
+            "7b86510031446262", new int[]{2},       //close_position (il mint classico resta)
             "01b6873b9b1963df", new int[]{2, 3},    //close_position_with_token_extensions
             "2e9cf3760dcdfbb2", new int[]{9, 10},   //increase_liquidity
             "a026d06f685b2c01", new int[]{9, 10},   //decrease_liquidity
@@ -466,6 +625,35 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
         conti.remove("");
         conti.removeIf(c -> c.equalsIgnoreCase(walletAddress));
         return conti;
+    }
+
+    /**
+     * Vero se la transazione ha un'istruzione Whirlpool {@code collect_fees} (diretta o interna): all'importazione le righe di una
+     * posizione si dividono in capitale e commissioni ({@link PosizioniLiquidita#ClassificaOrca}). Solo questo: le quantità si
+     * leggono poi dalla transazione ({@link CommissioniOrca}), qui basta sapere che vale la pena di leggerla.
+     * @param tx transazione nel formato "enhanced" di Helius
+     */
+    static boolean HaRaccoltaCommissioniOrca(JSONObject tx) {
+        JSONArray istruzioni = tx.optJSONArray("instructions");
+        if (istruzioni == null) return false;
+        for (int i = 0; i < istruzioni.length(); i++) {
+            JSONObject istruzione = istruzioni.getJSONObject(i);
+            if (ERaccoltaFees(istruzione)) return true;
+            JSONArray interne = istruzione.optJSONArray("innerInstructions");
+            if (interne == null) continue;
+            for (int k = 0; k < interne.length(); k++) if (ERaccoltaFees(interne.getJSONObject(k))) return true;
+        }
+        return false;
+    }
+
+    private static boolean ERaccoltaFees(JSONObject istruzione) {
+        if (!PROGRAMMA_WHIRLPOOL.equals(istruzione.optString("programId", ""))) return false;
+        byte[] dati = DecodificaBase58(istruzione.optString("data", ""));
+        if (dati == null || dati.length < 8) return false;
+        StringBuilder discriminatore = new StringBuilder();
+        for (int b = 0; b < 8; b++) discriminatore.append(String.format("%02x", dati[b]));
+        return discriminatore.toString().equals(ValorePosizioniLiquidita.Discriminatore("collect_fees"))
+                || discriminatore.toString().equals(ValorePosizioniLiquidita.Discriminatore("collect_fees_v2"));
     }
 
     /** Sotto questa uscita di SOL (0,0001) il resto di una transazione di posizione va nella commissione. */
@@ -511,14 +699,56 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
         return false;
     }
 
+    /**
+     * I conti rimborsabili di ogni protocollo di posizioni di liquidità: programma → (discriminatore Anchor, i primi 8 byte dei dati in
+     * esadecimale → posizioni dei conti nell'istruzione). Orca ({@link #CONTI_RIMBORSABILI_WHIRLPOOL}) e gli altri, ognuno verificato su
+     * transazioni vere (apertura e chiusura della stessa posizione): un conto entra solo se è davvero tornato al wallet.
+     */
+    static final Map<String, Map<String, int[]>> CONTI_RIMBORSABILI_PROGRAMMI = new HashMap<>();
+
+    /** Programma delle pool a liquidità distribuita in bin di Meteora (DLMM). */
+    static final String PROGRAMMA_METEORA_DLMM = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
+
+    /**
+     * Conti rimborsabili di Meteora DLMM, <b>verificati il 14/12/2026 su transazioni vere</b>: il wallet finanzia il conto della posizione
+     * (8.120 byte, 21.238.600 lamport) con {@code initialize_position} (posizione 1 nell'istruzione) o {@code initialize_position_pda}
+     * (posizione 2), e {@code close_position_if_empty} (posizione 0) lo restituisce, uguale al lamport. Non ci sono i bin array (non risultano
+     * creati dal wallet nelle transazioni viste) né {@code close_position} e {@code close_position2}, che non ho ancora visto su una chiusura vera.
+     */
+    private static final Map<String, int[]> CONTI_RIMBORSABILI_METEORA_DLMM = Map.of(
+            "dbc0ea47bebf6650", new int[]{1},   //initialize_position [pagatore, posizione, pool, proprietario, ...]
+            "2e527d92558de499", new int[]{2},   //initialize_position_pda [pagatore, base, posizione, pool, ...]
+            "3b7cd4765b986e9d", new int[]{0});  //close_position_if_empty [posizione, mittente, destinatario dell'affitto, ...]
+
+    /** Programma delle pool a liquidità concentrata di Raydium (CLMM). */
+    static final String PROGRAMMA_RAYDIUM_CLMM = "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK";
+
+    /**
+     * Conti rimborsabili di Raydium CLMM, <b>verificati il 14/12/2026 su una posizione vera</b> (apertura del 4/12, chiusura del 14/12): il wallet
+     * finanzia il mint dell'NFT Token-2022 (3.088.640 lamport, dopo l'estensione dei metadati) e la posizione personale (2.077.720) e li riavrebbe
+     * alla chiusura, uguali al lamport. Il conto token dell'NFT (1.513.840) è un conto token del wallet e resta nella compensazione di sempre.
+     * Non ci sono qui: la protocol position e i tick array (esistono già o, se li crea il wallet, non tornano), e le aperture di versioni non
+     * verificate ({@code open_position}, {@code open_position_v2}, con mint classico): per quelle il libro non ha il conto e la chiusura resta com'era.
+     */
+    private static final Map<String, int[]> CONTI_RIMBORSABILI_RAYDIUM_CLMM = Map.of(
+            "4dffae527d1dc92e", new int[]{2, 8},    //open_position_with_token22_nft [pagatore, proprietario, mint NFT, conto NFT, ... posizione personale]
+            "7b86510031446262", new int[]{1, 3});   //close_position [proprietario, mint NFT, conto NFT, posizione personale, ...]
+
+    static {
+        CONTI_RIMBORSABILI_PROGRAMMI.put(PROGRAMMA_WHIRLPOOL, CONTI_RIMBORSABILI_WHIRLPOOL);
+        CONTI_RIMBORSABILI_PROGRAMMI.put(PROGRAMMA_RAYDIUM_CLMM, CONTI_RIMBORSABILI_RAYDIUM_CLMM);
+        CONTI_RIMBORSABILI_PROGRAMMI.put(PROGRAMMA_METEORA_DLMM, CONTI_RIMBORSABILI_METEORA_DLMM);
+    }
+
     private static void AggiungiContiPosizione(JSONObject istruzione, Set<String> conti) {
-        if (!PROGRAMMA_WHIRLPOOL.equals(istruzione.optString("programId", ""))) return;
+        Map<String, int[]> tabella = CONTI_RIMBORSABILI_PROGRAMMI.get(istruzione.optString("programId", ""));
+        if (tabella == null) return;
         JSONArray account = istruzione.optJSONArray("accounts");
         byte[] dati = DecodificaBase58(istruzione.optString("data", ""));
         if (account == null || dati == null || dati.length < 8) return;
         StringBuilder discriminatore = new StringBuilder();
         for (int b = 0; b < 8; b++) discriminatore.append(String.format("%02x", dati[b]));
-        int[] posizioni = CONTI_RIMBORSABILI_WHIRLPOOL.get(discriminatore.toString());
+        int[] posizioni = tabella.get(discriminatore.toString());
         if (posizioni == null) return;
         for (int p : posizioni) {
             if (p < account.length()) conti.add(account.optString(p));

@@ -130,7 +130,7 @@ public class Principale_Backup {
                 + "Solana, accumulate un token alla volta.<br>&nbsp;&nbsp;&nbsp;&nbsp;Senza, vanno "
                 + "rinterrogate a una a una al prossimo import, a carico della tua API key.</i></html>"));
 
-        int scelta = JOptionPane.showConfirmDialog(owner, p, "Esegui backup",
+        int scelta = Dialoghi.showConfirmDialog(owner, p, "Esegui backup",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (scelta != JOptionPane.OK_OPTION) {
             return null;
@@ -295,7 +295,7 @@ public class Principale_Backup {
                     + "conferma successiva.</i></html>"));
         }
 
-        int scelta = JOptionPane.showConfirmDialog(owner, p, "Ripristina backup",
+        int scelta = Dialoghi.showConfirmDialog(owner, p, "Ripristina backup",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (scelta != JOptionPane.OK_OPTION) {
             return null;

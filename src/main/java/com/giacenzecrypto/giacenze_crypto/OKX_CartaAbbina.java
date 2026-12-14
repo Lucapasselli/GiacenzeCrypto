@@ -84,7 +84,7 @@ final class OKX_CartaAbbina {
         DatabaseH2.Pers_Opzioni_Scrivi(OKX_WalletCarta.OPZIONE_WALLET, carta.indirizzo());
         OKX_WalletCarta.Registra(carta.indirizzo());
         if (!java.awt.GraphicsEnvironment.isHeadless()) {
-            javax.swing.JOptionPane.showConfirmDialog(null, OKX_WalletCarta.TestoAvviso(carta.indirizzo()), "Carta OKX",
+            Dialoghi.showConfirmDialog(null, OKX_WalletCarta.TestoAvviso(carta.indirizzo()), "Carta OKX",
                     javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.INFORMATION_MESSAGE, null);
         }
         return carta.indirizzo();

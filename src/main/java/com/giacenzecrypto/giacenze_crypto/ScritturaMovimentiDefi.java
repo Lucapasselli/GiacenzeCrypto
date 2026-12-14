@@ -25,8 +25,14 @@ final class ScritturaMovimentiDefi {
      * @param scritti movimenti scritti in archivio
      * @param walletDaRettificare {@code "wallet (rete)"} → {@code {wallet, rete}} dei wallet scritti la cui moneta della rete
      *        si può confrontare col saldo sulla blockchain ({@link Importazioni#DeFi_GiacenzeL1_Sistema})
+     * @param cauzioni righe dei giroconti del SOL dell'affitto delle posizioni Orca, già comprese in {@code scritti}
+     *        ({@link CauzionePosizioni})
+     * @param staking righe dei giroconti e delle ricompense dello staking nativo di Solana, già comprese in {@code scritti}
+     *        ({@link StakingSolana})
+     * @param rebasing righe degli interessi o dei cali dei token a saldo variabile, già comprese in {@code scritti}
+     *        ({@link RebasingAutomatico})
      */
-    record Esito(boolean scartato, int scritti, Map<String, String[]> walletDaRettificare) {}
+    record Esito(boolean scartato, int scritti, Map<String, String[]> walletDaRettificare, int cauzioni, int staking, int rebasing) {}
 
     /**
      * Classifica e scrive le transazioni. Le righe si raccolgono prima in un elenco e si scrivono nelle mappe principali
@@ -57,7 +63,10 @@ final class ScritturaMovimentiDefi {
             }
             NumTrans++;
             progress.SetMessaggioAvanzamento("Classificazione e prezzi: transazione " + NumTrans + " di " + TotTrans);
-            for (String[] st : v.RitornaRigheTabella()) {
+            List<String[]> RigheTransazione = v.RitornaRigheTabella();
+            //Affitto dei conti token lasciato fuori dalla gamba SOL o reso: si scrive nella prima riga, il libro lo ricostruisce da lì
+            AffittoContiToken.Segna(RigheTransazione, v.AffittoEscluso);
+            for (String[] st : RigheTransazione) {
                 if (progress.FineThread()) {
                     interrotto = true;
                     break outer;
@@ -77,11 +86,14 @@ final class ScritturaMovimentiDefi {
                 LoggerGC.ScriviErrore("Scaricamento DeFi abbandonato: connessione assente, "
                         + RigheDaScrivere.size() + " movimenti NON scritti");
             }
-            return new Esito(true, 0, Mappa_Wallet_Dati);
+            return new Esito(true, 0, Mappa_Wallet_Dati, 0, 0, 0);
         }
         //Token truffa certi marcati SCAM prima della scrittura: i nomi delle righe sono già aggiornati
         marcati.addAll(TokenTruffa.MarcaAllImportazione(RighePerTruffe, MappaCryptoWallet.values()));
         List<String> IDScritti = new ArrayList<>();
+        int cauzioni = 0;
+        int staking = 0;
+        int rebasing = 0;
         for (String[] st : RigheDaScrivere) {
             Principale.Funzione_AggiornaMappaWallets(st);//questo aggiorna la tabella wallet
             //deve essere aggiornata perchè serve per sistemare poi le giacenze dei cronos
@@ -131,6 +143,15 @@ final class ScritturaMovimentiDefi {
             AaveAutomatico.Esito aave = AaveAutomatico.Classifica(IDScritti, MappaCryptoWallet, new Principale_DepositiPrelievi.Esito());
             if (aave.Transazioni > 0) System.out.println("Transazioni AAVE classificate all'importazione: " + aave.Transazioni);
             if (aave.InAnniDichiarati > 0) System.out.println("Transazioni AAVE lasciate perché in anni dichiarati: " + aave.InAnniDichiarati);
+            //Commissioni delle posizioni Orca (Solana): divise dal capitale solo nelle transazioni importate adesso, mai sul pregresso
+            //(PosizioniLiquidita.ClassificaOrca, decisione dell'utente del 13/12/2026)
+            java.util.Set<String> FirmeOrca = new java.util.HashSet<>();
+            for (TransazioneDefi t : MappaTransazioniDefi.values()) {
+                if (t.RaccoltaCommissioniOrca && t.HashTransazione != null) FirmeOrca.add(t.HashTransazione.trim());
+            }
+            int Orca = PosizioniLiquidita.ClassificaOrca(IDScritti, MappaCryptoWallet, FirmeOrca);
+            if (!FirmeOrca.isEmpty()) System.out.println("Posizioni di liquidità Orca: " + Orca + " transazioni con le commissioni divise dal capitale su "
+                    + FirmeOrca.size() + " con una raccolta");
             //Posizioni di liquidità EVM (Uniswap V3 e fork): ritiri, aggiunte e raccolte di commissioni dagli eventi delle ricevute
             //(PosizioniLiquidita, decisioni dell'utente del 06/12/2026)
             java.util.LinkedHashMap<String, java.util.List<String[]>> CandPos = PosizioniLiquidita.Candidate(IDScritti, MappaCryptoWallet);
@@ -143,6 +164,25 @@ final class ScritturaMovimentiDefi {
                 int ValoriPrima = PosizioniLiquidita.CompletaValoriPrima(MappaCryptoWallet);
                 if (ValoriPrima > 0) System.out.println("Posizioni di liquidità: valore prima dell'aggiunta scritto in " + ValoriPrima + " transazioni");
             }
+            //SOL dell'affitto dei conti delle posizioni Orca: giroconti verso il sottowallet della cauzione e ritorno alla chiusura.
+            //Per ultimi: la divisione delle commissioni qui sopra non deve trovare righe in più nella transazione
+            //(CauzionePosizioni, decisione dell'utente del 13/12/2026)
+            cauzioni = CauzionePosizioni.Scrivi(MappaTransazioniDefi, IDScritti, MappaCryptoWallet, IdDocumentoDefi);
+            i += cauzioni;
+            //Staking nativo di Solana: giroconti verso il sottowallet dello staking e ritorno, ricompensa al prelievo
+            //(StakingSolana, decisioni dell'utente del 13/12/2026)
+            staking = StakingSolana.Scrivi(MappaTransazioniDefi, IDScritti, MappaCryptoWallet, IdDocumentoDefi);
+            i += staking;
+            //Token a saldo variabile (stETH...): l'interesse maturato fino a ogni movimento, letto dal saldo sulla blockchain
+            //(RebasingAutomatico, decisioni dell'utente del 13 e 14/12/2026)
+            List<String> NuoveRebasing = new ArrayList<>();
+            RebasingAutomatico.Esito reb = RebasingAutomatico.Classifica(new ArrayList<>(IDScritti), MappaCryptoWallet, NuoveRebasing, RebasingAutomatico.Nodi);
+            for (String a : reb.Avvisi) System.out.println("Token a saldo variabile: " + a);
+            if (reb.Rewards + reb.Cali > 0) System.out.println("Token a saldo variabile: " + reb.Rewards + " interessi e " + reb.Cali
+                    + " cali scritti" + (reb.InAnniDichiarati > 0 ? ", " + reb.InAnniDichiarati + " lasciati perché in anni dichiarati" : ""));
+            IDScritti.addAll(NuoveRebasing);
+            rebasing = NuoveRebasing.size();
+            i += rebasing;
         }
         //Ricariche e cashback della carta OKX, se fra i movimenti c'e' il suo wallet su X Layer
         if (i > 0) OKX_CartaAbbina.Abbina();
@@ -150,6 +190,6 @@ final class ScritturaMovimentiDefi {
         if (i > 0) Trans_EtherFi.Abbina();
         //Ricariche e prelievi della carta MiniPay, fra il wallet e la Safe della carta (stessa transazione)
         if (i > 0) Trans_MiniPay.Abbina();
-        return new Esito(false, i, Mappa_Wallet_Dati);
+        return new Esito(false, i, Mappa_Wallet_Dati, cauzioni, staking, rebasing);
     }
 }

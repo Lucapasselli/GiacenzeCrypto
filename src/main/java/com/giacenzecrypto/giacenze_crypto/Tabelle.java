@@ -2237,11 +2237,15 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
     List<RowFilter<DefaultTableModel, Integer>> combinedFilters = new ArrayList<>(filters.values());
 
     if (globalFilterText != null && !globalFilterText.isEmpty()) {
+        //Una tabella con colonne di servizio nascoste (chiave, ID) dichiara in quali colonne del model si cerca
+        final int[] colonneRicerca = table.getClientProperty(PROP_COLONNE_RICERCA) instanceof int[] cr ? cr : null;
         RowFilter<DefaultTableModel, Integer> globalFilter = new RowFilter<>() {
-            /** @return {@code true} se una qualsiasi colonna della riga contiene (case-insensitive) il testo del filtro globale */
+            /** @return {@code true} se una qualsiasi colonna della riga (o delle sole colonne di ricerca) contiene (case-insensitive) il testo del filtro globale */
             @Override
             public boolean include(RowFilter.Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                for (int i = 0; i < entry.getValueCount(); i++) {
+                int n = colonneRicerca == null ? entry.getValueCount() : colonneRicerca.length;
+                for (int k = 0; k < n; k++) {
+                    int i = colonneRicerca == null ? k : colonneRicerca[k];
                     Object value = entry.getValue(i);
                     if (value != null && value.toString().toLowerCase().contains(globalFilterText.toLowerCase())) {
                         return true;
@@ -2371,6 +2375,9 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
    
      
      
+    /** Client property {@code int[]}: le colonne del <b>model</b> in cui cerca il filtro di testo globale (default: tutte). */
+    public static final String PROP_COLONNE_RICERCA = "ColonneRicerca";
+
     private static final String PROP_ETICHETTE_FILTRO = "EtichetteFiltroColonna";
 
     /**

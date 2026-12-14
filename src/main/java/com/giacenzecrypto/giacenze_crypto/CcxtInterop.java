@@ -1498,7 +1498,7 @@ public static Path getNodeExePath() {
      */
     private static void AvvisoScaricamentoIncompleto(String exchangeId, String script) {
         System.err.println("Errore: lo script " + script + " non ha restituito dati, importazione da " + exchangeId + " annullata");
-        JOptionPane.showConfirmDialog(null, "Scaricamento da " + exchangeId + " non completato: una parte dei dati non e' arrivata"
+        Dialoghi.showConfirmDialog(null, "Scaricamento da " + exchangeId + " non completato: una parte dei dati non e' arrivata"
                 + " (problema di connessione o risposta non valida).\nNon e' stato importato nulla, riprovare piu' tardi.",
                 "Attenzione", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
     }
@@ -1679,7 +1679,7 @@ public static Path getNodeExePath() {
                 //Interrompo la funzione se ho premuto interrompi o se ho degli errori bloccanti sulla funzione
                 if (Principale.InterrompiCiclo||progress.ErroriNodeJS())
                 {
-                    JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                    Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     return null;
                 }
                 j++;
@@ -1773,7 +1773,7 @@ public static Path getNodeExePath() {
             lista.addAll(Prezzi.SenzaValorizzare(() -> getListaMovimento(json, exchangeId)));
             if (Principale.InterrompiCiclo||progress.ErroriNodeJS())
                 {
-                    JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                    Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     return null;
                 }
 
@@ -1783,7 +1783,7 @@ public static Path getNodeExePath() {
             Prezzi.PreScaricaPrezziSimboli(Prezzi.SimboliDaMovimenti(lista), progress, "import " + exchangeId, exchangeId);
             if (Principale.InterrompiCiclo || Interruzione.Richiesta())
                 {
-                    JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                    Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     return null;
                 }
             progress.SetLabel("Importazione in corso...");
@@ -1792,7 +1792,7 @@ public static Path getNodeExePath() {
             lista.addAll(getListaMovimento(json, exchangeId));
             if (Principale.InterrompiCiclo || Interruzione.Richiesta())
                 {
-                    JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                    Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     return null;
                 }
 
@@ -1840,7 +1840,7 @@ public static Path getNodeExePath() {
             //una volta per bill, e OKX_Bills.js ne consegna fino a 50.000 per conto.
             TipiOKX tipiOKX = TipiOKX.Carica();
             if (tipiOKX == null) {
-                JOptionPane.showConfirmDialog(null, MappeCausali.MessaggioMappaNonDisponibile(TipiOKX.NOME),
+                Dialoghi.showConfirmDialog(null, MappeCausali.MessaggioMappaNonDisponibile(TipiOKX.NOME),
                         "Attenzione", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 return null;
             }
@@ -1875,16 +1875,16 @@ public static Path getNodeExePath() {
             }
 
             if (Principale.InterrompiCiclo||progress.ErroriNodeJS()) {
-                JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                 return null;
             }
             if (json == null) {
-                JOptionPane.showConfirmDialog(null, "Nessuna risposta da OKX: importazione non eseguita.",
+                Dialoghi.showConfirmDialog(null, "Nessuna risposta da OKX: importazione non eseguita.",
                         "Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
                 return null;
             }
             if (json.has("error")) {
-                JOptionPane.showConfirmDialog(null, "Errore nella comunicazione con OKX:\n"+json.get("error").getAsString(),
+                Dialoghi.showConfirmDialog(null, "Errore nella comunicazione con OKX:\n"+json.get("error").getAsString(),
                         "Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
                 return null;
             }
@@ -1904,7 +1904,7 @@ public static Path getNodeExePath() {
             List<String[]> rf = convertOKXBills(fundingBills, "Funding", tipiOKX);
             List<String[]> rt = convertOKXBills(tradingBills, "Trading", tipiOKX, voucherOKX);
             if (rf == null || rt == null) {   //null = interruzione richiesta dall'utente
-                JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                 return null;
             }
             righe.addAll(rf);
@@ -1932,7 +1932,7 @@ public static Path getNodeExePath() {
                     //L'avviso specifico dell'errore l'ha gia' mostrato ScaricaArchivioOKX: qui si parla solo
                     //del caso interruzione, altrimenti l'utente vedrebbe due finestre di seguito.
                     if (Principale.InterrompiCiclo) {
-                        JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                        Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     }
                     return null;
                 }
@@ -1977,7 +1977,7 @@ public static Path getNodeExePath() {
             //INTERROMPI deve fermare tutto, non solo lo script in corso.
             if (Principale.InterrompiCiclo || progress.ErroriNodeJS()) {
                 if (archivioDaRecuperare) ArchivioOKXAbbandonato();
-                JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                 return null;
             }
             //Un errore dell'API sui rendimenti ferma l'importazione come tutte le altre chiamate dello stesso
@@ -1988,7 +1988,7 @@ public static Path getNodeExePath() {
             //importando i bill e lasciando fuori i rendimenti senza che l'utente lo sapesse.
             if (jsonEarn == null) {
                 if (archivioDaRecuperare) ArchivioOKXAbbandonato();
-                JOptionPane.showConfirmDialog(null, "Errore nella comunicazione con OKX durante lo scaricamento\n"
+                Dialoghi.showConfirmDialog(null, "Errore nella comunicazione con OKX durante lo scaricamento\n"
                         + "dei rendimenti dei prodotti Earn: importazione non eseguita.\n\n"
                         + "Nel log trovi il dettaglio dell'errore.",
                         "Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
@@ -2003,7 +2003,7 @@ public static Path getNodeExePath() {
                 List<String[]> re = convertOKXEarn(jsonEarn.getAsJsonArray("savings_lending"));
                 if (re == null) {
                     if (archivioDaRecuperare) ArchivioOKXAbbandonato();
-                    JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                    Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                     return null;
                 }
                 //Il giorno piu' vecchio di una finestra tagliata dal limite di un mese arriva a meta': lo
@@ -2015,13 +2015,13 @@ public static Path getNodeExePath() {
                     String avvisoStorico = OKX_InteressiEarn.TestoAvvisoStoricoCorto(jsonEarn, inizioGiornata);
                     if (!avvisoStorico.isEmpty()) {
                         System.out.println(avvisoStorico);
-                        JOptionPane.showConfirmDialog(null, avvisoStorico, "Interessi Simple Earn",
+                        Dialoghi.showConfirmDialog(null, avvisoStorico, "Interessi Simple Earn",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                     }
                 }
                 righe.addAll(re);
                 if (jsonEarn.has("savings_lending_completo") && !jsonEarn.get("savings_lending_completo").getAsBoolean()) {
-                    JOptionPane.showConfirmDialog(null,
+                    Dialoghi.showConfirmDialog(null,
                             "Lo scaricamento dei rendimenti Earn non ha coperto tutto il periodo richiesto.\n\n"
                             + "Gli interessi sono accreditati ogni ora e OKX li restituisce cento alla volta, "
                             + "quindi lo storico più vecchio può non essere raggiungibile. Le giornate scaricate "
@@ -2090,7 +2090,7 @@ public static Path getNodeExePath() {
             if (!liquidStakingNonAbbinati.isEmpty()) {
                 boolean storicoCompleto = jsonEarn.has("staking_storico_completo")
                         && jsonEarn.get("staking_storico_completo").getAsBoolean();
-                JOptionPane.showConfirmDialog(null, TestoAvvisoLiquidStakingNonAbbinati(liquidStakingNonAbbinati, storicoCompleto),
+                Dialoghi.showConfirmDialog(null, TestoAvvisoLiquidStakingNonAbbinati(liquidStakingNonAbbinati, storicoCompleto),
                         "Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,null);
             }
 
@@ -2107,7 +2107,7 @@ public static Path getNodeExePath() {
                     if (!carta.indirizzo().equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(OKX_WalletCarta.OPZIONE_WALLET))) {
                         DatabaseH2.Pers_Opzioni_Scrivi(OKX_WalletCarta.OPZIONE_WALLET, carta.indirizzo());
                         OKX_WalletCarta.Registra(carta.indirizzo());
-                        JOptionPane.showConfirmDialog(null, OKX_WalletCarta.TestoAvviso(carta.indirizzo()), "Carta OKX",
+                        Dialoghi.showConfirmDialog(null, OKX_WalletCarta.TestoAvviso(carta.indirizzo()), "Carta OKX",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                     }
                 }
@@ -2118,7 +2118,7 @@ public static Path getNodeExePath() {
             //poi l'importazione scrive, e dietro le scritture parte lo scaricamento dei prezzi.
             if (Principale.InterrompiCiclo || progress.ErroriNodeJS()) {
                 if (archivioDaRecuperare) ArchivioOKXAbbandonato();
-                JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                 return null;
             }
 
@@ -2150,7 +2150,7 @@ public static Path getNodeExePath() {
                 //Come ogni altra uscita anticipata di questo blocco: i trimestri di questa corsa non
                 //contano come fatti, altrimenti resterebbero irrecuperabili.
                 if (archivioDaRecuperare) ArchivioOKXAbbandonato();
-                JOptionPane.showConfirmDialog(null,
+                Dialoghi.showConfirmDialog(null,
                         "Lo scaricamento da OKX non è stato completato interamente.\n\n"
                         + "Nessun movimento è stato importato: importarne solo una parte\n"
                         + "lascerebbe un buco nello storico che non verrebbe più colmato.\n\n"
@@ -2186,7 +2186,7 @@ public static Path getNodeExePath() {
             //nascondeva del tutto questo esito (era l'unico modo di vedere il type 328).
             if (Interruzione.Richiesta()) {
                 if (archivioDaRecuperare) ArchivioOKXAbbandonato();
-                JOptionPane.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
+                Dialoghi.showConfirmDialog(null, "Scaricamento da "+exchangeId+" interrotto prima della fine.","Attenzione",JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,null);
                 return (esitoOKX.Aggiunte > 0 || esitoOKX.Sconosciute > 0) ? esitoOKX : null;
             }
             //I movimenti dell'archivio sono ora in mappa: solo adesso i trimestri arrivati possono
@@ -2205,7 +2205,7 @@ public static Path getNodeExePath() {
             ripreseOKX_Salva(ripreseOKX(json));
             if (!completo) {
                 System.out.println("Scaricamento OKX fermato dal tetto di pagine, riprendera' da -> "+ripreseOKX(ripreseOKX(json)));
-                JOptionPane.showConfirmDialog(null,
+                Dialoghi.showConfirmDialog(null,
                         "Lo scaricamento da OKX ha raggiunto il limite di una singola sessione.\n\n"
                         + "I movimenti recuperati sono stati importati, ma un tratto più vecchio\n"
                         + "manca ancora. Lancia di nuovo lo scaricamento: riprenderà dal punto\n"
@@ -2803,7 +2803,7 @@ public static Path getNodeExePath() {
             //chiamata e' pero' un errore dello stesso scaricamento: proseguire significa scrivere movimenti
             //e scaricarne i prezzi mentre una parte della storia e' rimasta fuori. Del ritentare se ne
             //occupa il chiamante, che su ra == null chiama ArchivioOKXAbbandonato().
-            JOptionPane.showConfirmDialog(null, "Nessuna risposta da OKX per l'archivio storico.\n\n"
+            Dialoghi.showConfirmDialog(null, "Nessuna risposta da OKX per l'archivio storico.\n\n"
                     + "L'importazione è stata interrotta e non è stato inserito nulla:\n"
                     + "nel log trovi il dettaglio dell'errore. Rilancia lo scaricamento\n"
                     + "quando il problema è risolto.",
@@ -2853,7 +2853,7 @@ public static Path getNodeExePath() {
         //questo scaricamento: i trimestri riusciti non si perdono, perche' i file gia' generati restano
         //pronti sul server di OKX e la corsa successiva li ritira senza rispendere una richiesta.
         if (conErrori) {
-            JOptionPane.showConfirmDialog(null,
+            Dialoghi.showConfirmDialog(null,
                     "Archivio storico OKX: una o più richieste hanno dato errore.\n\n" + riepilogo + "\n"
                     + "L'importazione è stata interrotta e non è stato inserito nulla. I trimestri già "
                     + "generati restano pronti su OKX: risolto il problema, rilancia lo scaricamento e "
@@ -2866,7 +2866,7 @@ public static Path getNodeExePath() {
         List<String[]> righe = filtraArchivioOKXPerData(convertOKXArchivio(archivio, tipiOKX), startDate, sospesi);
 
         if (daRitentare) {
-            JOptionPane.showConfirmDialog(null,
+            Dialoghi.showConfirmDialog(null,
                     "Archivio storico OKX: recupero parziale.\n\n" + riepilogo + "\n"
                     + "I trimestri ancora in preparazione vengono generati da OKX anche adesso: rilancia lo "
                     + "scaricamento fra qualche minuto e verranno ritirati senza rifare la richiesta. Quelli "

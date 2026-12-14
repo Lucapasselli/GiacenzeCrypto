@@ -585,8 +585,87 @@ final class Principale_Dashboard {
      * @param fineAl l'ultimo giorno compreso nel valore di fine ({@code yyyy-MM-dd}, per l'anno in corso è ieri)
      * @param senzaPrezzo le monete (distinte) che avevano una giacenza ma di cui non si è trovato il prezzo: il loro valore non è nella somma
      * @param negative le monete con giacenza negativa, valutate zero (sono già fra gli errori del registro)
+     * @param composizione il valore di fine moneta per moneta, per il grafico a torta ({@code null} se non c'è un fine). Nasce
+     *     nello stesso giro di {@code fine}: la somma delle sue posizioni è {@code fine}
+     * @param prezziIstante quando sono stati scaricati i prezzi di adesso con cui è valutata la fine dell'anno in corso (millisecondi),
+     *     zero se la fine è valutata con i prezzi già nel programma (anni chiusi, o anno in corso senza rete)
+     * @param daCache le monete della fine che non hanno un prezzo di adesso e sono valutate con l'ultimo prezzo salvato (zero se
+     *     {@code prezziIstante} è zero)
      */
-    record ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative) {
+    record ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione,
+            long prezziIstante, int daCache) {
+
+        ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione) {
+            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0);
+        }
+
+        ValoreAnno ConPrezziIstantanei(long istante, int monetaDaCache) {
+            return new ValoreAnno(inizio, fine, fineAl, senzaPrezzo, negative, composizione, istante, monetaDaCache);
+        }
+
+        /** {@code true} se la fine è valutata con i prezzi di adesso. */
+        boolean ConPrezziDiAdesso() {
+            return prezziIstante > 0;
+        }
+    }
+
+    /** Una moneta posseduta a fine periodo, con la quantità e il valore di tutti i gruppi wallet sommati. */
+    record Posizione(String moneta, BigDecimal quantita, BigDecimal valore) {
+    }
+
+    /**
+     * Ciò che si possiede a fine periodo, dal più al meno prezioso.
+     *
+     * @param posizioni le monete con un valore positivo, in ordine di valore decrescente (a parità, per nome)
+     * @param senzaPrezzo le monete con una giacenza di cui non si è trovato il prezzo (il loro valore non è nelle posizioni)
+     */
+    record Composizione(List<Posizione> posizioni, List<String> senzaPrezzo) {
+        BigDecimal Totale() {
+            BigDecimal t = BigDecimal.ZERO;
+            for (Posizione p : posizioni) t = t.add(p.valore());
+            return t;
+        }
+    }
+
+    /**
+     * Una fetta della torta: una moneta oppure l'insieme delle più piccole ({@code altri}). {@code contenute} sono le posizioni che la
+     * compongono (una sola per una moneta).
+     */
+    record Fetta(String etichetta, BigDecimal valore, boolean altri, List<Posizione> contenute) {
+    }
+
+    /** Le monete che hanno una fetta tutta loro: le altre vanno in <i>Altri</i>. Sono quelle della palette (otto tinte). */
+    static final int FETTE_MASSIME = 8;
+    /** Sotto questa quota del totale una moneta non ha una fetta sua (a meno che sia l'unica, o la sola dopo le altre). */
+    static final BigDecimal QUOTA_MINIMA_FETTA = new BigDecimal("0.02");
+
+    /**
+     * Le fette della torta: le monete più preziose una per una (al massimo {@link #FETTE_MASSIME}, ognuna almeno il 2% del totale),
+     * tutte le altre in una fetta <i>Altri</i> che non è mai una moneta sola (una sola resta con il suo nome). Il valore delle fette somma
+     * al valore delle posizioni.
+     */
+    static List<Fetta> Fette(List<Posizione> posizioni) {
+        BigDecimal totale = BigDecimal.ZERO;
+        for (Posizione p : posizioni) totale = totale.add(p.valore());
+        List<Fetta> fette = new ArrayList<>();
+        List<Posizione> altre = new ArrayList<>();
+        for (Posizione p : posizioni) {
+            boolean abbastanzaGrande = totale.signum() > 0 && p.valore().compareTo(totale.multiply(QUOTA_MINIMA_FETTA)) >= 0;
+            if (altre.isEmpty() && fette.size() < FETTE_MASSIME && (abbastanzaGrande || fette.isEmpty())) {
+                fette.add(new Fetta(p.moneta(), p.valore(), false, List.of(p)));
+            } else {
+                altre.add(p);
+            }
+        }
+        if (altre.size() == 1) {
+            Posizione p = altre.get(0);
+            fette.add(new Fetta(p.moneta(), p.valore(), false, List.of(p)));
+        } else if (!altre.isEmpty()) {
+            BigDecimal somma = BigDecimal.ZERO;
+            for (Posizione p : altre) somma = somma.add(p.valore());
+            fette.add(new Fetta("Altri (" + altre.size() + ")", somma, true, List.copyOf(altre)));
+        }
+        return fette;
     }
 
     /**
@@ -604,6 +683,9 @@ final class Principale_Dashboard {
         BigDecimal fine = BigDecimal.ZERO;
         Set<String> senzaPrezzo = new TreeSet<>();
         Set<String> negative = new TreeSet<>();
+        //La fine moneta per moneta (stesso giro, stessa regola: la somma e' `fine`) e le monete di cui manca il prezzo di fine
+        Map<String, BigDecimal[]> perMoneta = new TreeMap<>();
+        Set<String> senzaPrezzoFine = new TreeSet<>();
         for (List<String[]> righe : righePerGruppo.values()) {
             for (String[] r : righe) {
                 if (r == null || r.length < 16) continue;
@@ -624,18 +706,49 @@ final class Principale_Dashboard {
                 if (conFine) {
                     BigDecimal f = Importo(r[10]);
                     if (f == null) {
-                        if (!scam) senzaPrezzo.add(moneta);
+                        if (!scam) {
+                            senzaPrezzo.add(moneta);
+                            senzaPrezzoFine.add(moneta);
+                        }
                     } else {
                         fine = fine.add(f);
+                        //Un valore zero e' una giacenza nulla o negativa: non e' una fetta. La quantita' segue il valore, per non
+                        //sommare a una giacenza positiva quella negativa di un altro gruppo, che vale zero
+                        if (f.signum() > 0) {
+                            BigDecimal[] x = perMoneta.computeIfAbsent(moneta, k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+                            BigDecimal q = Importo(r[8]);
+                            if (q != null) x[0] = x[0].add(q);
+                            x[1] = x[1].add(f);
+                        }
                     }
                 }
             }
         }
-        return new ValoreAnno(inizio, conFine ? fine : null, conFine ? fineAl : null, senzaPrezzo.size(), negative.size());
+        Composizione composizione = null;
+        if (conFine) {
+            List<Posizione> posizioni = new ArrayList<>();
+            perMoneta.forEach((m, x) -> posizioni.add(new Posizione(m, x[0], x[1])));
+            posizioni.sort((x, y) -> {
+                int c = y.valore().compareTo(x.valore());
+                return c != 0 ? c : x.moneta().compareTo(y.moneta());
+            });
+            composizione = new Composizione(List.copyOf(posizioni), List.copyOf(senzaPrezzoFine));
+        }
+        return new ValoreAnno(inizio, conFine ? fine : null, conFine ? fineAl : null, senzaPrezzo.size(), negative.size(), composizione);
     }
 
     private static BigDecimal Importo(String s) {
         return s != null && Funzioni.isNumeric(s, false) ? new BigDecimal(s) : null;
+    }
+
+    /**
+     * L'anno di cui si chiede il valore di fine periodo: l'anno scelto, e per il totale storico ({@code annoScelto} = 0) l'anno in corso,
+     * perché il registro finisce oggi (a ieri, come per ogni anno in corso). Il 1° gennaio l'anno in corso non ha ancora un giorno da
+     * valutare e si ripiega sull'anno prima, che si chiude il 31/12.
+     */
+    static int AnnoValore(int annoScelto, java.time.LocalDate oggi) {
+        if (annoScelto != 0) return annoScelto;
+        return FineValutazione(oggi.getYear(), oggi) != null ? oggi.getYear() : oggi.getYear() - 1;
     }
 
     /**
@@ -655,12 +768,82 @@ final class Principale_Dashboard {
      * <b>fuori dall'EDT</b>, e legge {@code MappaCryptoWallet} senza copiarla (può lanciare {@link java.util.ConcurrentModificationException}).
      */
     static ValoreAnno CalcolaValore(int anno, java.time.LocalDate oggi) {
+        return CalcolaValore(anno, oggi, true);
+    }
+
+    /**
+     * Come {@link #CalcolaValore(int, java.time.LocalDate)}. Per l'anno in corso la fine si valuta con i <b>prezzi di adesso</b>
+     * ({@link PrezziIstantanei}: in memoria, mai nella cache) e arriva a oggi: il prezzo di adesso si applica alle giacenze di adesso. Il
+     * prezzo personalizzato vince sullo spot e una moneta senza prezzo di adesso ripiega sull'ultimo prezzo salvato. Senza rete (o con
+     * {@code conPrezziIstantanei} falso) tutto resta com'era: giacenze fino a ieri, prezzi già nel programma.
+     */
+    static ValoreAnno CalcolaValore(int anno, java.time.LocalDate oggi, boolean conPrezziIstantanei) {
         String fine = FineValutazione(anno, oggi);
         String a = Integer.toString(anno);
-        //Senza rete: i prezzi sono quelli gia' nel programma (cache e personalizzati), niente si scarica aprendo una scheda
-        Map<String, List<String[]>> righe = Funzioni.SenzaRete(() -> Calcoli_RW_Giacenze.GiacenzeFinestra(a, a + "-01-01",
-                fine == null ? a + "-01-01" : fine, Calcoli_RW_Giacenze.PREZZO_MERCATO));
-        return ValoreDaRighe(righe, fine != null, fine);
+        long marcatore = 0;
+        long istanteFine = 0;
+        PrezziIstantanei.Istantanea istantanea = null;
+        String fineValutata = fine;
+        if (conPrezziIstantanei && fine != null && anno == oggi.getYear()) {
+            //Prezzi di adesso: prima si raccolgono le monete in giacenza a oggi (senza cercare prezzi), poi si scaricano, fuori da "senza rete"
+            marcatore = FunzioniDate.ConvertiDatainLongMinuto(oggi + " 00:00");
+            istanteFine = FunzioniDate.ConvertiDatainLongMinuto(oggi.plusDays(1) + " 00:00");
+            istantanea = PrezziIstantanei.Ottieni(MoneteAFine(a, oggi.toString(), istanteFine));
+            if (istantanea != null) fineValutata = oggi.toString();
+        }
+        final String fineGiorno = fineValutata;
+        if (istantanea == null) {
+            //Senza rete: i prezzi sono quelli gia' nel programma (cache e personalizzati), niente si scarica aprendo una scheda
+            Map<String, List<String[]>> righe = Funzioni.SenzaRete(() -> Calcoli_RW_Giacenze.GiacenzeFinestra(a, a + "-01-01",
+                    fineGiorno == null ? a + "-01-01" : fineGiorno, Calcoli_RW_Giacenze.PREZZO_MERCATO));
+            return ValoreDaRighe(righe, fine != null, fine);
+        }
+        Set<String> daCache = new TreeSet<>();
+        Calcoli_RW_Giacenze.PrezzoGiacenza prezzo = PrezzoConIstantanei(marcatore, istanteFine, daCache);
+        final PrezziIstantanei.Istantanea istantaneaFinale = istantanea;
+        final long marcatoreFinale = marcatore;
+        Map<String, List<String[]>> righe = Funzioni.SenzaRete(() -> PrezziIstantanei.Con(istantaneaFinale, marcatoreFinale,
+                () -> Calcoli_RW_Giacenze.GiacenzeFinestra(a, a + "-01-01", fineGiorno, prezzo)));
+        return ValoreDaRighe(righe, true, fineGiorno).ConPrezziIstantanei(istantanea.istante, daCache.size());
+    }
+
+    /** Le monete (distinte) che a fine finestra hanno una giacenza da valutare, senza cercare nessun prezzo. */
+    private static List<Moneta> MoneteAFine(String anno, String fineGiorno, long istanteFine) {
+        Map<String, Moneta> viste = new java.util.LinkedHashMap<>();
+        Funzioni.SenzaRete(() -> Calcoli_RW_Giacenze.GiacenzeFinestra(anno, anno + "-01-01", fineGiorno, (m, istante) -> {
+            if (istante == istanteFine) viste.putIfAbsent(m.Moneta + "|" + m.MonetaAddress + "|" + m.Rete, m);
+            return "0";
+        }));
+        return new ArrayList<>(viste.values());
+    }
+
+    /**
+     * Il prezzo di un'ora dei prezzi di adesso: l'istante di fine finestra (domani alle 00:00, che non ha prezzi) si chiede al marcatore (oggi
+     * alle 00:00), dove scatta lo spot dopo i prezzi personalizzati. Ogni altro istante (1° gennaio, apertura di un wallet) resta storico.
+     * Chi ha il prezzo da un'altra fonte che non è uno spot, ma di mercato, è contato in {@code daCache}.
+     */
+    private static Calcoli_RW_Giacenze.PrezzoGiacenza PrezzoConIstantanei(long marcatore, long istanteFine, Set<String> daCache) {
+        return (m, istante) -> {
+            if (istante != istanteFine) return Calcoli_RW_Giacenze.PREZZO_MERCATO.prezzo(m, istante);
+            Prezzi.InfoPrezzo ip = Prezzi.DammiPrezzoInfoTransazione(m, null, marcatore, m.Rete, "");
+            if (ip == null) return null;
+            if (ip.prezzoQta == null) ip.prezzoQta = ip.Qta.multiply(ip.prezzoUnitario).abs();
+            if (PrezziIstantanei.FonteDiMercato(ip.Fonte)) daCache.add(m.Moneta + "|" + m.MonetaAddress);
+            //Come Calcoli_RW_Giacenze.PREZZO_MERCATO (DammiPrezzoTransazione): 15 decimali, senza segno
+            return ip.prezzoQta.setScale(15, java.math.RoundingMode.HALF_UP).abs().toPlainString();
+        };
+    }
+
+    /** @return la quota di {@code valore} su {@code totale} in percentuale (0-100) con due decimali, zero se il totale non è positivo */
+    static BigDecimal Quota(BigDecimal valore, BigDecimal totale) {
+        if (totale == null || totale.signum() <= 0) return BigDecimal.ZERO.setScale(2);
+        return valore.multiply(BigDecimal.valueOf(100)).divide(totale, 2, java.math.RoundingMode.HALF_UP);
+    }
+
+    /** @return una quantità come si legge nel programma: tutte le cifre significative, la virgola per i decimali, mai l'esponente */
+    static String Quantita(BigDecimal q) {
+        if (q == null) return "-";
+        return q.signum() == 0 ? "0" : q.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     /** @return un importo come lo mostra la scheda: {@code € 1.234,56}, con il meno davanti se negativo */

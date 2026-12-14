@@ -910,7 +910,7 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
 """.formatted(Prezzo,
                       Fonte.isBlank() ? "" : "<p>(Prezzo ottenuto da: <b>" + Fonte + "</b>)</p>",
                       PrezzoPrecedente).replaceAll("\\R", "");
-            int risposta=JOptionPane.showOptionDialog(this,domanda, "Cambio Prezzo", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new Object[]{"Si", "No"}, "Si");
+            int risposta=Dialoghi.showOptionDialog(this,domanda, "Cambio Prezzo", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new Object[]{"Si", "No"}, "Si");
             if (risposta==0){
                     if (ID!=null){
                         ApplicaPrezzoScelto(Principale.MappaCryptoWallet.get(ID), Prezzo, Token+"|"+TimeStampa+"|"+PrezzoU+"|"+Fonte);

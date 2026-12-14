@@ -119,8 +119,8 @@ private static final long serialVersionUID = 5L;
             if (TabellaErrori.getModel().getValueAt(TabellaErrori.getSelectedRow(), 10).toString().equalsIgnoreCase("2")){
             String Messaggio="Selezionare cosa devo fare del seguente tipo di movimentazione : \n(Attenzione che sottrarre un movimento negativo equivale a sommarlo) \n";
             Messaggio=Messaggio+TabellaErrori.getModel().getValueAt(TabellaErrori.getSelectedRow(), 9)+"\n";
-            //int risposta=JOptionPane.showConfirmDialog(null,Messaggio, "Movimento in ingresso?", JOptionPane.YES_NO_CANCEL_OPTION);
-            int risposta=JOptionPane.showOptionDialog(null, Messaggio, "Seleziona Tipologia", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new Object[]{"Sommare sul totale", "Sottrarre dal totale","Annulla"}, "okay");
+            //int risposta=Dialoghi.showConfirmDialog(null,Messaggio, "Movimento in ingresso?", JOptionPane.YES_NO_CANCEL_OPTION);
+            int risposta=Dialoghi.showOptionDialog(null, Messaggio, "Seleziona Tipologia", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new Object[]{"Sommare sul totale", "Sottrarre dal totale","Annulla"}, "okay");
             //yes=0;no=1;cancel=2;
             if (risposta==0){
                 try 
@@ -141,7 +141,7 @@ private static final long serialVersionUID = 5L;
                     LoggerGC.ScriviErrore(ex);
                 }
                 
-                JOptionPane.showMessageDialog(null,"Impostato "+TabellaErrori.getModel().getValueAt(TabellaErrori.getSelectedRow(), 9)+" come movimento da sommare", "Tipo movimento impostato", JOptionPane.INFORMATION_MESSAGE);
+                Dialoghi.showMessageDialog(null,"Impostato "+TabellaErrori.getModel().getValueAt(TabellaErrori.getSelectedRow(), 9)+" come movimento da sommare", "Tipo movimento impostato", JOptionPane.INFORMATION_MESSAGE);
                 //CDC_Grafica.CDC_FiatWallet_Funzione_ImportaWallet(CDC_Grafica.CDC_FiatWallet_FileDB,CDC_Grafica.CDC_FiatWallet_FileTipiMovimentiDB);
                 this.dispose();
             }
@@ -164,7 +164,7 @@ private static final long serialVersionUID = 5L;
                 {
                     LoggerGC.ScriviErrore(ex);
                 }
-                JOptionPane.showMessageDialog(null,"Impostato "+TabellaErrori.getModel().getValueAt(TabellaErrori.getSelectedRow(), 9)+" come movimento da sottrarre", "Tipo movimento impostato", JOptionPane.INFORMATION_MESSAGE);
+                Dialoghi.showMessageDialog(null,"Impostato "+TabellaErrori.getModel().getValueAt(TabellaErrori.getSelectedRow(), 9)+" come movimento da sottrarre", "Tipo movimento impostato", JOptionPane.INFORMATION_MESSAGE);
                 this.dispose();
             }
             if (risposta==2){
@@ -173,12 +173,12 @@ private static final long serialVersionUID = 5L;
             }
             else
              {
-                JOptionPane.showMessageDialog(null,"Riga senza valuta in Euro, non verrà considerata", "Attenzione", JOptionPane.OK_OPTION); 
+                Dialoghi.showMessageDialog(null,"Riga senza valuta in Euro, non verrà considerata", "Attenzione", JOptionPane.OK_OPTION); 
              }   
             }
         else
             {
-               JOptionPane.showMessageDialog(null,"Attenzione, devi selezionare almeno una riga.", "Attenzione", JOptionPane.OK_OPTION); 
+               Dialoghi.showMessageDialog(null,"Attenzione, devi selezionare almeno una riga.", "Attenzione", JOptionPane.OK_OPTION); 
             }
        // System.out.println(a);//yse 0, no 1, cancel 2
     }//GEN-LAST:event_jButton1ActionPerformed

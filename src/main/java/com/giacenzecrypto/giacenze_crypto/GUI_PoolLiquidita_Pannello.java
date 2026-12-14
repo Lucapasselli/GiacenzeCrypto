@@ -22,6 +22,8 @@ import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -39,6 +41,9 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
     private final JComboBox<String> Famiglia = new JComboBox<>(new String[]{"Tutte le famiglie", "Posizioni NFT", "Token LP e vault", "Pool interne"});
     private final JComboBox<String> Stato = new JComboBox<>(new String[]{"Tutte", "Aperte", "Chiuse"});
     private final JComboBox<String> Gruppo = new JComboBox<>();
+    private final JTextField Cerca = new JTextField(18);
+    /** Il popup dei filtri per colonna vuole una finestra: si crea alla prima apertura, quando la scheda è già in una finestra. */
+    private Tabelle_PopupSelezioneMultipla Popup;
     private final JLabel Riepilogo = new JLabel(" ");
     private final JLabel Avanzamento = new JLabel(" ");
     private final JTabbedPane Schede = new JTabbedPane();
@@ -53,19 +58,21 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
 
     private static final String TUTTI = "Tutti i gruppi";
     /** Colonne del modello delle posizioni: la chiave della posizione e l'ID della prima riga (per il menu dei movimenti), nascoste. */
-    private static final int P_VALORE = 13, P_RISULTATO = 14, P_TENUTI = 15, P_PI = 16, P_RISPETTO = 17, P_CHIAVE = 19, P_ID = 20;
+    private static final int P_VALORE = 5, P_RISULTATO = 6, P_RISPETTO = 7, P_CHIAVE = 9, P_ID = 10;
 
     public GUI_PoolLiquidita_Pannello() {
         setLayout(new BorderLayout(0, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
+        //La spiegazione lunga sta dietro il pulsante Info: di solito toglieva spazio alle tabelle
         javax.swing.JTextArea Testo = GUI_Dashboard.TestoACapo("Le posizioni nelle pool di liquidità ricavate dai movimenti: gli NFT delle posizioni (Orca, "
                 + "Uniswap versione 3 e simili), i token LP e le quote dei vault, le pool interne degli exchange."
                 + "\nUna posizione va dal primo versamento a quando il token della pool torna a zero, anche se nel frattempo passa da un wallet all'altro."
                 + "\nIl risultato economico è ritirato più commissioni (più il valore attuale se è aperta), meno versato e costi di rete."
-                + "\nIl confronto col tenere valuta alla stessa data i token versati e quelli ritirati: la differenza è la perdita impermanente."
+                + "\nIl confronto col tenere valuta alla stessa data i token versati e quelli ritirati: la differenza dice quanto la pool ha reso rispetto al tenere."
                 + "\nLe plusvalenze fiscali sono quelle del calcolo, un dato a parte che non si somma al risultato economico."
                 + "\nLa sezione è solo informativa: non cambia nessun calcolo.");
+        Testo.setVisible(false);
         JPanel Filtri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         Filtri.add(new JLabel("Famiglia:"));
         Filtri.add(Famiglia);
@@ -73,6 +80,10 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         Filtri.add(Stato);
         Filtri.add(new JLabel("Gruppo wallet:"));
         Filtri.add(Gruppo);
+        Filtri.add(new JLabel("Cerca:"));
+        Cerca.setToolTipText("Mostra solo le posizioni che contengono il testo in una qualsiasi colonna."
+                + "\nCon il tasto destro sull'intestazione di una colonna si sceglie fra i suoi valori");
+        Filtri.add(Cerca);
         JButton Aggiorna = new JButton("Aggiorna");
         Icone.Imposta(Aggiorna, "Aggiorna");
         Aggiorna.setToolTipText("Rilegge le posizioni dai movimenti e ricalcola i valori");
@@ -81,6 +92,14 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         Icone.Imposta(Guida, "Libro");
         Guida.setToolTipText("Apre il manuale alla sezione Pool di liquidità");
         Filtri.add(Guida);
+        JButton Info = new JButton("Info");
+        Icone.Imposta(Info, "Info");
+        Info.setToolTipText("Mostra o nasconde la spiegazione di come si leggono le posizioni");
+        Info.addActionListener(e -> {
+            Testo.setVisible(!Testo.isVisible());
+            revalidate();
+        });
+        Filtri.add(Info);
         JPanel Nord = new JPanel(new BorderLayout(0, 6));
         Nord.add(Testo, BorderLayout.NORTH);
         Nord.add(Filtri, BorderLayout.CENTER);
@@ -91,23 +110,43 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         Nord.add(Righe, BorderLayout.SOUTH);
         add(Nord, BorderLayout.NORTH);
 
-        MPosizioni = Modello("Famiglia", "Stato", "Pool", "Token", "Rete", "Wallet", "Gruppo wallet", "Aperta il", "Chiusa il", "Versato €",
-                "Ritirato €", "Commissioni €", "Costi di rete €", "Valore attuale €", "Risultato €", "Se tenuti fermi €", "Perdita impermanente €",
-                "Rispetto al tenere €", "Plusvalenze fiscali €", "Chiave", "ID");
+        //Poche colonne per leggere la tabella a colpo d'occhio: il resto (token, rete, wallet, commissioni, costi di rete, se tenuti
+        //fermi, pool contro tenere fermi) sta nel dettaglio della riga selezionata
+        MPosizioni = Modello("Famiglia", "Pool", "Periodo", "Versato €", "Ritirato €", "Valore attuale €", "Risultato €", "Rispetto al tenere €",
+                "Plusvalenze fiscali €", "Chiave", "ID");
         TPosizioni = Tabella(MPosizioni, P_ID, P_CHIAVE);
-        Tabelle.Tabelle_OrdinamentoNumerico(TPosizioni, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18);
+        Tabelle.Tabelle_OrdinamentoNumerico(TPosizioni, 3, 4, 5, 6, 7, 8);
+        //La ricerca di testo guarda le colonne che si vedono, non la chiave e l'ID di servizio
+        TPosizioni.putClientProperty(Tabelle.PROP_COLONNE_RICERCA, new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8});
+        Cerca.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                ApplicaRicerca();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                ApplicaRicerca();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                ApplicaRicerca();
+            }
+        });
         //Larghezze di partenza (colonne di vista: chiave e ID sono tolte)
-        int[] Larghezze = {115, 60, 190, 160, 50, 190, 90, 120, 120, 90, 90, 95, 95, 105, 90, 115, 135, 120, 125};
+        int[] Larghezze = {120, 280, 200, 110, 110, 120, 110, 140, 135};
         for (int i = 0; i < Larghezze.length; i++) TPosizioni.getColumnModel().getColumn(i).setPreferredWidth(Larghezze[i]);
-        TPosizioni.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        Tabelle.TooltipHeaderColonne(TPosizioni, "Posizione NFT, token LP o vault, pool interna di un exchange", "Aperta o chiusa",
-                "I token versati nella posizione e, fra parentesi, il token della pool", "Il token che rappresenta la posizione", "Rete della posizione",
-                "Wallet in cui è passata la posizione", "Gruppo wallet della prima riga", "Data del primo versamento", "Data in cui il token della pool è tornato a zero",
-                "Valore dei token versati quando sono entrati", "Valore dei token ritirati quando sono usciti",
-                "Valore delle commissioni raccolte dalla posizione quando sono arrivate", "Commissioni pagate alla rete nelle transazioni della posizione",
-                "Valore di oggi della posizione aperta (n.d. senza prezzo)", "Ritirato più commissioni più valore attuale, meno versato e costi di rete",
-                "Valore alla data di fine (chiusura o oggi) dei token versati", "Ritirati più valore attuale, meno tenuti fermi, alla stessa data: senza le commissioni",
-                "Perdita impermanente più le commissioni", "Somma delle plusvalenze scritte dal calcolo sulle righe della posizione: non si somma al risultato",
+        TPosizioni.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        Tabelle.TooltipHeaderColonne(TPosizioni, "Posizione NFT, token LP o vault, pool interna di un exchange",
+                "I token versati nella posizione e, fra parentesi, il token della pool. Token, rete e wallet sono nel dettaglio",
+                "Dal primo versamento a quando il token della pool è tornato a zero (\"aperta\" se è ancora in corso)",
+                "Valore dei token versati quando sono entrati",
+                "Valore dei token ritirati quando sono usciti, più le commissioni raccolte dalla posizione. Il dettaglio le tiene separate",
+                "Valore di oggi della posizione aperta (n.d. senza prezzo)",
+                "Ritirato più commissioni più valore attuale, meno versato e costi di rete",
+                "Quanto la posizione ha reso rispetto al tenere fermi i token versati, commissioni comprese. Il dettaglio spiega i passaggi",
+                "Somma delle plusvalenze scritte dal calcolo sulle righe della posizione: non si somma al risultato",
                 null, null);
         MOperazioni = Modello("Data", "Operazione", "Wallet", "Dati", "Ricevuti", "Valore €", "Plusvalenza €", "Note", "ID");
         TOperazioni = Tabella(MOperazioni, 8);
@@ -286,6 +325,7 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
             Mostrate.add(p.Chiave());
             MPosizioni.addRow(RigaPosizione(p));
         }
+        ApplicaRicerca();
         MTutte.setRowCount(0);
         for (Principale_PoolLiquidita.Operazione o : Quadro.Operazioni()) {
             if (!Mostrate.contains(o.Posizione.Chiave())) continue;
@@ -317,11 +357,22 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         MostraDettaglio(TabellaVisibile());
     }
 
+    /** Ricerca libera in AND con i filtri per colonna (tasto destro sull'intestazione), come nelle altre tabelle del programma. */
+    private void ApplicaRicerca() {
+        if (Popup == null) {
+            java.awt.Window F = SwingUtilities.getWindowAncestor(this);
+            if (F == null) return;
+            Popup = new Tabelle_PopupSelezioneMultipla(F);
+        }
+        Tabelle.Tabelle_FiltroColonne(TPosizioni, Cerca, Popup);
+    }
+
     private Object[] RigaPosizione(Principale_PoolLiquidita.Posizione p) {
-        return new Object[]{p.Tipo.Testo, p.Aperta ? "Aperta" : "Chiusa", p.Nome, p.Token, p.Rete, String.join(", ", p.Wallet), p.Gruppo, p.Apertura, p.Chiusura,
-            Principale_PoolLiquidita.E(p.Versato), Principale_PoolLiquidita.E(p.Ritirato), Principale_PoolLiquidita.E(p.Commissioni),
-            Principale_PoolLiquidita.E(p.CostiRete), p.Aperta ? Valore(p, p.ValoreAttuale) : "", Valore(p, p.Risultato()), Valore(p, p.ValoreTenuti),
-            Valore(p, p.PerditaImpermanente()), Valore(p, p.RispettoAlTenere()), Principale_PoolLiquidita.E(p.Plusvalenze), p.Chiave(), p.PrimoId};
+        String Dal = p.Apertura.length() >= 10 ? p.Apertura.substring(0, 10) : p.Apertura;
+        String Al = p.Chiusura.length() >= 10 ? p.Chiusura.substring(0, 10) : p.Chiusura;
+        return new Object[]{p.Tipo.Testo, p.Nome, "dal " + Dal + (p.Aperta ? ", aperta" : " al " + Al), Principale_PoolLiquidita.E(p.Versato),
+            Principale_PoolLiquidita.E(p.Ritirato.add(p.Commissioni)), p.Aperta ? Valore(p, p.ValoreAttuale) : "", Valore(p, p.Risultato()),
+            Valore(p, p.RispettoAlTenere()), Principale_PoolLiquidita.E(p.Plusvalenze), p.Chiave(), p.PrimoId};
     }
 
     /** Un valore che chiede la valutazione: vuoto finché non è fatta, n.d. se manca un prezzo. */
@@ -371,13 +422,19 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         }
         final Principale_PoolLiquidita.Quadro Q = Quadro;
         long Adesso = System.currentTimeMillis();
+        //I prezzi di adesso (in memoria, mai nella cache) servono alle sole posizioni aperte, che si valutano con quelli o per intero sulla strada normale
+        final long Marcatore = FunzioniDate.ConvertiDatainLongMinuto(FunzioniDate.ConvertiDatadaLong(Adesso) + " 00:00");
+        final PrezziIstantanei.Istantanea[] Istantanea = new PrezziIstantanei.Istantanea[1];
         Valutazione = new SwingWorker<>() {
             @Override
             protected Void doInBackground() {
+                Istantanea[0] = PrezziIstantanei.Ottieni(Principale_PoolLiquidita.MoneteDelleAperte(Da));
                 for (Principale_PoolLiquidita.Posizione p : Da) {
                     if (isCancelled()) return null;
                     try {
-                        Principale_PoolLiquidita.Valuta(p, Principale_PoolLiquidita.PREZZI, Adesso);
+                        //Orca: le commissioni dentro il ritirato delle posizioni già in archivio (lette dalla blockchain, solo a video)
+                        Principale_PoolLiquidita.CommissioniOrcaDaCatena(p, CommissioniOrca::DaFirma);
+                        Principale_PoolLiquidita.ValutaAdesso(p, Principale_PoolLiquidita.PREZZI, Istantanea[0], Marcatore, Adesso);
                     } catch (RuntimeException ex) {
                         LoggerGC.ScriviErrore(ex);
                         p.Valutata = true;
@@ -404,7 +461,8 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
                     LoggerGC.ScriviErrore(ex);
                 }
                 if (Q != Quadro || isCancelled()) return;
-                Avanzamento.setText("Valori calcolati con i prezzi a oggi per le aperte e alla chiusura per le chiuse.");
+                Avanzamento.setText(Istantanea[0] == null ? "Valori calcolati con i prezzi a oggi per le aperte e alla chiusura per le chiuse."
+                        : "Valori calcolati con i prezzi di adesso (" + Istantanea[0].Ora() + ") per le aperte e alla chiusura per le chiuse.");
                 AggiornaRiepilogo(ErroriMostrati());
                 MostraDettaglio(TabellaVisibile());
             }
@@ -424,7 +482,7 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         for (int r = 0; r < MPosizioni.getRowCount(); r++) {
             if (!p.Chiave().equals(MPosizioni.getValueAt(r, P_CHIAVE))) continue;
             Object[] Nuova = RigaPosizione(p);
-            for (int c : new int[]{P_VALORE, P_RISULTATO, P_TENUTI, P_PI, P_RISPETTO}) MPosizioni.setValueAt(Nuova[c], r, c);
+            for (int c : new int[]{P_VALORE, P_RISULTATO, P_RISPETTO}) MPosizioni.setValueAt(Nuova[c], r, c);
         }
         String Sel = ChiaveSelezionata();
         if (p.Chiave().equals(Sel) && Schede.getSelectedIndex() == 0 && TOperazioni.getSelectedRow() < 0) MostraDettaglio(TPosizioni);

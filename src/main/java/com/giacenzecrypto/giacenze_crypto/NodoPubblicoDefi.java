@@ -246,12 +246,12 @@ public final class NodoPubblicoDefi {
                     //importato non si sposta e la volta dopo si riparte da li'.
                     String Messaggio = "Scansione del wallet " + walletAddress + " (" + Rete + ") dai nodi pubblici "
                             + "non completata, nessun movimento importato per questo wallet.\n" + String.join("\n", e.avvisi());
-                    if (ccc != null) JOptionPane.showConfirmDialog(ccc, Messaggio, "Nodo pubblico " + Rete,
+                    if (ccc != null) Dialoghi.showConfirmDialog(ccc, Messaggio, "Nodo pubblico " + Rete,
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                     e = new Esito(new JSONArray(), new JSONArray(), new JSONArray(), new JSONArray(), new JSONArray(),
                             e.avvisi(), false, e.letture(), 0);
                 } else if (ccc != null && !e.avvisi().isEmpty()) {
-                    JOptionPane.showConfirmDialog(ccc, "Wallet " + walletAddress + " (" + Rete + "):\n"
+                    Dialoghi.showConfirmDialog(ccc, "Wallet " + walletAddress + " (" + Rete + "):\n"
                             + String.join("\n", e.avvisi()), "Nodo pubblico " + Rete, JOptionPane.DEFAULT_OPTION,
                             JOptionPane.INFORMATION_MESSAGE, null);
                 }

@@ -576,7 +576,7 @@ public final class RecuperoDatabase {
             String[] pulsanti = conCopia
                     ? new String[]{"Ripristina la copia", "Nuovo file vuoto", "Chiudi il programma"}
                     : new String[]{"Sposta e continua", "Chiudi il programma"};
-            int scelta = JOptionPane.showOptionDialog(
+            int scelta = Dialoghi.showOptionDialog(
                     null,
                     testo,
                     "Database danneggiato",
@@ -594,7 +594,7 @@ public final class RecuperoDatabase {
 
         @Override
         public void errore(String testo) {
-            JOptionPane.showMessageDialog(null, testo, "Attenzione", JOptionPane.ERROR_MESSAGE);
+            Dialoghi.showMessageDialog(null, testo, "Attenzione", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

@@ -540,7 +540,9 @@ private static final long serialVersionUID = 3L;
             }
         });
         //Scheda "Carte" (senza .form), prima della "Crypto.com" che contiene la carta di cui legge i dati: la posizione si ricava dal componente
-        Carte = new GUI_Carte(this::Carte_Aggiorna);
+        Carte = new GUI_Carte(this::Carte_Aggiorna, id -> {
+            if (MappaCryptoWallet.get(id) != null) Funzione_ApriDettaglioMovimento(id, this, false);
+        });
         CDC.insertTab("Carte", null, Carte, null, SchedeAdattabili.Indice(CDC, CryptoCom));
         CDC.addChangeListener(e -> {
             if (SchedeAdattabili.Selezionata(CDC) == Carte) Carte_Aggiorna();
@@ -8799,13 +8801,9 @@ private void SettaIcone(){
                 TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
             }
             else if(Funzioni_Date_ConvertiDatainLong(Data)>Funzioni_Date_ConvertiDatainLong(CDC_DataFinale)) {
-                try {
-                    //f.parse(CDC_DataIniziale)
-                    CDC_DataChooser_Iniziale.setDate(f.parse(CDC_DataIniziale));
-                    Messaggi.WarningMessage("Errore sulle date", "Attenzione, la data iniziale non può essere maggiore della data finale.", this);
-                } catch (ParseException ex) {
-                    LoggerGC.ScriviErrore(ex);
-                }
+                //Una data iniziale dopo la finale non si rifiuta: la finale la segue, nello stesso giorno
+                CDC_ImpostaPeriodo(Data, Data);
+                TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
             }
         }
                     
@@ -8826,13 +8824,9 @@ private void SettaIcone(){
               
             }
             else if (Funzioni_Date_ConvertiDatainLong(Data) < Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale)) {
-                try {
-
-                    CDC_DataChooser_Finale.setDate(f.parse(CDC_DataFinale));
-                    Messaggi.WarningMessage("Errore sulle date", "Attenzione, la data finale non può essere minore della data iniziale!", this);
-                } catch (ParseException ex) {
-                    LoggerGC.ScriviErrore(ex);
-                }
+                //Una data finale prima dell'iniziale non si rifiuta: l'iniziale la segue, nello stesso giorno
+                CDC_ImpostaPeriodo(Data, Data);
+                TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
             }
         }
     }//GEN-LAST:event_CDC_DataChooser_FinalePropertyChange

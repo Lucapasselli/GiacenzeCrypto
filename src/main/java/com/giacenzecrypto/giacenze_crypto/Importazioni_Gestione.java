@@ -1740,6 +1740,7 @@ private VoceImport voceSelezionata() {
         private int giroconti = 0;
         private int poolNonRicostruiti = 0;
         private final java.util.List<String> scambiDifferiti = new java.util.ArrayList<>();
+        private final java.util.List<String> girocontiAutomatici = new java.util.ArrayList<>();
         private int numeroFile = 0;
         /** L'ultimo file e' stato interrotto dall'utente: i successivi non vanno importati. */
         boolean interrotto = false;
@@ -1753,6 +1754,9 @@ private VoceImport voceSelezionata() {
             if (PoolInterne.NonRicostruitiImportazione > 0) poolNonRicostruiti = PoolInterne.NonRicostruitiImportazione;
             synchronized (Importazioni.ScambiDifferitiAutomatici) {
                 scambiDifferiti.addAll(Importazioni.ScambiDifferitiAutomatici);
+            }
+            synchronized (Principale_GirocontiAutomatici.Abbinati) {
+                girocontiAutomatici.addAll(Principale_GirocontiAutomatici.Abbinati);
             }
             interrotto = DocumentiFonte.UltimoImportInterrotto;
             numeroFile++;
@@ -1769,6 +1773,8 @@ private VoceImport voceSelezionata() {
             if (poolNonRicostruiti > 0) PoolInterne.NonRicostruitiImportazione = poolNonRicostruiti;
             Importazioni.ScambiDifferitiAutomatici.clear();
             Importazioni.ScambiDifferitiAutomatici.addAll(scambiDifferiti);
+            Principale_GirocontiAutomatici.Abbinati.clear();
+            Principale_GirocontiAutomatici.Abbinati.addAll(girocontiAutomatici);
             DocumentiFonte.UltimoImportInterrotto = interrotto;
             Importazioni_Resoconto res = new Importazioni_Resoconto();
             if (numeroFile == 1) {

@@ -68,6 +68,11 @@ private static final long serialVersionUID = 8L;
         jScrollPane2.setVisible(false);
         TextPane_Attenzione.setVisible(false);
         TextPane_Errori.setVisible(false);
+        //Il testo si legge dall'inizio: con il cursore che segue l'ultima riga scritta il riquadro si apriva già scorso
+        //in fondo e la prima riga delle note restava tagliata sopra.
+        for (javax.swing.text.JTextComponent t : new javax.swing.text.JTextComponent[]{TextPane_Attenzione, TextPane_Errori}) {
+            if (t.getCaret() instanceof javax.swing.text.DefaultCaret c) c.setUpdatePolicy(javax.swing.text.DefaultCaret.NEVER_UPDATE);
+        }
 
         //Il vecchio pulsante "Copia errori negli appunti" diventa l'invio diretto della segnalazione
         //(il .form resta invariato: qui si cambia solo l'etichetta e, nell'handler, il comportamento).
@@ -148,6 +153,11 @@ private static final long serialVersionUID = 8L;
         String notaDifferiti = Importazioni.TestoScambiDifferitiAutomatici();
         if (!notaDifferiti.isEmpty()) {
             notaGiroconti = notaGiroconti.isEmpty() ? notaDifferiti : notaGiroconti + "<br><br>" + notaDifferiti;
+        }
+        //I trasferimenti fra wallet propri classificati da soli perché provati (Principale_GirocontiAutomatici)
+        String notaGirocontiAuto = Principale_GirocontiAutomatici.TestoResoconto();
+        if (!notaGirocontiAuto.isEmpty()) {
+            notaGiroconti = notaGiroconti.isEmpty() ? notaGirocontiAuto : notaGiroconti + "<br><br>" + notaGirocontiAuto;
         }
         //Anche questa informativa: i movimenti classificati che «sovrascrivi esistenti» ha riportato da classificare
         String notaClassificazioni = Importazioni.TestoClassificazioniAnnullate();

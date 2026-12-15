@@ -46,7 +46,7 @@ final class GUI_CarteDaClassificare extends JDialog {
         JTextArea testo = new JTextArea(righe.isEmpty()
                 ? "Tutte le spese delle carte e del periodo scelti hanno una categoria."
                 : "Gli esercenti a cui nessuna regola dà una categoria, dal più costoso. Scegli la categoria nella colonna a destra, o "
-                + "scrivine una nuova: vale per tutti i movimenti dell'esercente, rimborsi compresi, e si salva subito. Le spese delle "
+                + "creane una nuova con il pulsante «Nuova categoria»: vale per tutti i movimenti dell'esercente, rimborsi compresi, e si salva subito. Le spese delle "
                 + "carte che spendono cripto senza il nome dell'esercente si classificano una per una. Le categorie sono informative e "
                 + "non entrano in nessun calcolo.");
         testo.setEditable(false);
@@ -54,6 +54,10 @@ final class GUI_CarteDaClassificare extends JDialog {
         testo.setWrapStyleWord(true);
         testo.setOpaque(false);
         testo.setBorder(BorderFactory.createEmptyBorder(10, 10, 6, 10));
+
+        JComboBox<String> scelte = new JComboBox<>(categorie.toArray(new String[0]));
+        scelte.insertItemAt(Principale_CarteCategorie.DA_CLASSIFICARE, 0);
+        scelte.setEditable(true);
 
         DefaultTableModel modello = new DefaultTableModel(new Object[0][0], new Object[]{"Esercente", "Movimenti", "Uscita (euro)", "Categoria"}) {
             @Override
@@ -72,6 +76,7 @@ final class GUI_CarteDaClassificare extends JDialog {
                 super.setValueAt(valore, r, c);
                 String nuova = valore == null ? "" : valore.toString().trim();
                 if (c == COLONNA_CATEGORIA && !nuova.equals(prima.trim())) {
+                    AggiungiAllElenco(scelte, nuova);
                     scelta.accept(righe.get(r).chiave(), nuova.isEmpty() ? null : nuova);
                 }
             }
@@ -83,9 +88,6 @@ final class GUI_CarteDaClassificare extends JDialog {
         tabella.setRowSorter(new TableRowSorter<>(modello));
         tabella.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabella.setRowHeight(tabella.getRowHeight() + 4);
-        JComboBox<String> scelte = new JComboBox<>(categorie.toArray(new String[0]));
-        scelte.insertItemAt(Principale_CarteCategorie.DA_CLASSIFICARE, 0);
-        scelte.setEditable(true);
         tabella.getColumnModel().getColumn(COLONNA_CATEGORIA).setCellEditor(new DefaultCellEditor(scelte));
         int[] larghezze = {420, 90, 120, 280};
         for (int c = 0; c < larghezze.length; c++) tabella.getColumnModel().getColumn(c).setPreferredWidth(larghezze[c]);
@@ -111,6 +113,24 @@ final class GUI_CarteDaClassificare extends JDialog {
         tabella.setDefaultRenderer(Integer.class, celle);
         Tabelle.Tabelle_getSommeColonne(tabella);
 
+        JButton nuova = new JButton("Nuova categoria");
+        Icone.Imposta(nuova, "Nuovo");
+        nuova.setToolTipText("<html>Crea una categoria che non è nell'elenco.<br>Se una riga è selezionata, la categoria le viene assegnata subito.</html>");
+        nuova.addActionListener(e -> {
+            if (tabella.isEditing()) tabella.getCellEditor().stopCellEditing();
+            String nome = Dialoghi.showInputDialog(this, "Nome della nuova categoria", "Nuova categoria",
+                    javax.swing.JOptionPane.PLAIN_MESSAGE);
+            if (nome == null || nome.isBlank()) return;
+            nome = nome.trim();
+            if (Principale_CarteCategorie.DA_CLASSIFICARE.equalsIgnoreCase(nome)) return;
+            AggiungiAllElenco(scelte, nome);
+            int vista = tabella.getSelectedRow();
+            if (vista >= 0) {
+                //Dal model: con l'ordine cambiato la riga della vista non è quella del model. setValueAt salva la scelta
+                modello.setValueAt(nome, tabella.convertRowIndexToModel(vista), COLONNA_CATEGORIA);
+            }
+        });
+
         JButton chiudi = new JButton("Chiudi");
         Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> {
@@ -122,6 +142,7 @@ final class GUI_CarteDaClassificare extends JDialog {
         conta.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
         sotto.add(conta, BorderLayout.WEST);
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pulsanti.add(nuova);
         pulsanti.add(chiudi);
         sotto.add(pulsanti, BorderLayout.EAST);
 
@@ -142,5 +163,14 @@ final class GUI_CarteDaClassificare extends JDialog {
         setPreferredSize(new Dimension(1000, 560));
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    /** Mette la categoria nell'elenco a tendina se non c'è già (senza badare alle maiuscole), così le successive righe la trovano. */
+    private static void AggiungiAllElenco(JComboBox<String> elenco, String nome) {
+        if (nome == null || nome.isBlank()) return;
+        for (int i = 0; i < elenco.getItemCount(); i++) {
+            if (nome.equalsIgnoreCase(elenco.getItemAt(i))) return;
+        }
+        elenco.addItem(nome);
     }
 }

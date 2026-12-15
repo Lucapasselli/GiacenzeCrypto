@@ -559,6 +559,32 @@ class ImportazioneGenericaCoinbaseTest {
         assertEquals("Coinbase debit of 10 ZZDEMO", m[21]);
     }
 
+    // ---- Inflation Reward e Retail Simple Price Improvement: ricompense, non causali sconosciute ------
+
+    @Test
+    void inflationRewardEPriceImprovement_configReale_sonoRicompenseNonSconosciute() throws Exception {
+        ConfigurazioneImport reale = ConfigurazioneImport.carica("config/import/Coinbase CSV.json");
+        assertNotNull(reale);
+        // dati inventati: stessa forma delle righe reali
+        String[] algo = {"000000000000000000000401", "2022-10-21 10:00:00 UTC", "Inflation Reward", "ZZALGO", "0.04", "EUR",
+            "€0.50", "€0.02000", "€0.02000", "€0.00", "", "", ""};
+        String[] eurc = {"000000000000000000000402", "2025-11-15 10:00:00 UTC", "Retail Simple Price Improvement", "ZZEURC", "0.03", "EUR",
+            "€1.00", "€0.03000", "€0.03000", "€0.00", "", "", ""};
+
+        List<String[]> a = ImportazioneGenerica.costruisciMovimenti(algo, null, reale);
+        assertNotNull(a, "Inflation Reward non e' piu' sconosciuta");
+        assertEquals(1, a.size());
+        assertTrue(a.get(0)[0].endsWith("_RW"), "reddito: entra nel LIFO");
+        assertEquals("STAKING REWARD", a.get(0)[5]);
+        assertEquals("ZZALGO", a.get(0)[11]);
+
+        List<String[]> e = ImportazioneGenerica.costruisciMovimenti(eurc, null, reale);
+        assertNotNull(e, "Retail Simple Price Improvement non e' piu' sconosciuta");
+        assertEquals(1, e.size());
+        assertTrue(e.get(0)[0].endsWith("_RW"), "reddito: entra nel LIFO");
+        assertEquals("REWARD", e.get(0)[5]);
+    }
+
     // ---- riga di testa in piu' di quelle dichiarate ---------------------------------------------------
 
     @Test

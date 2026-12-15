@@ -165,6 +165,14 @@ private static final long serialVersionUID = 9L;
         {"Altro", "Modifica", null, null}};
     /** La larghezza del pannello delle avanzate, a destra. */
     private static final int LARGHEZZA_AVANZATE = 330;
+
+    /** Le dimensioni della maschera che l'utente ha scelto, senza la parte avanzata (opzioni della sessione, come la finestra principale). */
+    private static final String OPZIONE_LARGHEZZA = "Maschera_Movimento_Larghezza";
+    private static final String OPZIONE_ALTEZZA = "Maschera_Movimento_Altezza";
+    /** L'ultima dimensione data dal codice: se la finestra ne ha un'altra, l'ha cambiata l'utente. */
+    private java.awt.Dimension dimensioneImpostata = new java.awt.Dimension();
+    /** C'è una dimensione salvata, o l'utente ha già ridimensionato la finestra: il codice non la cambia più da solo. */
+    private boolean dimensioneScelta = false;
     private static final int OP_DEPOSITO = 3;
     private static final int OP_PRELIEVO = 4;
     private static final int OP_ALTRO = 5;
@@ -378,8 +386,19 @@ private static final long serialVersionUID = 9L;
         getContentPane().add(piede, java.awt.BorderLayout.SOUTH);
         setMinimumSize(new java.awt.Dimension(720, 420));
         pack();
-        setSize(Math.max(getWidth(), 800), getHeight());
+        //Mai più grande dello schermo: i pulsanti in fondo devono restare raggiungibili, il resto scorre
+        java.awt.Rectangle schermo = AreaUtile();
+        ImpostaDimensioni(Math.min(Math.max(getWidth(), 800), schermo.width), Math.min(getHeight(), schermo.height));
+        RipristinaDimensioniSalvate();
         AdattaAltezza();
+        //Quando i contenuti crescono (un tipo di operazione scelto, una commissione, un messaggio in più) la finestra li segue,
+        //se l'utente non ha scelto una dimensione sua
+        corpo.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                javax.swing.SwingUtilities.invokeLater(() -> AdattaAltezza());
+            }
+        });
     }
 
     /**
@@ -409,11 +428,82 @@ private static final long serialVersionUID = 9L;
         return c != null ? c : Color.WHITE;
     }
 
-    /** Porta l'altezza della finestra a quella che serve ai contenuti, ma mai oltre lo schermo e mai più bassa di com'è. */
+    /** L'area dello schermo su cui sta la finestra, senza barre e pannelli di sistema. */
+    private java.awt.Rectangle AreaUtile() {
+        java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
+        if (gc == null) gc = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+        java.awt.Rectangle b = gc.getBounds();
+        java.awt.Insets i = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc);
+        return new java.awt.Rectangle(b.x + i.left, b.y + i.top, b.width - i.left - i.right, b.height - i.top - i.bottom);
+    }
+
+    /** Dà una dimensione alla finestra e se la ricorda, per distinguerla poi da una scelta dell'utente. */
+    private void ImpostaDimensioni(int larghezza, int altezza) {
+        if (dimensioneImpostata.width > 0 && RidimensionataDallUtente()) dimensioneScelta = true;
+        setSize(larghezza, altezza);
+        dimensioneImpostata = new java.awt.Dimension(getWidth(), getHeight());
+    }
+
+    /** La finestra ha una dimensione diversa dall'ultima data dal codice (qualche pixel di tolleranza per il gestore delle finestre). */
+    private boolean RidimensionataDallUtente() {
+        if (dimensioneImpostata.width == 0) return dimensioneScelta;
+        return dimensioneScelta
+                || Math.abs(getWidth() - dimensioneImpostata.width) > 3 || Math.abs(getHeight() - dimensioneImpostata.height) > 3;
+    }
+
+    /** Se l'utente aveva ridimensionato la maschera in una sessione precedente, riparte da quella misura (mai oltre lo schermo). */
+    private void RipristinaDimensioniSalvate() {
+        try {
+            String l = DatabaseH2.Opzioni_Leggi(OPZIONE_LARGHEZZA);
+            String a = DatabaseH2.Opzioni_Leggi(OPZIONE_ALTEZZA);
+            if (l == null || a == null) return;
+            java.awt.Rectangle schermo = AreaUtile();
+            int larghezza = Math.max(getMinimumSize().width, Math.min(Integer.parseInt(l.trim()), schermo.width));
+            int altezza = Math.max(getMinimumSize().height, Math.min(Integer.parseInt(a.trim()), schermo.height));
+            ImpostaDimensioni(larghezza, altezza);
+            dimensioneScelta = true;
+        } catch (RuntimeException ex) {
+            //Nessun database aperto (prove) o valore non numerico: si resta con la misura data dai contenuti
+        }
+    }
+
+    /** Alla chiusura, se l'utente ha ridimensionato la finestra, ne ricorda la misura per la prossima volta. */
+    private void SalvaDimensioni() {
+        if (!isShowing() || !RidimensionataDallUtente()) return;
+        try {
+            int larghezza = getWidth() - (Avanzate_Pannello.isVisible() ? LARGHEZZA_AVANZATE : 0);
+            DatabaseH2.Opzioni_Scrivi(OPZIONE_LARGHEZZA, String.valueOf(larghezza));
+            DatabaseH2.Opzioni_Scrivi(OPZIONE_ALTEZZA, String.valueOf(getHeight()));
+        } catch (RuntimeException ex) {
+            //Nessun database aperto (prove): niente da ricordare
+        }
+    }
+
+    @Override
+    public void dispose() {
+        SalvaDimensioni();
+        super.dispose();
+    }
+
+    /** Riporta la finestra dentro lo schermo, se un ingrandimento l'ha fatta uscire in basso o a destra. */
+    private void RientraNelloSchermo() {
+        java.awt.Rectangle s = AreaUtile();
+        int x = Math.max(s.x, Math.min(getX(), s.x + s.width - getWidth()));
+        int y = Math.max(s.y, Math.min(getY(), s.y + s.height - getHeight()));
+        if (x != getX() || y != getY()) setLocation(x, y);
+    }
+
+    /**
+     * Porta l'altezza della finestra a quella che serve ai contenuti, ma mai oltre lo schermo e mai più bassa di com'è. Non fa niente
+     * se la misura l'ha scelta l'utente (ridimensionando la finestra ora o in una sessione precedente).
+     */
     private void AdattaAltezza() {
-        java.awt.Rectangle schermo = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        int voluta = Math.min(getPreferredSize().height, Math.max(420, schermo.height - 60));
-        if (voluta > getHeight()) setSize(getWidth(), voluta);
+        if (RidimensionataDallUtente()) return;
+        int voluta = Math.min(getPreferredSize().height, AreaUtile().height);
+        if (voluta > getHeight()) {
+            ImpostaDimensioni(getWidth(), voluta);
+            if (isShowing()) RientraNelloSchermo();
+        }
     }
 
     /**
@@ -486,9 +576,10 @@ private static final long serialVersionUID = 9L;
                 aperta ? "Images/FrecciaSinistra.svg" : "Images/FrecciaDestra.svg", 20, 20)));
         //Il pannello sta a destra: la finestra si allarga di quanto occupa, e si restringe quando si chiude
         if (aperta != eraAperta) {
-            java.awt.Rectangle schermo = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            java.awt.Rectangle schermo = AreaUtile();
             int nuova = getWidth() + (aperta ? LARGHEZZA_AVANZATE : -LARGHEZZA_AVANZATE);
-            setSize(Math.max(getMinimumSize().width, Math.min(nuova, schermo.width)), getHeight());
+            ImpostaDimensioni(Math.max(getMinimumSize().width, Math.min(nuova, schermo.width)), getHeight());
+            if (isShowing()) RientraNelloSchermo();
             revalidate();
         }
     }

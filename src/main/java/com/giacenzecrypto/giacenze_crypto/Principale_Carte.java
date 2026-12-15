@@ -434,6 +434,62 @@ final class Principale_Carte {
         return note.replaceAll("(?i)<br\\s*/?>", " | ").replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").trim();
     }
 
+    /**
+     * Quello che il registro sa di un movimento di carta oltre alla riga dell'elenco: wallet, classificazione, la cripto spesa o
+     * rimborsata con il suo prezzo unitario, il valore in euro scritto nel registro (che può differire dall'addebito: la differenza è lo
+     * spread), le commissioni collegate e l'identificativo esterno. Lo spread e l'addebito reale di ether.fi e MiniPay stanno già nelle
+     * note, che il dettaglio mostra a parte.
+     *
+     * @param v il movimento
+     * @param cerca restituisce un movimento dal suo ID ({@code null} se non c'è): serve per le commissioni collegate
+     * @return coppie {etichetta, valore}, solo quelle con un valore
+     */
+    static List<String[]> DettagliMovimento(String[] v, java.util.function.Function<String, String[]> cerca) {
+        List<String[]> r = new ArrayList<>();
+        if (v == null || v.length < 25) return r;
+        Aggiungi(r, "ID del movimento", v[0]);
+        String wallet = Pieno(v[3]) ? v[3].trim() : "";
+        if (Pieno(v[4])) wallet += (wallet.isEmpty() ? "" : " - ") + v[4].trim();
+        Aggiungi(r, "Wallet", wallet);
+        String classificazione = Pieno(v[5]) ? v[5].trim() : "";
+        if (Pieno(v[18])) classificazione += (classificazione.isEmpty() ? "" : " / ") + v[18].trim();
+        Aggiungi(r, "Classificazione", classificazione);
+        boolean uscita = Pieno(v[8]) && NumeroOZero(v[10]).signum() != 0;
+        String moneta = uscita ? v[8].trim() : Pieno(v[11]) ? v[11].trim() : "";
+        BigDecimal qta = NumeroOZero(uscita ? v[10] : v[13]).abs();
+        if (!moneta.isEmpty() && qta.signum() != 0) {
+            Aggiungi(r, uscita ? "Cripto spesa" : "Cripto ricevuta", qta.stripTrailingZeros().toPlainString() + " " + moneta);
+            BigDecimal valore = NumeroOZero(v[15]).abs();
+            if (valore.signum() != 0) {
+                Aggiungi(r, "Prezzo unitario nel registro (euro)",
+                        valore.divide(qta, 8, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString());
+            }
+        }
+        if (Pieno(v[15])) Aggiungi(r, "Valore in euro nel registro", Funzioni.formattaBigDecimal(NumeroOZero(v[15]).abs(), true));
+        String chiave = CommissioniCollegate.Chiave(v);
+        if (!chiave.isEmpty() && cerca != null) {
+            StringBuilder fee = new StringBuilder();
+            for (String id : CommissioniCollegate.Membri(chiave)) {
+                if (id.equalsIgnoreCase(v[0])) continue;
+                String[] w = cerca.apply(id);
+                if (w == null || !CommissioniCollegate.isCommissione(w)) continue;
+                if (fee.length() > 0) fee.append(" | ");
+                fee.append(Principale_CommissioniCollegate.Descrizione(w));
+            }
+            Aggiungi(r, "Commissioni collegate", fee.toString());
+        }
+        Aggiungi(r, "Identificativo esterno", v[24]);
+        return r;
+    }
+
+    private static boolean Pieno(String s) {
+        return s != null && !s.isBlank() && !"null".equalsIgnoreCase(s.trim());
+    }
+
+    private static void Aggiungi(List<String[]> r, String etichetta, String valore) {
+        if (Pieno(valore)) r.add(new String[]{etichetta, valore.trim()});
+    }
+
     private static BigDecimal NumeroOZero(String s) {
         if (s == null || s.isBlank()) return BigDecimal.ZERO;
         try {

@@ -173,4 +173,59 @@ class DatiPredefinitiRWTest {
         assertEquals("008", eu.get(0)[15]);
         assertEquals("bybiteu-mica", eu.get(0)[14]);
     }
+
+    @Test
+    void identificativiFiscaliPredefiniti_diventanoUnCodiceOperatoreValidoPerLaDsu() {
+        //Il codice operatore dell'ISEE e' "E" + identificativo (solo lettere e cifre, al massimo 15): un
+        //predefinito piu' lungo costringerebbe l'utente a correggerlo a mano in ogni DSU.
+        DatiPredefinitiRW p = DatiPredefinitiRW.Carica();
+        assertNotNull(p);
+        int controllati = 0;
+        for (DatiPredefinitiRW.GruppoPeriodiPredef g : p.periodiDetenzioneGruppi()) {
+            for (DatiPredefinitiRW.PeriodoDetPredef pd : g.periodi) {
+                if (pd.identificativoFiscale == null || pd.identificativoFiscale.isBlank()) {
+                    continue;
+                }
+                String cod = pd.identificativoFiscale.toUpperCase().replaceAll("[^A-Z0-9]", "");
+                assertFalse(cod.isEmpty(), pd.chiave);
+                assertTrue(cod.length() <= Calcoli_ISEE.MAX_CODICE_ESTERO, pd.chiave + ": " + cod);
+                controllati++;
+            }
+        }
+        assertTrue(controllati >= 8, "controllati " + controllati);
+    }
+
+    @Test
+    void noteEFontiDeiPredefiniti_stannoNellaColonnaDelDatabase() {
+        //NOTEFISCALI e' VARCHAR(1000): una nota piu' lunga fa fallire la scrittura del rigo (solo un errore nel log).
+        DatiPredefinitiRW p = DatiPredefinitiRW.Carica();
+        assertNotNull(p);
+        for (DatiPredefinitiRW.GruppoPeriodiPredef g : p.periodiDetenzioneGruppi()) {
+            for (DatiPredefinitiRW.PeriodoDetPredef pd : g.periodi) {
+                if (pd.note != null) assertTrue(pd.note.length() <= 1000, pd.chiave + ": nota di " + pd.note.length());
+                if (pd.fonte != null) assertTrue(pd.fonte.length() <= 1000, pd.chiave + ": fonte di " + pd.fonte.length());
+            }
+        }
+    }
+
+    @Test
+    void partiteIvaVerificateSuVies_sonoNeiPredefiniti() {
+        //Partite IVA controllate su VIES il 14/12/2026 (la denominazione di VIES coincideva con l'entita'):
+        //non vanno sostituite da un numero di registro senza un motivo.
+        DatiPredefinitiRW p = DatiPredefinitiRW.Carica();
+        assertNotNull(p);
+        java.util.Map<String, String> attesi = java.util.Map.of(
+                "coinbase-mica", "LU36476644", "bitpanda-mica", "ATU78580117",
+                "kucoin-mica", "ATU81794426", "revolut-mica", "CY10430310Q",
+                "bitstamp-mica", "LU27823117", "bybiteu-mica", "ATU81320713");
+        java.util.Map<String, String> trovati = new java.util.HashMap<>();
+        for (DatiPredefinitiRW.GruppoPeriodiPredef g : p.periodiDetenzioneGruppi()) {
+            for (DatiPredefinitiRW.PeriodoDetPredef pd : g.periodi) {
+                trovati.put(pd.chiave, pd.identificativoFiscale);
+            }
+        }
+        for (java.util.Map.Entry<String, String> e : attesi.entrySet()) {
+            assertEquals(e.getValue(), trovati.get(e.getKey()), e.getKey());
+        }
+    }
 }

@@ -1815,6 +1815,8 @@ public static Path getNodeExePath() {
             String TradeVecchi = AvvisoTradeOltreStoricoBinance(startDate, Adesso);
             if (TradeVecchi != null) Avvisi.add(0, TradeVecchi);
             AvvisoDopoImportBinance(exchangeId, Avvisi, progress);
+            //I movimenti da CSV non hanno l'hash dei depositi e dei prelievi: lo storico dei trasferimenti lo ha, e prova la coppia
+            Principale_DatiTrasferimento.CompletaDaApi("Binance", exchangeId, apiKey, secret, "", "");
             //ScriviListaSuMappaCrypto non tocca i contatori statici di Importazioni: l'esito va costruito
             //dai valori che restituisce, altrimenti si mostrerebbero i numeri di un'importazione precedente.
             //Il ramo CCXT di Binance non produce causali sconosciute: quello che non sa convertire non lo genera.
@@ -2217,6 +2219,8 @@ public static Path getNodeExePath() {
                 //I codici bill di OKX non ancora mappati finiscono nel resoconto, ma restano anche a log
                 System.out.println("Causali OKX non mappate:\n"+Importazioni.Sconosciuti());
             }
+            //I bills di OKX non hanno l'hash dei depositi e dei prelievi: lo storico dei trasferimenti lo ha, e prova la coppia
+            Principale_DatiTrasferimento.CompletaDaApi("OKX", exchangeId, apiKey, secret, passphrase, hostnameOKX);
             //Ex_OKX_ImportaDaAPI azzera e rivalorizza i contatori statici, quindi qui sono suoi di sicuro
             return Importazioni.Esito.daiContatori(exchangeId);
         }

@@ -51,10 +51,13 @@ final class GUI_Carte extends JPanel {
     private static final String PER_CATEGORIA = "Categoria";
 
     private final Runnable aggiorna;
+    /** Apre il dettaglio completo di un movimento del registro (con le note di ether.fi e MiniPay): lo fornisce {@code Principale}: lo apre il pulsante del dialogo di dettaglio. */
+    private final java.util.function.Consumer<String> apriMovimento;
     private final JComboBox<String> comboCarta = new JComboBox<>();
     private final JComboBox<String> comboAnno = new JComboBox<>();
     private final JComboBox<String> comboRaggruppa = new JComboBox<>(new String[]{PER_PERIODO, PER_CATEGORIA});
     private final JButton bottoneDaClassificare = new JButton("Da classificare");
+    private final JButton bottoneAzzeraFiltri = new JButton("Azzera filtri");
     private final JTextField cerca = new JTextField(18);
     private final JLabel avviso = new JLabel(" ");
     private final JLabel nota = new JLabel(" ");
@@ -95,11 +98,21 @@ final class GUI_Carte extends JPanel {
     private Principale_CarteCategorie.Regole regole = Principale_CarteCategorie.Regole.VUOTE;
     private Map<String, String> scelteCategorie = new java.util.HashMap<>();
     private boolean impostando;
+    /** Vero mentre la tabella in alto si riempie: svuotarla toglie la selezione, e non è una scelta dell'utente. */
+    private boolean riempiendoRiepilogo;
+    /** Il periodo o la categoria scelti nella tabella in alto (il testo della prima colonna), {@code null} se nessuno: i movimenti sotto si limitano a quelli. */
+    private String gruppoSelezionato;
+    /** I movimenti di carta e anno scelti, prima del filtro sul gruppo: da qui si riempie la tabella sotto quando cambia la selezione in alto. */
+    private List<Principale_Carte.Voce> scelteCorrenti = new ArrayList<>();
 
-    /** @param aggiorna eseguita dal pulsante <i>Aggiorna</i> (rilegge i movimenti e le righe della carta Crypto.com e del Fiat Wallet già caricate in memoria, non i file) */
-    GUI_Carte(Runnable aggiorna) {
+    /**
+     * @param aggiorna eseguita dal pulsante <i>Aggiorna</i> (rilegge i movimenti e le righe della carta Crypto.com e del Fiat Wallet già caricate in memoria, non i file)
+     * @param apriMovimento eseguita dal doppio clic su una riga che è un movimento del registro, con il suo ID
+     */
+    GUI_Carte(Runnable aggiorna, java.util.function.Consumer<String> apriMovimento) {
         super(new BorderLayout(0, 8));
         this.aggiorna = aggiorna;
+        this.apriMovimento = apriMovimento;
         Costruisci();
     }
 
@@ -148,8 +161,11 @@ final class GUI_Carte extends JPanel {
         });
         Icone.Imposta(bottoneDaClassificare, "Classifica");
         bottoneDaClassificare.setToolTipText("<html>Gli esercenti a cui nessuna regola dà una categoria, dal più costoso.<br>"
-                + "La categoria si sceglie anche col tasto destro su un movimento.</html>");
+                + "La categoria si sceglie anche col tasto destro su un movimento, e con il doppio clic se ne vede il dettaglio.</html>");
         bottoneDaClassificare.addActionListener(e -> ApriDaClassificare());
+        Icone.Imposta(bottoneAzzeraFiltri, "ImbutoX");
+        bottoneAzzeraFiltri.setToolTipText("<html>Toglie tutti i filtri: carta, anno, ricerca, filtri sulle colonne<br>e la riga scelta nella tabella in alto.</html>");
+        bottoneAzzeraFiltri.addActionListener(e -> AzzeraFiltri());
 
         JPanel filtri = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
         filtri.add(new JLabel("Carta"));
@@ -160,6 +176,7 @@ final class GUI_Carte extends JPanel {
         filtri.add(comboRaggruppa);
         filtri.add(new JLabel("Cerca"));
         filtri.add(cerca);
+        filtri.add(bottoneAzzeraFiltri);
         filtri.add(bottoneDaClassificare);
         filtri.add(bottoneAggiorna);
 
@@ -178,6 +195,10 @@ final class GUI_Carte extends JPanel {
         tabellaRiepilogo.putClientProperty("ColonneSenzaSomma", java.util.Set.of(0));
         tabellaMovimenti.putClientProperty("ColonneSenzaSomma", java.util.Set.of(0, 1, 2, 3, 5, COLONNA_CATEGORIA));
         tabellaRiepilogo.setRowSorter(ordineRiepilogo);
+        tabellaRiepilogo.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tabellaRiepilogo.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && !impostando && !riempiendoRiepilogo) CambiaGruppoSelezionato();
+        });
         ordineMovimenti.setSortKeys(List.of(new RowSorter.SortKey(0, SortOrder.DESCENDING)));
         ordineMovimenti.addRowSorterListener(e -> AggiornaTotaleVisibile());
         tabellaMovimenti.setRowSorter(ordineMovimenti);
@@ -192,6 +213,11 @@ final class GUI_Carte extends JPanel {
         tabellaMovimenti.getColumnModel().getColumn(COLONNA_CATEGORIA).setPreferredWidth(220);
         ColoraTabelle();
         tabellaMovimenti.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2 && javax.swing.SwingUtilities.isLeftMouseButton(e)) ApriDettaglio(e);
+            }
+
             @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 if (e.isPopupTrigger()) MenuCategoria(e);
@@ -307,6 +333,7 @@ final class GUI_Carte extends JPanel {
         boolean perCategoria = PER_CATEGORIA.equals(comboRaggruppa.getSelectedItem());
         tabellaRiepilogo.getColumnModel().getColumn(0).setHeaderValue(perCategoria ? "Categoria" : "Periodo");
         tabellaRiepilogo.getTableHeader().repaint();
+        riempiendoRiepilogo = true;
         Riempi(ordineRiepilogo, modelloRiepilogo, () -> {
             boolean perMese = AnnoScelto() != 0;
             Map<String, Principale_Carte.Totali> gruppi = perCategoria ? Principale_CarteCategorie.Raggruppa(scelte, this::Categoria)
@@ -315,19 +342,82 @@ final class GUI_Carte extends JPanel {
                 modelloRiepilogo.addRow(RigaRiepilogo(e.getKey(), e.getValue()));
             }
         });
+        List<Principale_CarteCategorie.DaClassificare> daClassificare = Principale_CarteCategorie.DaClassificare(scelte, scelteCategorie, regole);
+        bottoneDaClassificare.setText(daClassificare.isEmpty() ? "Da classificare" : "Da classificare (" + daClassificare.size() + ")");
+        PreparaFiltri();
+        Tabelle.Tabelle_FiltroColonne(tabellaRiepilogo, null, popup);
+        riempiendoRiepilogo = false;
+        scelteCorrenti = scelte;
+        RipristinaSelezioneGruppo();
+        RiempiMovimenti();
+    }
+
+    /** Il periodo (anno, o mese con un anno scelto) o la categoria in cui sta una riga, nel testo con cui la tabella in alto la chiama. */
+    private String GruppoDi(Principale_Carte.Voce v) {
+        if (PER_CATEGORIA.equals(comboRaggruppa.getSelectedItem())) return Categoria(v);
+        String chiave = AnnoScelto() != 0 ? v.Mese() : (v.Anno() == 0 ? "" : Integer.toString(v.Anno()));
+        return chiave.isEmpty() ? "senza data" : chiave;
+    }
+
+    /** Dopo un ricalcolo rimette la riga scelta in alto, se c'è ancora (e se il filtro per colonna non la nasconde), altrimenti la scelta cade. */
+    private void RipristinaSelezioneGruppo() {
+        impostando = true;
+        try {
+            tabellaRiepilogo.clearSelection();
+            if (gruppoSelezionato == null) return;
+            for (int r = 0; r < tabellaRiepilogo.getRowCount(); r++) {
+                Object o = modelloRiepilogo.getValueAt(tabellaRiepilogo.convertRowIndexToModel(r), 0);
+                if (o != null && gruppoSelezionato.equalsIgnoreCase(o.toString())) {
+                    tabellaRiepilogo.setRowSelectionInterval(r, r);
+                    return;
+                }
+            }
+            gruppoSelezionato = null;
+        } finally {
+            impostando = false;
+        }
+    }
+
+    /** Una riga scelta (o tolta) nella tabella in alto: i movimenti sotto passano a quelli del suo periodo o della sua categoria. */
+    private void CambiaGruppoSelezionato() {
+        int vista = tabellaRiepilogo.getSelectedRow();
+        gruppoSelezionato = vista < 0 ? null
+                : String.valueOf(modelloRiepilogo.getValueAt(tabellaRiepilogo.convertRowIndexToModel(vista), 0));
+        RiempiMovimenti();
+    }
+
+    /** Riempie la tabella dei movimenti con quelli di carta e anno scelti, limitati al gruppo scelto in alto se c'è. */
+    private void RiempiMovimenti() {
         righeMovimenti.clear();
         Riempi(ordineMovimenti, modelloMovimenti, () -> {
-            for (Principale_Carte.Voce v : scelte) {
+            for (Principale_Carte.Voce v : scelteCorrenti) {
+                if (gruppoSelezionato != null && !gruppoSelezionato.equalsIgnoreCase(GruppoDi(v))) continue;
                 righeMovimenti.add(v);
                 modelloMovimenti.addRow(new Object[]{v.data(), v.carta(), v.tipo().Etichetta(), v.descrizione(), v.importo(), v.dettaglio(),
                     Categoria(v)});
             }
         });
-        List<Principale_CarteCategorie.DaClassificare> daClassificare = Principale_CarteCategorie.DaClassificare(scelte, scelteCategorie, regole);
-        bottoneDaClassificare.setText(daClassificare.isEmpty() ? "Da classificare" : "Da classificare (" + daClassificare.size() + ")");
-        PreparaFiltri();
-        Tabelle.Tabelle_FiltroColonne(tabellaRiepilogo, null, popup);
         ApplicaRicerca();
+    }
+
+    /** Toglie tutti i filtri: carta e anno, ricerca, filtri per colonna di tutte e due le tabelle e la riga scelta in alto. */
+    private void AzzeraFiltri() {
+        impostando = true;
+        try {
+            comboCarta.setSelectedIndex(0);
+            comboAnno.setSelectedIndex(0);
+        } finally {
+            impostando = false;
+        }
+        gruppoSelezionato = null;
+        cerca.setText("");
+        for (JTable t : new JTable[]{tabellaRiepilogo, tabellaMovimenti}) {
+            Map<Integer, javax.swing.RowFilter<DefaultTableModel, Integer>> f = Tabelle.tableFilters.get(t);
+            if (f != null) f.clear();
+        }
+        Ricalcola();
+        tabellaRiepilogo.getTableHeader().repaint();
+        tabellaMovimenti.getTableHeader().repaint();
     }
 
     /**
@@ -425,6 +515,26 @@ final class GUI_Carte extends JPanel {
         menu.show(e.getComponent(), e.getX(), e.getY());
     }
 
+    /**
+     * Doppio clic su un movimento: se è una riga del registro si apre il suo dettaglio completo (note con i dati di ether.fi e MiniPay
+     * comprese, documenti di origine, prezzi), altrimenti (CSV Crypto.com e Nexo) quello che l'elenco sa della riga.
+     */
+    private void ApriDettaglio(java.awt.event.MouseEvent e) {
+        int vista = tabellaMovimenti.rowAtPoint(e.getPoint());
+        if (vista < 0) return;
+        int modello = tabellaMovimenti.convertRowIndexToModel(vista);
+        if (modello < 0 || modello >= righeMovimenti.size()) return;
+        Principale_Carte.Voce v = righeMovimenti.get(modello);
+        java.awt.Window finestra = javax.swing.SwingUtilities.getWindowAncestor(this);
+        String id = v.idMovimento();
+        if (id != null && !id.isBlank()) {
+            List<String[]> extra = Principale_Carte.DettagliMovimento(Principale.MappaCryptoWallet.get(id), Principale.MappaCryptoWallet::get);
+            GUI_CarteDettaglio.Mostra(finestra, v, Categoria(v), extra, () -> apriMovimento.accept(id));
+        } else {
+            GUI_CarteDettaglio.Mostra(finestra, v, Categoria(v));
+        }
+    }
+
     /** Salva subito la scelta e ricompone la scheda: filtri, ordine e raggruppamento restano. */
     void CambiaCategoria(String chiave, String categoria) {
         if (chiave == null || chiave.isBlank()) return;
@@ -456,7 +566,8 @@ final class GUI_Carte extends JPanel {
             Object o = modelloMovimenti.getValueAt(tabellaMovimenti.convertRowIndexToModel(i), COLONNA_IMPORTO);
             if (o instanceof BigDecimal b) somma = somma.add(b);
         }
-        totaleVisibile.setText("Righe visibili: " + n + ", somma con il segno " + Principale_Dashboard.EuroConSegno(somma)
+        totaleVisibile.setText((gruppoSelezionato == null ? "" : "Solo «" + gruppoSelezionato + "» (scelto nella tabella in alto). ")
+                + "Righe visibili: " + n + ", somma con il segno " + Principale_Dashboard.EuroConSegno(somma)
                 + " (le uscite sono negative, ricariche e rimborsi positivi)");
     }
 }

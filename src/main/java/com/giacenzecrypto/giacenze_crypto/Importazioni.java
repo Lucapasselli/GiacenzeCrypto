@@ -353,6 +353,7 @@ public class Importazioni {
                 NexoCreditLine.TolteImportazione=0;
                 ClassificazioniAnnullate=0;
                 ScambiDifferitiAutomatici.clear();
+                Principale_GirocontiAutomatici.Abbinati.clear();
                 ChiaviConfigSconosciute.clear();
                 TipiConfigSconosciuti.clear();
             }
@@ -1906,6 +1907,8 @@ public class Importazioni {
         //Ricariche dei conti ether.fi Cash: il prelievo d'origine (da un exchange, da un wallet) puo' arrivare dopo
         if (ritorno[0] > 0) Trans_EtherFi.Abbina();
         if (ritorno[0] > 0) Trans_MiniPay.Abbina();
+        //Trasferimenti fra wallet propri di cui si ha la prova (stesso hash, indirizzi che coincidono): nascono classificati
+        if (ritorno[0] > 0) Principale_GirocontiAutomatici.ClassificaDopoImport(lista);
         return ritorno;
     }
 

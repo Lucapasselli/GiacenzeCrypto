@@ -78,7 +78,9 @@ public class DatiPredefinitiRW {
     /**
      * Un periodo di detenzione predefinito ({@code GRUPPO_PERIODO_RW}). I campi fiscali
      * ({@code statoEstero}, {@code identificativoFiscale}, {@code note}, {@code fonte},
-     * {@code contoCorrente}) valgono solo sui righi {@code FIAT}. L'identificativo ISEE non c'e' e non
+     * {@code contoCorrente}) valgono solo sui righi {@code FIAT}. {@code noteDsu} e' il testo per il prospetto DSU,
+     * <b>separato</b> da {@code note} (che resta di lavoro e finisce nel database): una riga per dato, la prima e' la
+     * denominazione dell'operatore. Non va mai nel database, lo legge il solo calcolo ISEE. L'identificativo ISEE non c'e' e non
      * ci deve essere : e' sempre inserito a mano, anche sulle righe che arrivano dal programma.
      */
     public static final class PeriodoDetPredef {
@@ -88,12 +90,14 @@ public class DatiPredefinitiRW {
         public final String dataInizio, dataFine, valIniziale, notaIniziale, valFinale, notaFinale,
                 calcoloIniziale, calcoloFinale, bollo,
                 statoEstero, identificativoFiscale, note, fonte, contoCorrente;
+        /** Le righe del testo per la DSU (vuota se il periodo non ne ha), mai {@code null}. */
+        public final List<String> noteDsu;
 
         PeriodoDetPredef(String chiave, String tipo, int progressivo, String dataInizio, String dataFine,
                 String valIniziale, String notaIniziale, String valFinale, String notaFinale,
                 String calcoloIniziale, String calcoloFinale, String bollo,
                 String statoEstero, String identificativoFiscale, String note, String fonte,
-                String contoCorrente) {
+                String contoCorrente, List<String> noteDsu) {
             this.chiave = chiave;
             this.tipo = tipo;
             this.progressivo = progressivo;
@@ -111,6 +115,7 @@ public class DatiPredefinitiRW {
             this.note = note;
             this.fonte = fonte;
             this.contoCorrente = contoCorrente;
+            this.noteDsu = noteDsu == null ? List.of() : List.copyOf(noteDsu);
         }
     }
 
@@ -271,7 +276,20 @@ public class DatiPredefinitiRW {
                 p.optString("calcoloIniziale", ""), p.optString("calcoloFinale", ""),
                 p.optString("bollo", ""),
                 p.optString("statoEstero", ""), p.optString("identificativoFiscale", ""),
-                p.optString("note", ""), p.optString("fonte", ""), p.optString("contoCorrente", ""));
+                p.optString("note", ""), p.optString("fonte", ""), p.optString("contoCorrente", ""),
+                righeDsu(p.optJSONArray("noteDsu")));
+    }
+
+    /** Le righe non vuote di {@code noteDsu} (un array di testi), tolti gli spazi ai bordi. */
+    private static List<String> righeDsu(JSONArray a) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            String riga = a.optString(i, "").trim();
+            if (!riga.isEmpty()) {
+                out.add(riga);
+            }
+        }
+        return out;
     }
 
     private static String sha256(String s) {

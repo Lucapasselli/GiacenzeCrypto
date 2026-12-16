@@ -544,8 +544,10 @@ public class Tabelle {
             }
         };
         // Configura il renderer per i tipi più comuni
-        table.setDefaultRenderer(Object.class, renderer);
-        table.setDefaultRenderer(Double.class, renderer);
+        //Numeri in formato italiano (solo testo: il model non cambia), dopo i colori e i confronti del renderer
+        TableCellRenderer italiano = FormatoNumeri.Avvolgi(renderer, FormatoNumeri.TOKEN);
+        table.setDefaultRenderer(Object.class, italiano);
+        table.setDefaultRenderer(Double.class, italiano);
         return table;
     }
 
@@ -787,8 +789,10 @@ public class Tabelle {
                 return c;
             }
         };
-         table.setDefaultRenderer(Object.class, renderer);
-    table.setDefaultRenderer(Double.class, renderer);
+        //Numeri in formato italiano (solo testo: il model non cambia), dopo i colori e i confronti del renderer
+        TableCellRenderer italiano = FormatoNumeri.Avvolgi(renderer, FormatoNumeri.DETTAGLIO);
+        table.setDefaultRenderer(Object.class, italiano);
+        table.setDefaultRenderer(Double.class, italiano);
         return table;
     }
     

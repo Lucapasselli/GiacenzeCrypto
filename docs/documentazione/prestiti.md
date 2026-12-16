@@ -103,7 +103,7 @@ contano come cashout, perché nessun euro entra o esce. Per una restituzione pag
 ### Messa a collaterale {#collaterale}
 
 Su una piattaforma centralizzata le cripto escono dal wallet verso la piattaforma. Il prelievo si classifica come
-*PRESTITO - MESSA A COLLATERALE*: il programma sposta le cripto sul sotto-wallet *Collaterale Bloccato* dello stesso
+*Collaterale*: il programma sposta le cripto sul sotto-wallet *Collaterale Bloccato* dello stesso
 wallet. Non c'è plusvalenza e il costo di carico resta quello di prima. La giacenza resta visibile, nel sotto-wallet.
 
 Su AAVE il collaterale non esce dal wallet. Depositando 2 WETH si ricevono 2 aWETH, quindi il deposito compare come uno
@@ -161,7 +161,7 @@ costo.
 
 Esempio di rimborso parziale nella stessa moneta:
 
-1. 10 gennaio, *PRESTITO - RICEZIONE FONDI* di 1.000 USDC del valore di 900 €.
+1. 10 gennaio, *Prestito ricevuto* di 1.000 USDC del valore di 900 €.
 2. 10 marzo si restituiscono 400 USDC del valore di 380 €. Nella finestra si scrivono 30 USDC di interessi maturati.
 3. I 30 USDC di interessi valgono il mercato: 380 × 30 / 400 = 28,50 €.
 4. I 370 USDC di capitale chiudono il prestito di gennaio al suo valore: 900 × 370 / 1.000 = 333 €.
@@ -174,9 +174,9 @@ la moneta del prestito e il **debito estinto** totale, nella moneta del prestito
 realizzano al valore dei fondi USDC ricevuti per il capitale, e gli interessi valgono il valore di mercato del movimento,
 in proporzione. Esempio:
 
-1. 1° febbraio, *PRESTITO - RICEZIONE FONDI* di 5.000 USDC del valore di 4.600 €.
+1. 1° febbraio, *Prestito ricevuto* di 5.000 USDC del valore di 4.600 €.
 2. 1° marzo si restituiscono 0,1 BTC comprati a 3.000 €. Quel giorno i 0,1 BTC valgono 4.725 € di mercato. Pagano un
-   debito di 5.250 USDC, 5.000 di prestito e 250 di interessi. Classificato il prelievo come *PRESTITO - RESTITUZIONE*,
+   debito di 5.250 USDC, 5.000 di prestito e 250 di interessi. Classificato il prelievo come *Restituzione*,
    nella finestra si sceglie USDC come moneta del prestito e si scrive 5250 come debito estinto. La finestra propone
    5.000 di capitale e zero interessi (non ce ne sono di rimasti aperti): si scrive 250 negli interessi.
 3. I 5.000 USDC del prestito valgono quanto valevano alla ricezione: 4.600 €.
@@ -191,7 +191,7 @@ Nella stessa moneta il debito estinto è la quantità che esce e non si scrive.
 #### Restituzione pagata in euro {#restituzione-euro}
 
 Sulle piattaforme centralizzate un prestito in cripto si rimborsa spesso in euro: la piattaforma toglie gli euro dal
-saldo, o li riceve con un bonifico. Il prelievo di euro si classifica come *PRESTITO - RESTITUZIONE pagata in euro*.
+saldo, o li riceve con un bonifico. Il prelievo di euro si classifica come *Restituzione*.
 
 - Escono euro: il prelievo **non ha corrispettivo e non dà plusvalenza**, come ogni prelievo di euro.
 - Nella finestra di chiusura si indicano la moneta del prestito e il **debito estinto** in quella moneta. Gli euro non
@@ -206,12 +206,11 @@ saldo, o li riceve con un bonifico. Il prelievo di euro si classifica come *PRES
 
 Esempio:
 
-1. 14 aprile, *PRESTITO - RICEZIONE FONDI* di 500 USDC del valore di 460 €. Gli USDC entrano nel LiFo con costo 460 €.
-2. 6 maggio la piattaforma prende 95 € dal saldo per rimborsare. Il prelievo di euro si classifica come *PRESTITO -
-   RESTITUZIONE pagata in euro*. Quel giorno 1 USDC vale 0,95 €: la finestra propone USDC e 100 di debito estinto
+1. 14 aprile, *Prestito ricevuto* di 500 USDC del valore di 460 €. Gli USDC entrano nel LiFo con costo 460 €.
+2. 6 maggio la piattaforma prende 95 € dal saldo per rimborsare. Il prelievo di euro si classifica come *Restituzione*. Quel giorno 1 USDC vale 0,95 €: la finestra propone USDC e 100 di debito estinto
    (95 / 0,95), con zero interessi.
 3. Plusvalenza zero, perché escono euro. Il prestito di aprile scende a 400 USDC aperti.
-4. 20 maggio si restituiscono 400 USDC del valore di 380 €, classificati come *PRESTITO - RESTITUZIONE*. Chiudono i 400
+4. 20 maggio si restituiscono 400 USDC del valore di 380 €, classificati come *Restituzione*. Chiudono i 400
    USDC rimasti al valore del prestito: 460 × 400 / 500 = 368 €. Se escono dal LiFo gli USDC del prestito, il costo è
    anch'esso 368 € e la plusvalenza zero. Il prestito è chiuso.
 
@@ -238,14 +237,14 @@ plusvalenza o la minusvalenza. Il corrispettivo dipende dal **debito estinto**:
 - senza il debito indicato il corrispettivo è il valore di mercato del collaterale liquidato, e la liquidazione compare
   nel pulsante *Errori* alla voce *Restituzioni e liquidazioni senza prestito*.
 
-Il collaterale messo con *PRESTITO - MESSA A COLLATERALE* sta sul sotto-wallet *Collaterale Bloccato*. La liquidazione lo
+Il collaterale messo con *Collaterale* sta sul sotto-wallet *Collaterale Bloccato*. La liquidazione lo
 riprende da lì: nello stesso istante il programma crea due movimenti di *SBLOCCO PER LIQUIDAZIONE* che riportano nel
 wallet la quantità liquidata, al massimo quanto era bloccato. Non cambiano il calcolo, evitano una giacenza negativa nel
 wallet e un saldo che non esiste più nel collaterale.
 
 ### Sblocco del collaterale {#sblocco}
 
-Il collaterale che torna nel wallet dopo la chiusura si classifica come *PRESTITO - SBLOCCO COLLATERALE*. Le cripto tornano
+Il collaterale che torna nel wallet dopo la chiusura si classifica come *Sblocco collaterale*. Le cripto tornano
 dal sotto-wallet *Collaterale Bloccato* con il loro costo di carico, senza plusvalenza.
 
 Il programma non accetta uno sblocco se ci sono messe a collaterale della stessa moneta, precedenti e non ancora
@@ -579,17 +578,17 @@ compare: se un passaggio del prestito è stato importato come scambio, lo si div
 unisci – Separa in Deposito/Prelievo*. Ciascuna delle due metà prende il proprio valore in euro (quello dello scambio, o un
 prezzo cercato per la sua moneta).
 
-| Movimento | Voce del dialogo | Cosa fa |
+| Movimento | Tessera della finestra | Cosa fa |
 |---|---|---|
-| deposito dei fondi | *PRESTITO - RICEZIONE FONDI* | fondi a costo = valore, apre il prestito. Senza valore il programma lo chiede |
-| prelievo del collaterale | *PRESTITO - MESSA A COLLATERALE* | sposta le cripto sul *Collaterale Bloccato*, senza plusvalenza |
-| prelievo per rimborsare | *PRESTITO - RESTITUZIONE (rimborso dei fondi presi in prestito, interessi compresi)* | apre la finestra di chiusura: interessi al valore di mercato, capitale al valore dei prestiti chiusi. Si può usare su più prelievi selezionati insieme |
-| prelievo di euro per rimborsare | *PRESTITO - RESTITUZIONE pagata in euro (chiude il debito di un prestito ricevuto in cripto)* | apre la finestra di chiusura con moneta e debito estinto da indicare. Nessuna plusvalenza. Anche su più prelievi di euro ([restituzione pagata in euro](#restituzione-euro)) |
-| prelievo del collaterale liquidato | *PRESTITO - LIQUIDAZIONE FORZATA* | apre la finestra di chiusura con il debito estinto. Anche su più prelievi |
-| deposito del collaterale restituito | *PRESTITO - SBLOCCO COLLATERALE (Chiusura del prestito)* | riporta le cripto dal *Collaterale Bloccato*, senza plusvalenza |
-| conio di un token di debito non riconosciuto | *DEPOSITO CON COSTO DI CARICO A ZERO* | entra a costo zero, senza plusvalenza |
-| burn di un token di debito non riconosciuto | *DONAZIONE, FURTO, BURN di Cripto-Attività*, poi *BURN* | esce dal LiFo senza plusvalenza |
-| interessi ricevuti sul collaterale | *AIRDROP, CASHBACK, EARN etc...* | reward, secondo le *Opzioni Rewards* |
+| deposito dei fondi | *Prestito ricevuto* | fondi a costo = valore, apre il prestito. Senza valore il programma lo chiede |
+| prelievo del collaterale | *Collaterale* | sposta le cripto sul *Collaterale Bloccato*, senza plusvalenza |
+| prelievo per rimborsare | *Restituzione* | apre la finestra di chiusura: interessi al valore di mercato, capitale al valore dei prestiti chiusi. Si può usare su più prelievi selezionati insieme |
+| prelievo di euro per rimborsare | *Restituzione* (sul prelievo in euro) | apre la finestra di chiusura con moneta e debito estinto da indicare. Nessuna plusvalenza. Anche su più prelievi di euro ([restituzione pagata in euro](#restituzione-euro)) |
+| prelievo del collaterale liquidato | *Liquidazione* | apre la finestra di chiusura con il debito estinto. Anche su più prelievi |
+| deposito del collaterale restituito | *Sblocco collaterale* | riporta le cripto dal *Collaterale Bloccato*, senza plusvalenza |
+| conio di un token di debito non riconosciuto | *Costo zero* | entra a costo zero, senza plusvalenza |
+| burn di un token di debito non riconosciuto | *Donazione, furto*, poi *BURN* | esce dal LiFo senza plusvalenza |
+| interessi ricevuti sul collaterale | *Reward* | reward, secondo le *Opzioni Rewards* |
 
 ### La finestra di chiusura {#finestra-chiusura}
 
@@ -648,18 +647,18 @@ Movimenti importati:
 
 Classificazione:
 
-1. Il prelievo di 0,1 BTC del 5 marzo: *PRESTITO - MESSA A COLLATERALE*. I 0,1 BTC passano sul sotto-wallet *Collaterale
+1. Il prelievo di 0,1 BTC del 5 marzo: *Collaterale*. I 0,1 BTC passano sul sotto-wallet *Collaterale
    Bloccato* con il loro costo, 5.000 €. Nessuna plusvalenza.
-2. Il deposito di 1.000 USDC del 5 marzo: *PRESTITO - RICEZIONE FONDI*. Entra un lotto di 1.000 USDC a costo 900 € e si
+2. Il deposito di 1.000 USDC del 5 marzo: *Prestito ricevuto*. Entra un lotto di 1.000 USDC a costo 900 € e si
    apre un prestito di 1.000 USDC del valore di 900 €. Nessuna plusvalenza.
-3. Il prelievo di 1.020 USDC del 5 settembre: *PRESTITO - RESTITUZIONE*. La finestra di chiusura propone il prestito
+3. Il prelievo di 1.020 USDC del 5 settembre: *Restituzione*. La finestra di chiusura propone il prestito
    del 5 marzo per 1.000 USDC. Si scrivono 20 USDC negli interessi e si conferma. Lasciandoli a zero il risultato non
    cambia: i 20 USDC oltre i 1.000 di capitale aperto valgono comunque il mercato.
    - Corrispettivo: i 20 USDC di interessi valgono il mercato, 935 × 20 / 1.020 = 18,33 €. I 1.000 USDC di capitale
      chiudono il prestito, 900 €. Totale 918,33 €.
    - Costo dal LiFo: prima il lotto più recente, 20 USDC a 18,50 €, poi 1.000 USDC del prestito, 900 €. Totale 918,50 €.
    - Minusvalenza 918,50 − 918,33 = 0,17 €.
-4. Il deposito di 0,1 BTC del 6 settembre: *PRESTITO - SBLOCCO COLLATERALE*. I 0,1 BTC tornano dal *Collaterale Bloccato*
+4. Il deposito di 0,1 BTC del 6 settembre: *Sblocco collaterale*. I 0,1 BTC tornano dal *Collaterale Bloccato*
    con il costo di 5.000 €. Nessuna plusvalenza.
 
 Senza la classificazione, il prelievo del collaterale sarebbe stato un cashout a 5.200 € e la restituzione un cashout a
@@ -667,11 +666,11 @@ Senza la classificazione, il prelievo del collaterale sarebbe stato un cashout a
 
 ### Esempio B: più prestiti e più restituzioni {#esempio-b-piu-prestiti}
 
-1. 10 gennaio, *PRESTITO - RICEZIONE FONDI* di 1.000 USDC del valore di 900 €.
-2. 10 febbraio, *PRESTITO - RICEZIONE FONDI* di 500 USDC del valore di 460 €.
-3. 10 marzo, *PRESTITO - RESTITUZIONE* di 1.200 USDC del valore di 1.080 €. I prestiti si chiudono dal più vecchio: tutti i
+1. 10 gennaio, *Prestito ricevuto* di 1.000 USDC del valore di 900 €.
+2. 10 febbraio, *Prestito ricevuto* di 500 USDC del valore di 460 €.
+3. 10 marzo, *Restituzione* di 1.200 USDC del valore di 1.080 €. I prestiti si chiudono dal più vecchio: tutti i
    1.000 USDC di gennaio (900 €) e 200 USDC di febbraio, 460 × 200 / 500 = 184 €. Corrispettivo 1.084 €.
-4. 10 aprile, *PRESTITO - RESTITUZIONE* di 320 USDC del valore di 290 €. Restano aperti 300 USDC di febbraio, che valgono
+4. 10 aprile, *Restituzione* di 320 USDC del valore di 290 €. Restano aperti 300 USDC di febbraio, che valgono
    460 × 300 / 500 = 276 €. I 20 USDC oltre sono interessi al valore di mercato, 290 × 20 / 320 = 18,13 €. Corrispettivo
    294,13 €.
 5. Tutti i prestiti sono chiusi.
@@ -681,11 +680,11 @@ Il costo delle due restituzioni viene dal LiFo, come per ogni uscita, e dipende 
 ### Esempio C: liquidazione con collaterale bloccato {#esempio-c-liquidazione}
 
 1. 1 febbraio, acquisto di 0,5 WETH per 1.200 €.
-2. 2 febbraio, prelievo di 0,5 WETH verso la piattaforma: *PRESTITO - MESSA A COLLATERALE*. I 0,5 WETH vanno sul
+2. 2 febbraio, prelievo di 0,5 WETH verso la piattaforma: *Collaterale*. I 0,5 WETH vanno sul
    *Collaterale Bloccato* con il costo di 1.200 €.
-3. 2 febbraio, deposito di 1.000 USDC del valore di 900 €: *PRESTITO - RICEZIONE FONDI*.
+3. 2 febbraio, deposito di 1.000 USDC del valore di 900 €: *Prestito ricevuto*.
 4. 10 aprile WETH scende e la piattaforma prende 0,4 WETH, del valore di 1.100 €, per estinguere il debito di 1.040 USDC
-   (1.000 di prestito e 40 di interessi). Il prelievo di 0,4 WETH si classifica come *PRESTITO - LIQUIDAZIONE FORZATA*.
+   (1.000 di prestito e 40 di interessi). Il prelievo di 0,4 WETH si classifica come *Liquidazione*.
    - Il programma crea due movimenti di *SBLOCCO PER LIQUIDAZIONE* che riportano 0,4 WETH dal *Collaterale Bloccato* al
      wallet, nello stesso istante.
    - Poi si apre la finestra di chiusura, che propone USDC e 1000 (il residuo dell'unica moneta con prestiti aperti). Si
@@ -693,7 +692,7 @@ Il costo delle due restituzioni viene dal LiFo, come per ogni uscita, e dipende 
    - Corrispettivo: i 40 USDC di interessi valgono il mercato, 1.100 × 40 / 1.040 = 42,31 €. I 1.000 USDC di capitale
      chiudono il prestito, 900 €. Totale 942,31 €.
    - Costo dei 0,4 WETH: 1.200 × 0,4 / 0,5 = 960 €. Minusvalenza 960 − 942,31 = 17,69 €.
-5. 15 aprile tornano 0,1 WETH: *PRESTITO - SBLOCCO COLLATERALE*, con il costo di 240 €.
+5. 15 aprile tornano 0,1 WETH: *Sblocco collaterale*, con il costo di 240 €.
 
 Lasciando vuoto il debito estinto, il corrispettivo della liquidazione sarebbe il valore di mercato, 1.100 €, con una
 plusvalenza di 1.100 − 960 = 140 €, e la liquidazione comparirebbe negli *Errori*.
@@ -702,9 +701,9 @@ plusvalenza di 1.100 − 960 = 140 €, e la liquidazione comparirebbe negli *Er
 
 1. 1 marzo, supply di 2 WETH: lo scambio WETH contro 2 aWETH resta uno scambio.
 2. 2 marzo, borrow: arrivano 1.000 USDC del valore di 900 € e 1.000 token di debito. Il token di debito si classifica da
-   solo come *MINT TOKEN DI DEBITO*. Il deposito degli USDC si classifica a mano come *PRESTITO - RICEZIONE FONDI*.
+   solo come *MINT TOKEN DI DEBITO*. Il deposito degli USDC si classifica a mano come *Prestito ricevuto*.
 3. 2 settembre, repay di 1.010 USDC del valore di 920 €. Il burn del token di debito si classifica da solo. Il prelievo
-   degli USDC si classifica a mano come *PRESTITO - RESTITUZIONE*. Corrispettivo: 1.000 USDC chiudono il prestito, 900 €,
+   degli USDC si classifica a mano come *Restituzione*. Corrispettivo: 1.000 USDC chiudono il prestito, 900 €,
    e i 10 di interessi valgono 920 × 10 / 1.010 = 9,11 €. Totale 909,11 €.
 4. 3 settembre, withdraw di 2,004 aWETH contro 2,004 WETH. Con la versione 2 gli interessi dell'aToken non compaiono nei
    movimenti: il programma conosce 2 aWETH e il withdraw ne fa uscire 2,004, quindi l'aWETH va in giacenza negativa di
@@ -723,9 +722,9 @@ plusvalenza di 1.100 − 960 = 140 €, e la liquidazione comparirebbe negli *Er
 Su una piattaforma con un proprio token di debito (per esempio `debtUSDC` di una piattaforma che il programma non conosce)
 il programma non riconosce né i fondi né il token di debito. Si classifica tutto a mano:
 
-1. deposito dei fondi: *PRESTITO - RICEZIONE FONDI*
-2. conio del token di debito: *DEPOSITO CON COSTO DI CARICO A ZERO*
-3. pagamento del rimborso: *PRESTITO - RESTITUZIONE*
+1. deposito dei fondi: *Prestito ricevuto*
+2. conio del token di debito: *Costo zero*
+3. pagamento del rimborso: *Restituzione*
 4. burn del token di debito: *DONAZIONE, FURTO, BURN di Cripto-Attività*, poi *BURN*.
 
 Il calcolo dei fondi e del rimborso è quello dell'esempio D. Il token di debito entra a costo zero ed esce senza
@@ -738,18 +737,17 @@ Questo esempio serve quando la classificazione automatica non parte, per esempio
 conosce o in un anno con una dichiarazione definitiva.
 
 La restituzione a mano chiude i prestiti **nella moneta che esce**. Se si rimborsa un prestito in USDC con 290 aArbUSDCn,
-la moneta che esce è aArbUSDCn e non c'è un prestito in aArbUSDCn. Classificando il prelievo come *PRESTITO - RESTITUZIONE*
+la moneta che esce è aArbUSDCn e non c'è un prestito in aArbUSDCn. Classificando il prelievo come *Restituzione*
 nella finestra di chiusura si sceglie USDC come moneta del prestito e si scrive 300 come debito estinto (la quantità di
 token di debito bruciata): il
 corrispettivo è quello del prestito, 900 × 300 / 1.000 = 270 €, come nell'[esempio 2](#esempio-aave-2). Lasciando vuoto la
 restituzione vale il valore di mercato (260 €) e compare negli *Errori*.
 
-Se le cripto sono state prese dalla piattaforma, e non mandate da chi ha il prestito, la voce è *PRESTITO - LIQUIDAZIONE
-FORZATA*, con la stessa finestra e lo stesso corrispettivo. Nella *Dashboard* le due voci contano allo
+Se le cripto sono state prese dalla piattaforma, e non mandate da chi ha il prestito, la tessera è *Liquidazione*, con la stessa finestra e lo stesso corrispettivo. Nella *Dashboard* le due voci contano allo
 stesso modo.
 
 Lo stesso vale per un rimborso pagato con altre cripto su una piattaforma centralizzata, per esempio BTC usati per
-rimborsare un prestito in USDC: *PRESTITO - RESTITUZIONE* con il debito estinto in USDC.
+rimborsare un prestito in USDC: *Restituzione* con il debito estinto in USDC.
 
 ### Esempio G: swapDebt a mano {#esempio-g-swapdebt}
 
@@ -762,10 +760,10 @@ a costo zero (entrata del debito USDT), come nell'esempio E.
 
 Il prestito in USDC resta aperto nel registro, e una restituzione successiva in USDT non ha prestiti in USDT da chiudere.
 
-Per chiudere il prestito vecchio al suo valore si classifica la restituzione in USDT come *PRESTITO - RESTITUZIONE* e,
+Per chiudere il prestito vecchio al suo valore si classifica la restituzione in USDT come *Restituzione* e,
 nella finestra di chiusura, si indica il debito estinto nella moneta vecchia. Esempio:
 
-1. 10 gennaio, *PRESTITO - RICEZIONE FONDI* di 1.000 USDC del valore di 900 €.
+1. 10 gennaio, *Prestito ricevuto* di 1.000 USDC del valore di 900 €.
 2. 10 febbraio, swapDebt: si bruciano 1.000 token di debito USDC e si coniano 1.010 token di debito USDT.
 3. 10 maggio si rimborsano 1.010 USDT del valore di 930 €. Classificando il prelievo come restituzione con debito estinto
    1000 USDC e interessi 0, il corrispettivo è 900 €, il valore del prestito di gennaio. È lo stesso risultato che la classificazione
@@ -792,7 +790,7 @@ il token di debito alla pila della moneta (vedi [Il registro dei prestiti aperti
 Esempio:
 
 1. 10 gennaio, borrow: arrivano 1.000 USDC del valore di 900 € e 1.000 token di debito. Il deposito degli USDC è
-   classificato a mano come *PRESTITO - RICEZIONE FONDI*. Il conio del token di debito si classifica da solo come *MINT
+   classificato a mano come *Prestito ricevuto*. Il conio del token di debito si classifica da solo come *MINT
    TOKEN DI DEBITO*. Pila degli USDC: prestito di gennaio (1.000, 900 €).
 2. 10 marzo, repay con 290 aArbUSDCn del valore di 260 €, con 300 token di debito bruciati. Si classifica da solo come
    *RESTITUZIONE PRESTITO* e chiude 300 USDC del prestito di gennaio: corrispettivo 900 × 300 / 1.000 = 270 €.
@@ -818,12 +816,12 @@ valore di mercato e compaiono negli *Errori*. Le due strade per sistemare:
   preme *Assegnazione Automatica*. Il borrow si classifica da solo, se la sua transazione ha il conio. Non vale per gli
   anni con una dichiarazione definitiva, che il programma non tocca.
 - **chiusura a mano**: si annulla la classificazione automatica della chiusura e la si classifica a mano con il debito
-  estinto, per esempio `700 USDC`: *PRESTITO - RESTITUZIONE* per un repay, *PRESTITO - LIQUIDAZIONE FORZATA* per una
+  estinto, per esempio `700 USDC`: *Restituzione* per un repay, *Liquidazione* per una
   liquidazione (esempi F e G).
 
 ## Annullare e rifare {#annullare}
 
-Una classificazione si annulla dal dialogo di classificazione, scegliendo *- nessuna selezione / disassocia movimento -*.
+Una classificazione si annulla dal dialogo di classificazione, scegliendo la tessera *Non classificato*.
 
 - **Classificazione a mano**: tornano come all'importazione il movimento e quelli creati con lui (per esempio gli
   sblocchi per liquidazione). Il debito estinto indicato si toglie.

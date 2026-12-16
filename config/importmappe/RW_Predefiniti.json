@@ -1,5 +1,5 @@
 {
-  "_commento": "Dati predefiniti del quadro W/RW per gruppo wallet: elenco exchange noti, gruppi wallet preconfigurati e i loro periodi di detenzione. I 'periodiFiscali' scritti sotto un exchange sono righi FIAT del suo 'gruppo': lo Stato estero, l'identificativo fiscale, le note e la fonte sono colonne del periodo di detenzione, non piu' di una tabella a parte (dal 2026-09-09 le tabelle EXCHANGE_ANAGRAFICA / EXCHANGE_PERIODO / GRUPPO_RIFERIMENTO_ESTERO non esistono piu'). Caricato all'avvio come le mappe causali (copia nel jar sotto /ImportMappe/, sync da repo in config/importmappe/, vedi DatiPredefinitiRW). Il reconcile all'avvio tocca SOLO le righe con Origine SISTEMA: le righe inserite o modificate a mano (Origine UTENTE, o NULL sui DB pre-esistenti) non vengono mai modificate ne' cancellate. La 'chiave' di ogni periodo e' la sua identita' stabile fra un aggiornamento e l'altro. L'identificativo ISEE non si mette qui: e' sempre inserito a mano e il reconcile non lo tocca. Il campo opzionale 'contoCorrente' (SI/NO) di un periodo FIAT indica che l'intermediario estero e' una banca e il conto valuta e' un vero conto corrente estero: codice individuazione bene 1, IVAFE in misura fissa 34,20 euro sul valore medio di giacenza (calcolo in Calcoli_RW_Fiat.applicaContoCorrente).",
+  "_commento": "Dati predefiniti del quadro W/RW per gruppo wallet: elenco exchange noti, gruppi wallet preconfigurati e i loro periodi di detenzione. I 'periodiFiscali' scritti sotto un exchange sono righi FIAT del suo 'gruppo': lo Stato estero, l'identificativo fiscale, le note e la fonte sono colonne del periodo di detenzione, non piu' di una tabella a parte (dal 2026-09-09 le tabelle EXCHANGE_ANAGRAFICA / EXCHANGE_PERIODO / GRUPPO_RIFERIMENTO_ESTERO non esistono piu'). Caricato all'avvio come le mappe causali (copia nel jar sotto /ImportMappe/, sync da repo in config/importmappe/, vedi DatiPredefinitiRW). Il reconcile all'avvio tocca SOLO le righe con Origine SISTEMA: le righe inserite o modificate a mano (Origine UTENTE, o NULL sui DB pre-esistenti) non vengono mai modificate ne' cancellate. La 'chiave' di ogni periodo e' la sua identita' stabile fra un aggiornamento e l'altro. Il campo opzionale 'noteDsu' di un periodo FIAT e' il testo che va nel prospetto DSU (una riga per dato, la prima e' la denominazione dell'operatore): e' separato da 'note', che resta di lavoro e non va mai in un documento per la DSU, e non finisce nel database, lo legge il solo calcolo ISEE. L'identificativo ISEE non si mette qui: e' sempre inserito a mano e il reconcile non lo tocca. Il campo opzionale 'contoCorrente' (SI/NO) di un periodo FIAT indica che l'intermediario estero e' una banca e il conto valuta e' un vero conto corrente estero: codice individuazione bene 1, IVAFE in misura fissa 34,20 euro sul valore medio di giacenza (calcolo in Calcoli_RW_Fiat.applicaContoCorrente).",
   "versione": "2026-12-15",
   "exchange": [
     {
@@ -21,6 +21,7 @@
           "statoEstero": "040",
           "identificativoFiscale": "675475",
           "note": "Coinbase Europe Ltd (Irlanda) - n. registro imprese 675475 (P.IVA IE non reperita da fonte pubblica). Entita' SEE fino al passaggio a Coinbase Luxembourg S.A. del 20/06/2025. Data di inizio lasciata vuota: vale dal primo movimento del gruppo.",
+          "noteDsu": ["Coinbase Europe Ltd (Irlanda)", "Registro imprese n. 675475", "Entit\u00e0 dello Spazio economico europeo, operativa fino al 19/06/2025"],
           "fonte": "coinbase.com/impressum + AMF white list",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -33,6 +34,7 @@
           "statoEstero": "092",
           "identificativoFiscale": "LU36476644",
           "note": "Coinbase Luxembourg S.A. - RCS Lussemburgo B292147; CASP CSSF N00000004 dal 20/06/2025. P.IVA verificata su VIES.",
+          "noteDsu": ["Coinbase Luxembourg S.A. (Lussemburgo)", "RCS Lussemburgo B292147", "Partita IVA LU36476644 (verificata su VIES)", "CASP CSSF N00000004 dal 20/06/2025"],
           "fonte": "VIES + coinbase.com/impressum + AMF white list",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -52,6 +54,7 @@
           "statoEstero": "040",
           "identificativoFiscale": "711781",
           "note": "Payward Europe Solutions Limited (Irlanda) - n. registro imprese CRO 711781 (P.IVA IE non reperita da fonte pubblica); CASP Central Bank of Ireland rif. C468360 dal 25/06/2025. Entita' precedente : Payward Ltd (Regno Unito 031) fino a ~gennaio 2021 (Brexit).",
+          "noteDsu": ["Payward Europe Solutions Limited (Irlanda)", "Registro imprese CRO n. 711781", "CASP Central Bank of Ireland rif. C468360 dal 25/06/2025"],
           "fonte": "Central Bank of Ireland (registers) + AMF white list",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -72,6 +75,7 @@
           "statoEstero": "105",
           "identificativoFiscale": "C88392",
           "note": "Foris DAX MT Limited (Malta) - n. registro imprese C 88392 (P.IVA MT non reperita); LEI 2549005CVR5HH70FDO07; CASP MFSA dal 27/01/2025. Ex denominazione \"MCO Malta DAX Limited\".",
+          "noteDsu": ["Foris DAX MT Limited (Malta, gi\u00e0 MCO Malta DAX Limited)", "Registro imprese C 88392", "LEI 2549005CVR5HH70FDO07", "CASP MFSA dal 27/01/2025"],
           "fonte": "MFSA / ESMA CASP register + OpenCorporates MT",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -92,6 +96,7 @@
           "statoEstero": "105",
           "identificativoFiscale": "C88193",
           "note": "OKX Europe Limited (ex OKCoin Europe Ltd, stesso reg. C88193, Malta) - P.IVA MT non reperita; LEI 54930069NLWEIGLHXU42; licenza MFSA OEUR-24352, CASP dal 27/01/2025. Termini generali e derivati MiFID forse di OKX Europe Markets Ltd (C95813), da verificare. Carta (dal 28/01/2026) emessa da UAB Monavate (LT, 305628001, EMI LB002139), a cui arrivano solo euro: OKX Europe Limited la gestisce. Le cripto della carta stanno nel Pay Wallet su X Layer, dello stesso OKX Europe Limited (addendum EEA 05/02/2026: l'utente ha una quota della chiave, OKX firma i pagamenti e risponde delle perdite ex art. 75 MiCA). Il Pay Wallet e' un wallet a parte nel gruppo di OKX, spostabile dall'utente: il costo segue il trasferimento. Qualificazione RW/ISEE a scelta dell'utente.",
+          "noteDsu": ["OKX Europe Limited (Malta, gi\u00e0 OKCoin Europe Ltd)", "Registro imprese C88193, invariato dopo il cambio di denominazione", "LEI 54930069NLWEIGLHXU42", "Licenza MFSA OEUR-24352, CASP dal 27/01/2025", "Carta (dal 28/01/2026) emessa da UAB Monavate (Lituania), registro 305628001, licenza EMI LB002139"],
           "fonte": "MFSA + okx.com (okcoin-europe-ltd-conflicts-of-interest-disclosure)",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -111,6 +116,7 @@
           "statoEstero": "008",
           "identificativoFiscale": "ATU78580117",
           "note": "Bitpanda GmbH - Firmenbuch FN 423018k (FN 569240v citato nell'autorizzazione FMA, da confermare); LEI 5493007WZ7IFULIL8G21; CASP FMA (Austria) dal 09/04/2025. P.IVA verificata su VIES.",
+          "noteDsu": ["Bitpanda GmbH (Austria)", "Firmenbuch FN 423018k", "LEI 5493007WZ7IFULIL8G21", "Partita IVA ATU78580117 (verificata su VIES)", "CASP FMA (Austria) dal 09/04/2025"],
           "fonte": "VIES + FMA Austria (granting-of-authorisation-bitpanda-gmbh)",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -136,6 +142,7 @@
           "statoEstero": "008",
           "identificativoFiscale": "ATU81794426",
           "note": "KuCoin EU Exchange GmbH (Austria) - Firmenbuch FN 641084x; P.IVA ATU81794426 verificata su VIES; CASP FMA dal 27/11/2025. Operatore globale precedente : Peken Global Limited (Seychelles 189 / Turks e Caicos 210).",
+          "noteDsu": ["KuCoin EU Exchange GmbH (Austria)", "Firmenbuch FN 641084x", "Partita IVA ATU81794426 (verificata su VIES)", "CASP FMA dal 27/11/2025"],
           "fonte": "FMA Austria + CoinDesk",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -161,6 +168,7 @@
           "statoEstero": "101",
           "identificativoFiscale": "CY10430310Q",
           "note": "Revolut Digital Assets Europe Ltd (RDAEL, Cipro, ex RT Digital Securities Cyprus Ltd) - n. registro HE430310; P.IVA CY10430310Q verificata su VIES; licenza CASP CySEC 001/2025. E-money tramite Revolut Bank UAB (Lituania 259).",
+          "noteDsu": ["Revolut Digital Assets Europe Ltd (Cipro, gi\u00e0 RT Digital Securities Cyprus Ltd)", "Registro imprese HE430310", "Partita IVA CY10430310Q (verificata su VIES)", "Licenza CASP CySEC 001/2025", "Moneta elettronica tramite Revolut Bank UAB (Lituania)"],
           "fonte": "CySEC + help.revolut.com",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -187,6 +195,7 @@
           "statoEstero": "092",
           "identificativoFiscale": "LU27823117",
           "note": "Bitstamp Europe S.A. (Lussemburgo) - RCS B196856; P.IVA LU27823117 verificata su VIES; LEI 549300XIBGTJ0PLIEO72; CASP CSSF N00000003 (istituto di pagamento Z00000012). Gruppo Robinhood. Entita' precedente : Bitstamp Ltd (Regno Unito 031) fino a ~2020.",
+          "noteDsu": ["Bitstamp Europe S.A. (Lussemburgo)", "RCS Lussemburgo B196856", "Partita IVA LU27823117 (verificata su VIES)", "LEI 549300XIBGTJ0PLIEO72", "CASP CSSF N00000003, istituto di pagamento Z00000012"],
           "fonte": "CSSF + AMF white list + NorthData",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -206,6 +215,7 @@
           "statoEstero": "105",
           "identificativoFiscale": "",
           "note": "Gemini Intergalactic EU Ltd (Malta) - n. registro imprese e P.IVA da reperire sul registro MFSA / Registro Imprese Malta; CASP MFSA (agosto 2025). Capogruppo USA : Gemini Trust Company LLC (New York 069).",
+          "noteDsu": ["Gemini Intergalactic EU Ltd (Malta)", "CASP MFSA (agosto 2025)", "Capogruppo Gemini Trust Company LLC (New York)"],
           "fonte": "MFSA + gemini.com/blog + AMF white list",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"
@@ -237,6 +247,7 @@
           "statoEstero": "008",
           "identificativoFiscale": "ATU81320713",
           "note": "Bybit EU GmbH (Austria) - Firmenbuch FN 636180i; P.IVA ATU81320713 verificata su VIES; CASP FMA dal 28/05/2025. Entita' distinta da Bybit globale (gruppo Wallet 109): import con le config 'Bybit EU'. Data di inizio lasciata vuota: vale dal primo movimento del gruppo.",
+          "noteDsu": ["Bybit EU GmbH (Austria)", "Firmenbuch FN 636180i", "Partita IVA ATU81320713 (verificata su VIES)", "CASP FMA dal 28/05/2025"],
           "fonte": "FMA Austria + CoinDesk",
           "calcoloIniziale": "SOLO_RESIDUO",
           "calcoloFinale": "SOLO_RESIDUO"

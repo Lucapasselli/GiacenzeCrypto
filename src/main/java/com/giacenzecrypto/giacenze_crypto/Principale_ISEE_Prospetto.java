@@ -270,8 +270,14 @@ public final class Principale_ISEE_Prospetto {
             stampa.AggiungiTitoloSezione("Dettaglio dei rapporti",
                     "Monete al 31/12 e avvisi di ogni rapporto, importi in euro con due decimali");
             for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
-                stampa.AggiungiParagrafoReport(NomeRapporto(r) + " - operatore " + r.operatore
-                        + " - giorni " + Principale_ISEE.data(r.da) + " / " + Principale_ISEE.data(r.a), true, 9.5f);
+                stampa.AggiungiParagrafoReport(NomeRapporto(r) + " - operatore " + r.operatore, true, 9.5f);
+                stampa.AggiungiParagrafoReport("Giorni considerati nell'anno: dal " + Principale_ISEE.data(r.da)
+                        + " al " + Principale_ISEE.data(r.a), false, 8f);
+                List<String[]> operatore = DatiOperatore(r);
+                if (!operatore.isEmpty()) {
+                    stampa.AggiungiTabellaReport(new String[] {"Operatore", "Dati e riferimenti"}, new float[] {20, 80}, null,
+                            operatore, null);
+                }
                 stampa.AggiungiTabellaReport(Principale_ISEE.COLONNE_MONETE, new float[] {22, 22, 16, 40},
                         new boolean[] {false, true, true, false}, Testi(Principale_ISEE.Monete(r)), null);
                 for (String n : r.note) {
@@ -292,6 +298,43 @@ public final class Principale_ISEE_Prospetto {
         if (!stampa.ScriviPDF(false)) {
             throw new IOException("il prospetto PDF non risulta scritto");
         }
+    }
+
+    /**
+     * I dati dell'operatore di un rapporto per la tabella del dettaglio nel PDF, una riga {voce, valore} per voce: codice operatore e
+     * Stato estero, la denominazione (la prima riga dei dati dell'operatore, se ce n'è più d'una), i dati societari e i riferimenti
+     * (le righe seguenti: registro, partita IVA, licenza) e le fonti una per riga. Le righe dei dati sono già divise a monte
+     * ({@code noteDsu} di {@code RW_Predefiniti.json}): un testo scritto dall'utente in una riga sola va tutto sotto i riferimenti.
+     * Vuoto se il periodo non porta né dati né fonte (per esempio un wallet in autocustodia o una carta).
+     */
+    static List<String[]> DatiOperatore(Calcoli_ISEE.Rapporto r) {
+        List<String[]> out = new ArrayList<>();
+        if (r.datiOperatore.isBlank() && r.fonteOperatore.isBlank()) {
+            return out;
+        }
+        out.add(new String[] {"Codice operatore", r.operatore});
+        String codiceStato = r.statoDatiOperatore.isBlank() ? r.statoEstero : r.statoDatiOperatore;
+        if (codiceStato != null && !codiceStato.isBlank()) {
+            String nome = StatiEsteri.nome(codiceStato);
+            out.add(new String[] {"Stato estero", codiceStato + (nome.isEmpty() ? "" : " - " + nome)});
+        }
+        List<String> dati = new ArrayList<>();
+        for (String riga : r.datiOperatore.split("\\R")) {
+            if (!riga.isBlank()) {
+                dati.add(riga.trim());
+            }
+        }
+        if (dati.size() > 1) {
+            out.add(new String[] {"Denominazione", dati.get(0)});
+            dati.remove(0);
+        }
+        if (!dati.isEmpty()) {
+            out.add(new String[] {"Dati societari e riferimenti", String.join("\n", dati)});
+        }
+        if (!r.fonteOperatore.isBlank()) {
+            out.add(new String[] {"Fonte dei dati", String.join("\n", r.fonteOperatore.trim().split("\\s+\\+\\s+"))});
+        }
+        return out;
     }
 
     /** Le righe della Sez. I (rapporti 01) per il PDF. */
@@ -373,7 +416,8 @@ public final class Principale_ISEE_Prospetto {
             Riga(ws, 0, new Object[] {"Gruppo wallet", "Alias", "Sezione", "Tipo rapporto",
                 "Identificativo rapporto", "Codice fiscale dell'operatore finanziario", "Valore / saldo al 31/12 (EUR)",
                 "Valore incompleto", "Giacenza media annua 01 (EUR)", "Media giornaliera 99 (EUR, informativa)",
-                "Media incompleta", "Data inizio", "Data fine", "Primo giorno nell'anno", "Ultimo giorno nell'anno", "Avvisi"});
+                "Media incompleta", "Data inizio", "Data fine", "Primo giorno nell'anno", "Ultimo giorno nell'anno", "Avvisi",
+                "Dati dell'operatore", "Fonte dei dati dell'operatore"});
             int riga = 1;
             for (Calcoli_ISEE.Rapporto r : ris.rapporti) {
                 Riga(ws, riga++, new Object[] {r.gruppo, Calcoli_ISEE.nome(r),
@@ -383,7 +427,8 @@ public final class Principale_ISEE_Prospetto {
                     r.contoCorrente() ? "" : r.giacenzaMedia == null ? NON_CALCOLATA : Due(r.giacenzaMedia),
                     r.mediaIncompleta ? "Sì" : "",
                     Principale_ISEE.data(r.dataInizio), Principale_ISEE.data(r.dataFine),
-                    Principale_ISEE.data(r.da), Principale_ISEE.data(r.a), String.join(" | ", r.note)});
+                    Principale_ISEE.data(r.da), Principale_ISEE.data(r.a), String.join(" | ", r.note),
+                    r.datiOperatore, r.fonteOperatore});
             }
             ws.finish();
 

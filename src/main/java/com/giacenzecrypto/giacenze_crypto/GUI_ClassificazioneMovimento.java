@@ -211,6 +211,24 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
     //(la combo del tipo di movimento in quel momento non ha ancora un modello)
     private boolean RipristinoFiltriInCorso=false;
 
+    /** La disposizione a codice (tessere dei tipi, scheda informativa, candidati): vedi {@link ClassificazioneMaschera}. */
+    private ClassificazioneMaschera maschera;
+
+    /**
+     * Rifà la disposizione della finestra sui componenti di {@code initComponents()}. Da chiamare a fine costruttore, quando la combo
+     * ha il suo modello e la sua selezione: le tessere si fanno dal modello.
+     */
+    private void CostruisciMaschera(Set<String> IDs) {
+        Set<String> categorie = new HashSet<>();
+        for (String id : IDs) categorie.add(id.split("_")[4].toUpperCase());
+        maschera = ClassificazioneMaschera.Costruisci(this, new ClassificazioneMaschera.Componenti(
+                jTable1, jScrollPane2, ComboBox_TipoMovimento, Tabella_MovimentiAbbinati, jScrollPane3,
+                jLabel4, jScrollPane1, TextArea_Note,
+                jLabel_EscursioneMassima, ComboBox_EscursioneMassimaPercentuale, jLabel5, ComboBox_EscursioneMassimaGiorni,
+                Bottone_OK, Bottone_Annulla),
+                categorie.size() == 1 ? categorie.iterator().next() : "", IDs.size());
+    }
+
     static String IDTrans="";
     static Set<String> IDsTrans=new HashSet<>();
     boolean ModificaEffettuata=false;
@@ -292,6 +310,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
             IDsTrans.clear();
             IDsTrans.add(IDTrans);
         //    CompilaTabellaMovimetiAssociabili(ID);
+            CostruisciMaschera(IDsTrans);
 
         
         
@@ -427,6 +446,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
 
         }
             
+        CostruisciMaschera(IDs);
         if (trovatoDeposito&&trovatoPrelievo)
         {
             //Se ho sia depositi che prelievi esco dalla funzione perchè non possono essere categorizzati assieme
@@ -1231,7 +1251,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 .showTitleInBody(true)
                 .theme()
                 .type(AppDialog.DialogType.INFO)
-                .message("Decidi a quale tipologia appartiene il movimento di deposito.")
+                .message("Decidi a quale tipologia appartiene il movimento di prelievo.")
                 .details("Come vuoi classificare il movimento?")
                 .action(AppDialog.DialogAction.builder("cancel", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY)
@@ -3350,12 +3370,14 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }
 
     private void TransferSI(){
+                  if (maschera!=null) maschera.MostraAbbinamento(true);
                   Tabella_MovimentiAbbinati.setEnabled(true);
                   jLabel3.setEnabled(true);
                   Tabelle.ColoraRigheTabellaCrypto(Tabella_MovimentiAbbinati);
                   CompilaTabellaMovimetiAssociabili(IDTrans);
     }
     private void TransferNO(){
+                  if (maschera!=null) maschera.MostraAbbinamento(false);
                   Tabella_MovimentiAbbinati.setEnabled(false);
                   jLabel3.setEnabled(false);
                   Tabelle.ColoraTabelladiGrigio(Tabella_MovimentiAbbinati);
@@ -3896,7 +3918,7 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
 
                     if (Qta != null &&/* DiffPrec != null && */Moneta != null
                             && MonetaAttuale.equals(Moneta)
-                            && Qta.compareTo(QtaAttualeMax) == -1 && Qta.compareTo(QtaAttualeMin) == 1
+                            && Qta.compareTo(QtaAttualeMax) <= 0 && Qta.compareTo(QtaAttualeMin) >= 0
                             && DataOra < (DataMassima)
                             && DataOra > (DataMinima)
                             && !WalletRiferimento.equals(WalletAttuale)

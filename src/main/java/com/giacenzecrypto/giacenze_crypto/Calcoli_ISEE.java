@@ -290,6 +290,12 @@ public final class Calcoli_ISEE {
         public final String chiave;
         public final String gruppo;
         public final String tipo;
+        /** Lo Stato estero del periodo FIAT o dell'operatore riconosciuto dal codice, {@code ""} se manca. */
+        public String statoDatiOperatore = "";
+        /** I dati societari dell'operatore scritti nel periodo FIAT (ragione sociale, registro, partita IVA, licenza), {@code ""} se non ci sono. */
+        public String datiOperatore = "";
+        /** Da dove vengono i dati dell'operatore (registro, autorità, sito), {@code ""} se non è indicato. */
+        public String fonteOperatore = "";
         /** Codice operatore ricavato dal periodo FIAT ({@code END} se manca). */
         public final String operatorePeriodo;
         /** Stato estero del periodo FIAT, {@code ""} se manca. */
@@ -932,6 +938,24 @@ public final class Calcoli_ISEE {
     /** Identificativo, operatore, giorni e date di un rapporto. */
     private static void compilaRapporto(Rapporto r, Segmento s, boolean primo, boolean ultimo, DatiUtente du,
             Attivita att, LocalDate inizioAnno, LocalDate fineAnno, String alias) {
+        if (s.riga != null) {
+            r.datiOperatore = trim(s.riga[Principale_GruppiWalletRW.COL_NOTE_FISCALI]);
+            r.fonteOperatore = trim(s.riga[Principale_GruppiWalletRW.COL_FONTE_FISCALE]);
+            r.statoDatiOperatore = trim(s.riga[Principale_GruppiWalletRW.COL_STATO_ESTERO]);
+            // La nota di un periodo seminato dal programma è di lavoro (dubbi, date da verificare): per la DSU vale il campo
+            // 'noteDsu' dello stesso periodo di RW_Predefiniti.json, mai la nota. Vale la nota solo se il dialogo del periodo
+            // l'ha segnata come scritta dall'utente (NotaPeriodoUtente): confrontarla con la nota attuale del JSON non basta,
+            // perché una riga salvata dall'utente tiene la nota seminata con il testo di una versione precedente.
+            String chiavePredef = trim(s.riga[Principale_GruppiWalletRW.COL_CHIAVE_DEFAULT]);
+            DatiPredefinitiRW.PeriodoDetPredef predef = periodiPredefiniti().get(chiavePredef);
+            if (predef != null && (r.datiOperatore.isEmpty() || r.datiOperatore.equals(trim(predef.note))
+                    || !NotaPeriodoUtente.Scritta(chiavePredef, r.datiOperatore))) {
+                r.datiOperatore = String.join("\n", predef.noteDsu);
+                if (r.datiOperatore.isEmpty()) {
+                    r.fonteOperatore = "";
+                }
+            }
+        }
         String operatoreUtente = du == null ? "" : trim(du.operatore);
         r.operatore = operatoreUtente.isEmpty() ? r.operatorePeriodo : operatoreUtente.toUpperCase();
         if (operatoreUtente.isEmpty()) {
@@ -942,6 +966,16 @@ public final class Calcoli_ISEE {
             } else if (r.operatore.startsWith("E") && !StatiEsteri.isItalia(r.statoEstero)
                     && r.operatore.length() - 1 > MAX_CODICE_ESTERO) {
                 r.note.add("codice operatore oltre i " + MAX_CODICE_ESTERO + " caratteri dopo la E: da accorciare");
+            }
+        }
+        if (r.datiOperatore.isEmpty() && r.fonteOperatore.isEmpty() && !OPERATORE_END.equals(r.operatore)) {
+            // Un gruppo senza i dati dell'intermediario nel periodo FIAT (per esempio con il codice scritto a mano nel tab ISEE):
+            // se il codice è quello di un operatore noto, i suoi dati societari e la fonte vengono da RW_Predefiniti.json.
+            String[] noto = operatoriNoti().get(r.operatore);
+            if (noto != null) {
+                r.statoDatiOperatore = noto[0];
+                r.datiOperatore = noto[1];
+                r.fonteOperatore = noto[2];
             }
         }
         String identUtente = du == null ? "" : trim(du.identificativo);
@@ -1029,6 +1063,47 @@ public final class Calcoli_ISEE {
     static String identitaPeriodo(String[] riga) {
         String chiaveDefault = trim(riga[Principale_GruppiWalletRW.COL_CHIAVE_DEFAULT]);
         return chiaveDefault.isEmpty() ? "P" + trim(riga[Principale_GruppiWalletRW.COL_PROGRESSIVO]) : chiaveDefault;
+    }
+
+    /**
+     * Gli operatori di cui il programma conosce i dati societari: per ogni periodo FIAT di {@code RW_Predefiniti.json} con
+     * {@code noteDsu}, il codice operatore ({@link #operatoreDelPeriodo}) e {stato estero, righe di noteDsu una per riga, fonte}.
+     * Vuoto se il file non si legge. Un periodo senza {@code noteDsu} non c'è: la nota di lavoro non si ripiega mai sulla DSU.
+     */
+    private static Map<String, String[]> operatoriNoti() {
+        Map<String, String[]> out = new java.util.HashMap<>();
+        for (DatiPredefinitiRW.PeriodoDetPredef p : periodiPredefiniti().values()) {
+            if (p.noteDsu.isEmpty()) {
+                continue;
+            }
+            String[] riga = new String[Principale_GruppiWalletRW.COLONNE_PERIODO];
+            java.util.Arrays.fill(riga, "");
+            riga[Principale_GruppiWalletRW.COL_STATO_ESTERO] = p.statoEstero == null ? "" : p.statoEstero;
+            riga[Principale_GruppiWalletRW.COL_IDENT_FISCALE] = p.identificativoFiscale == null ? "" : p.identificativoFiscale;
+            String codice = operatoreDelPeriodo(riga);
+            if (!OPERATORE_END.equals(codice)) {
+                out.putIfAbsent(codice, new String[] {riga[Principale_GruppiWalletRW.COL_STATO_ESTERO],
+                    String.join("\n", p.noteDsu), p.fonte == null ? "" : p.fonte.trim()});
+            }
+        }
+        return out;
+    }
+
+    /** I periodi FIAT di {@code RW_Predefiniti.json} per chiave (l'identità stabile del periodo). Vuoto se il file non si legge. */
+    private static Map<String, DatiPredefinitiRW.PeriodoDetPredef> periodiPredefiniti() {
+        Map<String, DatiPredefinitiRW.PeriodoDetPredef> out = new java.util.LinkedHashMap<>();
+        DatiPredefinitiRW d = DatiPredefinitiRW.Carica();
+        if (d == null) {
+            return out;
+        }
+        for (DatiPredefinitiRW.GruppoPeriodiPredef g : d.periodiDetenzioneGruppi()) {
+            for (DatiPredefinitiRW.PeriodoDetPredef p : g.periodi) {
+                if (Principale_GruppiWalletRW.TIPO_FIAT.equals(p.tipo) && p.chiave != null && !p.chiave.isBlank()) {
+                    out.putIfAbsent(p.chiave, p);
+                }
+            }
+        }
+        return out;
     }
 
     /**

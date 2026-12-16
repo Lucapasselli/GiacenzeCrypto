@@ -51,7 +51,7 @@ final class GUI_Carte extends JPanel {
     private static final String PER_CATEGORIA = "Categoria";
 
     private final Runnable aggiorna;
-    /** Apre il dettaglio completo di un movimento del registro (con le note di ether.fi e MiniPay): lo fornisce {@code Principale}: lo apre il pulsante del dialogo di dettaglio. */
+    /** Apre il dettaglio completo di un movimento del registro (con le note di ether.fi e MiniPay): lo fornisce {@code Principale} e lo chiama il pulsante del dialogo di dettaglio. */
     private final java.util.function.Consumer<String> apriMovimento;
     private final JComboBox<String> comboCarta = new JComboBox<>();
     private final JComboBox<String> comboAnno = new JComboBox<>();
@@ -516,8 +516,8 @@ final class GUI_Carte extends JPanel {
     }
 
     /**
-     * Doppio clic su un movimento: se è una riga del registro si apre il suo dettaglio completo (note con i dati di ether.fi e MiniPay
-     * comprese, documenti di origine, prezzi), altrimenti (CSV Crypto.com e Nexo) quello che l'elenco sa della riga.
+     * Doppio clic su un movimento: si apre sempre {@link GUI_CarteDettaglio}, con quello che l'elenco sa della riga. Se è una riga del
+     * registro aggiunge i dati del movimento e il pulsante per aprirne il dettaglio completo (documenti di origine, prezzi, modifica).
      */
     private void ApriDettaglio(java.awt.event.MouseEvent e) {
         int vista = tabellaMovimenti.rowAtPoint(e.getPoint());
@@ -527,8 +527,9 @@ final class GUI_Carte extends JPanel {
         Principale_Carte.Voce v = righeMovimenti.get(modello);
         java.awt.Window finestra = javax.swing.SwingUtilities.getWindowAncestor(this);
         String id = v.idMovimento();
-        if (id != null && !id.isBlank()) {
-            List<String[]> extra = Principale_Carte.DettagliMovimento(Principale.MappaCryptoWallet.get(id), Principale.MappaCryptoWallet::get);
+        String[] movimento = id == null || id.isBlank() ? null : Principale.MappaCryptoWallet.get(id);
+        if (movimento != null) {
+            List<String[]> extra = Principale_Carte.DettagliMovimento(movimento, Principale.MappaCryptoWallet::get);
             GUI_CarteDettaglio.Mostra(finestra, v, Categoria(v), extra, () -> apriMovimento.accept(id));
         } else {
             GUI_CarteDettaglio.Mostra(finestra, v, Categoria(v));

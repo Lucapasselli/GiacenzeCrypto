@@ -209,6 +209,32 @@ class DatiPredefinitiRWTest {
     }
 
     @Test
+    void testoPerLaDsu_ogniPeriodoConNotaHaLeRigheESenzaFrasiDiLavoro() {
+        //'noteDsu' finisce nel prospetto DSU: una riga per dato, la prima e' la denominazione, niente dubbi ne' punto e virgola.
+        DatiPredefinitiRW p = DatiPredefinitiRW.Carica();
+        assertNotNull(p);
+        String[] vietate = {"forse", "da verificare", "da confermare", "da reperire", "non reperita", "a scelta dell'utente",
+            "lasciata vuota", "~"};
+        int controllati = 0;
+        for (DatiPredefinitiRW.GruppoPeriodiPredef g : p.periodiDetenzioneGruppi()) {
+            for (DatiPredefinitiRW.PeriodoDetPredef pd : g.periodi) {
+                if (pd.note == null || pd.note.isBlank()) {
+                    continue;
+                }
+                controllati++;
+                assertTrue(pd.noteDsu.size() >= 2, pd.chiave + ": il testo per la DSU ha la denominazione e almeno un riferimento");
+                for (String riga : pd.noteDsu) {
+                    assertFalse(riga.contains(";"), pd.chiave + ": niente punto e virgola in \"" + riga + "\"");
+                    for (String v : vietate) {
+                        assertFalse(riga.toLowerCase().contains(v), pd.chiave + ": frase di lavoro \"" + v + "\" in \"" + riga + "\"");
+                    }
+                }
+            }
+        }
+        assertTrue(controllati >= 8, "controllati " + controllati);
+    }
+
+    @Test
     void partiteIvaVerificateSuVies_sonoNeiPredefiniti() {
         //Partite IVA controllate su VIES il 14/12/2026 (la denominazione di VIES coincideva con l'entita'):
         //non vanno sostituite da un numero di registro senza un motivo.

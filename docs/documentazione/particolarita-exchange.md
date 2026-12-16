@@ -883,7 +883,7 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
 - **La garanzia del fido**: gli spostamenti fra Savings Wallet e Credit Line Wallet sono interni e non
   vengono importati. Gli scambi fatti sulla garanzia (*Exchange Collateral*) sono scambi fra cripto.
 - **I prestiti presi dal fido** si classificano da soli. Il deposito dei fondi, per esempio USDC,
-  diventa *PRESTITO - RICEZIONE FONDI*. Gli euro che saldano il debito (*Manual Sell Order*) diventano
+  diventa un *Prestito ricevuto*. Gli euro che saldano il debito (*Manual Sell Order*) diventano
   una [restituzione pagata in euro](prestiti.html#restituzione-euro) solo per la parte che tocca ai
   prestiti. Gli altri restano prelievi in euro, perché pagano le spese della carta.
 - **Come si divide il saldo.** Nexo usa lo stesso debito in dollari per le spese della carta, le

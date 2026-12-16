@@ -92,6 +92,10 @@ class Principale_ISEE_ProspettoTest {
         foto.computeIfAbsent(gruppo, k -> new ArrayList<>()).add(r);
     }
 
+    private String noteOperatore = "";
+    private String fonteOperatore = "";
+    private String chiaveDefault = "";
+
     private void periodoFiat(String gruppo, String inizio, String stato, String ident, String contoCorrente) {
         String[] r = new String[Principale_GruppiWalletRW.COLONNE_PERIODO];
         java.util.Arrays.fill(r, "");
@@ -101,6 +105,9 @@ class Principale_ISEE_ProspettoTest {
         r[Principale_GruppiWalletRW.COL_STATO_ESTERO] = stato;
         r[Principale_GruppiWalletRW.COL_IDENT_FISCALE] = ident;
         r[Principale_GruppiWalletRW.COL_E_CONTO_CORRENTE] = contoCorrente;
+        r[Principale_GruppiWalletRW.COL_NOTE_FISCALI] = noteOperatore;
+        r[Principale_GruppiWalletRW.COL_FONTE_FISCALE] = fonteOperatore;
+        r[Principale_GruppiWalletRW.COL_CHIAVE_DEFAULT] = chiaveDefault;
         periodi.computeIfAbsent(gruppo, k -> new ArrayList<>()).add(r);
     }
 
@@ -254,6 +261,121 @@ class Principale_ISEE_ProspettoTest {
     }
 
     // --- file e archivio ------------------------------------------------------------
+
+    @Test
+    void datiOperatore_senzaNoteNelPeriodo_siRiconoscePerCodiceDagliOperatoriNoti() {
+        // Crypto.com: il periodo di prova ha il codice C88392 ma nessuna nota; e' un operatore noto di RW_Predefiniti.json
+        Calcoli_ISEE.Rapporto conto = delTipo(dueGruppi(), "Crypto.com", "01");
+        assertEquals("EC88392", conto.operatore);
+        assertFalse(conto.datiOperatore.isBlank(), "i dati societari dell'operatore noto");
+        assertFalse(conto.fonteOperatore.isBlank(), "e la fonte");
+        assertEquals("105", conto.statoDatiOperatore);
+    }
+
+    /** Il periodo FIAT di Crypto.com come lo semina il programma da {@code RW_Predefiniti.json}, con la nota di lavoro nel database. */
+    private DatiPredefinitiRW.PeriodoDetPredef cryptoComPredefinito() {
+        for (DatiPredefinitiRW.GruppoPeriodiPredef g : DatiPredefinitiRW.Carica().periodiDetenzioneGruppi()) {
+            for (DatiPredefinitiRW.PeriodoDetPredef p : g.periodi) {
+                if ("cryptocom-mica".equals(p.chiave)) {
+                    return p;
+                }
+            }
+        }
+        throw new AssertionError("periodo cryptocom-mica assente dai predefiniti");
+    }
+
+    @Test
+    void datiOperatore_unPeriodoSeminatoDalProgrammaUsaIlCampoDsu_mai_laNotaDiLavoro() {
+        DatiPredefinitiRW.PeriodoDetPredef p = cryptoComPredefinito();
+        assertFalse(p.note.isBlank(), "il periodo predefinito ha una nota di lavoro");
+        assertFalse(p.noteDsu.isEmpty(), "e un testo separato per la DSU");
+        chiaveDefault = p.chiave;
+        noteOperatore = p.note;
+        fonteOperatore = p.fonte;
+        Calcoli_ISEE.Rapporto conto = delTipo(dueGruppi(), "Crypto.com", "01");
+        assertEquals(String.join("\n", p.noteDsu), conto.datiOperatore);
+        assertEquals(p.fonte, conto.fonteOperatore);
+        java.util.Map<String, String> v = new java.util.LinkedHashMap<>();
+        for (String[] riga : Principale_ISEE_Prospetto.DatiOperatore(conto)) {
+            v.put(riga[0], riga[1]);
+        }
+        assertEquals(p.noteDsu.get(0), v.get("Denominazione"), "la prima riga e' la denominazione");
+        assertEquals(String.join("\n", p.noteDsu.subList(1, p.noteDsu.size())), v.get("Dati societari e riferimenti"));
+        assertFalse(conto.datiOperatore.contains("non reperita"), "niente frasi di lavoro nel testo per la DSU");
+    }
+
+    @Test
+    void datiOperatore_seLUtenteHaCambiatoLaNota_valeLaSua() {
+        DatiPredefinitiRW.PeriodoDetPredef p = cryptoComPredefinito();
+        chiaveDefault = p.chiave;
+        noteOperatore = "Nota scritta dall'utente";
+        fonteOperatore = "Fonte dell'utente";
+        NotaPeriodoUtente.Segna(p.chiave, noteOperatore); // lo fa il dialogo del periodo quando l'utente cambia la nota
+        Calcoli_ISEE.Rapporto conto = delTipo(dueGruppi(), "Crypto.com", "01");
+        assertEquals("Nota scritta dall'utente", conto.datiOperatore);
+        assertEquals("Fonte dell'utente", conto.fonteOperatore);
+        NotaPeriodoUtente.Segna(p.chiave, ""); // toglie il segno per gli altri test
+    }
+
+    @Test
+    void datiOperatore_unaNotaSeminataDaUnaVersionePrecedente_nonEMaiTrattataComeDellUtente() {
+        DatiPredefinitiRW.PeriodoDetPredef p = cryptoComPredefinito();
+        assertFalse(p.noteDsu.isEmpty());
+        chiaveDefault = p.chiave;
+        // riga salvata dall'utente (origine UTENTE) con la nota seminata di allora: oggi il JSON dice altro
+        noteOperatore = "Vecchia nota di lavoro: P.IVA da reperire";
+        assertFalse(noteOperatore.equals(p.note));
+        fonteOperatore = p.fonte;
+        NotaPeriodoUtente.Segna(p.chiave, "");
+        Calcoli_ISEE.Rapporto conto = delTipo(dueGruppi(), "Crypto.com", "01");
+        assertEquals(String.join("\n", p.noteDsu), conto.datiOperatore);
+        assertFalse(conto.datiOperatore.contains("da reperire"), "la nota di lavoro non entra mai nel prospetto");
+    }
+
+    @Test
+    void notaPeriodoUtente_ilSegnoValeSoloPerQuelTesto() {
+        NotaPeriodoUtente.Segna("chiave-prova", "Testo A");
+        assertTrue(NotaPeriodoUtente.Scritta("chiave-prova", "Testo A"));
+        assertTrue(NotaPeriodoUtente.Scritta("chiave-prova", "  Testo A "));
+        assertFalse(NotaPeriodoUtente.Scritta("chiave-prova", "Testo B"));
+        assertFalse(NotaPeriodoUtente.Scritta("altra-chiave", "Testo A"));
+        NotaPeriodoUtente.Segna("chiave-prova", "");
+        assertFalse(NotaPeriodoUtente.Scritta("chiave-prova", "Testo A"));
+    }
+
+    @Test
+    void datiOperatore_ilRapportoPortaDatiSocietariEFonteDelPeriodoFiat_senzaDatiNienteRighe() throws Exception {
+        noteOperatore = "Exchange di prova S.A. registro 123456, P.IVA XX00000000";
+        fonteOperatore = "Registro di prova + sito di prova";
+        Calcoli_ISEE.Risultato ris = dueGruppi();
+        Calcoli_ISEE.Rapporto conto = delTipo(ris, "Crypto.com", "01");
+        assertEquals(noteOperatore, conto.datiOperatore);
+        assertEquals(fonteOperatore, conto.fonteOperatore);
+        java.util.Map<String, String> v = new java.util.LinkedHashMap<>();
+        for (String[] riga : Principale_ISEE_Prospetto.DatiOperatore(conto)) {
+            v.put(riga[0], riga[1]);
+        }
+        assertEquals("EC88392", v.get("Codice operatore"));
+        assertTrue(v.get("Stato estero").startsWith("105 - "));
+        assertNull(v.get("Denominazione"), "un testo scritto dall'utente in una riga sola non si divide");
+        assertEquals(noteOperatore, v.get("Dati societari e riferimenti"));
+        assertEquals("Registro di prova\nsito di prova", v.get("Fonte dei dati"), "una fonte per riga");
+        assertTrue(Principale_ISEE_Prospetto.DatiOperatore(delTipo(ris, "Binance", "99")).isEmpty(),
+                "un gruppo senza periodo FIAT non ha dati dell'operatore");
+
+        File tmp = Dichiarazioni.NuovaCartellaTemporanea();
+        Principale_ISEE_Prospetto.ScriviPdf(ris, Principale_ISEE_Prospetto.Bozza(ris), new File(tmp, "p.pdf"));
+        Principale_ISEE_Prospetto.ScriviExcel(ris, new File(tmp, "d.xlsx"));
+        try (com.lowagie.text.pdf.PdfReader r = new com.lowagie.text.pdf.PdfReader(Files.readAllBytes(tmp.toPath().resolve("p.pdf")))) {
+            com.lowagie.text.pdf.parser.PdfTextExtractor t = new com.lowagie.text.pdf.parser.PdfTextExtractor(r);
+            StringBuilder testo = new StringBuilder();
+            for (int i = 1; i <= r.getNumberOfPages(); i++) {
+                testo.append(t.getTextFromPage(i)).append('\n');
+            }
+            assertTrue(testo.toString().contains("Exchange di prova S.A."), "i dati dell'operatore sono nel PDF");
+            assertTrue(testo.toString().contains("Registro di prova"), "la fonte e' nel PDF");
+        }
+    }
 
     @Test
     void pdfEdExcel_siArchivianoNellaFamigliaDSU_eIlManifestSiRilegge() throws Exception {

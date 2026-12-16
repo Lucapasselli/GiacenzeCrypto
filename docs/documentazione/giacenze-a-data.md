@@ -49,16 +49,20 @@ esplicita e vanno poi salvate dalla scheda *Transazioni Crypto*.
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Analisi Crypto – Giacenze a Data**. Il pulsante **Guida** in basso a destra, sopra il dettaglio, apre
+Nella scheda **Analisi Crypto – Giacenze a Data**. Il pulsante **Guida**, in alto a destra, apre
 questo manuale.
 
 ![La scheda Giacenze a data con la tabella dei token e il dettaglio dei movimenti del BTC](immagini/giacenze-a-data/01.png)
 
-La scheda ha tre zone:
+La scheda ha cinque zone:
 
-- in alto i **selettori** (gruppo wallet, wallet, sottowallet, data) e il pulsante *Calcola*,
-- al centro la **tabella dei token**, con le caselle e i pulsanti che lavorano sul token selezionato,
+- in alto il titolo e gli **strumenti**: *Costi netti*, *Contratti aperti*, *Vedi situazione Wallet ad oggi* e *Guida*,
+- la barra dei **selettori** (gruppo wallet, wallet, sottowallet, data) con *Azzera filtri* e *Calcola*, e sotto la riga *Wallet in esame*,
+- i **riquadri di riepilogo** del calcolo, spiegati più sotto,
+- la **tabella dei token**, con gli interruttori sopra e, sotto, i pulsanti che lavorano sul token selezionato,
 - in basso il **dettaglio dei movimenti** del token selezionato, in forma di tabella o di grafico.
+
+Il divisore fra la tabella dei token e il dettaglio si trascina con il mouse, per dare più spazio all'una o all'altro.
 
 ## Scegliere cosa guardare {#scegliere}
 
@@ -106,9 +110,21 @@ Ogni riga è un token. Le colonne sono:
 | **Errori** | cosa non va nella riga, per esempio *Token senza prezzo* |
 | **Qta Blockchain** (o *Qta OKX*, *Qta Binance*) | la quantità letta da blockchain o da exchange, solo quando si confronta, vedi [Confronto](#confronto) |
 
-In fondo, a sinistra, **TOTALE CRIPTO in EURO** è la somma dei valori delle righe mostrate, escluse quelle del conto derivati
-(vedi sotto). Comprende anche le righe FIAT (in questo esempio gli euro) e le righe con quantità negativa, che riducono il totale.
-Accanto, **TOTALE DERIVATI in EURO** somma il valore delle sole righe del conto derivati.
+I numeri sono scritti in **formato italiano** (punto per le migliaia, virgola per i decimali, per esempio *8.159,53*) e allineati a destra. È solo la presentazione: l'ordinamento, le somme nelle intestazioni e i filtri lavorano sugli stessi valori di sempre, e il menu del filtro di una colonna elenca i numeri col punto decimale (*8159.53*), come sono memorizzati.
+
+Sopra la tabella cinque **riquadri** riassumono il calcolo:
+
+- **Totale in euro** è la somma dei valori delle righe mostrate, escluse quelle del conto derivati (vedi sotto). Comprende
+  anche le righe FIAT (in questo esempio gli euro) e le righe con quantità negativa, che riducono il totale. Sotto il numero
+  trovi i due valori che lo compongono, *Cripto* e *FIAT* (in questo esempio 16.466,61 € e 10.785,00 €), che si vedono quando
+  l'elenco ha righe FIAT,
+- **Costo di carico** è la somma dei costi di carico LIFO delle righe,
+- **Plus/minus latente** è la somma delle plus/minus latenti, in verde se positiva e in rosso se negativa,
+- **Totale derivati in euro** somma il valore delle sole righe del conto derivati,
+- **Da controllare** conta i token con un errore, per esempio *Token senza prezzo*, e nomina il primo.
+
+I riquadri riassumono tutto il calcolo e **non cambiano con i filtri per colonna**: le somme che seguono i filtri restano nell'intestazione
+di ogni colonna.
 
 Se un token sta in parte sul conto derivati di un exchange (il sotto-wallet *Derivati*), compare su **due righe**: quella del token
 e quella con il nome seguito da **.DERIVATI**. Ognuna ha la sua quantità, il suo costo di carico e la sua plus/minus latente, come
@@ -128,7 +144,7 @@ Cose da sapere sulle righe:
   token FIAT, quantità nulla o negativa, token senza prezzo,
 - le colonne si **ordinano** con un clic sull'intestazione e si **filtrano** dal menu dell'intestazione.
 
-Due caselle sotto la tabella cambiano le righe mostrate, e la tabella si ricalcola da sola:
+Sopra la tabella, a destra del titolo *Token*, tre **interruttori** a forma di pillola si accendono e si spengono con un clic (da accesa la pillola ha il bordo e lo sfondo colorati). Due cambiano le righe mostrate, e la tabella si ricalcola da sola:
 
 - **Mostra Giacenze a Zero**: include anche i token con quantità zero, normalmente nascosti,
 - **Nascondi Token Scam**: nasconde i token marcati come SCAM. È attiva di default.
@@ -213,7 +229,7 @@ LiFo del movimento, modifica, eliminazione, classificazione, modifica del prezzo
 
 ![Il menu del tasto destro sul dettaglio](immagini/giacenze-a-data/12.png)
 
-I pulsanti e le caselle sopra il dettaglio:
+I pulsanti e l'interruttore a destra delle schede *Tabella* e *Grafico*, attaccati al dettaglio:
 
 - **Colonne** sceglie quali colonne mostrare e in che ordine, anche prendendole dalla tabella dei movimenti (per esempio
   *Causale originale*, *Hash Transazione*, *Note*). Le colonne si spostano e si allargano trascinando le intestazioni e la
@@ -335,7 +351,7 @@ compaia, per uno senza indirizzo vale per i movimenti presenti nel wallet selezi
 
 ![La conferma per marcare un token come SCAM](immagini/giacenze-a-data/17.png)
 
-Un token SCAM compare con i due asterischi in coda al nome e viene nascosto dalla casella *Nascondi Token Scam*. Sulla stessa riga il
+Un token SCAM compare con i due asterischi in coda al nome e viene nascosto dall'interruttore *Nascondi Token Scam*. Sulla stessa riga il
 pulsante diventa **Rimuovi da SCAM** e annulla il segno. L'elenco dei token segnati si gestisce da *Analisi Crypto – Gestione
 Token Scam*.
 
@@ -376,15 +392,15 @@ rete.
 
 Una commissione persa in un prelievo, o una vendita che lascia un residuo, può lasciare nell'archivio una quantità minima che sull'exchange non esiste. Pesa quasi zero sul totale, quindi non si nota, e salta fuori solo quando il token perde il prezzo. La spunta **Evidenzia microsaldi** li mostra in giallo, nella *Qta* della tabella dei token e nella *Qta Residua* del dettaglio (nel dettaglio la riga gialla è quella da cui il residuo nasce).
 
-- Attivando la spunta il programma chiede due soglie: il **valore massimo in euro** e la **quantità massima**. Un saldo positivo è un microsaldo se rispetta una delle due, e una soglia lasciata vuota non viene usata. La soglia in euro non si applica ai token senza prezzo, che hanno già il loro avviso, la quantità sì. Per cambiare le soglie si toglie e si rimette la spunta.
+- Accendendo l'interruttore *Evidenzia microsaldi* il programma chiede due soglie: il **valore massimo in euro** e la **quantità massima**. Un saldo positivo è un microsaldo se rispetta una delle due, e una soglia lasciata vuota non viene usata. La soglia in euro non si applica ai token senza prezzo, che hanno già il loro avviso, la quantità sì. Per cambiare le soglie si toglie e si rimette la spunta.
 - Un saldo che le colonne di confronto (*Qta Blockchain*, *Qta OKX*, *Qta Binance*) confermano **non viene colorato**: se l'exchange ha davvero quel residuo, non c'è niente da controllare. Resta giallo se la fonte esterna dice zero o un'altra quantità, o se non si riesce a leggere.
 - FIAT e NFT non vengono mai evidenziati, e un saldo negativo resta rosso.
 
-È solo un'evidenziazione. Un microsaldo può essere polvere vera, quindi non compare tra gli errori e non cambia nessun calcolo. La spunta e le soglie restano salvate tra una sessione e l'altra.
+È solo un'evidenziazione. Un microsaldo può essere polvere vera, quindi non compare tra gli errori e non cambia nessun calcolo. L'interruttore e le soglie restano salvati tra una sessione e l'altra.
 
 ## I costi netti {#costi-netti}
 
-Il pulsante **Costi netti**, sotto la tabella, apre un dialogo con una riga per token: *Costo totale*, *Vendite*,
+Il pulsante **Costi netti**, in alto a destra, apre un dialogo con una riga per token: *Costo totale*, *Vendite*,
 *Costo medio netto*, *Profitti/Perdite totali* e *Note*. Raccontano un'altra storia rispetto al costo di carico: quanto
 denaro hai messo e tolto da ogni token, e a che prezzo dovresti vendere quello che resta per essere in pareggio. Il
 risultato si vede **anche per i token che non possiedi più**, con la giacenza a zero.

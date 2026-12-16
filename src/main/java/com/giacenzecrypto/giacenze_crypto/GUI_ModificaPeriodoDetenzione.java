@@ -49,6 +49,8 @@ public class GUI_ModificaPeriodoDetenzione extends javax.swing.JDialog {
     private static final long serialVersionUID = 1L;
 
     private final String chiaveDefault;
+    /** La nota fiscale com'era all'apertura: se all'OK è diversa l'ha scritta l'utente ({@link NotaPeriodoUtente}). */
+    private final String notaFiscaleCaricata;
     /**
      * Gli <b>altri</b> periodi del gruppo, cioè l'elenco senza la riga che si sta modificando. Serve a
      * validare il candidato <i>insieme</i> agli altri (progressivo già usato, finestre che si
@@ -142,6 +144,7 @@ public class GUI_ModificaPeriodoDetenzione extends javax.swing.JDialog {
         Combo_ContoCorrente.setSelectedItem(Principale_GruppiWalletRW.CONTO_CORRENTE_SI.equals(contoCorrente)
                 ? Principale_GruppiWalletRW.CONTO_CORRENTE_SI : Principale_GruppiWalletRW.CONTO_CORRENTE_NO);
         this.chiaveDefault = nuovo ? "" : val(rigaEsistente, COL_CHIAVE_DEFAULT);
+        this.notaFiscaleCaricata = nuovo ? "" : val(rigaEsistente, COL_NOTE_FISCALI).trim();
 
         aggiornaAbilitazioni();
         getRootPane().setDefaultButton(Bottone_Ok);
@@ -539,6 +542,10 @@ public class GUI_ModificaPeriodoDetenzione extends javax.swing.JDialog {
             if (scelta != javax.swing.JOptionPane.YES_OPTION) {
                 return;
             }
+        }
+        if (fiat && !chiaveDefault.isEmpty() && !r[COL_NOTE_FISCALI].equals(notaFiscaleCaricata)) {
+            // la nota di un periodo predefinito l'ha cambiata l'utente: solo così il prospetto DSU la stampa al posto del testo per la DSU
+            NotaPeriodoUtente.Segna(chiaveDefault, r[COL_NOTE_FISCALI]);
         }
         risultato = r;
         confermato = true;

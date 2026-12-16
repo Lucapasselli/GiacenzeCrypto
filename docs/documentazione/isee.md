@@ -216,13 +216,32 @@ Il pulsante **Modifica dati**, o il doppio clic su una riga, apre questa finestr
 
 ![La finestra dei dati di un rapporto](immagini/isee/02.png)
 
-- **Identificativo**: l'IBAN se il conto ne ha uno, altrimenti il numero di conto o l'ID utente presso l'exchange.
+- **Identificativo**: l'IBAN se il conto ne ha uno, altrimenti l'ID utente (UID) o il numero di conto presso l'exchange.
+  Un IBAN ha al massimo 34 caratteri.
 - **Codice operatore**: solo per correggere quello che arriva dal periodo FIAT.
+  Per un operatore italiano è il codice fiscale, per uno estero senza codice fiscale la E seguita da al massimo 15 tra
+  lettere e cifre, di solito il numero di registro o la partita IVA. Se non c'è nessun identificativo si usa *END*, che
+  sta per non disponibile.
 - **Data di apertura** e **Data di chiusura** del rapporto: le date vere, anche di anni diversi da quello calcolato.
 
 I campi partono **vuoti** se non hai mai scritto nulla. Sotto ogni campo una nota dice che cosa vale se resta vuoto,
 per esempio *Vuoto = quello del periodo FIAT: E675475*. Premere OK senza cambiare nulla non trasforma i valori
 calcolati in dati scritti a mano, quindi una correzione futura del periodo FIAT continua ad arrivare al rapporto.
+
+Mentre scrivi la finestra ti aiuta in tre modi:
+
+- sotto il campo la nota diventa un **avviso arancione** se il valore non è plausibile: un identificativo più lungo di un
+  IBAN, un codice operatore con caratteri non ammessi o di più di 16 caratteri, una chiusura precedente all'apertura.
+  Gli avvisi non bloccano il salvataggio, salvo la chiusura prima dell'apertura e i limiti del database (255 caratteri
+  per l'identificativo, 40 per il codice operatore).
+- il riquadro **Come comparirà nel prospetto** mostra l'identificativo e il codice operatore come saranno stampati, per
+  esempio *Coinbase - CB-482913*.
+- il riquadro **Aiuto** in fondo spiega il campo selezionato, o quello su cui passi il mouse: che cosa scrivere, dove si
+  usa e che cosa succede se resta vuoto. Per il codice operatore riporta le regole delle istruzioni della DSU.
+
+Il pulsante **Torna ai valori calcolati** svuota tutti i campi, così tornano i valori ricavati dai movimenti e dal
+periodo FIAT.
+La modifica si salva premendo OK.
 
 I dati valgono per **tutti gli anni**: si scrivono una volta, e il calcolo dell'anno dopo li ritrova. Dopo OK il tab
 ricalcola. Nell'esempio l'identificativo *CB-482913*, scritto sul rapporto Coinbase del 2024, compare in tabella e nel
@@ -334,7 +353,7 @@ tabelle con le stesse colonne del Quadro FC2, da ricopiare. Le pagine sono:
 - il **Quadro FC2**: la *Sez. I* con i rapporti 01 (saldo al 31/12, giacenza media, date) e i totali (A) e (B) dei
   rapporti del prospetto, poi la *Sez. II* con i rapporti 99 (valore al 31/12, date) e il totale. Accanto alla Sez. II
   c'è la colonna *Media giornaliera (informativa)*, che il modulo non ha: *non calcolata* se non è stata chiesta,
-- il **dettaglio dei rapporti**: per ogni rapporto le monete al 31/12, come nella scheda *Monete*, e gli avvisi,
+- il **dettaglio dei rapporti**: per ogni rapporto i dati dell'operatore (Stato estero, ragione sociale, registro, partita IVA e licenza, con la fonte da cui sono stati ricavati, per gli exchange che il programma conosce, riconosciuti dal gruppo o dal codice operatore, o per i dati che hai scritto nel periodo FIAT del gruppo). Per gli exchange noti il programma stampa un testo scritto apposta per la DSU, separato dalle note di lavoro del periodo, che non vanno mai nel prospetto: se cambi a mano la nota del periodo, vale la tua. Per ogni rapporto ci sono poi le monete al 31/12, come nella scheda *Monete*, e gli avvisi,
 - le **opzioni e note**: gli input che cambiano i valori (fotografia del quadro W/RW, token E-Money, prezzi dei token
   DeFi, media giornaliera) e le note di compilazione.
 

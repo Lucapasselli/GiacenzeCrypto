@@ -729,6 +729,7 @@ private static final long serialVersionUID = 3L;
         this.RW_Label_Definitiva.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         this.RT_Label_Definitiva.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         this.GiacenzeaData_Label_Aggiornare.setVisible(false);
+        GiacenzeaData_CostruisciMaschera();
         //Gruppo, wallet e sotto-wallet si influenzano a vicenda (la regola e i listener sono in SelettoriWallet,
         //la stessa classe della finestra Filtri dei movimenti). Ogni cambio lascia la tabella com'era e lo segnala.
         GiacenzeaData_Selettori = new SelettoriWallet(GiacenzeaData_Gruppo_ComboBox, GiacenzeaData_Wallet_ComboBox,
@@ -20890,6 +20891,7 @@ try {
            // TableRowSorter<TableModel> sorter = new TableRowSorter<>(GiacenzeaData_Tabella.getModel());
          //   GiacenzeaData_Tabella.setRowSorter(sorter);            
             Tabelle.Funzioni_PulisciTabella(GiacenzeaData_ModelloTabella);
+            GiacenzeaData_AggiornaRiepilogo();
         }   
 
         
@@ -21010,6 +21012,7 @@ try {
                             TableRowSorter<TableModel> sorter = new TableRowSorter<>(GiacenzeaData_Tabella.getModel());
                             GiacenzeaData_Tabella.setRowSorter(sorter);
                             Tabelle.Tabelle_getSommeColonne(GiacenzeaData_Tabella);
+                            GiacenzeaData_AggiornaRiepilogo();
                         }
                         GiacenzeaData_Totali_TextField.setText("");
                         GiacenzeaData_TotaliDerivati_TextField.setText("");
@@ -21146,6 +21149,7 @@ try {
                 //all'inizio della funzione vedeva la tabella ancora vuota: la rifaccio qui, accodata dopo l'ultimo addRow
                 if (CompiloTabella) {
                     Tabelle.Tabelle_getSommeColonne(GiacenzeaData_Tabella);
+                    GiacenzeaData_AggiornaRiepilogo();
                 }
                 Giacenzeadata_Walleta_Label.setText(Wallet);
                 Giacenzeadata_Walletb_Label.setText(SottoWallet);
@@ -21333,6 +21337,62 @@ try {
 
      /** Le tre combo di "Giacenze a data" e la loro regola (vedi {@link SelettoriWallet}). */
      private SelettoriWallet GiacenzeaData_Selettori;
+    /** La disposizione della scheda Giacenze a data e i suoi riquadri di riepilogo (16/12/2026): vedi {@link Principale_GiacenzeaData_Maschera}. */
+    private Principale_GiacenzeaData_Maschera GiacenzeaData_Maschera;
+
+    /**
+     * Ricostruisce la disposizione della scheda con gli stessi componenti creati da {@code initComponents()}: nessun gestore, tabella o
+     * filtro cambia. Ogni componente della scheda va elencato qui, altrimenti non compare ({@code Principale_GiacenzeaData_MascheraTest}).
+     */
+    private void GiacenzeaData_CostruisciMaschera() {
+        Principale_GiacenzeaData_Maschera.Componenti c = new Principale_GiacenzeaData_Maschera.Componenti();
+        c.pannello = GiacenzeaData;
+        c.gruppoLabel = GiacenzeaData_Gruppo_Label;
+        c.gruppoCombo = GiacenzeaData_Gruppo_ComboBox;
+        c.walletLabel = GiacenzeaData_Wallet_Label;
+        c.walletCombo = GiacenzeaData_Wallet_ComboBox;
+        c.wallet2Label = GiacenzeaData_Wallet2_Label;
+        c.wallet2Combo = GiacenzeaData_Wallet2_ComboBox;
+        c.azzeraFiltri = GiacenzeaData_Bottone_AzzeraFiltri;
+        c.walletEsameLabel = GiacenzeaData_WalletEsame_Label;
+        c.walletaLabel = Giacenzeadata_Walleta_Label;
+        c.walletbLabel = Giacenzeadata_Walletb_Label;
+        c.dataLabel = GiacenzeaData_Data_Label;
+        c.dataChooser = GiacenzeaData_Data_DataChooser;
+        c.calcola = GiacenzeaData_Bottone_Calcola;
+        c.giacenzeExplorer = GiacenzeaData_Bottone_GiacenzeExplorer;
+        c.costiNetti = GiacenzeaData_Bottone_CostiNetti;
+        c.contrattiAperti = GiacenzeaData_Bottone_ContrattiAperti;
+        c.guida = GiacenzeaData_Bottone_Guida;
+        c.aggiornareLabel = GiacenzeaData_Label_Aggiornare;
+        c.totaliLabel = GiacenzeaData_Totali_Label;
+        c.totaliField = GiacenzeaData_Totali_TextField;
+        c.derivatiLabel = GiacenzeaData_TotaliDerivati_Label;
+        c.derivatiField = GiacenzeaData_TotaliDerivati_TextField;
+        c.mostraQtaZero = GiacenzeaData_CheckBox_MostraQtaZero;
+        c.nascondiScam = GiacenzeaData_CheckBox_NascondiScam;
+        c.microsaldi = GiacenzeaData_CheckBox_Microsaldi;
+        c.scrollToken = GiacenzeaData_ScrollPane;
+        c.movimentiDefi = GiacenzeaData_Bottone_MovimentiDefi;
+        c.confermaPrezzoZero = GiacenzeaData_Bottone_ConfermaPrezzoZero;
+        c.cambiaNome = GiacenzeaData_Bottone_CambiaNomeToken;
+        c.scam = GiacenzeaData_Bottone_Scam;
+        c.modificaValore = GiacenzeaData_Bottone_ModificaValore;
+        c.dividiNft = GiacenzeaData_Bottone_DividiNFT;
+        c.dettaglioLabel = Giacenzeadata_Dettaglio_Label;
+        c.filtraQtaNegative = GiacenzeaData_CheckBox_DettaglioFiltraQtaNegative;
+        c.colonne = GiacenzeaData_Bottone_ColonneDettaglio;
+        c.rettificaQta = GiacenzeaData_Bottone_RettificaQta;
+        c.tabbedDettaglio = GiacenzeaData_TabbedDettaglio;
+        GiacenzeaData_Maschera = Principale_GiacenzeaData_Maschera.Ricostruisci(c);
+    }
+
+    /** Rifà i riquadri che dipendono dalle righe dell'elenco dei token. Accodato sul thread grafico, dopo gli {@code addRow} già in coda. */
+    private void GiacenzeaData_AggiornaRiepilogo() {
+        if (GiacenzeaData_Maschera != null) {
+            SwingUtilities.invokeLater(() -> GiacenzeaData_Maschera.AggiornaRiepilogo(GiacenzeaData_Tabella.getModel()));
+        }
+    }
 
      /**
       * Il filtro wallet scelto in alto nella forma che il calcolo si aspetta: il wallet, altrimenti

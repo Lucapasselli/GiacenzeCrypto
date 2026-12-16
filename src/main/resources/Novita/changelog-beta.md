@@ -5,6 +5,34 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.15
+
+Questa versione rifà la finestra di classificazione dei movimenti e la scheda *Giacenze a data*, classifica da sola i trasferimenti fra i tuoi wallet quando ne ha la prova, completa la scheda *Carte* e aggiunge i dati degli operatori al prospetto DSU. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Finestra di classificazione dei movimenti ridisegnata**: la lista dei tipi diventa una fila di tessere con icona, e sotto una scheda spiega cosa fa la scelta, che effetto ha sul calcolo e cosa serve per confermare. La tabella dei movimenti da abbinare compare solo per le tessere che collegano un altro movimento. Il filtro in percentuale si chiama ora *Differenza massima di quantità (%)*. Su uno schermo piccolo la finestra scorre e OK e Annulla restano sempre in vista.
+
+- **Date del periodo che si adeguano da sole**: se scegli una data iniziale dopo la finale, o una finale prima dell'iniziale, l'altra data si sposta sullo stesso giorno, senza la finestra di errore. Il resoconto dell'importazione mostra ora le note dall'inizio.
+
+- **Trasferimenti fra i tuoi wallet classificati da soli**: alla fine di ogni importazione il programma classifica come trasferimento fra wallet di proprietà le coppie prelievo e deposito di cui ha la prova, cioè lo stesso hash di transazione su entrambi i lati con gli indirizzi che coincidono, l'hash della blockchain scritto nel file dell'exchange, oppure l'indirizzo del tuo wallet indicato nel file di Binance. Le coppie solo somiglianti restano da classificare, come i passaggi fra reti diverse e gli anni con una dichiarazione definitiva. Il resoconto elenca le coppie classificate.
+
+- **Carte**: *Da classificare* permette ora di creare una categoria nuova con *Nuova categoria*. Scegliendo una riga della tabella in alto (un anno, un mese o una categoria) i movimenti sotto si limitano a quelli, e *Azzera filtri* toglie tutto in una volta. Con il doppio clic su una spesa si apre il suo dettaglio, con il pulsante *Apri il movimento* per le carte che spendono cripto.
+
+- **Prospetto DSU, dati dell'operatore**: nel dettaglio dei rapporti del PDF compaiono lo Stato estero, i dati societari (ragione sociale, registro, partita IVA, licenza) e la fonte da cui sono stati ricavati, per gli exchange noti e per quelli che hai compilato tu. Gli stessi dati sono in due colonne nuove dell'Excel.
+
+- **Tab ISEE, finestra dei dati del rapporto**: rifatta con un riquadro per l'identificazione, uno per il periodo e, per una carta, uno per il saldo dell'anno. Mostra come l'identificativo e il codice operatore compariranno nel prospetto, avvisa se hanno una forma non ammessa e ha il nuovo pulsante *Torna ai valori calcolati*. Valori troppo lunghi, che prima facevano fallire il salvataggio, ora sono rifiutati con un messaggio.
+
+- **Giacenze a data, scheda rifatta**: titolo con gli strumenti in alto a destra, barra dei selettori con *Azzera filtri* e *Calcola*, cinque riquadri di riepilogo (totale in euro con sotto i valori *Cripto* e *FIAT*, costo di carico, plus/minus latente, totale derivati e token da controllare), elenco dei token e dettaglio dei movimenti sotto, con un divisore da trascinare. Le tabelle e i pulsanti sono gli stessi di prima, le caselle diventano interruttori a pillola e i numeri sono in formato italiano. I riquadri non seguono i filtri per colonna.
+
+**Correzione di bug**
+
+- **Maschera del movimento, sempre intera e con la misura ricordata**: la finestra per inserire o modificare un movimento si apriva più bassa del suo contenuto su alcuni schermi. Ora usa tutta l'altezza disponibile, ricorda la misura se la cambi a mano e su uno schermo troppo basso tiene i pulsanti sempre raggiungibili.
+
+- **Importazione da Coinbase, interessi ALGO e miglioramenti di prezzo**: le righe "Inflation Reward" e "Retail Simple Price Improvement" venivano scartate come causali sconosciute. Ora sono ricompense di staking e ricompense, con il valore in euro del file. Reimportando il file entrano solo le righe mancanti.
+
+- **Binance, commissione di chiusura del servizio UE dal file delle transazioni**: la riga *MiCA Winddown Fee Debit* non è più scartata come causale sconosciuta ed entra come commissione. La correzione arriva con la configurazione di importazione, quindi anche alle versioni già installate.
+
 ## Versione 1.0.66.14
 
 Questa versione porta Solana molto più vicina alla blockchain (staking nativo, affitto dei conti e delle posizioni, confronto dei saldi), le commissioni delle posizioni di Orca, i token a saldo variabile come stETH, i prezzi di adesso per i valori informativi dell'anno in corso e il grafico a torta dei possedimenti nella Dashboard. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

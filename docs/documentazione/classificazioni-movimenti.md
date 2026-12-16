@@ -7,6 +7,7 @@ title: Classificazione dei movimenti
 
 - [Introduzione](#introduzione)
 - [Panoramica delle opzioni](#panoramica-delle-opzioni)
+- [La finestra di classificazione](#finestra-di-classificazione)
 - [Classificazione dei movimenti di DEPOSITO](#classificazione-dei-movimenti-di-deposito)
 - [Classificazione dei movimenti di PRELIEVO](#classificazione-dei-movimenti-di-prelievo)
 
@@ -67,9 +68,40 @@ Nella parte bassa si trovano i seguenti tasti funzione:
   importata rappresenta in realtà due operazioni.
 - **Classifica Movimento** — serve per la classificazione manuale del movimento selezionato.
 
+## La finestra di classificazione {#finestra-di-classificazione}
+
+Il tasto **Classifica Movimento** apre la finestra di classificazione, la stessa che si apre dalla voce *Classifica movimento* del tasto destro sulle tabelle dei movimenti. Si legge dall'alto in basso.
+
+![La finestra di classificazione con la scheda informativa](immagini/classificazioni-movimenti/12.png)
+
+1. **Movimento**: il movimento da classificare, oppure i movimenti se ne sono selezionati più d'uno. Una selezione multipla accetta solo depositi o solo prelievi, e solo cripto o solo euro.
+2. **Tessere dei tipi**: una tessera per ogni classificazione possibile. Cambiano con il movimento: un deposito ha le tessere dei depositi, un prelievo quelle dei prelievi, un movimento in euro solo il giroconto e la restituzione di un prestito. La tessera scelta ha il contorno colorato. Se il movimento è già classificato, all'apertura è scelta la sua tessera. In fondo c'è sempre **Non classificato**.
+3. **Informazioni sulla scelta**: per la tessera scelta spiega che cosa fa, che effetto ha sul calcolo e cosa serve per confermare, per esempio un movimento da scegliere nella tabella sotto o una finestra che si apre alla conferma. Il pulsante *Nascondi* la chiude e *Mostra* la riapre. Su uno schermo basso, meno di 900 pixel di altezza utile, parte chiusa.
+4. **Movimento da abbinare**: compare solo per le tessere che collegano un altro movimento, cioè *Trasferimento*, *Scambio differito* e *Annullo spesa*. Nella testata ci sono i filtri dei candidati. *Differenza massima di quantità (%)* vale per i trasferimenti e dice quanto può differire la quantità dei due movimenti, la differenza diventa una commissione. *Finestra di ricerca (giorni)* vale per lo scambio differito e per l'annullo di una spesa. L'ultima scelta dei due filtri viene ricordata per la classificazione successiva.
+5. **Note**: un testo libero che resta sul movimento.
+
+**OK** classifica, **Annulla** chiude senza cambiare nulla. Su uno schermo piccolo la finestra scorre, ma OK e Annulla restano sempre in vista.
+
+**Non classificato** toglie la classificazione data al movimento e lo riporta come all'importazione, insieme ai movimenti creati con quella classificazione. Un prelievo non classificato conta come un cashout, un deposito non classificato conta a costo di carico zero.
+
+Ogni tessera corrisponde a un'opzione descritta nelle due sezioni seguenti.
+
+| Deposito | Opzione | Prelievo | Opzione |
+|---|---|---|---|
+| Reward | 1 | Cashout | 1 |
+| Costo zero | 2 | Donazione, furto | 2 |
+| Trasferimento | 3 | Trasferimento | 3 |
+| Acquisto | 4 | Scambio differito | 4 |
+| Scambio differito | 5 | A vault | 5 |
+| Da vault | 6 | Liquidazione | 6 |
+| Prestito ricevuto | 7 | Collaterale | 7 |
+| Sblocco collaterale | 8 | Spesa con carta | 8 |
+| Annullo spesa | 9 | Restituzione | 9 |
+| Ritiro posizione | [Posizioni di liquidità](#posizioni-uniswap-v3) | Versamento posizione | [Posizioni di liquidità](#posizioni-uniswap-v3) |
+
 ## Classificazione dei movimenti di DEPOSITO {#classificazione-dei-movimenti-di-deposito}
 
-Selezionando un movimento di deposito le opzioni sono quelle visualizzate di seguito:
+Aprendo la finestra su un movimento di deposito le tessere sono queste:
 
 ![Opzioni per un movimento di deposito](immagini/classificazioni-movimenti/02.png)
 
@@ -160,7 +192,7 @@ scambio e del trasferimento sul wallet di destinazione. Scambio e trasferimento 
 del movimento di deposito, e sarà quello il momento in cui il costo di carico passerà dal token di
 origine a quello di destinazione.
 
-La finestra propone i movimenti entro i giorni indicati in *Escursione Massima per scambi differiti*, sia dopo
+La finestra propone i movimenti entro i giorni indicati in *Finestra di ricerca (giorni)*, sia dopo
 sia prima del movimento che si classifica. Quando il deposito viene prima del prelievo la riga lo dice accanto
 al tipo: *(prima)* se si sta classificando il prelievo e il deposito è anteriore, *(dopo)* se si sta classificando
 il deposito e il prelievo viene dopo. Questi movimenti pesano meno nella scelta dei più probabili, perché di
@@ -268,9 +300,9 @@ rimborso. Funziona anche quando il rimborso arriva in un token diverso da quello
 
 Come si procede:
 
-1. Selezionare il deposito del rimborso e scegliere **ANNULLO SPESA CARTA**.
+1. Selezionare il deposito del rimborso e scegliere la tessera **Annullo spesa**.
 2. Nella tabella sotto compaiono i possibili pagamenti, dal più recente: sono i cashout non ancora
-   abbinati, fatti prima del rimborso ed entro il numero di giorni scelto in basso. Scegliere il
+   abbinati, fatti prima del rimborso ed entro il numero di giorni scelto in *Finestra di ricerca (giorni)*. Scegliere il
    pagamento che il rimborso annulla. La scelta è facoltativa.
 3. Confermare. Il programma propone il costo di carico e lo si può correggere prima di confermare:
    - con un pagamento scelto, il valore in euro del pagamento. Se il rimborso è dello stesso token ma di
@@ -282,7 +314,7 @@ e sul conto arriva 1 USDC, che al momento del rimborso vale 0,86 €.
 
 - Il pagamento di 0,8685 weEUR resta un cashout e realizza la sua plusvalenza calcolata sul valore di
   0,87 €, come prima.
-- Classificando il deposito come **ANNULLO SPESA CARTA** e scegliendo quel pagamento, il costo proposto è
+- Classificando il deposito con la tessera **Annullo spesa** e scegliendo quel pagamento, il costo proposto è
   0,87 €. Il deposito entra nel LiFo con 1 USDC a costo di carico 0,87 € e non genera plusvalenza.
 - Se poi si vende 1 USDC a 0,86 €, la vendita realizza una minusvalenza di 0,01 €.
 
@@ -494,7 +526,7 @@ Esempio: al 31 dicembre la posizione contiene 0,5 ETH e 1.250 USDC. Con ETH a 3.
 
 ## Classificazione dei movimenti di PRELIEVO {#classificazione-dei-movimenti-di-prelievo}
 
-Selezionando un movimento di prelievo le opzioni sono quelle visualizzate di seguito:
+Aprendo la finestra su un movimento di prelievo le tessere sono queste:
 
 ![Opzioni per un movimento di prelievo](immagini/classificazioni-movimenti/09.png)
 
@@ -593,7 +625,7 @@ importati prima restano «CASHOUT O SIMILARE» finché non li si riclassifica a 
 
 Come si procede:
 
-1. Selezionare il prelievo e scegliere **SPESA CON CARTA**.
+1. Selezionare il prelievo e scegliere la tessera **Spesa con carta**.
 2. Il programma chiede il valore in euro della spesa e propone quello calcolato per la transazione. Lo si
    può correggere, con la virgola o con il punto, per esempio con l'importo addebitato dalla carta.
 3. Confermando, il valore scelto prende il posto di quello calcolato e la plusvalenza si calcola su quello.
@@ -601,7 +633,7 @@ Come si procede:
 Esempio completo. Un pagamento con carta ha speso 0,8685 weEUR e il programma lo ha valutato 0,87 €.
 L'addebito sull'estratto della carta è di 0,85 €.
 
-- Si classifica il prelievo come **SPESA CON CARTA** e nella finestra si scrive 0,85. Il programma
+- Si classifica il prelievo con la tessera **Spesa con carta** e nella finestra si scrive 0,85. Il programma
   proponeva 0,87.
 - Il costo di carico dei 0,8685 weEUR, preso dal LiFo, è 0,8685 €. La plusvalenza è 0,85 − 0,8685, cioè
   una minusvalenza di 0,0185 €.

@@ -574,6 +574,16 @@ private static final long serialVersionUID = 3L;
         AnalisiCrypto_PoolLiquidita_Pannello = new GUI_PoolLiquidita_Pannello();
         AnalisiCrypto.insertTab("Pool di liquidità", null, AnalisiCrypto_PoolLiquidita_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Prestiti_Pannello) + 1);
+        //Dichiarazioni, scheda "Giustificativi acquisti" (scritta a mano, informativa): per ogni deposito FIAT o acquisto diretto il
+        //documento che lo dimostra (16/12/2026). Il collegamento tocca solo il campo [41]: niente ricalcolo, basta rendere salvabile
+        //la mappa e rileggere Gestione Documentale
+        Dichiarazioni_Giustificativi_Pannello = new GUI_Giustificativi_Pannello(() -> {
+            TransazioniCrypto_DaSalvare = true;
+            TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+            GestioneDocumentaleDaAggiornare = true;
+        });
+        Dichiarazioni_TabbedPane.insertTab("Giustificativi acquisti", null, Dichiarazioni_Giustificativi_Pannello, null,
+                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, ArchivioDichiarazioni) + 1);
         //Opzioni, scheda "Profili" (scritta a mano): i contribuenti dell'installazione, uno aperto per volta (ProfiliUtente, 06/12/2026)
         Opzioni_Profili_Pannello = new GUI_Profili(this::Funzioni_ApriProfilo, this::Funzioni_AggiornaTitoloProfilo);
         Opzioni_TabbedPane.addTab("Profili", Opzioni_Profili_Pannello);
@@ -10927,6 +10937,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private GUI_FallimentiPiattaforme_Pannello AnalisiCrypto_Fallimenti_Pannello;
     private GUI_Prestiti_Pannello AnalisiCrypto_Prestiti_Pannello;
     private GUI_PoolLiquidita_Pannello AnalisiCrypto_PoolLiquidita_Pannello;
+    //Scheda "Giustificativi acquisti" di Dichiarazioni, aggiunta nel costruttore dopo initComponents
+    private GUI_Giustificativi_Pannello Dichiarazioni_Giustificativi_Pannello;
     //Scheda "Profili" di Opzioni, aggiunta nel costruttore dopo initComponents
     private GUI_Profili Opzioni_Profili_Pannello;
 

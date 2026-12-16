@@ -116,10 +116,13 @@ public final class Principale_Dichiarazioni {
             }
             Bozza.Documenti.clear();
             Bozza.DocumentiInclusi = Dichiarazioni.INCLUSI_NESSUNO;
+            Bozza.GiustificativiInclusi = false;
+            //La scelta porta tre bit: 1 documenti dell'anno, 2 anche degli anni prima, 4 giustificativi di spesa dell'anno
             if (scelta > 0) {
                 Map<String, String[]> alias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
                 try {
-                    Bozza.Documenti.putAll(Dichiarazioni.CopiaDocumenti(temporanea, documenti, Bozza.Anno, scelta == 2,
+                    Bozza.Documenti.putAll(Dichiarazioni.CopiaDocumenti(temporanea, documenti, Bozza.Anno,
+                            (scelta & SCELTA_ANNO) != 0, (scelta & SCELTA_PRECEDENTI) != 0, (scelta & SCELTA_GIUSTIFICATIVI) != 0,
                             g -> {
                                 String[] a = alias.get(g);
                                 return a != null && a.length > 1 ? a[1] : "";
@@ -127,7 +130,9 @@ public final class Principale_Dichiarazioni {
                 } catch (IOException e) {
                     throw new IOException("errore nella copia dei documenti di origine: " + e.getMessage(), e);
                 }
-                Bozza.DocumentiInclusi = scelta == 2 ? Dichiarazioni.INCLUSI_TUTTI : Dichiarazioni.INCLUSI_ANNO;
+                Bozza.DocumentiInclusi = (scelta & SCELTA_PRECEDENTI) != 0 ? Dichiarazioni.INCLUSI_TUTTI
+                        : (scelta & SCELTA_ANNO) != 0 ? Dichiarazioni.INCLUSI_ANNO : Dichiarazioni.INCLUSI_NESSUNO;
+                Bozza.GiustificativiInclusi = (scelta & SCELTA_GIUSTIFICATIVI) != 0;
             }
             registrata = Dichiarazioni.Registra(temporanea, Bozza, FileAttesi);
         } catch (Exception e) {
@@ -150,11 +155,12 @@ public final class Principale_Dichiarazioni {
      * Chiede quali documenti di origine includere: quelli con movimenti nell'anno (spuntata) e, a scelta,
      * anche quelli con movimenti solo negli anni prima. Se non ce n'è nessuno non chiede niente.
      *
-     * @return {@code 0} nessuno, {@code 1} quelli dell'anno, {@code 2} tutti gli anni fino a quello della
-     *         dichiarazione, {@code -1} se l'utente annulla
+     * @return {@code 0} nessuno, altrimenti la somma di {@link #SCELTA_ANNO} (quelli dell'anno),
+     *         {@link #SCELTA_PRECEDENTI} (anche degli anni fino a quello della dichiarazione) e
+     *         {@link #SCELTA_GIUSTIFICATIVI} (i giustificativi di spesa dell'anno); {@code -1} se l'utente annulla
      */
     private static int ScegliDocumenti(Dichiarazioni.DocumentiDiOrigine D, String Anno, Window owner) {
-        if (D.Anno.isEmpty() && D.Precedenti.isEmpty()) {
+        if (D.Anno.isEmpty() && D.Precedenti.isEmpty() && D.Giustificativi.isEmpty()) {
             return 0;
         }
         String dettagli = "Copie dei file importati (CSV, JSON, NDJSON) da cui nascono i movimenti, così come sono"
@@ -164,6 +170,11 @@ public final class Principale_Dichiarazioni {
         if (D.MovimentiAnnoSenzaDocumento > 0) {
             dettagli += "<br><br>" + D.MovimentiAnnoSenzaDocumento + " movimenti del " + Anno
                     + " non hanno un documento di origine (importati prima che venisse conservato, o inseriti a mano).";
+        }
+        if (!D.Giustificativi.isEmpty()) {
+            dettagli += "<br><br>I giustificativi di spesa (estratti conto, ricevute) sono un'altra cosa e si includono a parte,"
+                    + " nella sottocartella <i>" + Dichiarazioni.CartellaGiustificativi(Anno) + "</i>."
+                    + " Un estratto conto contiene anche le altre operazioni del conto: includilo solo se serve.";
         }
         AppDialog.Builder b = AppDialog.builder(owner)
                 .windowTitle("Documenti di origine")
@@ -176,6 +187,7 @@ public final class Principale_Dichiarazioni {
         int caselle = 0;
         int casellaAnno = -1;
         int casellaTutti = -1;
+        int casellaGiustificativi = -1;
         if (!D.Anno.isEmpty()) {
             b.checkBoxField("Documenti con movimenti del " + Anno + " (" + DescriviDocumenti(D.Anno) + ")", true);
             casellaAnno = caselle++;
@@ -183,7 +195,11 @@ public final class Principale_Dichiarazioni {
         if (!D.Precedenti.isEmpty()) {
             b.checkBoxField("Tutti gli anni fino al " + Anno + ": anche i documenti con movimenti solo negli anni"
                     + " precedenti (" + DescriviDocumenti(D.Precedenti) + ")", false);
-            casellaTutti = caselle;
+            casellaTutti = caselle++;
+        }
+        if (!D.Giustificativi.isEmpty()) {
+            b.checkBoxField("Giustificativi di spesa con movimenti del " + Anno + " (" + DescriviDocumenti(D.Giustificativi) + ")", false);
+            casellaGiustificativi = caselle;
         }
         AppDialog.DialogResult r = b
                 .action(AppDialog.DialogAction.builder("annulla", "Annulla")
@@ -194,11 +210,23 @@ public final class Principale_Dichiarazioni {
         if (r == null || !r.isAction("prosegui")) {
             return -1;
         }
-        if (casellaTutti >= 0 && r.isChecked(casellaTutti)) {
-            return 2;
+        int scelta = 0;
+        if (casellaAnno >= 0 && r.isChecked(casellaAnno)) {
+            scelta |= SCELTA_ANNO;
         }
-        return casellaAnno >= 0 && r.isChecked(casellaAnno) ? 1 : 0;
+        if (casellaTutti >= 0 && r.isChecked(casellaTutti)) {
+            scelta |= SCELTA_ANNO | SCELTA_PRECEDENTI;
+        }
+        if (casellaGiustificativi >= 0 && r.isChecked(casellaGiustificativi)) {
+            scelta |= SCELTA_GIUSTIFICATIVI;
+        }
+        return scelta;
     }
+
+    /** I bit della scelta di {@link #ScegliDocumenti}. */
+    static final int SCELTA_ANNO = 1;
+    static final int SCELTA_PRECEDENTI = 2;
+    static final int SCELTA_GIUSTIFICATIVI = 4;
 
     /** {@code "12 file, 3,4 MB"}: la dimensione è quella dei file scompattati, come verranno copiati. */
     private static String DescriviDocumenti(List<Dichiarazioni.DocumentoDiOrigine> Elenco) {
@@ -1280,6 +1308,8 @@ public final class Principale_Dichiarazioni {
         }
         //I documenti di origine possono essere decine: una riga di riepilogo, e una per file solo se non e' integro
         int documenti = 0;
+        int giustificativi = 0;
+        String prefissoGiustificativi = Dichiarazioni.CARTELLA_DOCUMENTI + "/" + Dichiarazioni.CartellaGiustificativi(D.Anno) + "/";
         int documentiDaVerificare = 0;
         List<Object[]> righeDocumenti = new ArrayList<>();
         for (Map.Entry<String, Dichiarazioni.StatoFile> e : Dichiarazioni.VerificaIntegrita(D).entrySet()) {
@@ -1287,22 +1317,37 @@ public final class Principale_Dichiarazioni {
                 righe.add(new Object[]{"File " + e.getKey(), e.getValue().Descrizione});
                 continue;
             }
-            documenti++;
+            if (e.getKey().startsWith(prefissoGiustificativi)) {
+                giustificativi++;
+            } else {
+                documenti++;
+            }
             if (e.getValue() != Dichiarazioni.StatoFile.INTEGRO) {
                 documentiDaVerificare++;
                 righeDocumenti.add(new Object[]{"File " + e.getKey(), e.getValue().Descrizione});
             }
         }
-        if (!D.DocumentiInclusi.isBlank()) {
+        if (!D.DocumentiInclusi.isBlank() || D.GiustificativiInclusi) {
             String inclusi = switch (D.DocumentiInclusi) {
                 case Dichiarazioni.INCLUSI_ANNO -> "quelli con movimenti del " + D.Anno;
                 case Dichiarazioni.INCLUSI_TUTTI -> "quelli con movimenti del " + D.Anno + " e degli anni precedenti";
                 default -> "nessuno";
             };
-            String testo = documenti == 0 ? "nessuno incluso"
-                    : documenti + " file (indice compreso), inclusi " + inclusi
-                    + (documentiDaVerificare == 0 ? ", tutti integri" : ", " + documentiDaVerificare + " da verificare")
-                    + ". Doppio clic per aprire la cartella";
+            boolean origineInclusa = Dichiarazioni.INCLUSI_ANNO.equals(D.DocumentiInclusi)
+                    || Dichiarazioni.INCLUSI_TUTTI.equals(D.DocumentiInclusi);
+            String integrita = documentiDaVerificare == 0 ? "tutti integri" : documentiDaVerificare + " da verificare";
+            String testo;
+            if (!D.GiustificativiInclusi) {
+                testo = documenti == 0 ? "nessuno incluso"
+                        : documenti + " file (indice compreso), inclusi " + inclusi + ", " + integrita
+                        + ". Doppio clic per aprire la cartella";
+            } else {
+                //Con i soli giustificativi l'indice dei documenti di origine non conta: non c'e' nessun documento di origine
+                String origine = origineInclusa ? documenti + " file (indice compreso), inclusi " + inclusi
+                        : "documenti di origine non inclusi";
+                testo = origine + ", più " + giustificativi + (giustificativi == 1 ? " giustificativo di spesa" : " giustificativi di spesa")
+                        + ", " + integrita + ". Doppio clic per aprire la cartella";
+            }
             righe.add(new Object[]{RIGA_DOCUMENTI, testo});
             righe.addAll(righeDocumenti);
         }

@@ -152,6 +152,8 @@ public final class Dichiarazioni {
         public final Map<String, String> Documenti = new LinkedHashMap<>();
         /** Quali documenti di origine sono stati inclusi ({@link #INCLUSI_ANNO}...), vuoto se la dichiarazione non li prevedeva. */
         public String DocumentiInclusi = "";
+        /** {@code true} se sono stati inclusi anche i giustificativi di spesa dell'anno ({@link #CartellaGiustificativi}). */
+        public boolean GiustificativiInclusi = false;
         /** Movimenti dell'anno senza documento di origine al momento della generazione, {@code -1} se non rilevato. */
         public int MovimentiSenzaDocumento = -1;
 
@@ -768,6 +770,11 @@ public final class Dichiarazioni {
         return "Anno " + Anno;
     }
 
+    /** @return la sottocartella dei giustificativi di spesa (estratti conto, ricevute) dei movimenti dell'anno */
+    public static String CartellaGiustificativi(String Anno) {
+        return "Giustificativi " + Anno;
+    }
+
     /** Un documento di origine e quello che dicono di lui i movimenti che vi puntano. */
     public static final class DocumentoDiOrigine {
 
@@ -795,6 +802,12 @@ public final class Dichiarazioni {
         public final List<DocumentoDiOrigine> Anno = new ArrayList<>();
         /** Documenti con movimenti solo negli anni prima. */
         public final List<DocumentoDiOrigine> Precedenti = new ArrayList<>();
+        /**
+         * Giustificativi di spesa e note con almeno un movimento nell'anno (documenti di {@code Tipo} GIUSTIFICATIVO o NOTA,
+         * 16/12/2026). Non sono documenti di origine: stanno fuori da {@link #Anno} e {@link #Precedenti}, e si includono solo
+         * a richiesta, perché un estratto conto contiene anche tutto il resto del conto.
+         */
+        public final List<DocumentoDiOrigine> Giustificativi = new ArrayList<>();
         /** Movimenti dell'anno senza documento di origine (importati prima di {@code [41]}, inseriti a mano...). */
         public int MovimentiAnnoSenzaDocumento;
     }
@@ -855,14 +868,17 @@ public final class Dichiarazioni {
             }
         }
         for (DocumentoDiOrigine d : perId.values()) {
+            d.Registro = Registro.apply(d.Id);
+            if (d.Registro != null && (d.Registro.EGiustificativo() || d.Registro.ENota())) {
+                //Solo quelli dell'anno: un giustificativo di un anno prima è della dichiarazione di quell'anno
+                if (d.MovimentiAnno > 0) esito.Giustificativi.add(d);
+                continue;
+            }
             if (d.MovimentiAnno > 0) {
                 esito.Anno.add(d);
             } else if (d.PrimaData.substring(0, 4).compareTo(Anno) < 0) {
                 esito.Precedenti.add(d);
-            } else {
-                continue;
             }
-            d.Registro = Registro.apply(d.Id);
         }
         return esito;
     }
@@ -946,11 +962,30 @@ public final class Dichiarazioni {
     public static Map<String, String> CopiaDocumenti(File Cartella, DocumentiDiOrigine D, String Anno,
             boolean AncheAnniPrecedenti, java.util.function.Function<String, String> AliasGruppo,
             java.util.function.IntFunction<File> Conservato) throws IOException {
+        return CopiaDocumenti(Cartella, D, Anno, true, AncheAnniPrecedenti, false, AliasGruppo, Conservato);
+    }
+
+    /**
+     * Come sopra, ma con la scelta separata dei tre gruppi: i documenti di origine dell'anno, quelli degli anni prima e i
+     * giustificativi di spesa dell'anno ({@link #CartellaGiustificativi}). Ogni gruppo ha la sua sottocartella e tutti stanno
+     * nello stesso indice.
+     */
+    public static Map<String, String> CopiaDocumenti(File Cartella, DocumentiDiOrigine D, String Anno,
+            boolean ConDocumentiAnno, boolean AncheAnniPrecedenti, boolean ConGiustificativi,
+            java.util.function.Function<String, String> AliasGruppo,
+            java.util.function.IntFunction<File> Conservato) throws IOException {
         Map<String, String> scritti = new LinkedHashMap<>();
         List<String[]> indice = new ArrayList<>();
         List<Object[]> lavori = new ArrayList<>();
-        for (DocumentoDiOrigine d : D.Anno) {
-            lavori.add(new Object[]{CartellaAnno(Anno), d});
+        if (ConDocumentiAnno) {
+            for (DocumentoDiOrigine d : D.Anno) {
+                lavori.add(new Object[]{CartellaAnno(Anno), d});
+            }
+        }
+        if (ConGiustificativi) {
+            for (DocumentoDiOrigine d : D.Giustificativi) {
+                lavori.add(new Object[]{CartellaGiustificativi(Anno), d});
+            }
         }
         if (AncheAnniPrecedenti) {
             for (DocumentoDiOrigine d : D.Precedenti) {
@@ -1132,6 +1167,8 @@ public final class Dichiarazioni {
         o.put("allegati", Coppie(D.Allegati));
         o.put("documenti", Coppie(D.Documenti));
         o.put("documentiInclusi", D.DocumentiInclusi);
+        //Solo se presente: un manifest senza la chiave resta quello di sempre
+        if (D.GiustificativiInclusi) o.put("giustificativiInclusi", true);
         o.put("movimentiSenzaDocumento", D.MovimentiSenzaDocumento);
         return o;
     }
@@ -1165,6 +1202,7 @@ public final class Dichiarazioni {
         LeggiCoppie(o.optJSONArray("allegati"), d.Allegati);
         LeggiCoppie(o.optJSONArray("documenti"), d.Documenti);
         d.DocumentiInclusi = o.optString("documentiInclusi");
+        d.GiustificativiInclusi = o.optBoolean("giustificativiInclusi", false);
         d.MovimentiSenzaDocumento = o.optInt("movimentiSenzaDocumento", -1);
         return d;
     }

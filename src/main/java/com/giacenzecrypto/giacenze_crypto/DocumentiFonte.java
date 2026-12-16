@@ -63,6 +63,10 @@ public class DocumentiFonte {
     public static final String TIPO_CSV = "CSV";
     public static final String TIPO_JSON = "JSON";
     public static final String TIPO_NDJSON = "NDJSON";
+    /** Giustificativo di spesa scelto dall'utente (estratto conto, ricevuta): un file, di solito PDF o immagine. */
+    public static final String TIPO_GIUSTIFICATIVO = "GIUSTIFICATIVO";
+    /** Nota dell'utente al posto di un giustificativo («non richiede giustificativo»): un breve testo. */
+    public static final String TIPO_NOTA = "NOTA";
 
     /** Sessioni di scarico API aperte, id documento -> flusso su cui appendere le risposte. Vedi {@link #ApriSessione}. */
     private static final Map<Integer, Writer> SessioniAperte = new HashMap<>();
@@ -119,6 +123,33 @@ public class DocumentiFonte {
         public String Hash = "";
         /** Quanti movimenti sono stati aggiunti da questo documento (somma di tutte le importazioni che lo hanno usato) */
         public int Movimenti = 0;
+        /** Primo giorno coperto dal documento ({@code yyyy-MM-dd}), vuoto se non è stato indicato: solo giustificativi */
+        public String PeriodoDal = "";
+        /** Ultimo giorno coperto dal documento ({@code yyyy-MM-dd}), vuoto se non è stato indicato */
+        public String PeriodoAl = "";
+        /** Descrizione scritta dall'utente («Estratto conto 2024»), vuota per i documenti di importazione */
+        public String Descrizione = "";
+
+        /** @return {@code true} se è un documento che l'utente ha scelto a giustificazione di una spesa o di un deposito */
+        public boolean EGiustificativo() {
+            return TIPO_GIUSTIFICATIVO.equalsIgnoreCase(Tipo);
+        }
+
+        /** @return {@code true} se è una nota «non richiede giustificativo» */
+        public boolean ENota() {
+            return TIPO_NOTA.equalsIgnoreCase(Tipo);
+        }
+
+        /**
+         * @param Giorno {@code yyyy-MM-dd}
+         * @return {@code true} se il giorno cade nel periodo del documento. Un periodo non indicato (o solo a metà) non
+         *         esclude niente: l'utente non ha detto cosa copre, quindi il controllo non ha niente da obiettare.
+         */
+        public boolean CopreIlGiorno(String Giorno) {
+            if (Funzioni.noData(Giorno)) return true;
+            if (!Funzioni.noData(PeriodoDal) && Giorno.compareTo(PeriodoDal) < 0) return false;
+            return Funzioni.noData(PeriodoAl) || Giorno.compareTo(PeriodoAl) <= 0;
+        }
     }
 
     //=====================================================================================================
@@ -610,8 +641,8 @@ public class DocumentiFonte {
             return null;
         }
         try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(
-                "SELECT Id, PercorsoRelativo, NomeOriginale, Tipo, Origine, DataImport, Hash, Movimenti "
-                + "FROM DOCUMENTIFONTE WHERE Id = ?")) {
+                "SELECT Id, PercorsoRelativo, NomeOriginale, Tipo, Origine, DataImport, Hash, Movimenti, "
+                + "PeriodoDal, PeriodoAl, Descrizione FROM DOCUMENTIFONTE WHERE Id = ?")) {
             ps.setInt(1, Id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -634,8 +665,8 @@ public class DocumentiFonte {
         List<Documento> elenco = new ArrayList<>();
         try (Statement st = DatabaseH2.connectionPersonale.createStatement();
              ResultSet rs = st.executeQuery(
-                     "SELECT Id, PercorsoRelativo, NomeOriginale, Tipo, Origine, DataImport, Hash, Movimenti "
-                     + "FROM DOCUMENTIFONTE ORDER BY Id DESC")) {
+                     "SELECT Id, PercorsoRelativo, NomeOriginale, Tipo, Origine, DataImport, Hash, Movimenti, "
+                     + "PeriodoDal, PeriodoAl, Descrizione FROM DOCUMENTIFONTE ORDER BY Id DESC")) {
             while (rs.next()) {
                 Documento d = DaResultSet(rs);
                 if (!BufferCancellazioni.contains(d.Id)) {
@@ -1102,6 +1133,33 @@ public class DocumentiFonte {
         }
     }
 
+    /**
+     * Come {@link #EsportaDecompresso} ma se nella cartella c'e' gia' una copia identica del documento (con il nome
+     * originale o con l'id davanti) la riusa: esportare due volte nella stessa cartella non lascia duplicati.
+     */
+    public static File EsportaDecompressoSenzaDuplicati(int Id, File Cartella) {
+        File conservato = FileConservato(Id);
+        Documento d = Leggi(Id);
+        if (conservato == null || Cartella == null || d == null) {
+            return null;
+        }
+        try {
+            byte[] contenuto;
+            try (InputStream in = new GZIPInputStream(new FileInputStream(conservato))) {
+                contenuto = in.readAllBytes();
+            }
+            for (String nome : new String[]{d.NomeOriginale, Id + "_" + d.NomeOriginale}) {
+                File esistente = new File(Cartella, nome);
+                if (esistente.isFile() && java.util.Arrays.equals(contenuto, java.nio.file.Files.readAllBytes(esistente.toPath()))) {
+                    return esistente;
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("DocumentiFonte.EsportaDecompressoSenzaDuplicati : " + e.getMessage());
+        }
+        return EsportaDecompresso(Id, Cartella);
+    }
+
     /** @return la dimensione su disco del documento conservato (compresso), {@code 0} se il file non c'è */
     public static long Dimensione(int Id) {
         File f = FileConservato(Id);
@@ -1134,6 +1192,94 @@ public class DocumentiFonte {
         } catch (Exception e) {
             System.out.println("DocumentiFonte.DimensioneOriginale : " + e.getMessage());
             return 0;
+        }
+    }
+
+    //=====================================================================================================
+    //=== GIUSTIFICATIVI DI SPESA
+    //=====================================================================================================
+    /**
+     * Conserva un giustificativo scelto dall'utente (estratto conto, ricevuta) e ne scrive periodo e descrizione. È la
+     * stessa strada dei documenti di importazione, quindi lo stesso file ricaricato non si duplica: se esisteva già con
+     * un altro tipo (un CSV importato) resta del suo tipo e riceve solo i dati che non ha.
+     *
+     * @param Dal primo giorno coperto ({@code yyyy-MM-dd}), vuoto se non si sa
+     * @param Al ultimo giorno coperto, vuoto se non si sa
+     * @return la registrazione; {@code Id == 0} se il file non si è potuto conservare
+     */
+    public static Registrazione RegistraGiustificativo(File File, String Descrizione, String Dal, String Al) {
+        List<Integer> cancellazioniPrima = new ArrayList<>(BufferCancellazioni);
+        Registrazione r = Registra(File, TIPO_GIUSTIFICATIVO, "Giustificativi di spesa");
+        if (r.Id > 0 && !r.Nuovo && !UsabileComeGiustificativo(r.Id)) {
+            //Lo stesso file e' gia' il documento di origine di un'importazione: resta quello, e non entra nell'elenco dei giustificativi.
+            //Registra l'ha tolto dalle cancellazioni in coda: se l'utente lo aveva appena cancellato, la cancellazione torna com'era
+            RipristinaCancellazioni(cancellazioniPrima);
+            return new Registrazione();
+        }
+        if (r.Id > 0) ImpostaDatiGiustificativo(r.Id, Descrizione, Dal, Al);
+        return r;
+    }
+
+    /** Rimette la coda delle cancellazioni provvisorie com'era prima di una registrazione rifiutata. */
+    private static void RipristinaCancellazioni(List<Integer> Prima) {
+        BufferCancellazioni.clear();
+        BufferCancellazioni.addAll(Prima);
+    }
+
+    /** @return {@code true} se il documento e' un giustificativo o una nota (un documento di importazione non lo diventa) */
+    private static boolean UsabileComeGiustificativo(int Id) {
+        Documento d = Leggi(Id);
+        return d != null && (d.EGiustificativo() || d.ENota());
+    }
+
+    /**
+     * Conserva una nota «non richiede giustificativo». Lo stesso testo è lo stesso documento (stessa impronta): collegarlo
+     * a più movimenti è il caso normale («arrivato dalla vendita su un altro exchange»).
+     */
+    public static Registrazione RegistraNota(String Testo) {
+        String t = Testo == null ? "" : Testo.trim();
+        if (t.isEmpty()) return new Registrazione();
+        String nome = "Nota - " + (t.length() > 60 ? t.substring(0, 60) : t) + ".txt";
+        List<Integer> cancellazioniPrima = new ArrayList<>(BufferCancellazioni);
+        Registrazione r = RegistraContenuto(t + "\n", nome, TIPO_NOTA, "Giustificativi di spesa");
+        if (r.Id > 0 && !r.Nuovo && !UsabileComeGiustificativo(r.Id)) {
+            RipristinaCancellazioni(cancellazioniPrima);
+            return new Registrazione();
+        }
+        if (r.Id > 0 && r.Nuovo) ImpostaDatiGiustificativo(r.Id, t.length() > 200 ? t.substring(0, 200) : t, "", "");
+        return r;
+    }
+
+    /**
+     * Scrive periodo e descrizione di un documento. Un dato vuoto non cancella quello che c'è: ricaricare lo stesso file
+     * senza ripetere il periodo non deve perderlo.
+     */
+    public static boolean ImpostaDatiGiustificativo(int Id, String Descrizione, String Dal, String Al) {
+        Documento d = Leggi(Id);
+        if (d == null) return false;
+        String desc = Funzioni.noData(Descrizione) ? d.Descrizione : Descrizione.trim();
+        String dal = Funzioni.noData(Dal) ? d.PeriodoDal : Dal.trim();
+        String al = Funzioni.noData(Al) ? d.PeriodoAl : Al.trim();
+        return ScriviDatiGiustificativo(Id, desc, dal, al);
+    }
+
+    /** Come {@link #ImpostaDatiGiustificativo} ma scrive esattamente quello che riceve, vuoti compresi (la modifica dell'utente). */
+    public static boolean ModificaDatiGiustificativo(int Id, String Descrizione, String Dal, String Al) {
+        return ScriviDatiGiustificativo(Id, Descrizione == null ? "" : Descrizione.trim(), Dal == null ? "" : Dal.trim(),
+                Al == null ? "" : Al.trim());
+    }
+
+    private static boolean ScriviDatiGiustificativo(int Id, String Descrizione, String Dal, String Al) {
+        try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(
+                "UPDATE DOCUMENTIFONTE SET Descrizione = ?, PeriodoDal = ?, PeriodoAl = ? WHERE Id = ?")) {
+            ps.setString(1, Descrizione.length() > 500 ? Descrizione.substring(0, 500) : Descrizione);
+            ps.setString(2, Dal);
+            ps.setString(3, Al);
+            ps.setInt(4, Id);
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) {
+            System.out.println("DocumentiFonte.ScriviDatiGiustificativo : " + e.getMessage());
+            return false;
         }
     }
 
@@ -1213,6 +1359,9 @@ public class DocumentiFonte {
         d.DataImport = rs.getLong("DataImport");
         d.Hash = Funzioni.noData(rs.getString("Hash")) ? "" : rs.getString("Hash");
         d.Movimenti = rs.getInt("Movimenti");
+        d.PeriodoDal = Funzioni.noData(rs.getString("PeriodoDal")) ? "" : rs.getString("PeriodoDal");
+        d.PeriodoAl = Funzioni.noData(rs.getString("PeriodoAl")) ? "" : rs.getString("PeriodoAl");
+        d.Descrizione = Funzioni.noData(rs.getString("Descrizione")) ? "" : rs.getString("Descrizione");
         return d;
     }
 

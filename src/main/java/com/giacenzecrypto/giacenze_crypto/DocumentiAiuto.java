@@ -81,6 +81,13 @@ public class DocumentiAiuto {
      */
     public static final String PROFILI = "profili.html";
 
+    /**
+     * I giustificativi di spesa degli acquisti: quali movimenti si giustificano, come si collega un estratto conto a più acquisti,
+     * la nota «non richiede giustificativo», il periodo coperto, il fascicolo per il controllo e l'inclusione nell'archivio delle
+     * dichiarazioni.
+     */
+    public static final String GIUSTIFICATIVI = "giustificativi-acquisti.html";
+
     /** Elenco delle novità di ogni versione: pagina sola, non ha una copia in PDF */
     public static final String NOVITA_VERSIONI = "changelog.html";
 
@@ -88,7 +95,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

@@ -5,6 +5,14 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.66.16
+
+Questa versione aggiunge la scheda per collegare ai depositi e agli acquisti i documenti che ne provano la spesa. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Giustificativi di spesa degli acquisti**: la nuova scheda *Giustificativi acquisti* in *Dichiarazioni* elenca i depositi FIAT e gli acquisti diretti con carta o contanti, gli stessi del *Capitale investito* della Dashboard, e permette di collegare a ciascuno il documento che lo dimostra. Un documento si collega a più acquisti insieme, per esempio un estratto conto annuale per tutti i bonifici dell'anno. Per un deposito che non viene da una banca si scrive una nota *Non richiede giustificativo*. Ogni documento può avere una descrizione e il periodo che copre, e una riga con la data fuori dal periodo è segnalata. *Fascicolo dell'anno* scrive in una cartella l'elenco degli acquisti in Excel e i documenti collegati. Nell'archivio delle dichiarazioni i giustificativi hanno una casella a parte, spenta di default.
+
 ## Versione 1.0.66.15
 
 Questa versione rifà la finestra di classificazione dei movimenti e la scheda *Giacenze a data*, classifica da sola i trasferimenti fra i tuoi wallet quando ne ha la prova, completa la scheda *Carte* e aggiunge i dati degli operatori al prospetto DSU. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

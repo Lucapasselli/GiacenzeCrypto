@@ -332,6 +332,11 @@ public class DatabaseH2 {
             EseguiDDL(connectionPersonale, createTableSQL);
             try (Statement stmtDoc = connectionPersonale.createStatement()) {
                 stmtDoc.execute("CREATE INDEX IF NOT EXISTS IDX_DOCUMENTIFONTE_HASH ON DOCUMENTIFONTE (Hash)");
+                //Giustificativi di spesa (16/12/2026): periodo coperto dal documento (yyyy-MM-dd) e descrizione libera.
+                //Vuoti per tutti i documenti di importazione. Il backup riassocia le colonne per nome.
+                stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS PeriodoDal VARCHAR(10) DEFAULT ''");
+                stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS PeriodoAl VARCHAR(10) DEFAULT ''");
+                stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS Descrizione VARCHAR(500) DEFAULT ''");
             }
 
             //Registro dei record grezzi che un'importazione ha scartato perche' sconosciuti (es. un codice

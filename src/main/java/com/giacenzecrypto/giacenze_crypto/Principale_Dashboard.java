@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -591,16 +592,23 @@ final class Principale_Dashboard {
      *     zero se la fine è valutata con i prezzi già nel programma (anni chiusi, o anno in corso senza rete)
      * @param daCache le monete della fine che non hanno un prezzo di adesso e sono valutate con l'ultimo prezzo salvato (zero se
      *     {@code prezziIstante} è zero)
+     * @param perGruppo la stessa composizione divisa per gruppo wallet (chiave = il gruppo, {@code "Wallet 04"}, mai l'alias: si
+     *     risolve al momento di mostrarlo). Nasce nello stesso giro di {@code composizione}: la somma dei totali dei gruppi è {@code fine}
      */
     record ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione,
-            long prezziIstante, int daCache) {
+            long prezziIstante, int daCache, Map<String, Composizione> perGruppo) {
+
+        ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione,
+                Map<String, Composizione> perGruppo) {
+            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0, perGruppo);
+        }
 
         ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione) {
-            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0);
+            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0, Map.of());
         }
 
         ValoreAnno ConPrezziIstantanei(long istante, int monetaDaCache) {
-            return new ValoreAnno(inizio, fine, fineAl, senzaPrezzo, negative, composizione, istante, monetaDaCache);
+            return new ValoreAnno(inizio, fine, fineAl, senzaPrezzo, negative, composizione, istante, monetaDaCache, perGruppo);
         }
 
         /** {@code true} se la fine è valutata con i prezzi di adesso. */
@@ -625,6 +633,44 @@ final class Principale_Dashboard {
             for (Posizione p : posizioni) t = t.add(p.valore());
             return t;
         }
+    }
+
+    /**
+     * Le fette della torta per gruppo wallet: un gruppo per fetta, valutato con il totale delle sue monete. Riusa {@link #Fette}: la
+     * posizione di un gruppo ha il nome mostrato al posto della moneta e nessuna quantità.
+     *
+     * @param perGruppo gruppo ({@code "Wallet 04"}) → ciò che possiede
+     * @param nome come si scrive un gruppo (alias compreso), unico per gruppo
+     * @return le fette, i gruppi con valore positivo dal più al meno prezioso
+     */
+    static List<Fetta> FettePerGruppo(Map<String, Composizione> perGruppo, java.util.function.Function<String, String> nome) {
+        return Fette(PosizioniPerGruppo(perGruppo, nome));
+    }
+
+    /**
+     * Come si scrive un gruppo wallet nella torta: {@code "Wallet 04"}, con l'alias se c'è ({@code "Wallet 04 ( Binance )"}). Il nome del
+     * gruppo c'è sempre, quindi due gruppi non hanno mai lo stesso nome.
+     *
+     * @param alias gruppo → alias ({@code DatabaseH2.Pers_GruppoAlias_LeggiTabella}, l'alias è la colonna 1)
+     */
+    static String NomeGruppo(String gruppo, Map<String, String[]> alias) {
+        String[] a = alias == null ? null : alias.get(gruppo);
+        if (a == null || a.length < 2 || a[1] == null || a[1].isBlank()) return gruppo;
+        return gruppo + " ( " + a[1].trim() + " )";
+    }
+
+    /** Un gruppo = una posizione (nome mostrato, nessuna quantità, valore totale), in ordine di valore decrescente e a parità di nome. */
+    static List<Posizione> PosizioniPerGruppo(Map<String, Composizione> perGruppo, java.util.function.Function<String, String> nome) {
+        List<Posizione> l = new ArrayList<>();
+        perGruppo.forEach((g, c) -> {
+            BigDecimal t = c.Totale();
+            if (t.signum() > 0) l.add(new Posizione(nome.apply(g), null, t));
+        });
+        l.sort((x, y) -> {
+            int c = y.valore().compareTo(x.valore());
+            return c != 0 ? c : x.moneta().compareTo(y.moneta());
+        });
+        return l;
     }
 
     /**
@@ -686,8 +732,13 @@ final class Principale_Dashboard {
         //La fine moneta per moneta (stesso giro, stessa regola: la somma e' `fine`) e le monete di cui manca il prezzo di fine
         Map<String, BigDecimal[]> perMoneta = new TreeMap<>();
         Set<String> senzaPrezzoFine = new TreeSet<>();
-        for (List<String[]> righe : righePerGruppo.values()) {
-            for (String[] r : righe) {
+        //Lo stesso, gruppo per gruppo (stessa regola, stesso giro: i totali dei gruppi sommano a `fine`)
+        Map<String, Map<String, BigDecimal[]>> perGruppoMoneta = new TreeMap<>();
+        Map<String, Set<String>> perGruppoSenzaPrezzo = new TreeMap<>();
+        for (Map.Entry<String, List<String[]>> gruppo : righePerGruppo.entrySet()) {
+            Map<String, BigDecimal[]> monetaDelGruppo = perGruppoMoneta.computeIfAbsent(gruppo.getKey(), k -> new TreeMap<>());
+            Set<String> senzaPrezzoDelGruppo = perGruppoSenzaPrezzo.computeIfAbsent(gruppo.getKey(), k -> new TreeSet<>());
+            for (String[] r : gruppo.getValue()) {
                 if (r == null || r.length < 16) continue;
                 String moneta = (r[2] == null || r[2].isBlank() ? r[7] : r[2]) + "";
                 //Un token SCAM non e' un prezzo da cercare: come per i contatori degli errori, non si segnala
@@ -709,6 +760,7 @@ final class Principale_Dashboard {
                         if (!scam) {
                             senzaPrezzo.add(moneta);
                             senzaPrezzoFine.add(moneta);
+                            senzaPrezzoDelGruppo.add(moneta);
                         }
                     } else {
                         fine = fine.add(f);
@@ -719,22 +771,33 @@ final class Principale_Dashboard {
                             BigDecimal q = Importo(r[8]);
                             if (q != null) x[0] = x[0].add(q);
                             x[1] = x[1].add(f);
+                            BigDecimal[] xg = monetaDelGruppo.computeIfAbsent(moneta, k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+                            if (q != null) xg[0] = xg[0].add(q);
+                            xg[1] = xg[1].add(f);
                         }
                     }
                 }
             }
         }
         Composizione composizione = null;
+        Map<String, Composizione> perGruppo = new TreeMap<>();
         if (conFine) {
-            List<Posizione> posizioni = new ArrayList<>();
-            perMoneta.forEach((m, x) -> posizioni.add(new Posizione(m, x[0], x[1])));
-            posizioni.sort((x, y) -> {
-                int c = y.valore().compareTo(x.valore());
-                return c != 0 ? c : x.moneta().compareTo(y.moneta());
-            });
-            composizione = new Composizione(List.copyOf(posizioni), List.copyOf(senzaPrezzoFine));
+            composizione = CostruisciComposizione(perMoneta, senzaPrezzoFine);
+            perGruppoMoneta.forEach((g, m) -> perGruppo.put(g, CostruisciComposizione(m, perGruppoSenzaPrezzo.get(g))));
         }
-        return new ValoreAnno(inizio, conFine ? fine : null, conFine ? fineAl : null, senzaPrezzo.size(), negative.size(), composizione);
+        return new ValoreAnno(inizio, conFine ? fine : null, conFine ? fineAl : null, senzaPrezzo.size(), negative.size(), composizione,
+                Collections.unmodifiableMap(perGruppo));
+    }
+
+    /** Le posizioni (moneta → quantità e valore) in ordine di valore decrescente, a parità per nome. */
+    private static Composizione CostruisciComposizione(Map<String, BigDecimal[]> perMoneta, Set<String> senzaPrezzo) {
+        List<Posizione> posizioni = new ArrayList<>();
+        perMoneta.forEach((m, x) -> posizioni.add(new Posizione(m, x[0], x[1])));
+        posizioni.sort((x, y) -> {
+            int c = y.valore().compareTo(x.valore());
+            return c != 0 ? c : x.moneta().compareTo(y.moneta());
+        });
+        return new Composizione(List.copyOf(posizioni), List.copyOf(senzaPrezzo));
     }
 
     private static BigDecimal Importo(String s) {

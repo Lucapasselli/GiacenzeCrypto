@@ -275,6 +275,50 @@ class Principale_DashboardTest {
     }
 
     @Test
+    void laComposizionePerGruppoTieneLeQuantitaDiOgniGruppoESommaAlValoreDiFine() {
+        Map<String, List<String[]>> righe = new java.util.TreeMap<>();
+        righe.put("Wallet 1", List.<String[]>of(rigaConQuantita("BTC", "0.5", "30000"), rigaConQuantita("ETH", "2", "4000"),
+                rigaConQuantita("DOGE", "-3", "0.0000")));
+        righe.put("Wallet 2", List.<String[]>of(rigaConQuantita("BTC", "0.25", "15000"), rigaConQuantita("SOL", "10", null),
+                rigaConQuantita("DOGE", "5", "1.50")));
+        Principale_Dashboard.ValoreAnno v = Principale_Dashboard.ValoreDaRighe(righe, true, "2024-12-31");
+        Map<String, Principale_Dashboard.Composizione> g = v.perGruppo();
+        assertEquals(java.util.Set.of("Wallet 1", "Wallet 2"), g.keySet());
+        assertEquals(0, bd("34000").compareTo(g.get("Wallet 1").Totale()));
+        assertEquals(0, bd("15001.50").compareTo(g.get("Wallet 2").Totale()));
+        assertEquals(0, v.fine().compareTo(g.values().stream().map(Principale_Dashboard.Composizione::Totale)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)), "i gruppi sommano al riquadro Valore a fine anno");
+        //La stessa moneta in due gruppi: ognuno ha la sua quantità, il totale delle monete le somma
+        assertEquals(0, bd("0.5").compareTo(g.get("Wallet 1").posizioni().get(0).quantita()));
+        assertEquals(0, bd("0.25").compareTo(g.get("Wallet 2").posizioni().get(0).quantita()));
+        assertEquals(List.of("BTC", "ETH"), g.get("Wallet 1").posizioni().stream().map(Principale_Dashboard.Posizione::moneta).toList(),
+                "DOGE vale zero nel gruppo 1: nessuna posizione");
+        //Una moneta senza prezzo si segnala solo nel gruppo che la possiede
+        assertEquals(List.of(), g.get("Wallet 1").senzaPrezzo());
+        assertEquals(List.of("SOL"), g.get("Wallet 2").senzaPrezzo());
+        //I prezzi di adesso riscrivono il record: la divisione per gruppo deve restare
+        assertEquals(g, v.ConPrezziIstantanei(1234L, 1).perGruppo());
+        assertTrue(Principale_Dashboard.ValoreDaRighe(righe, false, null).perGruppo().isEmpty(), "senza fine non c'è niente da dividere");
+    }
+
+    @Test
+    void leFettePerGruppoUsanoIlNomeConAliasEIlTotaleDelGruppo() {
+        Map<String, List<String[]>> righe = new java.util.TreeMap<>();
+        righe.put("Wallet 1", List.<String[]>of(rigaConQuantita("BTC", "1", "300")));
+        righe.put("Wallet 2", List.<String[]>of(rigaConQuantita("BTC", "1", "100"), rigaConQuantita("ETH", "1", "100")));
+        righe.put("Wallet 3", List.<String[]>of(rigaConQuantita("DOGE", "5", "0.0000")));
+        Principale_Dashboard.ValoreAnno v = Principale_Dashboard.ValoreDaRighe(righe, true, "2024-12-31");
+        Map<String, String[]> alias = Map.of("Wallet 2", new String[] {"Wallet 2", "Binance"}, "Wallet 1", new String[] {"Wallet 1", " "});
+        List<Principale_Dashboard.Fetta> fette = Principale_Dashboard.FettePerGruppo(v.perGruppo(), g -> Principale_Dashboard.NomeGruppo(g, alias));
+        assertEquals(List.of("Wallet 1", "Wallet 2 ( Binance )"), fette.stream().map(Principale_Dashboard.Fetta::etichetta).toList(),
+                "un gruppo senza alias (o con alias vuoto) ha il suo nome, un gruppo senza valore non ha una fetta");
+        assertEquals(0, bd("300").compareTo(fette.get(0).valore()));
+        assertEquals(0, bd("200").compareTo(fette.get(1).valore()));
+        assertEquals(0, v.fine().compareTo(fette.stream().map(Principale_Dashboard.Fetta::valore).reduce(BigDecimal.ZERO, BigDecimal::add)));
+        assertEquals("Wallet 9", Principale_Dashboard.NomeGruppo("Wallet 9", null));
+    }
+
+    @Test
     void unTokenScamConUnPrezzoFaPartedelValoreEquindiDellaTorta() {
         //Una sola regola: il riquadro Valore a fine anno conta ogni valore numerico, e la torta lo stesso
         Map<String, List<String[]>> righe = Map.of("Wallet 1", List.of(rigaConQuantita("BTC", "1", "100"), rigaConQuantita("TRUFFA **", "9", "7")));

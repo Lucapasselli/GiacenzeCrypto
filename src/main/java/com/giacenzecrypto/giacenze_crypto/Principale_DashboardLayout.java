@@ -57,7 +57,8 @@ final class Principale_DashboardLayout {
         BARRE_ANNI("Grafico delle plusvalenze e minusvalenze per anno"),
         CAPITALE_MESI("Grafico del capitale nel tempo"),
         PLUSVALENZA_MESI("Grafico della plusvalenza mese per mese"),
-        TORTA_POSSEDIMENTI("Grafico a torta dei possedimenti a fine periodo");
+        TORTA_POSSEDIMENTI("Grafico a torta dei possedimenti a fine periodo"),
+        TORTA_GRUPPI("Grafico a torta dei possedimenti per gruppo wallet");
 
         final String nome;
 

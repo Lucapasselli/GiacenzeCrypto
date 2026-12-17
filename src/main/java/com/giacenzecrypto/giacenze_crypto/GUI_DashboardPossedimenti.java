@@ -37,22 +37,42 @@ final class GUI_DashboardPossedimenti extends JDialog {
      * @param daSelezionare la moneta da evidenziare (quella su cui si è fatto clic), {@code null} per nessuna
      */
     static void Mostra(Window owner, String data, Principale_Dashboard.Composizione composizione, String daSelezionare) {
-        new GUI_DashboardPossedimenti(owner, data, composizione, daSelezionare).setVisible(true);
+        new GUI_DashboardPossedimenti(owner, "Possedimenti cripto al " + data, "Moneta",
+                "Ciò che si possiede alla data, a prezzi di mercato o personalizzati, con tutti i wallet insieme.\n"
+                + "È la stessa somma del riquadro Valore a fine anno.\nClic sull'intestazione per ordinare.", composizione, daSelezionare)
+                .setVisible(true);
     }
 
-    private GUI_DashboardPossedimenti(Window owner, String data, Principale_Dashboard.Composizione composizione, String daSelezionare) {
-        super(owner, "Possedimenti cripto al " + data, ModalityType.APPLICATION_MODAL);
+    /**
+     * Come {@link #Mostra(Window, String, Principale_Dashboard.Composizione, String)} per la torta per gruppo wallet.
+     *
+     * @param gruppo il gruppo di cui si elencano le monete, {@code null} per l'elenco dei gruppi (la fetta <i>Altri</i>)
+     * @param composizione le monete del gruppo, oppure i gruppi (una posizione ciascuno, senza quantità)
+     */
+    static void MostraGruppo(Window owner, String data, String gruppo, Principale_Dashboard.Composizione composizione, String daSelezionare) {
+        boolean elencoGruppi = gruppo == null;
+        new GUI_DashboardPossedimenti(owner, "Possedimenti cripto al " + data + (elencoGruppi ? ", per gruppo wallet" : ", " + gruppo),
+                elencoGruppi ? "Gruppo" : "Moneta",
+                elencoGruppi ? "Ciò che si possiede alla data in ogni gruppo wallet, a prezzi di mercato o personalizzati.\n"
+                        + "La somma è quella del riquadro Valore a fine anno.\nClic sull'intestazione per ordinare."
+                        : "Ciò che si possiede alla data nel gruppo " + gruppo + ", a prezzi di mercato o personalizzati.\n"
+                        + "Clic sull'intestazione per ordinare.",
+                composizione, daSelezionare).setVisible(true);
+    }
+
+    private GUI_DashboardPossedimenti(Window owner, String titolo, String intestazioneNome, String descrizione,
+            Principale_Dashboard.Composizione composizione, String daSelezionare) {
+        super(owner, titolo, ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         String testoSenzaPrezzo = composizione.senzaPrezzo().isEmpty() ? ""
                 : "\nPrezzo non trovato per " + composizione.senzaPrezzo().size() + (composizione.senzaPrezzo().size() == 1 ? " moneta: " : " monete: ")
                 + String.join(", ", composizione.senzaPrezzo()) + ".\nIl loro valore non è nel totale e non è nella torta.";
-        JTextArea testo = GUI_Dashboard.TestoACapo("Ciò che si possiede alla data, a prezzi di mercato o personalizzati, con tutti i wallet insieme.\n"
-                + "È la stessa somma del riquadro Valore a fine anno.\nClic sull'intestazione per ordinare." + testoSenzaPrezzo);
+        JTextArea testo = GUI_Dashboard.TestoACapo(descrizione + testoSenzaPrezzo);
         testo.setBorder(BorderFactory.createEmptyBorder(10, 10, 6, 10));
 
         BigDecimal totale = composizione.Totale();
-        DefaultTableModel modello = new DefaultTableModel(new Object[] {"Moneta", "Quantità", "Valore (euro)", "Quota (%)"}, 0) {
+        DefaultTableModel modello = new DefaultTableModel(new Object[] {intestazioneNome, "Quantità", "Valore (euro)", "Quota (%)"}, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -93,6 +113,10 @@ final class GUI_DashboardPossedimenti extends JDialog {
         });
         int[] larghezze = {200, 200, 150, 100};
         for (int c = 0; c < larghezze.length; c++) tabella.getColumnModel().getColumn(c).setPreferredWidth(larghezze[c]);
+        //Un elenco di gruppi non ha una quantità: la colonna non si mostra (resta nel modello, gli indici non cambiano)
+        if (composizione.posizioni().stream().allMatch(p -> p.quantita() == null)) {
+            tabella.removeColumn(tabella.getColumnModel().getColumn(COL_QUANTITA));
+        }
         if (daSelezionare != null) {
             for (int i = 0; i < modello.getRowCount(); i++) {
                 if (daSelezionare.equals(modello.getValueAt(i, 0))) {
@@ -104,8 +128,9 @@ final class GUI_DashboardPossedimenti extends JDialog {
             }
         }
 
-        JLabel somma = new JLabel(composizione.posizioni().size() + (composizione.posizioni().size() == 1 ? " moneta" : " monete")
-                + ", totale " + Principale_Dashboard.Euro(totale));
+        boolean perGruppo = "Gruppo".equals(intestazioneNome);
+        JLabel somma = new JLabel(composizione.posizioni().size() + (perGruppo ? (composizione.posizioni().size() == 1 ? " gruppo" : " gruppi")
+                : composizione.posizioni().size() == 1 ? " moneta" : " monete") + ", totale " + Principale_Dashboard.Euro(totale));
         somma.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
         JButton chiudi = new JButton("Chiudi");
         Icone.Imposta(chiudi, "Annulla");

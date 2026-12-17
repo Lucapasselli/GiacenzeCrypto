@@ -1,20 +1,31 @@
 package com.giacenzecrypto.giacenze_crypto;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.Window;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.UIManager;
 
 /**
  * Il dettaglio di una riga della scheda <i>Carte</i>: tutto quello che l'elenco sa della riga, una voce per riga (la carta Crypto.com
  * dal suo CSV, la Nexo Card dai CSV di Nexo, i movimenti del registro con le note di ether.fi e MiniPay, spread compreso).
- * Dialogo a codice, senza {@code .form}, di sola lettura.
+ * Dialogo a codice, senza {@code .form}, di sola lettura: intestazione con importo grande, pillole (carta, tipo, categoria), scheda *Note* e scheda
+ * *Nel registro* (scelta dell'utente del 17/12/2026, forma «A»). <i>Copia</i> mette negli appunti il {@link #Testo} completo.
  * Si apre per ogni riga della scheda, anche per i movimenti del registro: lì aggiunge i dati del movimento e un pulsante per aprirne il dettaglio completo.
  */
 final class GUI_CarteDettaglio extends JDialog {
@@ -69,16 +80,34 @@ final class GUI_CarteDettaglio extends JDialog {
     private GUI_CarteDettaglio(Window owner, Principale_Carte.Voce v, String categoria, java.util.List<String[]> extra, Runnable apriMovimento) {
         super(owner, "Dettaglio della spesa con carta", ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        JTextArea testo = new JTextArea(Testo(v, categoria, extra));
-        testo.setEditable(false);
-        testo.setLineWrap(true);
-        testo.setWrapStyleWord(true);
-        testo.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        testo.setCaretPosition(0);
+
+        JPanel pagina = new JPanel();
+        pagina.setLayout(new BoxLayout(pagina, BoxLayout.Y_AXIS));
+        pagina.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
+        Aggiungi(pagina, Intestazione(v), 8);
+        Aggiungi(pagina, Pillole(v, categoria), 12);
+        String[] note = Note(v);
+        if (note.length > 0) Aggiungi(pagina, MascheraUI.Scheda("Note", ElencoNote(note), null), 10);
+        java.util.List<String[]> cripto = Gruppo(extra, true);
+        java.util.List<String[]> movimento = Gruppo(extra, false);
+        if (!cripto.isEmpty() || !movimento.isEmpty()) {
+            JComponent[] colonne = {Griglia(cripto), Griglia(movimento)};
+            Aggiungi(pagina, MascheraUI.Scheda("Nel registro", MascheraUI.Riga(24, colonne, new double[]{1, 1}), null), 10);
+        }
+        JLabel fonte = MascheraUI.EtichettaPiccola(Fonte(v));
+        Aggiungi(pagina, fonte, 0);
+
+        JButton copia = new JButton("Copia");
+        Icone.Imposta(copia, "Copia");
+        copia.setToolTipText("Copia negli appunti tutto il dettaglio, una voce per riga.");
+        String testoCompleto = Testo(v, categoria, extra);
+        copia.addActionListener(e -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                .setContents(new java.awt.datatransfer.StringSelection(testoCompleto), null));
         JButton chiudi = new JButton("Chiudi");
         Icone.Imposta(chiudi, "Annulla");
         chiudi.addActionListener(e -> dispose());
         JPanel pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pulsanti.add(copia);
         if (apriMovimento != null) {
             JButton apri = new JButton("Apri il movimento");
             Icone.Imposta(apri, "Dettagli");
@@ -91,12 +120,156 @@ final class GUI_CarteDettaglio extends JDialog {
         }
         pulsanti.add(chiudi);
         getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(new JScrollPane(testo), BorderLayout.CENTER);
+        JScrollPane scorrimento = new JScrollPane(pagina);
+        scorrimento.setBorder(null);
+        scorrimento.getVerticalScrollBar().setUnitIncrement(16);
+        getContentPane().add(scorrimento, BorderLayout.CENTER);
         getContentPane().add(pulsanti, BorderLayout.SOUTH);
         getRootPane().registerKeyboardAction(e -> dispose(), javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
                 javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
-        setPreferredSize(new Dimension(680, 440));
+        Icone.AdattaIconeAlTema(getContentPane());
+        //Larghezza dai contenuti (da 720 a 1100), altezza quella che serve (al massimo 80% dello schermo): le note vanno a capo,
+        //quindi la loro altezza si conosce solo dopo aver fissato la larghezza
         pack();
+        int larghezza = Math.min(1100, Math.max(720, getWidth()));
+        int massimo = (int) (java.awt.Toolkit.getDefaultToolkit().getScreenSize().height * 0.8);
+        setSize(larghezza, massimo);
+        validate();
+        setSize(larghezza, Math.min(massimo, pagina.getPreferredSize().height + pulsanti.getPreferredSize().height + getInsets().top + getInsets().bottom + 8));
         setLocationRelativeTo(owner);
+    }
+
+    // ------------------------------------------------------------------ pezzi della maschera
+
+    /** Descrizione e data a sinistra, importo grande a destra (rosso per le uscite, verde per le entrate). */
+    private static JPanel Intestazione(Principale_Carte.Voce v) {
+        JPanel sinistra = new JPanel();
+        sinistra.setOpaque(false);
+        sinistra.setLayout(new BoxLayout(sinistra, BoxLayout.Y_AXIS));
+        JTextArea descrizione = GUI_Dashboard.TestoACapo(v.descrizione() == null ? "" : v.descrizione());
+        descrizione.setFont(Ingrandito(descrizione.getFont(), 1.35f, true));
+        descrizione.setAlignmentX(0f);
+        sinistra.add(descrizione);
+        sinistra.add(Box.createVerticalStrut(3));
+        JLabel data = new JLabel(v.data() == null ? "" : v.data());
+        data.setForeground(MascheraUI.ColoreSecondario());
+        data.setAlignmentX(0f);
+        sinistra.add(data);
+
+        JLabel importo = new JLabel(Principale_Dashboard.EuroConSegno(v.importo()));
+        importo.setFont(Ingrandito(importo.getFont(), 1.9f, true));
+        importo.setForeground(v.importo().signum() < 0 ? Colore("Actions.Red", new Color(0xC62828)) : Colore("Actions.Green", new Color(0x2E7D32)));
+        JPanel testa = new JPanel(new BorderLayout(12, 0));
+        testa.setOpaque(false);
+        testa.add(sinistra, BorderLayout.CENTER);
+        testa.add(importo, BorderLayout.EAST);
+        return testa;
+    }
+
+    /** Carta, tipo e categoria (questa evidenziata col colore del tema). */
+    private static JPanel Pillole(Principale_Carte.Voce v, String categoria) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        p.setOpaque(false);
+        p.add(Pillola(v.carta(), false));
+        p.add(Pillola(v.tipo().Etichetta(), false));
+        if (categoria != null && !categoria.isBlank()) p.add(Pillola(categoria, true));
+        return p;
+    }
+
+    private static JLabel Pillola(String testo, boolean evidenziata) {
+        Color accento = UIManager.getColor("Component.accentColor");
+        Color colore = evidenziata && accento != null ? accento : null;
+        JLabel l = new JLabel(testo == null ? "" : testo);
+        l.setFont(l.getFont().deriveFont(Font.PLAIN, l.getFont().getSize2D() * 0.9f));
+        l.setForeground(colore != null ? colore : MascheraUI.ColoreSecondario());
+        l.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(colore != null ? colore : MascheraUI.ColoreBordo(), 1, true),
+                BorderFactory.createEmptyBorder(2, 9, 2, 9)));
+        return l;
+    }
+
+    /** Le note del dettaglio, una per riga con un puntino, a capo se lunghe. */
+    private static JPanel ElencoNote(String[] note) {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        for (String n : note) {
+            JPanel riga = new JPanel(new BorderLayout(6, 0));
+            riga.setOpaque(false);
+            riga.add(new JLabel("\u2022"), BorderLayout.WEST);
+            riga.add(GUI_Dashboard.TestoACapo(n), BorderLayout.CENTER);
+            riga.setAlignmentX(0f);
+            riga.setMaximumSize(new Dimension(Integer.MAX_VALUE, riga.getPreferredSize().height));
+            p.add(riga);
+            p.add(Box.createVerticalStrut(3));
+        }
+        return p;
+    }
+
+    /** Coppie etichetta e valore su due colonne allineate. */
+    private static JPanel Griglia(java.util.List<String[]> coppie) {
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setOpaque(false);
+        int y = 0;
+        for (String[] e : coppie) {
+            GridBagConstraints g = new GridBagConstraints();
+            g.gridy = y++;
+            g.anchor = GridBagConstraints.NORTHWEST;
+            g.insets = new Insets(2, 0, 2, 16);
+            JLabel nome = new JLabel(e[0]);
+            nome.setForeground(MascheraUI.ColoreSecondario());
+            p.add(nome, g);
+            g.gridx = 1;
+            g.weightx = 1;
+            g.fill = GridBagConstraints.HORIZONTAL;
+            g.insets = new Insets(2, 0, 2, 0);
+            //Una riga sola: un identificativo lungo andato a capo in mezzo alla parola non si legge
+            JLabel valore = new JLabel(e[1]);
+            valore.setToolTipText(e[1]);
+            p.add(valore, g);
+        }
+        return p;
+    }
+
+    /** I dati del movimento nel registro: da una parte la cripto e i prezzi, dall'altra il movimento. */
+    static java.util.List<String[]> Gruppo(java.util.List<String[]> extra, boolean cripto) {
+        java.util.List<String[]> r = new java.util.ArrayList<>();
+        for (String[] e : extra) {
+            boolean èCripto = e[0].startsWith("Cripto") || e[0].startsWith("Prezzo") || e[0].startsWith("Valore") || e[0].startsWith("Commissioni");
+            if (èCripto == cripto) r.add(e);
+        }
+        return r;
+    }
+
+    /** @return le parti del dettaglio, una per nota (vuoto se non ce n'è) */
+    static String[] Note(Principale_Carte.Voce v) {
+        String d = v.dettaglio() == null ? "" : v.dettaglio().trim();
+        if (d.isEmpty()) return new String[0];
+        String[] parti = d.split(" \\| ");
+        for (int i = 0; i < parti.length; i++) parti[i] = parti[i].trim();
+        return parti;
+    }
+
+    static String Fonte(Principale_Carte.Voce v) {
+        return v.carta() != null && v.carta().equals(Principale_Carte.CARTA_CRYPTOCOM)
+                ? "Fonte: file CSV della carta Crypto.com (l'orario è in UTC, come nel file)"
+                : v.carta() != null && v.carta().equals(Principale_Carte.CARTA_NEXO) ? "Fonte: CSV di Nexo conservati fra i documenti di origine"
+                : "Fonte: movimento del registro";
+    }
+
+    private static void Aggiungi(JPanel pagina, JComponent c, int dopo) {
+        c.setAlignmentX(0f);
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
+        pagina.add(c);
+        pagina.add(Box.createVerticalStrut(dopo));
+    }
+
+    private static Font Ingrandito(Font f, float scala, boolean grassetto) {
+        return f.deriveFont(grassetto ? Font.BOLD : Font.PLAIN, f.getSize2D() * scala);
+    }
+
+    private static Color Colore(String chiave, Color ripiego) {
+        Color c = UIManager.getColor(chiave);
+        return c != null ? c : ripiego;
     }
 }

@@ -123,6 +123,7 @@ final class GUI_Dashboard extends JPanel {
     private final Grafico grafico = new Grafico(this::SelezionaAnno, this::ApriTransazioni);
     private final GUI_DashboardAndamento andamento = new GUI_DashboardAndamento();
     private final GUI_DashboardTorta torta = new GUI_DashboardTorta();
+    private final GUI_DashboardTorta tortaGruppi = new GUI_DashboardTorta(true);
 
     private Principale_Dashboard.Riepilogo riepilogo;
     private Principale_Errori.Contatori errori;
@@ -296,6 +297,7 @@ final class GUI_Dashboard extends JPanel {
             case CAPITALE_MESI -> andamento.RiquadroCapitale();
             case PLUSVALENZA_MESI -> andamento.RiquadroPlusvalenza();
             case TORTA_POSSEDIMENTI -> torta.Riquadro();
+            case TORTA_GRUPPI -> tortaGruppi.Riquadro();
         };
     }
 
@@ -763,7 +765,8 @@ final class GUI_Dashboard extends JPanel {
         int annoValore = Principale_Dashboard.AnnoValore(annoScelto, oggi);
         boolean riquadriValore = annoScelto != 0 && (visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_INIZIO)
                 || visibili.contains(Principale_DashboardLayout.Riquadro.VALORE_FINE));
-        boolean tortaVisibile = Principale_DashboardLayout.Visibili(sceltaGrafici).contains(Principale_DashboardLayout.Grafico.TORTA_POSSEDIMENTI);
+        boolean tortaVisibile = Principale_DashboardLayout.Visibili(sceltaGrafici).contains(Principale_DashboardLayout.Grafico.TORTA_POSSEDIMENTI)
+                || Principale_DashboardLayout.Visibili(sceltaGrafici).contains(Principale_DashboardLayout.Grafico.TORTA_GRUPPI);
         //Un valore con i prezzi di adesso piu' vecchio di dieci minuti si chiede di nuovo (resta a video quello vecchio finche' non arriva il nuovo):
         //e' il momento in cui i prezzi in memoria sono scaduti, quindi la richiesta li scarica di nuovo
         Principale_Dashboard.ValoreAnno attuale = valori.get(annoValore);
@@ -828,11 +831,16 @@ final class GUI_Dashboard extends JPanel {
         Principale_Dashboard.ValoreAnno v = valori.get(annoValore);
         if (v == null) {
             String motivo = rimandati.get(annoValore);
-            torta.Messaggio(motivo != null ? motivo + ". Premi Aggiorna o riseleziona l'anno" : "Calcolo in corso, cerco i prezzi");
+            String messaggio = motivo != null ? motivo + ". Premi Aggiorna o riseleziona l'anno" : "Calcolo in corso, cerco i prezzi";
+            torta.Messaggio(messaggio);
+            tortaGruppi.Messaggio(messaggio);
         } else if (v.composizione() == null) {
             torta.Messaggio("Anno appena iniziato");
+            tortaGruppi.Messaggio("Anno appena iniziato");
         } else {
-            torta.Imposta(v.composizione(), v.fineAl(), v.ConPrezziDiAdesso() ? v.prezziIstante() : 0, v.daCache());
+            long istante = v.ConPrezziDiAdesso() ? v.prezziIstante() : 0;
+            torta.Imposta(v.composizione(), v.fineAl(), istante, v.daCache());
+            tortaGruppi.Imposta(v.composizione(), v.perGruppo(), v.fineAl(), istante, v.daCache());
         }
     }
 

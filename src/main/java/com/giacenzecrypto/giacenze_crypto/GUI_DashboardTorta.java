@@ -18,7 +18,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
@@ -26,6 +28,9 @@ import javax.swing.UIManager;
 
 /**
  * Il grafico a torta dei possedimenti cripto a fine periodo, un riquadro della Dashboard ({@link Principale_DashboardLayout.Grafico#TORTA_POSSEDIMENTI}).
+ * La stessa classe disegna anche la torta <b>per gruppo wallet</b> ({@link Principale_DashboardLayout.Grafico#TORTA_GRUPPI}): una fetta per
+ * gruppo (con il suo alias), valutato con il totale delle sue monete, e un clic apre le monete di quel gruppo. Cambiano solo i testi, le
+ * fette e il clic: il disegno, i colori e il comportamento del mouse sono gli stessi.
  *
  * <p>Non calcola niente: riceve la {@link Principale_Dashboard.Composizione} dell'anno già valutata (la stessa che somma al riquadro
  * <i>Valore a fine anno</i>) e la divide in fette con {@link Principale_Dashboard#Fette}. Con il mouse sopra una fetta (o la sua riga
@@ -52,13 +57,26 @@ final class GUI_DashboardTorta {
     private static final int MONETE_NEL_SUGGERIMENTO = 10;
 
     private final Torta torta = new Torta();
-    private final JTextArea titolo = GUI_Dashboard.TestoACapo("Possedimenti cripto a fine periodo");
+    private final boolean perGruppo;
+    private final String titoloBase;
+    private final JTextArea titolo;
     private final JTextArea nota = GUI_Dashboard.TestoACapo(" ");
     private final JPanel riquadro = new JPanel(new BorderLayout(0, 4));
     private Principale_Dashboard.Composizione composizione;
+    /** Solo per gruppo: ciò che possiede ogni gruppo ({@code "Wallet 04"}) e come il gruppo è scritto nelle fette. */
+    private Map<String, Principale_Dashboard.Composizione> composizioneGruppi = Map.of();
+    private final Map<String, String> gruppoDaNome = new HashMap<>();
     private String data = "";
 
     GUI_DashboardTorta() {
+        this(false);
+    }
+
+    /** @param perGruppo {@code true} per la torta divisa per gruppo wallet, {@code false} per quella delle monete */
+    GUI_DashboardTorta(boolean perGruppo) {
+        this.perGruppo = perGruppo;
+        this.titoloBase = perGruppo ? "Possedimenti cripto per gruppo wallet" : "Possedimenti cripto a fine periodo";
+        this.titolo = GUI_Dashboard.TestoACapo(titoloBase);
         riquadro.add(titolo, BorderLayout.NORTH);
         riquadro.add(torta, BorderLayout.CENTER);
         riquadro.add(nota, BorderLayout.SOUTH);
@@ -72,7 +90,8 @@ final class GUI_DashboardTorta {
     /** Al posto della torta c'è un messaggio: valore in calcolo, rimandato, anno appena iniziato. */
     void Messaggio(String testo) {
         composizione = null;
-        titolo.setText("Possedimenti cripto a fine periodo");
+        composizioneGruppi = Map.of();
+        titolo.setText(titoloBase);
         nota.setText(" ");
         torta.Imposta(List.of(), testo);
     }
@@ -85,13 +104,34 @@ final class GUI_DashboardTorta {
      * @param daCache le monete senza un prezzo di adesso, valutate con l'ultimo prezzo salvato
      */
     void Imposta(Principale_Dashboard.Composizione nuova, String fineAl, long prezziIstante, int daCache) {
+        Imposta(nuova, Map.of(), fineAl, prezziIstante, daCache);
+    }
+
+    /**
+     * Come {@link #Imposta(Principale_Dashboard.Composizione, String, long, int)}; la torta per gruppo divide {@code nuova} nei gruppi di
+     * {@code gruppi} (gruppo, {@code "Wallet 04"} → ciò che possiede), la torta delle monete li ignora.
+     */
+    void Imposta(Principale_Dashboard.Composizione nuova, Map<String, Principale_Dashboard.Composizione> gruppi, String fineAl,
+            long prezziIstante, int daCache) {
         composizione = nuova;
+        composizioneGruppi = gruppi;
+        List<Principale_Dashboard.Fetta> fette;
+        int n;
+        gruppoDaNome.clear();
+        if (perGruppo) {
+            Map<String, String[]> alias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
+            for (String g : gruppi.keySet()) gruppoDaNome.put(Principale_Dashboard.NomeGruppo(g, alias), g);
+            fette = Principale_Dashboard.FettePerGruppo(gruppi, g -> Principale_Dashboard.NomeGruppo(g, alias));
+            n = Principale_Dashboard.PosizioniPerGruppo(gruppi, g -> g).size();
+        } else {
+            fette = Principale_Dashboard.Fette(nuova.posizioni());
+            n = nuova.posizioni().size();
+        }
         LocalDate giorno = LocalDate.parse(fineAl);
         data = giorno.format(FORMATO_DATA);
         boolean inCorso = !fineAl.endsWith("-12-31");
-        int n = nuova.posizioni().size();
         boolean adesso = prezziIstante > 0;
-        String quando = "Possedimenti cripto al " + data + (inCorso ? (adesso ? ", prezzi di adesso (" + PrezziIstantanei.OraDi(prezziIstante) + ")"
+        String quando = (perGruppo ? "Possedimenti cripto per gruppo wallet al " : "Possedimenti cripto al ") + data + (inCorso ? (adesso ? ", prezzi di adesso (" + PrezziIstantanei.OraDi(prezziIstante) + ")"
                 : ", anno in corso") : "");
         boolean mancanoPrezzi = !nuova.senzaPrezzo().isEmpty();
         if (n == 0) {
@@ -99,9 +139,11 @@ final class GUI_DashboardTorta {
             titolo.setText(quando + (mancanoPrezzi ? ": nessuna moneta con un prezzo.\nSi usano i prezzi già nel programma, di mercato o personalizzati."
                     : ": nessun possedimento."));
         } else {
-            titolo.setText(quando + ": " + Principale_Dashboard.Euro(nuova.Totale()) + " in " + n + (n == 1 ? " moneta" : " monete")
-                    + ".\n" + (adesso ? "A prezzi di adesso o personalizzati" : "A prezzi di mercato o personalizzati") + ", con tutti i wallet insieme."
-                    + "\nUn clic su una fetta apre l'elenco completo.");
+            String unita = perGruppo ? (n == 1 ? " gruppo" : " gruppi") : (n == 1 ? " moneta" : " monete");
+            titolo.setText(quando + ": " + Principale_Dashboard.Euro(nuova.Totale()) + " in " + n + unita
+                    + ".\n" + (adesso ? "A prezzi di adesso o personalizzati" : "A prezzi di mercato o personalizzati")
+                    + (perGruppo ? ", un gruppo wallet per fetta." : ", con tutti i wallet insieme.")
+                    + (perGruppo ? "\nUn clic su una fetta apre le monete del gruppo." : "\nUn clic su una fetta apre l'elenco completo."));
         }
         List<String> senza = nuova.senzaPrezzo();
         String notaSenza = senza.isEmpty() ? "" : "Prezzo non trovato per " + senza.size() + (senza.size() == 1 ? " moneta" : " monete")
@@ -110,7 +152,7 @@ final class GUI_DashboardTorta {
                 + " un prezzo di adesso e " + (daCache == 1 ? "è valutata" : "sono valutate") + " con l'ultimo prezzo salvato." : "";
         String notaTutta = (notaSenza + (notaSenza.isEmpty() || notaCache.isEmpty() ? "" : "\n") + notaCache).trim();
         nota.setText(notaTutta.isEmpty() ? " " : notaTutta);
-        torta.Imposta(Principale_Dashboard.Fette(nuova.posizioni()), n == 0 ? (mancanoPrezzi ? "Nessun prezzo per i possedimenti di questa data"
+        torta.Imposta(fette, n == 0 ? (mancanoPrezzi ? "Nessun prezzo per i possedimenti di questa data"
                 : "Nessun possedimento a questa data") : null);
     }
 
@@ -119,9 +161,30 @@ final class GUI_DashboardTorta {
         return String.join(", ", nomi.subList(0, massimo)) + " e altre " + (nomi.size() - massimo);
     }
 
-    private void ApriElenco(String moneta) {
+    /** Il clic su una fetta: l'elenco delle monete (selezionata quella cliccata), per gruppo quello delle monete del gruppo o dei gruppi di <i>Altri</i>. */
+    private void ApriElenco(Principale_Dashboard.Fetta fetta) {
         if (composizione == null) return;
-        GUI_DashboardPossedimenti.Mostra(SwingUtilities.getWindowAncestor(torta), data, composizione, moneta);
+        java.awt.Window finestra = SwingUtilities.getWindowAncestor(torta);
+        if (!perGruppo) {
+            GUI_DashboardPossedimenti.Mostra(finestra, data, composizione, fetta.contenute().get(0).moneta());
+            return;
+        }
+        if (fetta.altri()) {
+            //Altri: i gruppi che la compongono, uno per riga
+            GUI_DashboardPossedimenti.MostraGruppo(finestra, data, null,
+                    new Principale_Dashboard.Composizione(Principale_Dashboard.PosizioniPerGruppo(composizioneGruppi,
+                            g -> NomeDelGruppo(g)), List.of()), null);
+            return;
+        }
+        String nome = fetta.contenute().get(0).moneta();
+        Principale_Dashboard.Composizione delGruppo = composizioneGruppi.get(gruppoDaNome.get(nome));
+        if (delGruppo != null) GUI_DashboardPossedimenti.MostraGruppo(finestra, data, nome, delGruppo, null);
+    }
+
+    /** Il nome mostrato di un gruppo, quello delle fette. */
+    private String NomeDelGruppo(String gruppo) {
+        for (Map.Entry<String, String> e : gruppoDaNome.entrySet()) if (e.getValue().equals(gruppo)) return e.getKey();
+        return gruppo;
     }
 
     /** Il testo di un suggerimento HTML non deve poter aprire un tag: un nome di token arriva da fuori. */
@@ -170,8 +233,7 @@ final class GUI_DashboardTorta {
                 public void mouseClicked(MouseEvent e) {
                     int i = Indice(e.getX(), e.getY());
                     if (i < 0 || i >= fette.size()) return;
-                    Principale_Dashboard.Fetta f = fette.get(i);
-                    ApriElenco(f.contenute().get(0).moneta());
+                    ApriElenco(fette.get(i));
                 }
             };
             addMouseListener(mouse);
@@ -230,6 +292,13 @@ final class GUI_DashboardTorta {
                 return sb.append("<br><br><i>Clic per l'elenco completo</i></html>").toString();
             }
             Principale_Dashboard.Posizione p = f.contenute().get(0);
+            if (perGruppo) {
+                Principale_Dashboard.Composizione c = composizioneGruppi.get(gruppoDaNome.get(p.moneta()));
+                int monete = c == null ? 0 : c.posizioni().size();
+                return "<html><b>" + Pulito(p.moneta()) + "</b><br>" + monete + (monete == 1 ? " moneta" : " monete")
+                        + "<br>Valore " + Principale_Dashboard.Euro(p.valore()) + "<br>Quota " + quota
+                        + "<br><i>Clic per le monete del gruppo</i></html>";
+            }
             return "<html><b>" + Pulito(p.moneta()) + "</b><br>Quantità " + Principale_Dashboard.Quantita(p.quantita())
                     + "<br>Valore " + Principale_Dashboard.Euro(p.valore()) + "<br>Quota " + quota
                     + "<br><i>Clic per l'elenco completo</i></html>";

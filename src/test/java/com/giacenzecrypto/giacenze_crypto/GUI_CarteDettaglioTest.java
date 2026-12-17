@@ -61,6 +61,24 @@ class GUI_CarteDettaglioTest {
     }
 
     @Test
+    void leNoteSonoUnaPerParteEVuoteSenzaDettaglio() {
+        Principale_Carte.Voce con = new Principale_Carte.Voce(Principale_Carte.CARTA_NEXO, "2026-03-05 10:30:00",
+                Principale_Carte.Tipo.COMMISSIONE, "Commissione", new BigDecimal("-0.10"), "addebito 1 EUR |  spread 0.5 EUR ", null);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new String[]{"addebito 1 EUR", "spread 0.5 EUR"}, GUI_CarteDettaglio.Note(con));
+        assertTrue(GUI_CarteDettaglio.Note(con.ConDettaglio("")).length == 0);
+        assertTrue(GUI_CarteDettaglio.Note(con.ConDettaglio(null)).length == 0);
+    }
+
+    @Test
+    void idatiDelRegistroSiDividonoInCriptoEMovimento() {
+        java.util.List<String[]> extra = java.util.List.of(new String[]{"Wallet", "w"}, new String[]{"Cripto spesa", "1 BTC"},
+                new String[]{"Prezzo unitario nel registro (euro)", "2"}, new String[]{"Valore in euro nel registro", "2,00"},
+                new String[]{"Commissioni collegate", "x"}, new String[]{"Identificativo esterno", "id"});
+        assertTrue(GUI_CarteDettaglio.Gruppo(extra, true).size() == 4);
+        assertTrue(GUI_CarteDettaglio.Gruppo(extra, false).size() == 2);
+    }
+
+    @Test
     void unMovimentoNulloNonDaDettagliAggiuntivi() {
         assertTrue(Principale_Carte.DettagliMovimento(null, id -> null).isEmpty());
     }

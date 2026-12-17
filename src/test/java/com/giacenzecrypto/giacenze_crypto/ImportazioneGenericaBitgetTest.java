@@ -135,4 +135,50 @@ class ImportazioneGenericaBitgetTest {
         assertEquals("PC", categoria(movs.get(0)),
                 "l'API chiama 'Automatic withdrawal' le stesse righe: CSV e API devono dare la stessa forma");
     }
+
+    /** Riga con importo 0 e la fee (negativa, come nell'export) nella sua colonna. */
+    private static String[] rigaFee(String order, String date, String coin, String type, String fee) {
+        return new String[]{order, date, coin, type, "0", fee, "0", "5.00"};
+    }
+
+    @Test
+    void transactionFeeDeduct_commissioneInBgb_nonPiuScartata() throws Exception {
+        List<String[]> righe = new ArrayList<>();
+        righe.add(rigaFee("30", "2025-03-11 07:40:33", "BGB", "Transaction fee deduct", "-0.25"));
+
+        Importazioni.AzzeraContatori();
+        List<String[]> movs = importa(righe, bitget());
+        assertEquals(0, Importazioni.TrasazioniSconosciute, "non scartata come causale sconosciuta");
+        assertEquals(1, movs.size(), "solo la commissione, nessun movimento a importo zero");
+        String[] m = movs.get(0);
+        assertEquals("CM", categoria(m));
+        assertEquals("BGB", m[8]);
+        assertEquals(0, new BigDecimal(m[10]).compareTo(new BigDecimal("-0.25")),
+                "il BGB esce dalla giacenza della sola fee");
+    }
+
+    @Test
+    void transactionFeeDeduct_nelloStessoSecondoDiUnoScambio_restaUnaCommissione() throws Exception {
+        List<String[]> righe = new ArrayList<>();
+        righe.add(riga("41", "2025-03-11 07:40:33", "ETH", "Buy", "0.5"));
+        righe.add(riga("40", "2025-03-11 07:40:33", "USDT", "Sell", "-1000"));
+        righe.add(rigaFee("42", "2025-03-11 07:40:33", "BGB", "Transaction fee deduct", "-0.25"));
+
+        Importazioni.AzzeraContatori();
+        List<String[]> movs = importa(righe, bitget());
+        assertEquals(0, Importazioni.TrasazioniSconosciute);
+        int commissioni = 0;
+        BigDecimal bgb = BigDecimal.ZERO;
+        for (String[] m : movs) {
+            if ("CM".equals(categoria(m))) {
+                commissioni++;
+                assertEquals("BGB", m[8]);
+                bgb = bgb.add(new BigDecimal(m[10]));
+            }
+        }
+        assertEquals(1, commissioni);
+        assertEquals(0, bgb.compareTo(new BigDecimal("-0.25")));
+        assertEquals(1, movs.stream().filter(m -> "SC".equals(categoria(m))).count(),
+                "lo scambio resta uno, la fee non lo altera");
+    }
 }

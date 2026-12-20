@@ -17,6 +17,7 @@ title: Guida ai righi, ai crediti e al modello F24
   - [Da dove nascono debiti e crediti e dove vanno l'anno dopo](#origini)
 - [Parte 3, i casi studio](#casi)
 - [Parte 4, gestirli nel programma](#programma)
+- [Parte 5, chi presenta il modello 730](#730)
 - [Punti che le fonti non chiariscono](#aperti)
 - [Glossario](#glossario)
 - [Le fonti](#fonti)
@@ -29,7 +30,7 @@ Tutti i numeri degli esempi sono inventati. I calcoli sono stati controllati con
 
 **Che cosa è una regola e che cosa è una lettura.** Quando la guida dice «le istruzioni dicono» riporta un testo ufficiale. Quando una regola è una deduzione dal testo la guida scrive **Lettura** e la ritrovi nei [punti che le fonti non chiariscono](#aperti).
 
-**Ambito.** La guida riguarda una persona fisica residente che presenta il modello Redditi Persone fisiche, in regime dichiarativo, per gli anni d'imposta dal 2023 al 2025. Gli esempi usano il 2025, con la dichiarazione presentata nel 2026. Dal 2026 l'imposta sulle plusvalenze ha due aliquote e i righi cambiano: il programma non li calcola e la guida non li tratta. Restano fuori anche il modello 730 con il sostituto d'imposta, i contribuenti con partita IVA soggetti agli ISA e la rateazione.
+**Ambito.** La guida riguarda una persona fisica residente che presenta il modello Redditi Persone fisiche, in regime dichiarativo, per gli anni d'imposta dal 2023 al 2025. Gli esempi usano il 2025, con la dichiarazione presentata nel 2026. Dal 2026 l'imposta sulle plusvalenze ha due aliquote e i righi cambiano: il programma non li calcola e la guida non li tratta. Chi presenta il modello 730 usa i quadri T e W al posto di RT e RW: le imposte, i codici e le scadenze sono gli stessi, e le differenze sono nella [parte 5](#730). Restano fuori i contribuenti con partita IVA soggetti agli ISA e la rateazione.
 
 **Non è consulenza fiscale.** La guida descrive come funzionano le regole ufficiali e come le applica il programma. Prima di un versamento o di una compensazione conviene riscontrare gli importi con un professionista.
 
@@ -85,6 +86,13 @@ L'**acconto del bollo** si calcola sull'imposta dell'anno prima, cioè su RW8 co
 | sotto 52 euro | non è dovuto |
 | da 52 euro a 257,51 euro | un solo acconto, il 100%, al 30 novembre con il codice 1729 |
 | da 257,52 euro in poi | il 40% al 30 giugno con il codice 1728 e il 60% al 30 novembre con il codice 1729 |
+
+**Lettura.** La Risoluzione 10/E del 2024 chiama il 1728 «Acconto I rata» e il 1729 «Acconto II rata», e non dice quale codice usa l'acconto versato in una sola volta. La guida e il programma usano il 1729, per due motivi:
+
+- le istruzioni di RW8 dicono che il bollo si versa con le stesse modalità dell'Irpef, anche per l'acconto, e l'acconto unico dell'Irpef si versa al 30 novembre, la scadenza della seconda rata
+- per l'Irpef il codice della seconda rata, il 4034, si chiama «Acconto seconda rata o unica soluzione»
+
+La Risoluzione 10/E usa le parole «unica soluzione» anche per il 1728 e il 1727, con il campo rateazione `0101`. Lì vuol dire un versamento senza rate mensili, non un solo acconto al posto di due. Chi legge quella frase può concludere che l'acconto unico va con il 1728: è l'origine probabile delle fonti che lo dicono.
 
 ### Il modello F24 {#f24}
 
@@ -219,6 +227,8 @@ Gli anni cambiano i nomi dei righi. Il **2023** sta nella sezione II-B del modul
 | 6 | l'imposta a credito, se l'operazione è negativa. Va in RX27 colonna 2 |
 
 **RX20, RX21 e RX27.** Nella colonna 1 vanno RT74, RT90 e RW8 colonna 5. Nella colonna 2 vanno RT111 colonna 3, RT112 colonna 3 e RW8 colonna 6. Le colonne 3, 4 e 5 le compili tu secondo quanto hai pagato e quello che vuoi fare del credito.
+
+**Chi compila il quadro RX.** Il quadro RX fa parte del modello Redditi PF, e lo compila chi presenta la dichiarazione, tu o chi la prepara per te. Nessuno lo aggiunge dopo la presentazione. Le colonne 1 e 2 copiano righi di altri quadri, e un programma di compilazione può riportarle da solo. La colonna 3 dipende da quanto hai versato davvero, che la dichiarazione non conosce. Le colonne 4 e 5 sono una tua scelta. Nel modello 730 il quadro RX non c'è (vedi la [parte 5](#730)).
 
 ### Da dove nascono debiti e crediti e dove vanno l'anno dopo {#origini}
 
@@ -553,7 +563,57 @@ Le risposte si scrivono solo se l'archiviazione riesce. *Continua senza salvare*
 - **Non chiede il rimborso** e non compila la richiesta di accredito.
 - **Non verifica il visto di conformità** né il limite di 5.000 euro o di 2.000.000 euro.
 - **Non sa se l'Agenzia ha rettificato** una dichiarazione già presentata.
-- **Non calcola il 2026**, con le due aliquote, né il 730.
+- **Non calcola il 2026**, con le due aliquote, né il prospetto 730-3 del modello 730 (vedi la [parte 5](#730)).
+
+## Parte 5, chi presenta il modello 730 {#730}
+
+Il modello 730 ha il quadro **T** al posto di RT e il quadro **W** al posto di RW. Le tre imposte, i codici tributo, le scadenze, la maggiorazione dello 0,40% e le regole dell'F24 della parte 1 restano gli stessi. Cambiano tre cose: chi fa i conti, dove finiscono i crediti, e il quadro RX, che nel 730 non c'è.
+
+### Quale modello per quale anno {#730-anni}
+
+| Anno d'imposta | Bollo | Plusvalenze cripto e derivati |
+|---|---|---|
+| 2023 (730/2024) | quadro W | il 730 non ha il quadro T. Le istruzioni dicono di presentare in aggiunta il quadro RT del modello Redditi PF 2024 |
+| 2024 e 2025 (730/2025 e 730/2026) | quadro W | quadro T, sezione V per le cripto e sezione II per i derivati |
+
+I righi hanno gli stessi numeri del modello Redditi PF: T41, T43, T45, T105, T111 e T112 corrispondono a RT41, RT43, RT45, RT105, RT111 e RT112, e W8 corrisponde a RW8.
+
+### Chi fa i conti {#730-conti}
+
+- **Nel quadro T scrivi solo i dati.** Per le cripto del 2025: T41 (corrispettivi e costi), T43 (le minusvalenze degli anni prima, da T105 del 730 o da RT105 del Redditi PF dell'anno prima) e T45 (l'eccedenza d'imposta dell'anno prima). Il quadro T non ha i righi RT88, RT89 e RT90.
+- **L'imposta la calcola chi presta l'assistenza fiscale**, cioè il sostituto, il CAF o il professionista, e la mostra nel prospetto di liquidazione **730-3**. Con il 730 precompilato l'esito della liquidazione e il 730-3 li mostra l'Agenzia nella dichiarazione precompilata.
+- **La perdita dell'anno non la scrivi tu.** La mostra il 730-3 (nel 730-3/2025 era il rigo 150 colonna 5), e l'anno dopo va in T105.
+- **Nel rigo W8 scrivi solo le colonne 2, 3 e 4**: il credito dell'anno prima, la parte già compensata in F24 e gli acconti versati con il 1728 e il 1729. Il debito e il credito dell'anno li calcola il prospetto.
+
+### Come si paga {#730-pagamento}
+
+- **Il sostituto non trattiene queste imposte.** Le istruzioni elencano le somme che il datore di lavoro o l'ente pensionistico trattiene in busta paga: Irpef, addizionali, cedolare secca e poche altre. Le imposte sulle cripto non ci sono.
+- **Si pagano con il modello F24**, anche se c'è un sostituto. Per le imposte dei quadri T e W, se c'è un debito, il CAF o il professionista trasmette l'F24 per via telematica oppure te lo consegna compilato entro il decimo giorno prima della scadenza. Le scadenze sono quelle del modello Redditi PF. Con il 730 precompilato presentato da solo, l'F24 si paga online o si stampa dal sito dell'Agenzia.
+- **I crediti si usano prima contro gli stessi debiti.** Per pagare un debito delle imposte dei quadri T e W, chi presta l'assistenza usa prima i crediti di quelle stesse imposte, e per quello che resta i crediti di Irpef, addizionali e cedolare secca.
+- **Gli acconti del bollo** seguono le stesse fasce e gli stessi codici della parte 1, e il 730-3 li calcola. Nel rigo **F6** la colonna 8 dice di non versare l'acconto dell'imposta sulle cripto-attività e la colonna 9 indica una somma minore da versare con l'F24.
+
+### I crediti {#730-crediti}
+
+- **Il credito paga prima i debiti delle stesse imposte.** Chi presta l'assistenza lo usa nell'F24 contro i debiti delle imposte dei quadri M, T e W, come visto sopra.
+- **La parte che resta la rimborsa l'Agenzia delle entrate**, non il sostituto, se non la destini alla compensazione. Lo dicono le istruzioni per le imposte dei quadri M, T e W.
+- **Per usare quella parte in F24 su altre imposte c'è il rigo I2.** Nella casella 1 scrivi quanto vuoi usare, oppure barri la casella 2 per usarlo tutto, e allora non si rimborsa. L'importo che puoi usare davvero è nel 730-3, nei righi da 507 a 529, con il codice tributo e l'anno di riferimento da scrivere nell'F24.
+- **L'anno dopo, il credito del bollo** va in W8 colonna 2. Le istruzioni lo prendono dal rigo 301 colonna 7 del 730-3 dell'anno prima, oppure da RX27 colonna 5 del modello Redditi PF. La parte già usata in F24 va in colonna 3, come nel [caso 6](#caso-6).
+- **Il credito delle plusvalenze cripto** va in T45 e in T112 colonna 1, ma per tutti e due le istruzioni citano solo RX21 colonna 5 del modello Redditi PF. Vedi i [punti aperti](#aperti).
+- **Un versamento in eccesso** si indica nel rigo **F14**, con il codice 14 per le plusvalenze cripto e il codice 1, che le istruzioni chiamano «imposta sostitutiva su cripto-attività», per il bollo. Nel Redditi PF è RX colonna 3.
+
+### I casi 5 e 6 con il 730 {#730-casi}
+
+**Caso 5.** Nel 730/2026 il contribuente scrive in W8 colonna 4 i 60 euro dell'acconto 1729 del 2025. Il 730-3 mostra il saldo 2025 di 240 euro e gli acconti 2026 di 120 e 180 euro. L'F24 del 30 giugno 2026 ha gli stessi righi del caso 5 (1727 per 240,00 e 1728 per 120,00), più il 1715 se c'è un'imposta sulle plusvalenze. Lo prepara chi presta l'assistenza.
+
+**Caso 6.** Il credito di 40 euro del 2025 è nel 730-3, e il 30 giugno 2026 c'è da versare il primo acconto del bollo, 120 euro con il 1728. Chi presta l'assistenza usa il credito contro quel debito, quindi l'F24 è quello della strada B: 120,00 a debito, 40,00 a credito, saldo 80,00. Non resta nulla da rimborsare. L'anno dopo W8 riporta 40 in colonna 2 e 40 in colonna 3, come nella strada B.
+
+**Lettura.** Le istruzioni dicono che il credito paga prima «gli eventuali importi a debito» delle imposte dei quadri T e W, senza dire in modo esplicito se fra questi c'è l'acconto. La guida lo conta, perché l'acconto del bollo lo calcola il 730-3 e si versa con l'F24 (rigo F6 colonna 9).
+
+### Nel programma {#730-programma}
+
+- **Il programma prepara i PDF dei quadri W e T** accanto a quelli di RW e RT (vedi la [stampa del quadro W/RW](opzioni-calcolo-rw.html#stampa-del-quadro) e i [derivati nei quadri T e RT](calcolo-plusvalenze-opzioni.html#derivati-quadri)).
+- **Le schede Riporti e Versamenti usano i nomi dei righi RT e RW.** Con il 730 i numeri sono gli stessi (T43, T45, W8 colonne 2 e 3). Il debito che la scheda Versamenti ricava da RT90 è quello che il 730-3 dovrebbe mostrare: riscontralo con il prospetto, che è il documento che conta.
+- **L'F24 lo prepara chi presta l'assistenza.** Se te lo consegna o lo trasmette, non serve prepararne un altro con il programma. Scrivi il versamento con *Aggiungi un versamento*, così l'anno dopo il residuo e le proposte tornano.
 
 ## Punti che le fonti non chiariscono {#aperti}
 
@@ -567,6 +627,9 @@ Dove le fonti non dicono, la guida e il programma scelgono una lettura e lo dich
 6. **La soglia dei 2.000 euro nel 2023.** Il modulo dice «non inferiore a 2.000 euro», che si può leggere come tutto o niente. Si segue la Circolare 30/E.
 7. **I codici di sanzione e interessi.** I codici 8945 e 1945 sono quelli delle altre imposte sui redditi. Nessuna fonte li abbina in modo espresso al bollo sulle cripto-attività né al 1100.
 8. **La norma sulla compensazione.** Le istruzioni 2026 citano ancora l'articolo 17 del d.lgs. 241/1997. Il testo vigente nella cartella *Normativa* lo indica come abrogato dal d.lgs. 33/2025. La guida riporta le parole delle istruzioni.
+9. **Il codice dell'acconto unico del bollo.** La Risoluzione 10/E e la scheda ufficiale chiamano il 1729 «Acconto II rata» e non dicono quale codice usa l'acconto versato in una sola volta. La guida e il programma usano il 1729, per il rinvio alle regole dell'Irpef (vedi [Saldo, acconto e rata](#saldo-acconti)).
+10. **Il credito delle plusvalenze cripto nel modello 730.** Per T45 e T112 colonna 1 le istruzioni del 730/2026 citano solo RX21 colonna 5 del modello Redditi PF, e nessun rigo del 730-3. Per il credito del bollo e per quello di T111 citano invece anche il 730-3. Le istruzioni non dicono da dove viene un credito delle plusvalenze cripto nato in un 730.
+11. **Il credito del bollo contro l'acconto, nel modello 730.** Le istruzioni dicono che chi presta l'assistenza usa il credito prima contro i debiti delle stesse imposte, senza dire in modo esplicito se l'acconto è fra questi. La guida lo conta (vedi i [casi 5 e 6 con il 730](#730-casi)).
 
 ## Glossario {#glossario}
 
@@ -592,10 +655,11 @@ Dove le fonti non dicono, la guida e il programma scelgono una lettura e lo dich
 Le regole vengono dai documenti ufficiali della cartella *Normativa*:
 
 - **Istruzioni Redditi Persone fisiche 2026**, fascicolo 1 (versamenti, compensazione e quadro RX con le sue colonne e la sezione II), fascicolo 2 (quadro RT sezioni V-A, V-B, VII e VIII, e rigo RW8). Per gli anni 2023 e 2024 i fascicoli dei rispettivi anni.
+- **Istruzioni del modello 730/2026**, per rimborsi, trattenute e pagamenti, il quadro T sezioni V, VII e VIII, il quadro W sezione IV, i righi F6, F14 e I2. **Istruzioni del modello 730/2024**, per il quadro RT da presentare insieme al 730 per l'anno 2023.
 - **Risoluzione 36/E del 26 giugno 2023** e **Risoluzione 10/E del 6 febbraio 2024**, per i codici 1715, 1727, 1728 e 1729 e per l'uso del 1727 nella colonna dei crediti.
 - **Circolare 30/E del 27 ottobre 2023**, per la soglia dei 2.000 euro e il rinvio all'Irpef per saldo e acconto.
 - **Circolare 27/E del 2013** e **articolo 17 del DPR 435/2001**, per la maggiorazione dello 0,40% e il ravvedimento che parte dal termine lungo.
-- **Schede ufficiali dei codici tributo** sul sito dell'Agenzia delle entrate, per il campo rateazione dei codici 1715, 1727 e 4001 e per l'esempio del rigo a credito.
+- **Schede ufficiali dei codici tributo** sul sito dell'Agenzia delle entrate, per il campo rateazione dei codici 1715, 1727, 1728, 1729 e 4001 e per l'esempio del rigo a credito.
 - **Articolo 17 del d.lgs. 241/1997** nel testo della cartella *Normativa*, che lo riporta come abrogato dal d.lgs. 33/2025.
 - **Manuale del programma sul quadro W/RW**, per lo 0,2% del bollo.
 

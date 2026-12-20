@@ -57,7 +57,7 @@ Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altr
 - **Bollo a saldo**: non si versa se RW8 colonna 5 non supera 12 euro.
 - **Imposta sostitutiva sulle plusvalenze**: le istruzioni non danno questa soglia, vale solo l'importo minimo di 1,03 euro per ogni rigo del modello F24.
 - **Imposta sostitutiva sui redditi finanziari**: come per l'RT90, vale solo l'importo minimo di 1,03 euro per ogni rigo del modello F24. Il versamento ha le stesse modalità e gli stessi termini del saldo delle imposte sui redditi, quindi anche la proroga di 30 giorni con la maggiorazione dello 0,40%.
-- **Acconto del bollo**: non è dovuto se RW8 colonna 1 dell'anno prima, in unità di euro, è sotto 52 euro. Sotto 257,52 euro si versa in una sola rata con il codice 1729. Da 257,52 euro in poi il 40% si versa con il codice 1728 e il resto, il 60%, con il 1729. Il 40% e il 60% si calcolano al centesimo.
+- **Acconto del bollo**: non è dovuto se RW8 colonna 1 dell'anno prima, in unità di euro, è sotto 52 euro. Sotto 257,52 euro si versa in una sola rata con il codice 1729. Le fonti ufficiali non dicono in modo esplicito quale codice usa l'acconto unico, e il 1729 è una lettura (vedi la [guida ai righi](guida-righi-crediti-f24.html#saldo-acconti)). Da 257,52 euro in poi il 40% si versa con il codice 1728 e il resto, il 60%, con il 1729. Il 40% e il 60% si calcolano al centesimo.
 - **Residuo sotto 1,03 euro**: la scheda lo segna *Da definire*, perché un rigo F24 non può essere inferiore.
 
 ## Scadenze {#scadenze}
@@ -174,7 +174,7 @@ La scheda riguarda una persona fisica residente, fuori dall'impresa, in regime d
 - il metodo previsionale per gli acconti.
 - la rateazione.
 - il ravvedimento dopo una constatazione, la sanzione unica, il cumulo e il ravvedimento parziale: si calcola solo il ravvedimento spontaneo di un tributo non versato.
-- il 730 con il sostituto d'imposta, che trattiene lui le imposte senza il modello F24.
+- il prospetto 730-3 del modello 730. Con il 730 le imposte dei quadri T e W le calcola chi presta l'assistenza fiscale, che prepara anche l'F24, e il sostituto d'imposta non le trattiene in busta paga (vedi la [guida ai righi](guida-righi-crediti-f24.html#730)).
 - l'IVAFE dei conti in valuta e dei righi con codice 9.
 - l'imposta sui redditi finanziari che non scrivi tu: RT74 lo calcola la scheda Riporti per il 2024 e il 2025, senza RT5, RT14 e rideterminazione del valore.
 - i soggetti che esercitano attività economiche con ISA.

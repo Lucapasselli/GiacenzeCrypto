@@ -21,13 +21,15 @@
               <Group type="103" groupAlignment="0" attributes="0">
                   <Component id="ScrollPane_Tabella" pref="1160" max="32767" attributes="0"/>
                   <Group type="102" attributes="0">
-                      <Component id="Label_Riepilogo" min="-2" max="-2" attributes="0"/>
+                      <Component id="Label_Riepilogo" min="0" pref="-1" max="-2" attributes="0"/>
                       <EmptySpace max="32767" attributes="0"/>
                       <Component id="Bottone_Apri" min="-2" pref="190" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="Bottone_Esporta" min="-2" pref="190" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="Bottone_Elimina" min="-2" pref="190" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="Bottone_Raccorda" min="-2" pref="190" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="Bottone_Aggiorna" min="-2" pref="190" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
@@ -49,6 +51,7 @@
                   <Component id="Bottone_Apri" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_Esporta" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_Elimina" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
+                  <Component id="Bottone_Raccorda" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_Aggiorna" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_Chiudi" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
               </Group>
@@ -123,6 +126,18 @@
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_EliminaActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="Bottone_Raccorda">
+      <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_Catena.png"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Raccorda un estratto"/>
+        <Property name="toolTipText" type="java.lang.String" value="Collega un estratto già importato per un&apos;altra strada ai movimenti dell&apos;archivio, come documento di supporto"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_RaccordaActionPerformed"/>
       </Events>
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_Aggiorna">

@@ -247,4 +247,49 @@ class Principale_PlusvalenzeAliquoteTest {
         assertTrue(con.contains("Ricerca nel testo : &lt;usdc&gt;"), "il testo dell'utente va neutralizzato");
         assertTrue(GUI_PlusvalenzeAliquote.TestoRigheConsiderate("", null, null).contains("Periodo: non impostato"));
     }
+
+    @Test
+    void guadagniEPerditeSonoSeparatiEFannoLaPlusvalenza() {
+        String[] a = mov("2026-02-01", "BTC", "EUR", "100", "60", "40", "S");
+        String[] b = mov("2026-02-02", "BTC", "ETH", "200", "250", "-50", "S");
+        String[] c = mov("2026-02-03", "BTC", "EUR", "10", "7", "3", "S");
+        Principale_PlusvalenzeAliquote.Risultato r = calcola(a, b, c);
+        Principale_PlusvalenzeAliquote.Riga t = r.totale;
+        assertEquals(0, new BigDecimal("43").compareTo(t.positivi));
+        assertEquals(0, new BigDecimal("-50").compareTo(t.negativi));
+        assertEquals(0, t.plusvalenza.compareTo(t.positivi.add(t.negativi)));
+        assertEquals(0, new BigDecimal("-7").compareTo(Principale_PlusvalenzeAliquote.Totali(List.of(a, b, c)).plusvalenza));
+        assertEquals(0, new BigDecimal("43").compareTo(Principale_PlusvalenzeAliquote.Totali(List.of(a, b, c)).positivi));
+    }
+
+    @Test
+    void unMovimentoCalcolatoSenzaNumeriVieneSegnalato() {
+        String[] completo = mov("2026-02-01", "BTC", "EUR", "100", "60", "40", "S");
+        String[] rewardSenzaCosto = mov("2026-02-02", "", "BTC", "100", "", "100", "S");
+        String[] senzaCorrispettivo = mov("2026-02-02", "BTC", "EUR", "", "60", "40", "S");
+        String[] senzaPlus = mov("2026-02-03", "BTC", "EUR", "100", "60", "n.d.", "S");
+        String[] nonCalcolata = mov("2026-02-04", "BTC", "EUR", "", "", "", "N");
+        assertFalse(Principale_PlusvalenzeAliquote.MancaUnValoreRealizzato(completo));
+        assertFalse(Principale_PlusvalenzeAliquote.MancaUnValoreRealizzato(rewardSenzaCosto), "il costo vuoto di una reward e' normale");
+        assertTrue(Principale_PlusvalenzeAliquote.MancaUnValoreRealizzato(senzaCorrispettivo));
+        assertTrue(Principale_PlusvalenzeAliquote.MancaUnValoreRealizzato(senzaPlus));
+        assertFalse(Principale_PlusvalenzeAliquote.MancaUnValoreRealizzato(nonCalcolata));
+        assertFalse(Principale_PlusvalenzeAliquote.MancaUnValoreRealizzato(null));
+        assertEquals(2, calcola(completo, rewardSenzaCosto, senzaCorrispettivo, senzaPlus, nonCalcolata).senzaValori);
+        assertEquals(0, calcola(completo, nonCalcolata).senzaValori);
+    }
+
+    @Test
+    void leNoteDelDialogoSonoTestoSempliceConUnaFraseOgniRiga() {
+        Principale_PlusvalenzeAliquote.Risultato r = calcola(mov("2026-03-01", "", "EURe", "5", "0", "5", "S"),
+                mov("2026-03-02", "", "USDC", "5", "0", "5", "S"));
+        String note = GUI_PlusvalenzeAliquote.TestoNote(r);
+        assertFalse(note.contains("<"), "le note vanno in una JTextArea, niente HTML");
+        assertTrue(note.contains("Al 26%: EURe (1 movimento)."));
+        assertTrue(note.contains("Token di moneta elettronica ma non in euro (33%): USDC (1 movimento)."));
+        for (String riga : note.split("\n")) assertFalse(riga.contains(". ") && riga.indexOf(". ") < riga.length() - 2,
+                "ogni frase va a capo: " + riga);
+        assertFalse(note.contains(";"), "niente punto e virgola nei testi per l'utente");
+        assertTrue(GUI_PlusvalenzeAliquote.TestoNote(Principale_PlusvalenzeAliquote.Calcola(List.of(), null)).contains("non è disponibile"));
+    }
 }

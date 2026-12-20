@@ -53,3 +53,17 @@ separato (non linkati nel jar Java):
 |---|---|
 | Node.js | MIT License |
 | ccxt | MIT License |
+
+## Contributi di altri sviluppatori
+
+| Contributo | Origine | Licenza |
+|---|---|---|
+| Idea del *Raccordo documentale* (leggere un estratto con l'importatore, riconoscere i movimenti già in archivio con la stessa chiave della deduplica, collegare il file come documento): `Principale_RaccordoDocumentale`, `Importazioni.F_riconosciMovimenti` | Tax Rebirth, fork indipendente di Giacenze Crypto 1.0.66.09, sorgenti condivisi dal suo sviluppatore nel dicembre 2026 | MIT License |
+| Idea della *Copertura per rapporto* (per ogni conto indicato sugli estratti, i giorni dell'anno coperti dai periodi attestati e le lacune): `Principale_CoperturaRapporti`, `GUI_CoperturaRapporti`. Il periodo è quello scritto dall'utente sul documento | Tax Rebirth, fork indipendente di Giacenze Crypto 1.0.66.09, sorgenti condivisi dal suo sviluppatore nel dicembre 2026 | MIT License |
+| Idea della *Quadratura per cessione* (per ogni vendita, quantità, costo e guadagno scritti sulla riga confrontati con i lotti usciti dalla pila): `Principale_QuadraturaCessioni`, foglio *Lotti per cessione* di `Principale_Dichiarazioni.RT_CreaExcel`. Riscritta sulle strutture di questo programma, che legge i lotti già registrati dal motore | Tax Rebirth, fork indipendente di Giacenze Crypto 1.0.66.09, sorgenti condivisi dal suo sviluppatore nel dicembre 2026 | MIT License |
+| Idea della scheda *Versamenti* (i righi dell'F24 delle imposte sulle cripto-attività, residuo dopo i versamenti già fatti, PDF del modello sopra il modulo ufficiale, ravvedimento): `Principale_Versamenti`, `VersamentiF24`, `GUI_Versamenti_Pannello`, `Principale_F24Pdf`, `Principale_Ravvedimento`. Percentuali, tassi e codici riverificati sulle fonti ufficiali | Tax Rebirth, fork indipendente di Giacenze Crypto 1.0.66.09, sorgenti condivisi dal suo sviluppatore nel dicembre 2026 | MIT License |
+| Idea del *Report in HTML* (un fascicolo dell'anno con riepilogo, riconciliazioni e lotti, da aprire fuori dal programma): `Principale_ReportHtml`, `Principale_ReportHtml_Dati`, `src/main/resources/ReportHtml/`. Scritta da zero in un solo file con stile e script propri, senza la conversione in PDF e senza le strutture del suo calcolo fiscale | Tax Rebirth, fork indipendente di Giacenze Crypto 1.0.66.09, sorgenti condivisi dal suo sviluppatore nel dicembre 2026 | MIT License |
+| Idea del *registro dei riporti delle minusvalenze* (perdita per anno di origine, utilizzi per anno, residuo, scadenza a quattro anni): `Principale_Riporti`, `RiportiFiscali`, `GUI_Riporti_Pannello`, `GUI_Riporto`. Riscritta da zero sui profili, sulle tabelle e sulle dichiarazioni archiviate di questo programma, con le regole generalizzate per anno e verificate sulle fonti in `Normativa/` | Tax Rebirth, fork indipendente di Giacenze Crypto 1.0.66.09, sorgenti condivisi dal suo sviluppatore nel dicembre 2026 | MIT License |
+
+Il codice è riscritto sulle strutture di questo programma.
+

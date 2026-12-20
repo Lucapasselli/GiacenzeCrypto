@@ -584,6 +584,16 @@ private static final long serialVersionUID = 3L;
         });
         Dichiarazioni_TabbedPane.insertTab("Giustificativi acquisti", null, Dichiarazioni_Giustificativi_Pannello, null,
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, ArchivioDichiarazioni) + 1);
+        //Dichiarazioni, scheda "Versamenti" (scritta a mano, informativa): i righi del modello F24 delle imposte sulle cripto-attività, i
+        //versamenti già fatti e il residuo (17/12/2026). Legge le dichiarazioni archiviate, non scrive nulla nei movimenti
+        Dichiarazioni_Versamenti_Pannello = new GUI_Versamenti_Pannello();
+        Dichiarazioni_TabbedPane.insertTab("Versamenti", null, Dichiarazioni_Versamenti_Pannello, null,
+                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello) + 1);
+        //Dichiarazioni, scheda "Riporti" (scritta a mano, informativa): le minusvalenze cripto da riportare per quattro anni e il loro uso
+        //(18/12/2026). Legge le dichiarazioni archiviate, non scrive nulla nei movimenti né nelle dichiarazioni
+        Dichiarazioni_Riporti_Pannello = new GUI_Riporti_Pannello();
+        Dichiarazioni_TabbedPane.insertTab("Riporti", null, Dichiarazioni_Riporti_Pannello, null,
+                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Versamenti_Pannello) + 1);
         //Opzioni, scheda "Profili" (scritta a mano): i contribuenti dell'installazione, uno aperto per volta (ProfiliUtente, 06/12/2026)
         Opzioni_Profili_Pannello = new GUI_Profili(this::Funzioni_ApriProfilo, this::Funzioni_AggiornaTitoloProfilo);
         Opzioni_TabbedPane.addTab("Profili", Opzioni_Profili_Pannello);
@@ -10939,6 +10949,10 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private GUI_PoolLiquidita_Pannello AnalisiCrypto_PoolLiquidita_Pannello;
     //Scheda "Giustificativi acquisti" di Dichiarazioni, aggiunta nel costruttore dopo initComponents
     private GUI_Giustificativi_Pannello Dichiarazioni_Giustificativi_Pannello;
+    //Scheda "Versamenti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei giustificativi
+    private GUI_Versamenti_Pannello Dichiarazioni_Versamenti_Pannello;
+    //Scheda "Riporti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei versamenti
+    private GUI_Riporti_Pannello Dichiarazioni_Riporti_Pannello;
     //Scheda "Profili" di Opzioni, aggiunta nel costruttore dopo initComponents
     private GUI_Profili Opzioni_Profili_Pannello;
 
@@ -10954,6 +10968,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 Funzioni_AggiornaTutto();
                 TabellaCryptodaAggiornare = false;
             });
+            GestioneDocumentale_Pannello.ImpostaAzioneDopoCollegamento(this::Funzioni_DocumentiCollegati);
             GestioneDocumentale.setLayout(new java.awt.BorderLayout());
             GestioneDocumentale.add(GestioneDocumentale_Pannello, java.awt.BorderLayout.CENTER);
             GestioneDocumentale.revalidate();
@@ -14370,10 +14385,13 @@ if (result.isAction("delete-all")) {
         //W e RW si generano sempre tutti e due: sono la stessa dichiarazione per il 730 e per Redditi PF,
         //e averli entrambi evita che la definitiva archiviata sia quella del modello sbagliato
         Dichiarazioni.Dichiarazione bozza = RW_BozzaDichiarazione(AnnoDiCompetenza);
+        //Il dato sul credito del bollo dell'anno prima che il programma non puo' avere si chiede prima e si scrive solo se l'archiviazione riesce
+        java.util.List<Principale_RiportiGuida.Risposta> risposteBollo = Principale_RiportiGuida.ChiediPrimaDiArchiviareRw(this, bozza);
         String fileW = "Quadro_W_" + AnnoDiCompetenza + ".pdf";
         String fileRW = "Quadro_RW_" + AnnoDiCompetenza + ".pdf";
         String fileExcel = "Dettaglio_RW_" + AnnoDiCompetenza + ".xlsx";
-        Principale_Dichiarazioni.Genera(bozza, java.util.List.of(fileW, fileRW, fileExcel), cartella -> {
+        String fileReport = Principale_ReportHtml_Dati.NomeFile(bozza);
+        Dichiarazioni.Dichiarazione archiviataRW = Principale_Dichiarazioni.Genera(bozza, java.util.List.of(fileW, fileRW, fileExcel), java.util.List.of(fileReport), cartella -> {
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             RW_ScriviPdf(new File(cartella, fileW).getPath(), true);
             RW_ScriviPdf(new File(cartella, fileRW).getPath(), false);
@@ -14384,8 +14402,12 @@ if (result.isAction("delete-all")) {
             } catch (IOException | RuntimeException ex) {
                 throw new IOException("errore nell'Excel di dettaglio: " + ex, ex);
             }
+            Principale_ReportHtml_Dati.ScriviSenzaBloccare(cartella, bozza, null);
         }, ApriExcel ? fileExcel : apriW ? fileW : fileRW, this);
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        if (archiviataRW != null) {
+            Principale_RiportiGuida.ScriviDopoArchiviazioneRw(this, risposteBollo);
+        }
         ArchivioDichiarazioni_Aggiorna();
     }
 
@@ -16872,7 +16894,7 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_MenuItem_DocumentoFonteActionPerformed
 
     private void Opzioni_Bottone_DocumentiFonteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_DocumentiFonteActionPerformed
-        GUI_DocumentiFonte.Mostra(this);
+        GUI_DocumentiFonte.Mostra(this, this::Funzioni_DocumentiCollegati);
     }//GEN-LAST:event_Opzioni_Bottone_DocumentiFonteActionPerformed
 
     private void MenuItem_EsportaTabellaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_EsportaTabellaActionPerformed
@@ -19335,6 +19357,9 @@ if (erroreScelto != null) {
 
         Principale_RT_Tipologie.DatiTipologie tipologie = Principale_RT_Tipologie.Calcola(AnnoS);
         Dichiarazioni.Dichiarazione bozza = RT_BozzaDichiarazione(m, rigo, tipologie);
+        //I dati dei riporti che il programma non puo' avere si chiedono prima, ma si scrivono solo se l'archiviazione riesce
+        //(la guida non tocca la bozza ne' i totali archiviati)
+        java.util.List<Principale_RiportiGuida.Risposta> risposteRiporti = Principale_RiportiGuida.ChiediPrimaDiArchiviare(this, bozza);
 
         String[] intestazione = new String[m.getColumnCount()];
         Object[] riga = new Object[m.getColumnCount()];
@@ -19357,19 +19382,26 @@ if (erroreScelto != null) {
         String fileRT = "Quadro_RT_" + AnnoS + ".pdf";
         String fileExcel = "Dettaglio_RT_" + AnnoS + ".xlsx";
         final boolean errFinale = err;
-        Principale_Dichiarazioni.Genera(bozza, java.util.List.of(fileT, fileRT, fileExcel), cartella -> {
+        String fileReport = Principale_ReportHtml_Dati.NomeFile(bozza);
+        Dichiarazioni.Dichiarazione archiviataRT = Principale_Dichiarazioni.Genera(bozza, java.util.List.of(fileT, fileRT, fileExcel), java.util.List.of(fileReport), cartella -> {
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             RT_ScriviPdf(new File(cartella, fileT).getPath(), Anno, Vendite, Costi, errFinale, true);
             RT_ScriviPdf(new File(cartella, fileRT).getPath(), Anno, Vendite, Costi, errFinale, false);
+            //Le cessioni si controllano una volta sola: Excel e report HTML della stessa cartella devono dire la stessa cosa
+            Principale_QuadraturaCessioni.Esito quadratura = Principale_QuadraturaCessioni.CalcolaAnno(AnnoS);
             try {
                 Principale_Dichiarazioni.RT_CreaExcel(new File(cartella, fileExcel), AnnoS, intestazione, riga,
                         intestazioneMonete, monete, gruppi, tipologie, Principale_RT_Tipologie.MovimentiRilevanti(AnnoS), noteExcel,
-                        Principale_RT_Derivati.Calcola(AnnoS));
+                        Principale_RT_Derivati.Calcola(AnnoS), quadratura);
             } catch (IOException | RuntimeException ex) {
                 throw new IOException("errore nell'Excel di dettaglio: " + ex, ex);
             }
+            Principale_ReportHtml_Dati.ScriviSenzaBloccare(cartella, bozza, quadratura);
         }, ApriExcel ? fileExcel : apriT ? fileT : fileRT, this);
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        if (archiviataRT != null) {
+            Principale_RiportiGuida.ScriviDopoArchiviazione(this, bozza, risposteRiporti);
+        }
         ArchivioDichiarazioni_Aggiorna();
         RT_ControllaDefinitive();
     }
@@ -19612,6 +19644,8 @@ if (erroreScelto != null) {
             stampa.AggiungiTestoCentrato("NOTE DI COMPILAZIONE QUADRO RT\n\n", Font.BOLD, 12);
             testo = NoteCompilazione.Testo(NoteCompilazione.RT, AnnoDiCompetenza);
             stampa.AggiungiHtml(testo);
+            String NotaSoglia = Principale_Riporti.NotaSogliaPdf(Anno);
+            if (!NotaSoglia.isEmpty()) stampa.AggiungiHtml(NotaSoglia);
             if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
 
                     stampa.NuovaPagina();
@@ -22869,6 +22903,16 @@ try {
 
 
     
+    /**
+     * Il Raccordo documentale ha collegato dei documenti a dei movimenti (17/12/2026): cambia solo il campo {@code [41]}, fuori da
+     * {@code Impronta()}, quindi niente ricalcolo, basta rendere salvabile la mappa e rileggere Gestione Documentale.
+     */
+    private void Funzioni_DocumentiCollegati() {
+        TransazioniCrypto_DaSalvare = true;
+        TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+        GestioneDocumentaleDaAggiornare = true;
+    }
+
     private void TransazioniCrypto_Funzioni_AbilitaBottoneSalva(boolean Attivo) { 
          TransazioniCrypto_Bottone_Salva.setEnabled(Attivo);
          TransazioniCrypto_Bottone_Annulla.setEnabled(Attivo);

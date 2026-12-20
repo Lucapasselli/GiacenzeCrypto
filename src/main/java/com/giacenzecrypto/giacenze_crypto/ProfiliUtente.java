@@ -97,12 +97,48 @@ final class ProfiliUtente {
     }
 
     /**
+     * Dati anagrafici facoltativi del contribuente, quelli che il modello F24 chiede oltre a nome e codice fiscale: data e luogo di
+     * nascita, sesso, domicilio fiscale. Stanno nel registro dei profili come il resto dell'anagrafica: <b>nessun calcolo li legge</b>,
+     * non entrano nei backup né nelle dichiarazioni, e non vanno mai nel log. Servono solo a precompilare il modello F24.
+     * {@code dataNascita} è {@code aaaa-mm-gg} o vuota, {@code sesso} è {@code M}, {@code F} o vuoto, le province hanno due lettere
+     * maiuscole (per l'estero {@code EE}).
+     */
+    record DatiAnagrafici(String dataNascita, String sesso, String comuneNascita, String provinciaNascita,
+            String comuneDomicilio, String provinciaDomicilio, String indirizzo) {
+
+        static final DatiAnagrafici VUOTI = new DatiAnagrafici("", "", "", "", "", "", "");
+
+        DatiAnagrafici {
+            dataNascita = dataNascita == null ? "" : dataNascita;
+            sesso = sesso == null ? "" : sesso;
+            comuneNascita = comuneNascita == null ? "" : comuneNascita;
+            provinciaNascita = provinciaNascita == null ? "" : provinciaNascita;
+            comuneDomicilio = comuneDomicilio == null ? "" : comuneDomicilio;
+            provinciaDomicilio = provinciaDomicilio == null ? "" : provinciaDomicilio;
+            indirizzo = indirizzo == null ? "" : indirizzo;
+        }
+
+        boolean vuoti() {
+            return equals(VUOTI);
+        }
+
+        /** @return la data di nascita, {@code null} se manca o non è leggibile */
+        java.time.LocalDate nascita() {
+            try {
+                return dataNascita.isEmpty() ? null : java.time.LocalDate.parse(dataNascita);
+            } catch (java.time.format.DateTimeParseException e) {
+                return null;
+            }
+        }
+    }
+
+    /**
      * Anagrafica facoltativa del contribuente a cui appartiene il profilo. Sta nel registro (cartella comune), non nei
      * database del profilo: <b>nessun calcolo la legge</b> e non entra nei backup. Nome, cognome e codice fiscale finiscono
      * come fotografia nelle dichiarazioni generate (copertina e piede dei PDF, Excel, manifest fuori dall'impronta); le note
      * mai, e mai nei manuali. Mai nel log.
      */
-    record DatiContribuente(String nome, String cognome, String codiceFiscale, String note) {
+    record DatiContribuente(String nome, String cognome, String codiceFiscale, String note, DatiAnagrafici anagrafica) {
 
         static final DatiContribuente VUOTI = new DatiContribuente("", "", "", "");
 
@@ -111,6 +147,12 @@ final class ProfiliUtente {
             cognome = cognome == null ? "" : cognome;
             codiceFiscale = codiceFiscale == null ? "" : codiceFiscale;
             note = note == null ? "" : note;
+            anagrafica = anagrafica == null ? DatiAnagrafici.VUOTI : anagrafica;
+        }
+
+        /** Senza dati anagrafici: come prima che esistessero. */
+        DatiContribuente(String nome, String cognome, String codiceFiscale, String note) {
+            this(nome, cognome, codiceFiscale, note, DatiAnagrafici.VUOTI);
         }
 
         /** @return "Cognome Nome", vuoto se mancano entrambi */
@@ -186,7 +228,11 @@ final class ProfiliUtente {
                 if (r.Trova(id) == null) {
                     r.profili.add(new Profilo(id, p.optString("nome", id), cartella, p.optLong("creato", 0), p.optLong("ultimoUso", 0),
                             new DatiContribuente(p.optString("nomeContribuente", ""), p.optString("cognomeContribuente", ""),
-                                    p.optString("codiceFiscale", ""), p.optString("note", ""))));
+                                    p.optString("codiceFiscale", ""), p.optString("note", ""),
+                                    new DatiAnagrafici(p.optString("dataNascita", ""), p.optString("sesso", ""),
+                                            p.optString("comuneNascita", ""), p.optString("provinciaNascita", ""),
+                                            p.optString("comuneDomicilio", ""), p.optString("provinciaDomicilio", ""),
+                                            p.optString("indirizzoDomicilio", "")))));
                 }
             }
             if (r.Trova(ID_PREDEFINITO) == null) {
@@ -242,6 +288,28 @@ final class ProfiliUtente {
             }
             if (!d.note().isEmpty()) {
                 j.put("note", d.note());
+            }
+            DatiAnagrafici an = d.anagrafica();
+            if (!an.dataNascita().isEmpty()) {
+                j.put("dataNascita", an.dataNascita());
+            }
+            if (!an.sesso().isEmpty()) {
+                j.put("sesso", an.sesso());
+            }
+            if (!an.comuneNascita().isEmpty()) {
+                j.put("comuneNascita", an.comuneNascita());
+            }
+            if (!an.provinciaNascita().isEmpty()) {
+                j.put("provinciaNascita", an.provinciaNascita());
+            }
+            if (!an.comuneDomicilio().isEmpty()) {
+                j.put("comuneDomicilio", an.comuneDomicilio());
+            }
+            if (!an.provinciaDomicilio().isEmpty()) {
+                j.put("provinciaDomicilio", an.provinciaDomicilio());
+            }
+            if (!an.indirizzo().isEmpty()) {
+                j.put("indirizzoDomicilio", an.indirizzo());
             }
             a.put(j);
         }
@@ -390,6 +458,68 @@ final class ProfiliUtente {
      * @throws IOException con un messaggio per l'utente se un campo è troppo lungo o il codice fiscale ha caratteri non validi
      */
     static DatiContribuente DatiValidi(String Nome, String Cognome, String CodiceFiscale, String Note) throws IOException {
+        return DatiValidi(Nome, Cognome, CodiceFiscale, Note, DatiAnagrafici.VUOTI);
+    }
+
+    /** Lunghezze massime dei dati anagrafici: quello che entra nello spazio del modello F24. */
+    static final int COMUNE_MAX = 40, INDIRIZZO_MAX = 60;
+
+    /**
+     * Come {@link #DatiValidi(String, String, String, String)}, con i dati anagrafici del modello F24.
+     * La data di nascita si scrive {@code gg/mm/aaaa} (o {@code aaaa-mm-gg}) e si conserva {@code aaaa-mm-gg}, il sesso è M o F,
+     * le province sono due lettere.
+     *
+     * @throws IOException con un messaggio per l'utente se un campo non è valido
+     */
+    static DatiContribuente DatiValidi(String Nome, String Cognome, String CodiceFiscale, String Note, DatiAnagrafici Anagrafica)
+            throws IOException {
+        DatiContribuente base = DatiValidiBase(Nome, Cognome, CodiceFiscale, Note);
+        DatiAnagrafici a = Anagrafica == null ? DatiAnagrafici.VUOTI : Anagrafica;
+        String data = a.dataNascita().trim();
+        if (!data.isEmpty()) {
+            java.time.LocalDate d;
+            try {
+                d = data.matches("\\d{4}-\\d{2}-\\d{2}") ? java.time.LocalDate.parse(data)
+                        : java.time.LocalDate.parse(data, java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                                .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+            } catch (java.time.format.DateTimeParseException e) {
+                throw new IOException("La data di nascita si scrive giorno, mese e anno, per esempio 25/04/1980.");
+            }
+            if (d.isAfter(java.time.LocalDate.now()) || d.getYear() < 1900) {
+                throw new IOException("La data di nascita non è plausibile.");
+            }
+            data = d.toString();
+        }
+        String sesso = a.sesso().trim().toUpperCase(java.util.Locale.ROOT);
+        if (!sesso.isEmpty() && !sesso.equals("M") && !sesso.equals("F")) {
+            throw new IOException("Il sesso si indica con M o F.");
+        }
+        String provNascita = Provincia(a.provinciaNascita(), "di nascita");
+        String provDomicilio = Provincia(a.provinciaDomicilio(), "del domicilio fiscale");
+        String comuneNascita = Testo(a.comuneNascita(), COMUNE_MAX, "Il comune di nascita");
+        String comuneDomicilio = Testo(a.comuneDomicilio(), COMUNE_MAX, "Il comune del domicilio fiscale");
+        String indirizzo = Testo(a.indirizzo(), INDIRIZZO_MAX, "L'indirizzo");
+        return new DatiContribuente(base.nome(), base.cognome(), base.codiceFiscale(), base.note(),
+                new DatiAnagrafici(data, sesso, comuneNascita, provNascita, comuneDomicilio, provDomicilio, indirizzo));
+    }
+
+    private static String Provincia(String valore, String di) throws IOException {
+        String p = valore == null ? "" : valore.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!p.isEmpty() && !p.matches("[A-Z]{2}")) {
+            throw new IOException("La provincia " + di + " si scrive con due lettere, per esempio MI (EE per l'estero).");
+        }
+        return p;
+    }
+
+    private static String Testo(String valore, int massimo, String cosa) throws IOException {
+        String t = valore == null ? "" : valore.trim().replaceAll("\\s+", " ");
+        if (t.length() > massimo) {
+            throw new IOException(cosa + " non può superare " + massimo + " caratteri.");
+        }
+        return t;
+    }
+
+    private static DatiContribuente DatiValidiBase(String Nome, String Cognome, String CodiceFiscale, String Note) throws IOException {
         String nome = Nome == null ? "" : Nome.trim().replaceAll("\\s+", " ");
         String cognome = Cognome == null ? "" : Cognome.trim().replaceAll("\\s+", " ");
         String cf = CodiceFiscale == null ? "" : CodiceFiscale.replaceAll("\\s+", "").toUpperCase(java.util.Locale.ROOT);

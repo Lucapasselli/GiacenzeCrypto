@@ -88,6 +88,24 @@ public class DocumentiAiuto {
      */
     public static final String GIUSTIFICATIVI = "giustificativi-acquisti.html";
 
+    /**
+     * I versamenti con il modello F24 delle imposte sulle cripto-attività: i cinque righi (1715, 1100, 1727, 1728, 1729), da dove
+     * vengono gli importi, le soglie, le scadenze, come si scrivono i versamenti già fatti e che cosa la scheda non copre.
+     */
+    public static final String VERSAMENTI = "versamenti.html";
+
+    /**
+     * I riporti delle minusvalenze da cripto-attività: per quanti anni si riportano, la soglia dei 2.000 euro del 2023 e 2024, che cosa
+     * serve scrivere a mano, come si propone l'uso di un anno e che cosa la scheda non copre.
+     */
+    public static final String RIPORTI = "riporti.html";
+
+    /**
+     * La guida ai righi, ai crediti e al modello F24: le tre imposte, debito, credito e perdita, saldo e acconti, il modello F24 e la
+     * compensazione, i righi dei quadri RT, RW e RX, nove casi studio con numeri inventati e come gestirli nel programma.
+     */
+    public static final String GUIDA_RIGHI_F24 = "guida-righi-crediti-f24.html";
+
     /** Elenco delle novità di ogni versione: pagina sola, non ha una copia in PDF */
     public static final String NOVITA_VERSIONI = "changelog.html";
 
@@ -95,7 +113,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

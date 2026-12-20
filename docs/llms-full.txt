@@ -476,12 +476,24 @@ Il programma divide le plusvalenze mostrate nella tabella dei movimenti in tre g
 
 Per aprire il dettaglio si **clicca il riquadro della plusvalenza** nella scheda *Transazioni Crypto* ("Plusvalenze della
 tabella"). Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
-filtri di colonna, e in testa dice quali sono. Anche i tre riquadri della tabella seguono le stesse righe. In alto una tabella con una
-riga per aliquota (26% e 33%, senza divisione per anno) e il totale mostra il numero di movimenti, la somma delle **vendite**, la somma dei **costi di
-carico**, la **plusvalenza** e l'**imposta**. Vendite e costi si contano come nei riquadri della tabella e il totale coincide con loro.
+filtri di colonna, e in testa dice quali sono. Anche i tre riquadri della tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
+(26% e 33%, senza divisione per anno). La tabella mostra il numero di movimenti, la somma delle **vendite**, dei **costi di carico**, della
+**plusvalenza**, la parte in **guadagno** e quella in **perdita**, e l'**imposta**. Il totale non è una riga ma la somma sotto il titolo delle
+colonne, come nelle altre tabelle, e coincide con i riquadri della tabella dei movimenti. Vendite e costi si contano come in quei riquadri.
 Scegliendo una riga, la tabella sotto elenca i **movimenti che hanno determinato quel calcolo**, con la data al secondo, le monete, le quantità,
-il corrispettivo, il costo di carico, la plusvalenza e il gruppo (le righe al 26% comprendono sia il periodo fino al 2025 sia i token in euro).
-In fondo si elencano i token di moneta elettronica che hanno prodotto plusvalenza dal 2026, divisi fra quelli in euro (26%) e quelli che non lo sono (33%).
+il corrispettivo, il costo di carico, la plusvalenza, l'aliquota e il motivo (le righe al 26% comprendono sia il periodo fino al 2025 sia i token
+in euro). Con Ctrl si toglie la riga scelta e si vedono i movimenti di tutte le aliquote.
+
+La tabella dei movimenti ha come le altre il campo *Cerca*, i filtri per colonna con il tasto destro sull'intestazione, la somma delle colonne in
+euro sotto il titolo e il menu dei movimenti in sola consultazione. Sotto la tabella si legge quanti movimenti si vedono e la loro plusvalenza.
+*Azzera filtri* toglie la ricerca e i filtri sulle colonne.
+
+Se qualche movimento ha la plusvalenza calcolata ma il corrispettivo o la plusvalenza non sono numeri, il dialogo lo dice in rosso: le somme lo
+contano per quello che c'è, quindi possono essere più basse del vero. Il costo di carico vuoto non conta, perché reward, earn e cashback nascono
+senza costo.
+
+In fondo, nelle *Note* (si aprono con il pulsante), si elencano i token di moneta elettronica che hanno prodotto plusvalenza dal 2026, divisi
+fra quelli in euro (26%) e quelli che non lo sono (33%), e si spiega che cos'è l'imposta mostrata.
 
 L'imposta è un'**indicazione**: è la plusvalenza di ogni aliquota per l'aliquota stessa, con tutti gli anni insieme, e vale zero dove la somma
 è negativa. Non tiene conto di compensazioni fra le due aliquote o con minusvalenze di altri anni, né delle regole del quadro RT dei singoli
@@ -1123,6 +1135,20 @@ esattamente l'ordine che il programma utilizzerà per il calcolo delle plusvalen
 Dall'esempio si capisce che vendendo tutti i 350 token si genererebbe una plusvalenza di 105 €, mentre
 vendendone soltanto 200 si genererebbe una minusvalenza di 20 € — un'informazione utile per un'eventuale
 pianificazione fiscale.
+
+### Lotti per cessione nell'Excel dell'archivio
+
+Quando archivi la dichiarazione RT di un anno, l'Excel di dettaglio ha anche il foglio *Lotti per cessione*. Elenca le vendite dell'anno con una cripto in uscita e la plusvalenza calcolata. Per ognuna mette accanto la quantità, il costo e la plusvalenza scritti sulla riga e quelli dei lotti che il programma ha tolto dalla pila LIFO.
+
+I controlli sono tre, uno per colonna:
+
+- **Quantità**: la quantità venduta è uguale alla somma delle quantità dei lotti usciti.
+- **Costo**: il costo registrato è uguale alla somma dei costi dei lotti usciti.
+- **Guadagno**: corrispettivo meno costo registrato è uguale alla plusvalenza registrata, con uno scarto massimo di 1,5 centesimi.
+
+Ogni cessione ha un esito. *Quadra* vuol dire che i tre controlli coincidono. *Non quadra* vuol dire che almeno uno non coincide, e la colonna *Dettaglio* dice quale e di quanto. *Non verificabile* vuol dire che una parte della vendita non ha un lotto in pila (la stessa situazione segnalata come «parte del LiFo mancante») o che il motore non ha registrato i lotti. In quel caso la quantità non può quadrare e la cessione non è contata né fra quelle che quadrano né fra quelle che non quadrano.
+
+Il foglio è un riscontro e basta. Legge i lotti che il motore ha già registrato, non li ricalcola e non cambia nessun valore del quadro. Non entra nel confronto con le dichiarazioni definitive. Controlla che i numeri di una riga stiano in piedi con i suoi lotti, ma non può dire se il motore ha scelto i lotti giusti, perché li legge dal motore stesso.
 
 ## Note importanti
 
@@ -3185,6 +3211,23 @@ Una nuova stampa identica all'ultima archiviata per lo stesso anno propone di ap
 crearne una copia. Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza
 mai sovrascrivere o cancellare quelle già presenti.
 
+### Il report in HTML
+
+Insieme ai PDF e all'Excel, ogni dichiarazione W/RW e T/RT archiviata ha un file *Report_RW_2025.html* (o *Report_RT_2025.html*). È un file solo, che si apre con qualsiasi browser, anche dal telefono, e non ha bisogno di internet: puoi mandarlo per mail o metterlo in una cartella condivisa.
+
+Le sezioni sono in alto, come pulsanti che portano al punto giusto. Ogni sezione si apre e si chiude con un clic. Le tabelle grandi hanno una casella di ricerca, un menu per filtrare per colonna dove serve, l'ordinamento con un clic sull'intestazione e le righe a pagine di cento. Sotto le colonne di importi c'è la somma delle righe che stai guardando. Nella tabella delle cessioni il segno *+* a sinistra di una riga ne apre i lotti usciti dalla pila.
+
+- **W/RW**: il riepilogo con i totali, le opzioni e i righi, i giustificativi di spesa dell'anno, la copertura documentale per rapporto e i versamenti.
+- **T/RT**: tutto questo, più le [plusvalenze per aliquota](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#plusvalenze-per-aliquota) e la [quadratura per cessione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#lotti-per-cessione) con i lotti di ogni vendita.
+
+Il riepilogo riporta i valori stampati nella dichiarazione. Le altre sezioni sono lette dal programma nel momento in cui hai archiviato, e in alto c'è la data e l'ora. Per questo i versamenti e i giustificativi di un report vecchio possono essere diversi da quelli di oggi: il file è una fotografia, come i PDF.
+
+Per ottenere un PDF basta stampare la pagina dal browser e scegliere *Salva come PDF*: in stampa le sezioni sono tutte aperte e le tabelle mostrano tutte le righe, senza le pagine da cento (una tabella con migliaia di righe fa molte pagine).
+
+Il report è un riscontro e basta. Non cambia nessun valore dei quadri, non entra nel confronto con le dichiarazioni definitive e non contiene nome, codice fiscale o dati anagrafici del profilo. Contiene però tutti i movimenti dell'anno con i wallet e gli importi: trattalo come gli altri documenti della dichiarazione. Il file non fa nessuna richiesta di rete.
+
+Dal pulsante *Apri report* dell'archivio si apre il report della dichiarazione selezionata. Se la dichiarazione è stata archiviata prima di questa funzione non ce l'ha: il programma lo crea allora con i dati di adesso, lo salva nella cartella che scegli (mai dentro la dichiarazione, che non si modifica) e lo apre. Una dichiarazione di un altro profilo non si può rifare, perché i dati attuali sono quelli del profilo aperto. Se per un guasto la sezione di un report non si riesce a costruire, il report c'è lo stesso e in quel punto dice che la sezione non è disponibile: la dichiarazione si archivia comunque.
+
 ## Gestione degli Errori
 
 Dopo il calcolo dell’ RW è possibile che vengano visualizzati diversi errori, senza la correzione degli stessi i risultati del quadro saranno anch’essi errati.
@@ -5212,6 +5255,32 @@ Per importare i dati nel programma procedere come segue.
 > dettaglio di un movimento il file da cui nasce compare come *Documento di origine*, gli altri come
 > *Documento collegato*.
 
+### Raccordare un estratto ai movimenti già importati
+
+Se i movimenti di un exchange sono già in archivio perché sono arrivati da un'altra strada, per esempio dall'API o da un altro file, l'estratto CSV ufficiale non va reimportato: si può **raccordare**. Il file viene conservato fra i documenti e collegato ai movimenti che il programma riconosce, così compare fra i documenti di origine della dichiarazione dell'anno.
+
+In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre una finestra in cui:
+
+1. si sceglie la **configurazione** con cui il file è stato importato (la stessa che si userebbe per importarlo)
+2. si indica il **nome dell'exchange** usato importando, se la configurazione non lo fissa
+3. si scelgono uno o più file, e se il fuso orario non è nella configurazione né nel nome del file il programma lo chiede
+4. si preme **Analizza**, che legge i file e dice quanti movimenti riconosce, senza scrivere niente
+5. si preme **Collega ai movimenti**
+
+L'analisi riporta, per ogni file, le righe lette, i movimenti ricostruiti, quelli riconosciuti in archivio (da collegare e già collegati), quelli **ambigui** e quelli **senza corrispondenza**.
+
+Come funziona il riconoscimento:
+
+- Il file si legge come in importazione, senza cercare prezzi e senza scrivere movimenti.
+- Un movimento del file è lo stesso dell'archivio se hanno in comune l'istante al secondo, il nome dell'exchange e le monete con le quantità. Per questo il **nome dell'exchange** e il **fuso orario** devono essere quelli usati importando: con un nome o un fuso diversi non si riconosce niente.
+- Il riconoscimento è **uno a uno**. Se più movimenti dell'archivio hanno la stessa chiave, o più righe del file portano allo stesso movimento, il programma non collega nessuno di loro e li conta fra gli ambigui.
+- Un movimento che l'archivio ha in un'altra forma, per esempio un movimento Binance importato dall'API che il CSV descrive in modo diverso, risulta senza corrispondenza.
+- Il file è collegato come **documento collegato** e non come origine: i movimenti che lo avevano già come origine non cambiano, e il collegamento riguarda solo il movimento riconosciuto, non quelli generati da una classificazione. Ripetere il raccordo con lo stesso file non duplica niente.
+- Se non si riconosce nessun movimento il file non viene archiviato.
+- Il raccordo non cambia nessun valore dei movimenti e non richiede un ricalcolo. I collegamenti restano in memoria fino a **Salva** nella scheda *Transazioni Crypto*.
+
+Il raccordo funziona con le configurazioni JSON. I file dell'app Crypto.com e i CSV mensili di Crypto.com Exchange non si raccordano. Per togliere un collegamento si elimina il documento da *Gestione Documentale*: se non ne nascono movimenti, i movimenti restano e perdono soltanto il collegamento.
+
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html
 ================================================================================
@@ -6148,6 +6217,7 @@ tutti gli anni in cui lo si è usato.
 | **Funding** | L'export *Funding History* del conto Funding |
 | **Trading** | L'export *Trading History* del conto Trading |
 | **Formato storico** | I CSV di OKX letti dal vecchio importatore |
+| **Estratto conto della carta (PDF)** | L'estratto mensile della carta OKX (*OKX Card Statement*): non importa movimenti, corregge il valore delle spese (vedi [sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html#okx-carta)) |
 
 La strada consigliata sono le **API**: con il pulsante *Exchange API* della scheda dei movimenti si
 inserisce una chiave in **sola lettura** (senza permessi di trading né di prelievo), con secret e passphrase
@@ -6202,6 +6272,31 @@ ultimi 90 giorni, ma il file scaricato copre tutto il periodo scelto.
 
 *Formato storico* è il vecchio importatore, rimasto per chi lo usava: per i nuovi import si usano le API
 oppure *Funding* e *Trading*. Come per gli altri exchange, per uno stesso periodo si usa una sola fonte.
+
+### L'estratto conto della carta
+
+Le spese con la carta OKX arrivano dal wallet della carta sulla rete X Layer, che il programma trova e scarica da solo insieme alle
+API di OKX. Sulla blockchain si vede solo il token speso (USDG o aXlrUSDG), valorizzato al prezzo di mercato.
+L'estratto conto mensile in PDF della carta (*OKX Card Statement*) dice invece quanto è stato addebitato in euro e a quale
+esercente: la voce *Estratto conto della carta (PDF)* lo usa per correggere le spese già scaricate.
+Si possono scegliere più estratti insieme, uno per mese.
+
+- **Non aggiunge movimenti**: il wallet della carta deve essere già stato trovato da uno scaricamento OKX. Se i suoi movimenti non
+  arrivano fino al giorno dopo la fine dell'estratto, il programma propone di scaricarli prima.
+- **Il valore in euro** di ogni spesa diventa quello addebitato, e nelle note si scrivono esercente, giorno della spesa, ora
+  dell'autorizzazione, addebito e spread (la differenza fra il valore che il movimento aveva e quello reale).
+  L'orario del movimento non cambia: resta quello in cui la spesa è stata regolata sulla blockchain.
+- **Una spesa in due movimenti**: quando sul wallet c'è dell'USDG libero (cashback, interessi), la carta lo usa per primo e il resto
+  esce in aXlrUSDG pochi minuti dopo. Il programma riconosce la coppia e divide l'addebito fra i due movimenti in proporzione al loro
+  valore. Un residuo sotto il centesimo uscito accanto a una spesa si aggrega a quella spesa.
+- **Come si abbina**: l'estratto dà il giorno senza ora. Il programma cerca i movimenti di quel giorno, del giorno prima o del giorno
+  dopo, non anteriori all'autorizzazione, con un valore entro il 3% dall'addebito. Se due spese possono usare gli stessi movimenti,
+  o due combinazioni sono ugualmente plausibili, non sceglie: la spesa resta com'è ed è elencata fra le non abbinate.
+- **Rimborsi** e righe non in euro si contano nell'anteprima ma non si abbinano.
+- **I premi** (*Rewards earned*) dell'estratto si mostrano accanto ai cashback del wallet nello stesso periodo, solo come confronto.
+- **L'anteprima** mostra ogni movimento con il valore salvato, quello reale e lo spread: niente cambia finché non si conferma.
+- **Rileggere un estratto** è sicuro: le spese già abbinate si riconoscono dalle note e non si duplicano. Gli estratti si conservano
+  fra i documenti di supporto dei movimenti.
 
 ## Tatax
 
@@ -7536,6 +7631,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificati
 - [Collegare un estratto conto a molti acquisti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#estratto-conto)
 - [Un deposito che non viene da una banca](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#nota)
 - [Il periodo coperto e il controllo della data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#periodo)
+- [La copertura per rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#copertura)
 - [Scollegare, correggere, salvare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#scollegare)
 - [Il fascicolo dell'anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#fascicolo)
 - [I giustificativi nell'archivio delle dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#archivio)
@@ -7625,7 +7721,35 @@ Esempio. L'estratto conto copre dal 2024-01-01 al 2024-12-31 ed è collegato a u
 Se lasci vuoto il periodo il controllo non si fa, e il documento vale per qualunque data. Se una riga ha più documenti, basta che
 uno comprenda la data perché sia *Coperto*.
 
-*Periodo e descrizione* cambia i dati di un documento già collegato.
+*Periodo e descrizione* cambia i dati di un documento già collegato. Nella stessa finestra c'è anche il campo *Rapporto*, che serve alla copertura per rapporto descritta qui sotto e si può lasciare vuoto.
+
+## La copertura per rapporto
+
+Il pulsante *Copertura per rapporto* apre una finestra che risponde a una domanda diversa: per ogni conto, **quali giorni dell'anno hanno un estratto e quali no**.
+
+Per usarla scrivi, sugli estratti conto, il **rapporto** a cui appartengono (per esempio *Conto corrente Banca X*) e il periodo che coprono, come sta scritto sul documento. Il rapporto si scrive nella finestra *Periodo e descrizione* e in quella con cui si aggiunge un file. Due scritture che differiscono solo per maiuscole o spazi doppi sono lo stesso rapporto.
+
+In alto, per l'anno scelto, ci sono quattro schede con i totali e una tabella con una riga per rapporto:
+
+| Colonna | Significa |
+|---|---|
+| Estratti nell'anno | Quanti estratti hanno un periodo che tocca l'anno |
+| Periodo atteso | L'anno intero, o fino a oggi per l'anno in corso |
+| Giorni coperti, scoperti | Quanti giorni del periodo atteso hanno almeno un estratto, e quanti nessuno |
+| Stato | *Coperto*, *Con lacune*, *Nessun estratto nell'anno* o *Estratti senza periodo* |
+| Lacune | I tratti scoperti, e quanti estratti del rapporto non hanno un periodo valido |
+
+Esempio. *Conto Banca X* ha tre estratti del 2025: dal 1° gennaio al 31 marzo, dal 1° aprile al 30 giugno e dal 1° agosto al 31 dicembre. Gli ultimi due si toccano, quindi non c'è un buco fra loro. I giorni coperti sono 334 su 365 e la lacuna è dal 1° al 31 luglio, cioè 31 giorni.
+
+Sotto la tabella ci sono gli estratti del rapporto scelto, o tutti i giustificativi se non ne scegli nessuno (con Ctrl togli la scelta). Da lì puoi *Aggiungere un estratto* senza collegarlo ad acquisti, cambiare *Rapporto e periodo* di un estratto e aprirlo. Gli estratti senza rapporto compaiono nell'elenco ma non contano nel calcolo. Come per gli altri elenchi, la ricerca e i filtri per colonna valgono per la tabella in cui li usi.
+
+Cose da sapere:
+
+- Il periodo è **quello che scrivi tu**: il programma non lo ricava dai movimenti né dal contenuto del file. Un estratto senza periodo, o con un solo estremo, non copre niente.
+- Un conto chiuso prima dell'anno scelto compare con tutti i giorni scoperti, perché il programma non sa quando un conto si chiude.
+- Per l'anno in corso gli ultimi giorni mancano di solito perché l'estratto non è ancora uscito.
+- È un controllo di completezza dei documenti, non una verifica del patrimonio, e non entra in nessun calcolo né nell'archivio delle dichiarazioni.
+- Il rapporto sta nel registro dei documenti, quindi segue i backup. Gli estratti aggiunti da questa finestra si scrivono subito, senza passare dal *Salva* dei movimenti.
 
 ## Scollegare, correggere, salvare
 
@@ -7673,6 +7797,979 @@ Un giustificativo collegato a movimenti di più anni entra in tutte le dichiaraz
   decidi tu.
 - Non stabilisce quali documenti l'Agenzia delle entrate accetti né quanti ne servano.
 - Non propone da solo l'abbinamento fra un bonifico e un deposito.
+- Non sa a quale conto appartiene un estratto: il rapporto lo scrivi tu, e un errore di battitura crea un rapporto in più.
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html
+================================================================================
+
+# Versamenti con il modello F24
+
+- [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#a-cosa-serve)
+- [I cinque righi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#righi)
+- [Da dove vengono gli importi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#importi)
+- [Le soglie sotto cui non si versa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#soglie)
+- [Scadenze](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#scadenze)
+- [Scrivere RT90](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#rt90)
+- [Scrivere i versamenti già fatti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#versamenti)
+- [Come si legge il residuo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#stati)
+- [Preparare il modello F24](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#f24)
+  - [I dati del contribuente](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#dati-contribuente)
+  - [La maggiorazione dello 0,40%](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#maggiorazione)
+  - [Il ravvedimento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#ravvedimento)
+- [Cosa la scheda non fa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#limiti)
+- [Le fonti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#fonti)
+
+## A cosa serve
+
+Le imposte sulle cripto-attività di una persona fisica si pagano con il modello F24, con codici tributo propri. La scheda **Versamenti**, dentro *Dichiarazioni*, mostra per un anno d'imposta quali righi servono, quanto risulta dovuto, quanto hai già versato e quanto resta.
+
+È una scheda informativa. Non scrive nulla nelle dichiarazioni archiviate, nei movimenti o nei calcoli. Il pulsante **Prepara l'F24** crea il PDF del modello con i righi da versare, [come spiegato più sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#f24).
+
+Per capire prima come funzionano i righi, i crediti, la compensazione e il modello F24, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html).
+
+## I cinque righi
+
+| Codice | Che cosa è | Anno di riferimento | Campo rateazione | Scadenza ordinaria |
+|---|---|---|---|---|
+| 1715 | Saldo dell'imposta sostitutiva sulle plusvalenze (rigo RT90, riportato in RX21) | l'anno d'imposta | non si compila | 30 giugno dell'anno dopo |
+| 1100 | Saldo dell'imposta sostitutiva sui redditi finanziari, per esempio i derivati (rigo RT74, riportato in RX20) | l'anno d'imposta | `0101` se si paga in un'unica soluzione | 30 giugno dell'anno dopo |
+| 1727 | Saldo dell'imposta sulle cripto-attività, il bollo (RW8 colonna 5, riportato in RX27) | l'anno d'imposta | `0101` se si paga in un'unica soluzione | 30 giugno dell'anno dopo |
+| 1728 | Primo acconto del bollo | l'anno dopo | `0101` se si paga in un'unica soluzione | 30 giugno dell'anno dopo |
+| 1729 | Secondo o unico acconto del bollo | l'anno dopo | non si compila | 30 novembre dell'anno dopo |
+
+I codici sono quelli delle Risoluzioni dell'Agenzia delle entrate 36/E del 2023 e 10/E del 2024, e per il 1100 delle istruzioni Redditi PF 2026 del quadro RT (appendice sui versamenti), che lo indicano per l'imposta sostitutiva sulle plusvalenze dichiarate nel quadro RT. Il campo rateazione del 1715 non è indicato da nessuna fonte, per questo la scheda lo lascia vuoto. Per il 1100 la tabella dei codici tributo dell'Agenzia prevede il formato numero della rata e numero delle rate, e la scheda propone `0101` per un versamento in un'unica soluzione, come per il bollo.
+
+Gli importi si espongono nella sezione *Erario*, nella colonna degli importi a debito versati, con l'anno di riferimento nel formato AAAA.
+
+## Da dove vengono gli importi
+
+- **Bollo (1727, 1728, 1729)**: dal totale *IC dovuta complessiva* del W/RW archiviato per quell'anno. È la somma dei righi arrotondati all'unità di euro, la stessa che compare nel PDF, e corrisponde a RW8 colonna 1. Il saldo segue le istruzioni di RW8, colonna 1 meno colonna 2 più colonna 3 meno colonna 4, dove la colonna 4 sono gli acconti dell'anno che hai scritto nella scheda e le colonne 2 e 3 le scrivi tu (vedi [le colonne 2 e 3 di RW8](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#rw8)). Un risultato positivo è la colonna 5 da versare a saldo, uno negativo è il credito della colonna 6. Il programma non conosce eventuali crediti per imposte pagate all'estero, quindi il totale è quello del programma.
+- **Acconti (1728 e 1729)**: sono il 100% di RW8 colonna 1 dell'anno prima, come per l'imposta del valore degli immobili e delle attività finanziarie all'estero. Le istruzioni ufficiali rinviano per il bollo cripto alle regole dell'Irpef su acconto e saldo. La base dell'acconto per il bollo cripto resta da riscontrare su una fonte ufficiale: la indicano le istruzioni per l'IVAFE e alcune fonti professionali, ma non una norma o una risoluzione dedicate.
+- **Imposta sostitutiva sulle plusvalenze (1715)**: la scrivi tu, copiandola dal rigo RT90 della dichiarazione presentata. Dipende da minusvalenze degli anni prima (RT43 e RT44) e da un'eccedenza d'imposta precedente (RT45): la scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html) le tiene e può calcolare RT90, che da lì puoi scrivere qui.
+
+- **Imposta sostitutiva sui redditi finanziari (1100)**: la scrivi tu, copiandola dal rigo RT74. La scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#finanziari) la calcola per il 2024 e il 2025 e il pulsante *Scrivi RT74 in Versamenti* la porta qui. Finché non è scritta la riga conta zero e non compare fra quelle escluse dal modello F24, perché chi non ha redditi finanziari non ha niente da versare.
+
+Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altrimenti la più recente archiviata. Sopra la tabella la scheda dice quale ha usato.
+
+## Le soglie sotto cui non si versa
+
+- **Bollo a saldo**: non si versa se RW8 colonna 5 non supera 12 euro.
+- **Imposta sostitutiva sulle plusvalenze**: le istruzioni non danno questa soglia, vale solo l'importo minimo di 1,03 euro per ogni rigo del modello F24.
+- **Imposta sostitutiva sui redditi finanziari**: come per l'RT90, vale solo l'importo minimo di 1,03 euro per ogni rigo del modello F24. Il versamento ha le stesse modalità e gli stessi termini del saldo delle imposte sui redditi, quindi anche la proroga di 30 giorni con la maggiorazione dello 0,40%.
+- **Acconto del bollo**: non è dovuto se RW8 colonna 1 dell'anno prima, in unità di euro, è sotto 52 euro. Sotto 257,52 euro si versa in una sola rata con il codice 1729. Da 257,52 euro in poi il 40% si versa con il codice 1728 e il resto, il 60%, con il 1729. Il 40% e il 60% si calcolano al centesimo.
+- **Residuo sotto 1,03 euro**: la scheda lo segna *Da definire*, perché un rigo F24 non può essere inferiore.
+
+## Scadenze
+
+La scheda mostra la scadenza ordinaria, cioè il 30 giugno per il saldo e il primo acconto e il 30 novembre per il secondo o unico acconto. Se cade di sabato o di domenica, slitta al lunedì.
+
+Chi sceglie di versare entro il 30 luglio applica sul saldo e sul primo acconto la maggiorazione dello 0,40%, che *Prepara l'F24* calcola. Oltre il 30 luglio si calcola il ravvedimento.
+
+## Scrivere RT90
+
+Scrivi nel campo *RT90 dichiarato* l'importo del rigo RT90 della dichiarazione presentata, in euro interi, e premi **Salva RT90**. Vuoto lo cancella.
+
+La scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#rt90) calcola l'RT90 con le minusvalenze e l'eccedenza d'imposta che hai scritto, e il pulsante *Scrivi RT90 in Versamenti* lo porta qui: lo puoi correggere.
+
+Finché non lo scrivi la riga del 1715 resta *Da definire*. Solo per il 2025 la nota mostra una stima sul risultato del T/RT archiviato, al 26%, e dice che non comprende le minusvalenze degli anni prima, l'eccedenza d'imposta e i redditi da derivati. Per gli altri anni la stima non c'è, perché nel 2023 e nel 2024 valevano soglie e condizioni diverse.
+
+## Le colonne 2 e 3 di RW8
+
+Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu sopra la tabella, in euro interi, con **Salva RW8** (un campo vuoto cancella il valore):
+
+- **Colonna 2**, l'eccedenza della dichiarazione precedente: l'eventuale credito del bollo che risulta dalla dichiarazione dell'anno prima. Si toglie dal saldo.
+- **Colonna 3**, l'eccedenza compensata con il modello F24: quanta eccedenza hai già usato in compensazione. Si aggiunge al saldo, come dicono le istruzioni.
+
+Quello che non scrivi conta zero, e la nota del rigo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione definitiva o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
+
+**Usa la proposta** apre una finestra con il credito dell'anno prima e un campo: quanto di quel credito hai chiesto a rimborso nel rigo RX27, colonna 4. La colonna 2 che si scrive è il credito meno quella parte, perché un credito rimborsato non si riporta. Zero vuol dire che non hai chiesto niente, e il campo parte da zero. Il rimborso non può essere negativo, non può superare il credito e, se c'è, non può essere inferiore a 12 euro. Le istruzioni per il credito dell'imposta sostitutiva sulle plusvalenze (RT112) dicono esplicitamente che entra solo la colonna 5 del rigo RX21, mentre quelle di RW8 colonna 2 dicono solo «dichiarazione precedente»: il programma toglie il rimborso per analogia e la finestra lo dice.
+
+La parte compensata con il modello F24 non si toglie dalla colonna 2: è quella della colonna 3, che scrivi tu. La compensazione in sé non si prepara, perché il modello F24 della scheda contiene solo versamenti.
+
+### Le domande dell'archiviazione del W/RW
+
+Quando archivi un W/RW, e per l'anno la colonna 2 non è ancora scritta, se l'anno prima ha lasciato un credito il programma lo chiede prima di archiviare, con la stessa finestra: quanto di quel credito è stato chiesto a rimborso in RX27 colonna 4. Sotto il campo mostra la colonna 2 che ne risulta. La risposta si scrive, insieme alla colonna 2, solo dopo che l'archiviazione è riuscita e non cambia i valori della dichiarazione. *Continua senza salvare* non scrive niente e con il campo vuoto la risposta resta rimandata. Una risposta data, anche zero, non si richiede più. Se l'anno prima non ha lasciato un credito, o manca il suo W/RW archiviato, non compare niente.
+
+## Scrivere i versamenti già fatti
+
+Con **Aggiungi un versamento** scrivi un pagamento già fatto: il codice tributo, l'anno di riferimento, la data, l'importo e, se vuoi, una nota e la quietanza. Il codice propone da solo l'anno di riferimento e la data della scadenza.
+
+Ogni riga della scheda toglie dal dovuto i versamenti con il suo codice e il suo anno di riferimento. Gli acconti del bollo versati nell'anno si tolgono anche dal saldo del bollo di quell'anno, come fa RW8 colonna 4.
+
+La quietanza è un file che si conserva tra i documenti, con tutto ciò che ne consegue: sta nei backup così com'è. *Elimina* toglie il versamento ma lascia la quietanza nei documenti, dove si può togliere dalla *Gestione Documentale*.
+
+I versamenti e l'importo RT90 sono dati del profilo aperto e sono inclusi nei backup insieme ai movimenti.
+
+## Come si legge il residuo
+
+| Stato | Significato |
+|---|---|
+| Da versare | C'è un residuo e la scadenza ordinaria non è passata |
+| Da versare con la maggiorazione dello 0,40% | La scadenza ordinaria è passata ma si è ancora nei trenta giorni di proroga del saldo e del primo acconto |
+| Residuo oltre la scadenza | C'è un residuo e anche l'eventuale proroga è passata. Il ravvedimento si calcola da *Prepara l'F24* |
+| Versato | I versamenti coprono l'importo dovuto |
+| Versato in più | I versamenti superano il dovuto. L'eccedenza non è compensata con nulla |
+| Non dovuto | Nulla da versare per quella riga, la nota dice perché |
+| Da definire | Manca un dato, per esempio il W/RW archiviato o RT90, oppure il residuo è sotto il minimo del rigo |
+
+## Preparare il modello F24
+
+Il pulsante **Prepara l'F24** crea il PDF del modello F24 ordinario, stampato sopra il modulo ufficiale dell'Agenzia delle entrate. Il modulo è il file `F24_Ordinario.pdf` della cartella *Immagini*, scaricato così com'è dalla pagina «F24, modello e istruzioni» del sito dell'Agenzia. Il programma lo usa solo se è identico all'originale, perché le posizioni dei campi sono misurate su quel file.
+
+Nel dialogo scegli il **giorno in cui versi**. Il modello dipende da quel giorno:
+
+- **Entro la scadenza ordinaria** il modello porta i soli tributi, uno per scadenza: uno con i righi del 30 giugno e uno con il 1729 del 30 novembre.
+- **Entro il trentesimo giorno dopo la scadenza**, per il saldo e il primo acconto (non per il secondo acconto di novembre), si versa **maggiorando la somma dello 0,40%**, come spiegato sotto. Non è un versamento tardivo e non c'è sanzione.
+- **Dopo**, il rigo si regolarizza con il ravvedimento, descritto sotto. Il modello porta il tributo, la sanzione ridotta e gli interessi, e riguarda un solo anno di riferimento: i righi con un anno diverso stanno in modelli separati.
+
+Sul modulo si stampano solo i dati del contribuente e i righi della sezione *Erario* con codice tributo, rateazione, anno di riferimento e importo a debito, più il totale e il saldo. Non c'è nessuna scritta aggiunta, perché una banca può rifiutare una delega che non sembri quella standard. Le tre copie del modulo (banca, contribuente e ente) sono compilate allo stesso modo. Il PDF si salva dove scegli e non entra nell'archivio delle dichiarazioni.
+
+### I dati del contribuente
+
+Codice fiscale, cognome e nome si propongono dal profilo aperto e si possono correggere nel dialogo senza salvarli. La data e il luogo di nascita, il sesso e il domicilio fiscale vengono dal profilo: si scrivono in *Opzioni*, *Profili*, *Modifica*. Quello che manca resta in bianco sul modulo, da scrivere a mano, e il dialogo dice cosa manca.
+
+Questi dati stanno nel registro dei profili, come il codice fiscale. Non entrano nei backup, non vanno nelle dichiarazioni archiviate e il programma non li scrive nel log né nei metadati del PDF.
+
+### La maggiorazione dello 0,40%
+
+Il saldo e il primo acconto si possono versare entro il trentesimo giorno dopo la scadenza ordinaria, quindi di norma entro il 30 luglio, **maggiorando le somme da versare dello 0,40%** a titolo di interesse corrispettivo (art. 17, comma 2, del DPR 435/2001). Il termine, se cade di sabato o di domenica, passa al lunedì.
+
+Il programma la applica nel modello: una somma di 500,00 euro diventa 502,00 euro, arrotondata al centesimo. La maggiorazione è parte del tributo e si versa insieme a questo, **nello stesso rigo e con lo stesso codice tributo**, senza un codice a parte (Circolare 27/E del 2013 dell'Agenzia delle entrate). Se la somma versata è inferiore a quella maggiorata il versamento risulta insufficiente e non solo tardivo.
+
+La proroga vale per il saldo dell'imposta sostitutiva sulle plusvalenze (1715), il saldo del bollo (1727) e il primo acconto (1728). Per il 1715 le istruzioni dicono che «tutti i versamenti a saldo che risultano dalla dichiarazione» si possono fare entro il 30 luglio con la maggiorazione, senza citare il rigo RT90 in modo esplicito. Non vale per il secondo acconto di novembre.
+
+### Il ravvedimento
+
+Se versi dopo il termine, il programma calcola il ravvedimento operoso del tributo non versato. Per il saldo e il primo acconto il termine è quello con la maggiorazione (di norma il 30 luglio): **il ritardo si conta da quel giorno e sanzione e interessi si calcolano sulla somma già maggiorata dello 0,40%**, che resta nel rigo del tributo (Circolare 27/E del 2013). Per il secondo acconto il ritardo parte dal 30 novembre e non c'è maggiorazione. Vale solo se la violazione non è già stata constatata e non sono iniziati controlli. La sanzione piena è il 25% dell'imposta non versata, e la sanzione ridotta si calcola così:
+
+| Giorni di ritardo | Sanzione sull'imposta |
+|---|---|
+| da 1 a 14 | 0,083% per ogni giorno di ritardo |
+| da 15 a 30 | 1,25% |
+| da 31 a 90 | 1,39% |
+| da 91 a un anno | 3,125% |
+| oltre un anno | 3,57% |
+
+Sono le percentuali della scheda sul ravvedimento del sito dell'Agenzia delle entrate, che applica un decimo, un nono, un ottavo e un settimo della sanzione prevista. Per le violazioni precedenti al 1° settembre 2024 la sanzione piena era il 30% e le percentuali sono 0,1% al giorno, 1,5%, 1,67%, 3,75%, 4,29% da uno a due anni e 5% oltre.
+
+Gli **interessi** sono al tasso legale annuo: imposta per tasso per giorni di ritardo diviso 36.500, con il tasso di ogni anno (1,6% nel 2026, 3,4% dal 2027). I giorni si contano dal giorno dopo la scadenza a quello del versamento. Il programma conosce i tassi fino al 2027, per un ritardo che arriva oltre non calcola gli interessi e lo dice.
+
+Sanzione e interessi si versano con due righi in più nel modello, con l'anno d'imposta del tributo e senza rateazione:
+
+- **8945**, sanzione per ravvedimento delle «altre imposte sui redditi e altre imposte sostitutive».
+- **1945**, interessi per ravvedimento delle «altre imposte sui redditi e altre imposte sostitutive».
+
+Sono i codici della tabella ufficiale dell'Agenzia. Per l'imposta sostitutiva sulle plusvalenze (1715) e per quella sui redditi finanziari (1100) la denominazione calza, ma nessuna fonte ufficiale abbina espressamente quei codici al 1100. Per il bollo sulle cripto-attività non c'è un codice dedicato: la Circolare 30/E del 2023 applica al bollo le disposizioni delle imposte sui redditi anche per le sanzioni, ma l'abbinamento a questi codici non è confermato da una fonte ufficiale.
+
+**Sanzione o interessi sotto 1,03 euro.** Un rigo del modello F24 non può essere inferiore a 1,03 euro e nessuna fonte ufficiale dice come trattare una sanzione o degli interessi più piccoli, per esempio gli interessi di pochi giorni su un importo contenuto. Di norma il programma non prepara il modello e ne spiega il motivo. La casella **Scrivi anche sanzione e interessi sotto 1,03 euro** scrive comunque l'importo calcolato, che è la prassi più citata ma non è confermata.
+
+Dal 1° gennaio 2027 le norme sulle sanzioni passano nel testo unico delle sanzioni tributarie (d.lgs. 173/2024) con gli stessi contenuti per questo caso, quindi il calcolo non cambia.
+
+## Cosa la scheda non fa
+
+La scheda riguarda una persona fisica residente, fuori dall'impresa, in regime dichiarativo ordinario, per gli anni d'imposta dal 2023 al 2025. Non considera:
+
+- le compensazioni con il modello F24: le colonne 2 e 3 di RW8 le scrivi tu, ma la scheda non prepara i righi a credito.
+- il metodo previsionale per gli acconti.
+- la rateazione.
+- il ravvedimento dopo una constatazione, la sanzione unica, il cumulo e il ravvedimento parziale: si calcola solo il ravvedimento spontaneo di un tributo non versato.
+- il 730 con il sostituto d'imposta, che trattiene lui le imposte senza il modello F24.
+- l'IVAFE dei conti in valuta e dei righi con codice 9.
+- l'imposta sui redditi finanziari che non scrivi tu: RT74 lo calcola la scheda Riporti per il 2024 e il 2025, senza RT5, RT14 e rideterminazione del valore.
+- i soggetti che esercitano attività economiche con ISA.
+
+Il programma non dà consigli fiscali. Prima di un versamento conviene riscontrare gli importi con un professionista.
+
+## Le fonti
+
+Le regole sono state verificate sui documenti ufficiali della cartella *Normativa*:
+
+- Risoluzione 36/E del 26 giugno 2023 e Risoluzione 10/E del 6 febbraio 2024, per i codici tributo e la compilazione.
+- Circolare 30/E del 27 ottobre 2023, per il rinvio alle regole dell'Irpef su acconto e saldo.
+- Istruzioni Redditi Persone fisiche 2026, fascicoli 1 e 2, per le soglie, le scadenze, i righi RX21 e RX27 e la regola degli importi in unità di euro.
+- Scheda ufficiale dei codici tributo 1727, 1728 e 1729 sul sito dell'Agenzia delle entrate, per il campo rateazione.
+- Il modulo F24 ordinario, scaricato dalla pagina «F24, modello e istruzioni» del sito dell'Agenzia delle entrate.
+- Articolo 17 del DPR 435/2001 su Normattiva, e Circolare 27/E del 2 agosto 2013 dell'Agenzia delle entrate, per la maggiorazione dello 0,40% e per il ravvedimento che parte dal termine con la maggiorazione.
+- Articolo 13 del d.lgs. 471/1997 e articolo 13 del d.lgs. 472/1997 nel testo vigente su Normattiva, e gli articoli 38 e 14 del testo unico delle sanzioni tributarie (d.lgs. 173/2024) che li sostituiscono dal 2027.
+- Pagina «Ravvedimento, come regolarizzare» del sito dell'Agenzia delle entrate, per le percentuali, la formula degli interessi e i tassi legali.
+- Tabella dei codici tributo erariali e regionali dell'Agenzia delle entrate (aggiornata al 24/11/2026), per i codici 8945, 1945 e 1100.
+- Istruzioni Redditi Persone fisiche 2026, fascicolo 2, quadro RT e appendice sui versamenti, per il codice 1100 e i termini dei versamenti dell'imposta sostitutiva sulle plusvalenze.
+
+L'idea della scheda nasce da quella che lo sviluppatore di Tax Rebirth, un fork di Giacenze Crypto con licenza MIT, ha reso disponibile.
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html
+================================================================================
+
+# Riporti delle minusvalenze
+
+- [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#a-cosa-serve)
+- [Le regole](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#regole)
+- [Due gruppi che non si compensano](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#gruppi)
+- [Che cosa scrivi tu e che cosa legge il programma](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#dati)
+- [Leggere le perdite dalle dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#leggere)
+- [Scrivere una minusvalenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#scrivere)
+- [L'uso nell'anno scelto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#uso)
+- [I righi RT43, RT88, RT89 e RT90](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#rt90)
+- [Un esempio con i numeri](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#esempio)
+- [Cosa la scheda non fa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#limiti)
+- [Le fonti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#fonti)
+
+## A cosa serve
+
+Quando in un anno le minusvalenze sulle cripto-attività superano le plusvalenze, la perdita si può portare in deduzione dalle plusvalenze degli anni dopo. La scheda **Riporti**, dentro *Dichiarazioni*, tiene l'elenco di queste perdite, dice fino a quando si possono usare e quanto ne resta, e propone quanto usare in un anno.
+
+È una scheda informativa. Non scrive nulla nelle dichiarazioni archiviate, nei movimenti o nei calcoli e non cambia nessun valore dei quadri. I righi RT43, RT88, RT89 e RT90 restano da compilare sul modulo: la scheda ti dà i numeri per farlo, e può scrivere l'RT90 nella scheda *Versamenti*.
+
+Per capire prima come funzionano i righi, i crediti e la compensazione, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html).
+
+## Le regole
+
+- **Quattro anni.** Una minusvalenza si usa nei quattro anni dopo quello in cui è stata realizzata. Quella del 2022 si usa fino al 2026, quella del 2025 fino al 2029.
+- **Solo se è indicata in dichiarazione.** Vale se è scritta nella dichiarazione dell'anno in cui è stata realizzata. Il programma non può saperlo: lo segni tu per ogni minusvalenza. Senza l'indicazione la scheda non la usa.
+- **2023 e 2024: solo l'eccedenza oltre i 2.000 euro.** Con 2.500 euro di perdita si riportano 500 euro, come nell'esempio della Circolare 30/E del 2023. Anche le plusvalenze di quei due anni contano solo per la parte oltre i 2.000 euro.
+- **Dal 2025 niente soglia.** Si riporta tutta la perdita e le plusvalenze contano per intero.
+- **Fino al 2022.** Le perdite cripto realizzate prima del 2023 seguono la regola delle minusvalenze finanziarie dell'articolo 68, comma 5, richiamata dal comma 127 della legge di bilancio 2023, con lo stesso limite di quattro anni. Stanno in un gruppo a parte, [spiegato qui sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#gruppi).
+- **Ordine di utilizzo.** Le fonti non dicono in che ordine usare le minusvalenze di anni diversi. La scheda propone la più vecchia per prima, perché è la prima a scadere.
+
+Il testo di legge e le istruzioni del modello dicono che l'eccedenza si riporta «integralmente», e la Circolare 30/E fa l'esempio dei 500 euro su 2.500. La scheda segue la Circolare. L'importo riportabile resta però modificabile a mano, perché è quello che hai indicato nella dichiarazione.
+
+## Due gruppi che non si compensano
+
+Le minusvalenze si dividono in due gruppi, e ogni gruppo si usa solo contro i redditi dello stesso gruppo.
+
+| Gruppo | Che cosa contiene | Si usa contro | Rigo del modulo |
+|---|---|---|---|
+| **Cripto dal 2023** | le minusvalenze cripto della lettera c-sexies, dal 2023 | le plusvalenze cripto dal 2023 | RT43 (RT34 per il 2023) |
+| **Redditi finanziari** | i derivati e le minusvalenze cripto fino al 2022 | i redditi diversi di natura finanziaria, come i derivati | RT13 (RT24 per il 2023) |
+
+Le minusvalenze cripto fino al 2022 non si usano quindi contro le plusvalenze cripto dal 2023. Le istruzioni del rigo RT57 lo dicono per quelle dal 2023 («non possono essere portate in diminuzione delle plusvalenze indicate nelle altre sezioni»), e il comma 127 della legge di bilancio 2023 manda quelle fino al 2022 al comma 5 dell'articolo 68, che riguarda le lettere da c) a c-quinquies e non la c-sexies. Nel modulo le prime stanno nella sezione V, le altre nella sezione II.
+
+Per questo il risultato di un anno ha due campi nella scheda: il risultato cripto dal 2023 e il risultato dei redditi finanziari. Fino al 2022 il risultato cripto fa parte dei redditi finanziari.
+
+## Che cosa scrivi tu e che cosa legge il programma
+
+Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata, la definitiva se c'è. Quello che non può sapere lo scrivi tu:
+
+- se la minusvalenza è stata davvero indicata nella dichiarazione dell'anno
+- le perdite di anni in cui non avevi ancora il programma o che ha dichiarato qualcun altro
+- l'importo riportabile, se hai indicato in dichiarazione un valore diverso da quello proposto
+- l'eccedenza d'imposta sostitutiva dell'anno prima, cioè il rigo RT45, che la scheda può proporre dal T/RT dell'anno prima
+- gli altri redditi finanziari oltre ai derivati, scrivendoli nel risultato del gruppo
+
+## Leggere le perdite dalle dichiarazioni
+
+Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata *definitiva*, cioè presentata, la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi.
+
+Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.645,69 euro per sette giorni lavorativi continui. Se la dichiarazione archiviata dice che la soglia non è verificabile, la perdita di quell'anno resta da confermare anche se la dichiarazione è definitiva. Tutte le perdite fino al 2022 portano una nota che ricorda la soglia.
+
+## Scrivere una minusvalenza
+
+Il pulsante **Aggiungi una minusvalenza** chiede il gruppo, l'anno di origine, la perdita netta dell'anno, l'importo riportabile e se è indicata nella dichiarazione di quell'anno. Il pulsante *Proponi* calcola l'importo riportabile dall'anno e dalla perdita. Un anno ha una sola minusvalenza per gruppo: scriverne un'altra per lo stesso anno e gruppo chiede se sostituire la prima, e l'uso già registrato resta.
+
+La tabella mostra per ogni minusvalenza il regime (fino al 2022 o dal 2023), l'ultimo anno utilizzabile, quanto è stato usato, quanto resta e lo stato nell'anno scelto: *Disponibile*, *Esaurita*, *Scaduta*, *Non ancora utilizzabile*, *Non indicata in dichiarazione* o *Niente da riportare*.
+
+## L'uso nell'anno scelto
+
+Scegli l'anno d'imposta in cui vuoi usare i riporti. I due risultati dell'anno partono dal T/RT archiviato (il totale dei derivati c'è solo se l'anno ne ha) e li puoi cambiare per provare. Per ogni gruppo la scheda calcola:
+
+- la plusvalenza su cui agiscono i riporti: il risultato, o per le cripto del 2023 e del 2024 la parte oltre i 2.000 euro
+- l'uso proposto, minusvalenza per minusvalenza, dalla più vecchia e senza superare quella plusvalenza
+- quanto resta della plusvalenza
+
+Il pulsante **Registra l'uso proposto** scrive come usato quello che la tabella propone, così negli anni dopo la minusvalenza risulta ridotta. Registrare di nuovo lo stesso anno sostituisce l'uso di prima. **Togli l'uso dell'anno** lo cancella.
+
+## I righi RT43, RT88, RT89 e RT90
+
+Per le cripto dal 2023, fino al 2025, la scheda calcola la catena dei righi come nelle istruzioni del modello Redditi 2026, in euro interi:
+
+- **RT57 colonna 2**: il risultato cripto, o per il 2023 e il 2024 la parte oltre i 2.000 euro
+- **RT43**: le minusvalenze cripto usate. Se hai già registrato l'uso dell'anno vale quello, altrimenti la proposta. Non supera RT57
+- **RT88**: RT57 meno RT43
+- **RT89**: il 26% di RT88
+- **RT45**: l'eccedenza d'imposta dell'anno prima, che scrivi tu nel campo *RT45* e salvi con **Salva RT45**, oppure proponi con **Proponi RT45** (vedi [l'eccedenza d'imposta](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#rt45)). Non supera RT89
+- **RT90**: RT89 meno RT45. Se RT45 supera RT89 il resto è il credito da riportare in RT112 colonna 3
+
+Il risultato dei righi si rifà come lo stampa il quadro, con corrispettivi e costi arrotondati ciascuno all'euro e poi sottratti, quando il risultato è quello della dichiarazione archiviata.
+
+I righi hanno nomi diversi per il 2023, che sta nella sezione II-B del modulo Redditi PF 2024: RT33 colonna 2, RT34 (le minusvalenze), RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. La scheda usa i nomi dell'anno scelto.
+
+Per le plusvalenze cripto del 2023 e del 2024 la Circolare 30/E e le istruzioni del Redditi PF 2025 e 2026 dicono che si tassa la parte oltre i 2.000 euro. Le istruzioni del rigo RT33 del Redditi PF 2024, per il 2023, dicono «non inferiore a 2.000 euro», che si può leggere come tutto o niente. La scheda segue la Circolare.
+
+Il pulsante **Scrivi RT90 in Versamenti** porta l'RT90 nella scheda [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html), dove lo puoi correggere. Prima chiede conferma e dice se sostituisce un importo già scritto.
+
+Dal 2026 le aliquote sono due e la scheda non calcola i righi. Fino al 2022 le cripto erano nei redditi finanziari, con un'altra imposta, e la scheda non li calcola.
+
+## I redditi finanziari, RT52-RT74
+
+I derivati sono redditi diversi di natura finanziaria, e la loro imposta sostitutiva del 26% sta nella sezione II-B del quadro RT. Per il 2024 e il 2025, che hanno la stessa numerazione dei righi, la scheda calcola la catena in euro interi con le formule delle istruzioni Redditi PF 2025 e 2026:
+
+- **RT52 colonna 2**: il risultato del gruppo finanziario, se positivo. È il campo *Risultato redditi finanziari*, che parte dai derivati del T/RT archiviato e dove puoi scrivere a mano il totale con gli altri redditi della sezione II-A, per esempio titoli e valute
+- **RT71 colonna 3**: le minusvalenze del gruppo finanziario usate, compreso quanto sta in RT13. Se hai già registrato l'uso dell'anno vale quello, altrimenti la proposta. Non supera RT52
+- **RT72**: RT52 meno RT71 colonna 3
+- **RT73**: il 26% di RT72
+- **RT15**: l'eccedenza d'imposta dell'anno prima, cioè l'RT111 colonna 1 meno la parte compensata con il modello F24 in colonna 2, fino a concorrenza di RT73. Le due colonne le scrivi tu nei campi *Redditi finanziari, RT111* e le salvi con **Salva RT111**
+- **RT74**: RT73 meno RT15, l'imposta da versare con il codice tributo 1100
+- **RT111 colonna 3**: il credito residuo, cioè colonna 1 meno colonna 2 meno RT15, da riportare in RX20
+
+Il pulsante **Scrivi RT74 in Versamenti** porta l'RT74 nella scheda [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html), dove diventa la riga del codice 1100 e il modello F24 la prepara come le altre, con la proroga e il ravvedimento. Prima chiede conferma e dice se sostituisce un importo già scritto.
+
+Non contano RT5 (l'eccedenza usata nella sezione I-B), RT14 (le eccedenze di minusvalenze certificate dagli intermediari) e la rideterminazione del valore: valgono zero e la nota lo dice. La quota del 76,92% sulle minusvalenze non si applica, come spiegato più sotto. La scheda calcola anche per un anno in perdita: i righi sono zero e la perdita va nel registro delle minusvalenze.
+
+## L'eccedenza d'imposta, RT45
+
+L'eccedenza di un anno è la parte di RT45 che l'anno non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45. Il pulsante **Proponi RT45** la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e la propone come RT45 dell'anno scelto. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è una definitiva o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
+
+Nel rigo RT112 colonna 1 dell'anno dopo entra solo quello che nel rigo RX21 era in colonna 5, cioè il credito da usare in compensazione o in diminuzione dell'imposta degli anni dopo. La parte chiesta a rimborso, in colonna 4, non si riporta. Per questo il dialogo chiede quanto era in colonna 4 e toglie quell'importo dalla proposta. Zero vuol dire che non hai chiesto niente. Il rimborso non può essere negativo, non può superare l'eccedenza e, se c'è, non può essere inferiore a 12 euro. La risposta si conserva per l'anno prima e la scheda non la richiede più.
+
+Se una parte del credito è già stata compensata con il modello F24, la proposta non la toglie. Le istruzioni del rigo RT112 non dicono come indicarla: la colonna 5 del rigo RX21 si scrive al lordo degli utilizzi già fatti, ma il rigo RT112 non ha una colonna per la compensazione, a differenza del rigo RT111 dei redditi finanziari. In quel caso l'importo proposto è da riscontrare, e il dialogo e la nota lo dicono. Le fonti non indicano nemmeno un codice tributo per compensare questo credito, come spiega la [guida ai righi e all'F24](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#compensazione). Non conta nemmeno un versamento in eccedenza rispetto all'RT90, che nelle istruzioni è la colonna 3 di RX21. Se manca il T/RT dell'anno prima, o se quell'anno non è tra quelli con i righi calcolati, la proposta non c'è e l'RT45 lo scrivi tu.
+
+L'eccedenza dei redditi finanziari è un'altra: sta nel rigo RT15 e in RX20, e la scheda non la considera.
+
+## Le domande dell'archiviazione
+
+Quando archivi un T/RT il programma controlla se gli mancano dei dati sui riporti che non può avere e che cambiano un numero della scheda. Se manca qualcosa mostra una finestra con una domanda per riquadro, e non mostra niente se non manca niente. Le domande sono tre:
+
+- **La perdita dell'anno.** Se il T/RT chiude in perdita e quell'anno non è ancora nel registro, chiede se la perdita sarà indicata nella dichiarazione. Da quello dipende se si riporta. Le risposte sono *Sì, è indicata*, *No, non è indicata* e *Lo decido dopo*.
+- **Una minusvalenza di un anno prima ancora da confermare.** Si chiede solo se quest'anno ci sono plusvalenze su cui usarla e se non è stata già indicata o rifiutata. Finché non risulta indicata non si usa.
+- **L'eccedenza dell'anno prima.** Si chiede quando l'RT45 dell'anno non è scritto e il T/RT dell'anno prima lascia un'eccedenza. La domanda è la parte chiesta a rimborso nel rigo RX21 colonna 4, e sotto il campo la finestra mostra l'RT45 che ne risulta. Con il campo vuoto non si scrive niente.
+
+Il pulsante *Salva e archivia* scrive le risposte date, mentre *Continua senza salvare* non scrive niente e le stesse domande si ripropongono alla prossima archiviazione. Le risposte si scrivono solo dopo che l'archiviazione è riuscita. Una risposta *No* resta nel registro come risposta dell'utente e non si richiede più. Una risposta *Lo decido dopo* non scrive niente.
+
+Ad archiviazione finita, se per quell'anno c'è un uso di minusvalenze da registrare e non ne è già registrato uno, un secondo dialogo mostra l'importo. Registrarlo toglie quella parte da quello che resta da usare negli anni dopo. Non registrarlo lascia i residui com'erano. L'uso si calcola dopo le risposte, perché una minusvalenza appena indicata lo cambia.
+
+La guida non scrive mai nei totali, nelle opzioni o nell'elenco dei file della dichiarazione archiviata. Resta quindi invariato il confronto con una dichiarazione definitiva già archiviata. Non chiede cose che nel quadro RT non hanno un posto dove entrare, come l'RT44, la rideterminazione del valore, gli altri redditi finanziari o gli importi compensati in F24. Quelle si scrivono a mano nella scheda, dove servono.
+
+## Un esempio con i numeri
+
+Nel 2022 il T/RT archiviato chiude con una perdita cripto di 800 euro, dichiarazione definitiva. Il pulsante *Leggi dalle dichiarazioni* la aggiunge nel gruppo dei redditi finanziari: 800 euro riportabili, ultimo anno 2026.
+
+Nel 2023 e nel 2024 le plusvalenze cripto sono 300 e 1.500 euro: sotto la soglia dei 2.000 euro non c'è plusvalenza su cui agire.
+
+Nel 2025 la plusvalenza cripto è 2.400 euro. La perdita del 2022 **non** si usa contro di essa, perché sta nell'altro gruppo: nel gruppo cripto non c'è niente da usare e i righi sono RT57 2.400, RT88 2.400, RT89 624 e RT90 624. Se nel 2025 i derivati chiudessero con +300 euro, la perdita del 2022 ne userebbe 300 nel gruppo dei redditi finanziari, e ne resterebbero 500 per il 2026.
+
+## Cosa la scheda non fa
+
+- Non compila RT43, RT88, RT89, RT90 né i residui di RT105 sul modulo.
+- Non compila RT43, RT88-RT90 sul PDF del quadro RT. Per il 2023 e il 2024 il PDF stampa il risultato delle cripto (RT33 e RT94 colonna 5 nel 2023, RT105 colonna 5 nel 2024) solo per la parte oltre i 2.000 euro, con la stessa regola della scheda, e lascia vuoti i righi di un anno sotto soglia. Per il 2023 il testo del modulo si può leggere come tutto o niente, e il programma segue la Circolare 30/E. La nota in coda al PDF lo dice, e la riga «Plusvalenze Cripto-Attività» sopra il modulo riporta il risultato senza la soglia.
+- Per i redditi finanziari calcola RT52, RT71, RT72, RT73, RT15, RT74 e il credito di RT111 solo per il 2024 e il 2025. Non compila il modulo e non conta RT5, RT14 né la rideterminazione del valore. Il rigo RT13 non lo calcola: tiene le minusvalenze del gruppo e propone quanto usare. Le istruzioni 2026 del rigo RT13 parlano di una quota del 76,92 per cento per le minusvalenze di RT102, mentre quelle del 2025 la riferiscono alle perdite del vecchio regime, realizzate fino al 30 giugno 2014: la scheda usa le minusvalenze per intero.
+- Non calcola i righi dell'imposta dal 2026, per le due aliquote.
+- Non conosce le minusvalenze certificate dagli intermediari, che vanno in un altro rigo.
+- Non compensa le perdite fino al 2022 con altri redditi diversi di natura finanziaria.
+- Non distingue, dentro lo stesso anno, le cessioni prima del 2025 da quelle dal 2025.
+- Non conosce come si compensano le due aliquote dal 2026.
+- Non sa se hai usato la rideterminazione del valore: le perdite che nascono da un valore rideterminato non si riportano.
+- Non ha un controllo sulle dichiarazioni integrative.
+
+## Le fonti
+
+- Articolo 68, comma 9-bis, del TUIR, nel testo del 2023 e in quello dal 2025, e il comma 25 della legge di bilancio 2025
+- Legge di bilancio 2023, commi 126, 127 e 136
+- Circolare dell'Agenzia delle entrate 30/E del 2023, parte sul riporto delle minusvalenze e sul regime transitorio
+- Istruzioni del modello Redditi Persone fisiche 2026, fascicolo 2, righi RT43, RT45, RT57, RT88, RT89, RT90 e RT105
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html
+================================================================================
+
+# Guida ai righi, ai crediti e al modello F24
+
+- [A cosa serve questa guida](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#a-cosa-serve)
+- [Parte 1, i concetti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#parte-1)
+  - [Le tre imposte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#imposte)
+  - [Debito, credito e perdita](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#debito-credito)
+  - [Saldo, acconto e rata](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#saldo-acconti)
+  - [Il modello F24](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#f24)
+  - [La compensazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#compensazione)
+- [Parte 2, i righi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#parte-2)
+  - [I righi, quadro per quadro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#righi)
+  - [Da dove nascono debiti e crediti e dove vanno l'anno dopo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#origini)
+- [Parte 3, i casi studio](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#casi)
+- [Parte 4, gestirli nel programma](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#programma)
+- [Punti che le fonti non chiariscono](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#aperti)
+- [Glossario](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#glossario)
+- [Le fonti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#fonti)
+
+## A cosa serve questa guida
+
+Il programma calcola le imposte sulle cripto-attività e tiene i dati che servono per versarle. Per usarlo bene conviene prima capire come funziona la catena dei righi, che cosa sono un debito, un credito e una compensazione, e quando serve il modello F24. Questa guida spiega prima i concetti e poi, nella parte 4, come si gestiscono nel programma. Le singole schede hanno il loro manuale: [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html) e [Riporti delle minusvalenze](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html).
+
+Tutti i numeri degli esempi sono inventati. I calcoli sono stati controllati con le funzioni del programma dove esistono, e a mano per il resto.
+
+**Che cosa è una regola e che cosa è una lettura.** Quando la guida dice «le istruzioni dicono» riporta un testo ufficiale. Quando una regola è una deduzione dal testo la guida scrive **Lettura** e la ritrovi nei [punti che le fonti non chiariscono](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#aperti).
+
+**Ambito.** La guida riguarda una persona fisica residente che presenta il modello Redditi Persone fisiche, in regime dichiarativo, per gli anni d'imposta dal 2023 al 2025. Gli esempi usano il 2025, con la dichiarazione presentata nel 2026. Dal 2026 l'imposta sulle plusvalenze ha due aliquote e i righi cambiano: il programma non li calcola e la guida non li tratta. Restano fuori anche il modello 730 con il sostituto d'imposta, i contribuenti con partita IVA soggetti agli ISA e la rateazione.
+
+**Non è consulenza fiscale.** La guida descrive come funzionano le regole ufficiali e come le applica il programma. Prima di un versamento o di una compensazione conviene riscontrare gli importi con un professionista.
+
+## Parte 1, i concetti
+
+### Le tre imposte
+
+Per le cripto-attività una persona fisica può trovarsi davanti a tre imposte diverse. Ognuna ha il suo calcolo, il suo rigo finale e il suo codice tributo.
+
+| Imposta | Che cosa colpisce | Rigo finale | Poi nel riepilogo | Codice F24 |
+|---|---|---|---|---|
+| **Imposta sostitutiva sulle plusvalenze** | le plusvalenze cripto realizzate nell'anno, al netto delle minusvalenze riportate. Il 26% fino al 2025 | RT90 (RT39 nel 2023) | RX21 | 1715 |
+| **Imposta sul valore delle cripto-attività** (il «bollo») | il valore posseduto, lo 0,2% annuo per un anno intero di detenzione | RW8 colonna 5 | RX27 | 1727 per il saldo, 1728 e 1729 per gli acconti |
+| **Imposta sostitutiva sui redditi finanziari** | i derivati, che sono redditi diversi di natura finanziaria. Il 26% | RT74 | RX20 | 1100 |
+
+La prima e la terza si calcolano nel quadro **RT** (plusvalenze). Il bollo si calcola nel quadro **RW** (le attività all'estero). Il quadro **RX** raccoglie alla fine il risultato di tutte le imposte della dichiarazione: per ognuna dice quanto è a debito, quanto è a credito e che cosa si intende fare del credito.
+
+### Debito, credito e perdita
+
+Tre parole che si confondono spesso e che nel programma stanno in posti diversi.
+
+- **Debito.** L'imposta che la dichiarazione dice di versare. Si versa con il modello F24.
+- **Credito.** Un importo d'imposta che hai già versato in più, oppure che non era dovuto. È denaro. Si può chiedere a rimborso, usare per diminuire un'imposta della stessa specie oppure usare in compensazione con il modello F24.
+- **Perdita**, o minusvalenza. Un risultato negativo dell'anno. Non è denaro: si può togliere dalle plusvalenze degli anni dopo, per quattro anni, e così fa pagare meno imposta.
+
+| | Minusvalenza | Credito d'imposta |
+|---|---|---|
+| **Che cosa è** | un risultato negativo | un'imposta già versata in più |
+| **Dove nasce** | RT57 colonna 1 o RT105 colonna 5 | RX colonna 3, RT112 colonna 3, RW8 colonna 6 |
+| **Come si usa** | riduce la plusvalenza su cui si calcola l'imposta (RT43) | riduce l'imposta (RT45, RW8 colonna 2), si compensa con il modello F24 o si chiede a rimborso |
+| **Per quanto tempo** | quattro anni dopo quello di origine | di dichiarazione in dichiarazione, finché si usa |
+| **Nel programma** | scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html), elenco delle minusvalenze | scheda Riporti per RT45 e RT111, scheda Versamenti per RW8 colonna 2 e 3 |
+
+Un credito nasce in quattro modi:
+
+1. **Hai versato più del dovuto a saldo.** La parte in eccesso è una *eccedenza di versamento* e va in RX colonna 3.
+2. **Gli acconti del bollo superano l'imposta dell'anno.** Il risultato negativo di RW8 va in colonna 6 e poi in RX27 colonna 2.
+3. **Hai un'eccedenza dell'anno prima che non hai usato tutta.** In RT112 la colonna 3 è il credito residuo dopo RT45, e passa in RX21 colonna 2.
+4. **Hai compensato più di quanto spettava e hai riversato la differenza.** Lo dicono le istruzioni di RX colonna 3. Il caso è raro e la guida non lo sviluppa.
+
+### Saldo, acconto e rata
+
+- Il **saldo** è l'imposta dell'anno che si versa dopo la fine dell'anno, entro il 30 giugno dell'anno dopo.
+- L'**acconto** è un anticipo sull'imposta dell'anno che sta per finire. Per le plusvalenze cripto non c'è acconto. Per il bollo ci sono due acconti, uno al 30 giugno e uno al 30 novembre.
+- La **rata** è una parte di un versamento che si sceglie di spezzare. Il programma non gestisce la rateazione.
+
+**L'anno di riferimento** nel modello F24 è l'anno d'imposta a cui si riferisce il versamento. Il saldo del 2025 si versa nel 2026 con anno di riferimento 2025. L'acconto del 2026 si versa nel 2026 con anno di riferimento 2026.
+
+L'**acconto del bollo** si calcola sull'imposta dell'anno prima, cioè su RW8 colonna 1, in tre fasce (vedi [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#soglie)):
+
+| RW8 colonna 1 dell'anno prima | Acconto |
+|---|---|
+| sotto 52 euro | non è dovuto |
+| da 52 euro a 257,51 euro | un solo acconto, il 100%, al 30 novembre con il codice 1729 |
+| da 257,52 euro in poi | il 40% al 30 giugno con il codice 1728 e il 60% al 30 novembre con il codice 1729 |
+
+### Il modello F24
+
+Il modello F24 è la delega di pagamento unica. Serve per versare le imposte e, nello stesso modello, per usare dei crediti in compensazione. Le istruzioni dicono che tutti i contribuenti usano l'F24 per pagare le imposte.
+
+**Come si legge la sezione Erario.** Ogni rigo ha cinque campi che interessano:
+
+| Campo | Che cosa contiene |
+|---|---|
+| **Codice tributo** | l'imposta che si versa, per esempio 1715 |
+| **Rateazione, regione, provincia o mese di riferimento** | `0101` per un versamento in unica soluzione dove richiesto, `NNRR` se si rateizza. Per 1715 e 1729 non si compila |
+| **Anno di riferimento** | l'anno d'imposta nel formato AAAA |
+| **Importi a debito versati** | la somma che si paga |
+| **Importi a credito compensati** | la somma di un credito che si usa per pagare |
+
+Su ogni rigo può comparire **un solo importo**, a debito oppure a credito. In fondo alla sezione il *Totale A* somma i debiti, il *Totale B* somma i crediti e il *Saldo* è la differenza. Si paga il saldo.
+
+**Le regole di compilazione**, tutte dalle istruzioni del modello Redditi 2026:
+
+- Le imposte che risultano dalla dichiarazione si versano arrotondate **all'unità di euro**, come sono scritte nella dichiarazione. Quello che si elabora dopo, come una rata, si arrotonda al centesimo.
+- L'importo minimo di un rigo è **1,03 euro**.
+- L'imposta sul valore delle cripto-attività **non si versa se RW8 colonna 5 non supera 12 euro**. Per Irpef e addizionali valgono 12 euro anche per la compensazione.
+- Gli importi si scrivono sempre con due decimali, anche se sono zero.
+
+**Le scadenze.** Il saldo e il primo acconto si versano entro il **30 giugno**. Il secondo acconto del bollo si versa entro il **30 novembre**. Se la data cade di sabato, di domenica o in un giorno festivo slitta al primo giorno feriale dopo. Il saldo e il primo acconto si possono versare entro il trentesimo giorno dopo, di norma il **30 luglio**, **maggiorando la somma dello 0,40%** come interesse corrispettivo. Dopo si può regolarizzare con il [ravvedimento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#ravvedimento).
+
+**Il canale.** Chi non ha partita IVA può versare con il modulo cartaceo o per via telematica. Se nel modello c'è anche solo una compensazione, le istruzioni dicono che il modello **va presentato solo per via telematica** con i servizi dell'Agenzia delle entrate, e che va presentato anche quando il saldo finale è zero.
+
+**Quando serve fare un F24 e quando no:**
+
+| Situazione | F24 |
+|---|---|
+| C'è un debito sopra il minimo (RT90, RT74, RW8 colonna 5, acconti del bollo) | sì, con il codice di quell'imposta |
+| Il debito non supera 12 euro (bollo) o 1,03 euro (un rigo) | non si versa |
+| Il debito è stato ridotto a zero da un credito della stessa imposta, esposto solo nella dichiarazione | non serve |
+| Il debito è stato pagato in tutto o in parte con un credito in compensazione | sì, anche se il saldo è zero, e solo per via telematica |
+| C'è un credito e nessun debito | non serve. Il credito si chiede a rimborso o si riporta |
+
+### La compensazione
+
+Compensare vuol dire usare un credito per pagare un debito, invece di versare denaro. Le istruzioni distinguono tre usi di un credito che risulta dalla dichiarazione.
+
+| Uso | Che cosa succede | Dove si vede |
+|---|---|---|
+| **In diminuzione della stessa imposta** | il credito riduce un debito dello stesso tipo, per esempio RT45 riduce RT89 | nei righi della dichiarazione. Le istruzioni dicono che si può esporre solo lì oppure anche nell'F24 |
+| **In compensazione con il modello F24** | il credito paga un debito di un'altra imposta, di una ritenuta o di un contributo | nell'F24, nella colonna degli importi a credito compensati |
+| **A rimborso** | l'Agenzia restituisce la somma | RX colonna 4 |
+
+È consentito dividere un credito fra queste tre strade. Le istruzioni non obbligano a usare il credito prima di tutto per i debiti che risultano dalla stessa dichiarazione: si può usare anche per altre imposte.
+
+**Il quadro RX, sezione I**, ha cinque colonne per ogni imposta:
+
+| Colonna | Contenuto |
+|---|---|
+| 1 | il debito che risulta dalla dichiarazione, per esempio RT90 per le plusvalenze |
+| 2 | il credito che risulta dalla dichiarazione, per esempio RT112 colonna 3 |
+| 3 | l'eccedenza di versamento a saldo, cioè quanto versato in più del dovuto |
+| 4 | la parte del credito di cui si chiede il rimborso. Non può essere inferiore a 12 euro e non può essere la parte già usata in compensazione |
+| 5 | la parte da usare in compensazione o in diminuzione della stessa imposta negli anni dopo. Si scrive **al lordo degli utilizzi già fatti** |
+
+La somma delle colonne 2 e 3 si divide fra la 4 e la 5. Le righe che interessano le cripto sono RX20 (redditi finanziari, dal rigo RT111), **RX21** (plusvalenze, dal rigo RT112) e **RX27** (bollo, dal rigo RW8).
+
+**Come si espone in F24.** Le istruzioni dedicano un'appendice, «Scelta della compensazione», con un esempio sull'Irpef. Con le stesse parole: se il credito è inferiore al debito, si versa la differenza e nella colonna degli importi a debito versati va il debito, mentre nella colonna degli importi a credito compensati va il credito. Se il credito supera il debito, la parte che avanza si può usare per altri debiti.
+
+Un rigo a credito dell'Agenzia, per il codice 4001 (saldo Irpef), ha lo stesso aspetto di uno a debito, con l'importo nell'ultima colonna. L'esempio ufficiale usa rateazione `0101` e come anno di riferimento l'anno d'imposta a cui si riferisce il credito.
+
+**Le condizioni per compensare**, dalle istruzioni del modello Redditi 2026:
+
+- I crediti che risultano dalla dichiarazione si possono usare dal giorno dopo la chiusura del periodo d'imposta a cui la dichiarazione si riferisce, quindi di norma da gennaio. Servono due condizioni: saper fare i conteggi, e che il credito usato sia quello **effettivamente spettante** in base alle dichiarazioni presentate dopo.
+- Sopra **5.000 euro annui** la compensazione si può fare dal decimo giorno dopo la presentazione della dichiarazione da cui il credito emerge, e serve il **visto di conformità**.
+- Il limite dei crediti compensabili o rimborsabili in conto fiscale è di **2.000.000 euro** per anno solare. I crediti usati contro debiti della stessa imposta non contano per il limite.
+- Un credito d'imposta di **12 euro o meno** sulle imposte sostitutive non si rimborsa. Per Irpef e addizionali, 12 euro o meno non si rimborsano né si compensano.
+- Il modello F24 con compensazione **si presenta solo per via telematica** e anche se il saldo è zero.
+
+**Che cosa dicono le fonti sul credito delle cripto.** Qui le fonti non coprono tutto:
+
+| Credito | Che cosa dicono le fonti |
+|---|---|
+| **Bollo, codice 1727** | la Risoluzione 10/E del 2024 dice che il codice 1727 «è utilizzabile anche in corrispondenza degli importi a credito compensati» |
+| **Plusvalenze, codice 1715** | la Risoluzione 36/E del 2023 e la scheda dell'Agenzia mostrano solo il debito, con la colonna dei crediti da non compilare. Nessuna fonte indica un codice per usare in compensazione il credito di RT112 |
+| **Redditi finanziari, codice 1100** | le fonti consultate non indicano come esporre il credito di RT111 nella colonna dei crediti |
+| **RT111 e RT112 nel quadro RT** | RT111 ha la colonna 2, «la parte dell'eccedenza compensata con il modello F24». RT112 non ce l'ha |
+
+Per questo la guida non mostra un rigo F24 a credito per il 1715 e il 1100, e per il 1727 non mostra l'anno di riferimento del rigo a credito. È l'[elenco dei punti aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html#aperti).
+
+## Parte 2, i righi
+
+### I righi, quadro per quadro
+
+**Le plusvalenze cripto, anno 2025** (Redditi PF 2026, quadro RT, sezioni V-A e V-B):
+
+| Rigo | Che cosa contiene | Quando si compila |
+|---|---|---|
+| RT41 colonne 3 e 4 | corrispettivi e costi delle cessioni dal 1° gennaio al 31 dicembre 2025 | se ci sono state cessioni |
+| RT57 colonna 2 | la differenza fra corrispettivi e costi, se positiva | se il risultato è positivo |
+| RT57 colonna 1 | la perdita, se il risultato è negativo | se il risultato è negativo. La perdita si riporta poi in RT105 colonna 5 |
+| RT43 | le minusvalenze degli anni prima che si usano. Non supera RT88 | se ci sono perdite riportabili |
+| RT88 | RT57 colonna 2 meno RT43 | sempre, se c'è plusvalenza |
+| RT89 | il 26% di RT88 | sempre, se c'è plusvalenza |
+| RT45 | l'eccedenza d'imposta della dichiarazione precedente, fino a concorrenza di RT89 | se c'è un credito dell'anno prima |
+| RT90 | RT89 meno RT45. È l'imposta da versare, che va in RX21 colonna 1 | sempre, se c'è plusvalenza |
+| RT112 | colonna 1 il credito di RX21 colonna 5 dell'anno prima, colonna 3 il residuo dopo RT45 | se c'è un credito |
+| RT105 | le minusvalenze residue degli anni prima, e nella colonna 5 quelle dell'anno | se c'è una perdita |
+
+Gli anni cambiano i nomi dei righi. Il **2023** sta nella sezione II-B del modulo Redditi PF 2024 e usa RT33 colonna 2, RT34, RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. Il **2024** usa i nomi del 2025. La scheda *Riporti* mostra i nomi dell'anno scelto.
+
+**La soglia dei 2.000 euro.** Per il 2023 e il 2024 si tassa solo la parte di plusvalenza che eccede 2.000 euro, e solo l'eccedenza di una perdita oltre 2.000 euro si riporta. Con una perdita di 2.500 euro si riportano 500 euro. Dal 2025 non c'è soglia. Il testo del modulo 2023 si può leggere in modo diverso, e la guida e il programma seguono la Circolare 30/E (vedi [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#regole)).
+
+**I due gruppi che non si compensano.** Le perdite cripto dal 2023 si usano solo contro le plusvalenze cripto (RT43). I derivati e le perdite cripto **fino al 2022** stanno nel gruppo dei redditi finanziari e si usano solo contro quello (RT71). Una perdita cripto del 2022 non si usa quindi contro le plusvalenze cripto del 2025.
+
+**I redditi finanziari, anni 2024 e 2025** (sezione II-B):
+
+| Rigo | Che cosa contiene |
+|---|---|
+| RT52 colonna 2 | il risultato del gruppo, se positivo |
+| RT71 colonna 3 | le minusvalenze del gruppo usate. Non supera RT52 |
+| RT72 | RT52 meno RT71 colonna 3 (meno RT14) |
+| RT73 | il 26% di RT72 |
+| RT15 | l'eccedenza d'imposta dell'anno prima, cioè RT111 colonna 1 meno la colonna 2, fino a concorrenza di RT73 |
+| RT74 | RT73 meno RT15. È l'imposta da versare con il codice 1100, e va in RX20 colonna 1 |
+| RT111 | colonna 1 l'eccedenza di RX20 colonna 5 dell'anno prima, colonna 2 la parte compensata in F24, colonna 3 il residuo: colonna 1 meno colonna 2 meno RT5 meno RT15 |
+
+**Il bollo, rigo RW8:**
+
+| Colonna | Contenuto |
+|---|---|
+| 1 | l'imposta dovuta, la somma dei righi del quadro RW |
+| 2 | il credito che risulta dalla dichiarazione precedente |
+| 3 | l'eccedenza compensata con il modello F24 |
+| 4 | gli acconti versati con i codici 1728 e 1729 per quell'anno |
+| 5 | l'imposta a debito: colonna 1 meno colonna 2 più colonna 3 meno colonna 4, se positiva. Va in RX27 colonna 1 |
+| 6 | l'imposta a credito, se l'operazione è negativa. Va in RX27 colonna 2 |
+
+**RX20, RX21 e RX27.** Nella colonna 1 vanno RT74, RT90 e RW8 colonna 5. Nella colonna 2 vanno RT111 colonna 3, RT112 colonna 3 e RW8 colonna 6. Le colonne 3, 4 e 5 le compili tu secondo quanto hai pagato e quello che vuoi fare del credito.
+
+### Da dove nascono debiti e crediti e dove vanno l'anno dopo
+
+| Origine | Rigo dell'anno | Che cosa succede dopo |
+|---|---|---|
+| **Debito** sulle plusvalenze | RT90, RX21 colonna 1 | si versa con 1715 |
+| **Debito** sui redditi finanziari | RT74, RX20 colonna 1 | si versa con 1100 |
+| **Debito** del bollo a saldo | RW8 colonna 5, RX27 colonna 1 | si versa con 1727 |
+| **Acconti** del bollo | calcolati su RW8 colonna 1 dell'anno prima | si versano con 1728 e 1729 e l'anno dopo diventano RW8 colonna 4 |
+| **Credito** per versamento in eccesso | RX colonna 3 | passa a rimborso (colonna 4) o riporto (colonna 5) |
+| **Credito** per acconti del bollo eccessivi | RW8 colonna 6, RX27 colonna 2 | l'anno dopo è RW8 colonna 2 |
+| **Credito** di imposta sulle plusvalenze non usato | RT112 colonna 3, RX21 colonna 2 | l'anno dopo, la parte in RX21 colonna 5 è RT112 colonna 1 e riduce RT89 con RT45 |
+| **Credito** sui redditi finanziari non usato | RT111 colonna 3, RX20 colonna 2 | l'anno dopo, la parte in RX20 colonna 5 è RT111 colonna 1 e riduce RT73 con RT15 |
+| **Minusvalenza** | RT57 colonna 1 | per quattro anni riduce le plusvalenze, con RT43 |
+
+**Il calendario di un anno.** Con l'anno d'imposta 2025:
+
+- **Dal 1° gennaio 2026**, i crediti che risultano dalla dichiarazione 2026 si possono compensare alle condizioni viste sopra.
+- **30 giugno 2026**: saldo 2025 (1715, 1100, 1727) e primo acconto del bollo 2026 (1728).
+- **30 luglio 2026**: gli stessi versamenti con la maggiorazione dello 0,40%.
+- **2 novembre 2026**: termine per la presentazione telematica del Redditi PF 2026 (il 31 ottobre è sabato).
+- **30 novembre 2026**: secondo o unico acconto del bollo 2026 (1729).
+
+Il saldo scade il 30 giugno e il termine per presentare la dichiarazione è il 2 novembre: di norma si versa **prima** di aver presentato, sulla base di conti già fatti. Nel programma quei conti sono il T/RT e il W/RW archiviati.
+
+## Parte 3, i casi studio
+
+Tutti i numeri sono inventati. Gli importi sono in euro e in unità di euro come nella dichiarazione.
+
+### Caso 1, una plusvalenza senza riporti
+
+Nel 2025 il contribuente ha ceduto cripto-attività per 48.000 euro. Il costo di acquisto era 41.500 euro. Non ha minusvalenze degli anni prima né crediti.
+
+| Rigo | Calcolo | Importo |
+|---|---|---|
+| RT41 colonna 3 | corrispettivi | 48.000 |
+| RT41 colonna 4 | costo | 41.500 |
+| RT57 colonna 2 | 48.000 meno 41.500, nel 2025 senza soglia | 6.500 |
+| RT43 | nessuna minusvalenza | 0 |
+| RT88 | 6.500 meno 0 | 6.500 |
+| RT89 | 26% di 6.500 | 1.690 |
+| RT45 | nessuna eccedenza | 0 |
+| RT90 | 1.690 meno 0 | **1.690** |
+| RX21 colonna 1 | RT90 | 1.690 |
+
+**L'F24 del 30 giugno 2026**:
+
+| Codice | Rateazione | Anno | Importi a debito | Importi a credito |
+|---|---|---|---|---|
+| 1715 | | 2025 | 1.690,00 | |
+
+Totale A 1.690,00, Totale B vuoto, saldo 1.690,00.
+
+Se versa entro il 30 luglio 2026 la somma si maggiora dello 0,40%. La maggiorazione è 1.690,00 per 0,004, cioè 6,76. Si versa quindi **1.696,76** nello stesso rigo, con lo stesso codice 1715.
+
+### Caso 2, con minusvalenze riportate
+
+Stessa plusvalenza del caso 1, ma con due perdite degli anni prima, indicate nelle rispettive dichiarazioni:
+
+- **2023**: perdita di 2.500 euro. Con la soglia dei 2.000 euro si riportano 500 euro (2.500 meno 2.000).
+- **2024**: perdita di 5.000 euro. Si riportano 3.000 euro (5.000 meno 2.000).
+
+La perdita del 2023 si usa fino al 2027 e quella del 2024 fino al 2028, quindi nel 2025 sono ancora utilizzabili. Il programma propone di usare per prima la più vecchia, perché è la prima a scadere.
+
+| Rigo | Calcolo | Importo |
+|---|---|---|
+| RT57 colonna 2 | come nel caso 1 | 6.500 |
+| RT43 | 500 del 2023 più 3.000 del 2024 | 3.500 |
+| RT88 | 6.500 meno 3.500 | 3.000 |
+| RT89 | 26% di 3.000 | 780 |
+| RT90 | 780 meno 0 | **780** |
+
+L'imposta scende da 1.690 a 780, cioè di 910 euro, che è il 26% di 3.500.
+
+**Se la plusvalenza fosse stata di 2.000 euro.** RT57 colonna 2 sarebbe 2.000 e RT43 non può superarlo, quindi RT43 = 2.000: 500 dalla perdita del 2023 e 1.500 da quella del 2024. RT88 e RT90 sarebbero zero. Della perdita del 2024 restano **1.500 euro** per il 2026, il 2027 e il 2028. Se l'uso si registra nella scheda *Riporti*, il residuo è già tenuto.
+
+### Caso 3, perdite che non si compensano, e un debito sui derivati
+
+Nel 2022 il contribuente ha chiuso con una perdita cripto di 400 euro, indicata in dichiarazione. Essendo del 2022 sta nel **gruppo dei redditi finanziari**, non nel gruppo cripto. Nel 2025 ha le stesse plusvalenze cripto del caso 1 e un risultato positivo sui derivati di 1.000 euro.
+
+- **Contro le plusvalenze cripto la perdita del 2022 non si usa.** RT43 resta zero e RT90 è ancora 1.690.
+- **Contro i derivati sì.** Si usa fino al 2026 (2022 più quattro).
+
+| Rigo | Calcolo | Importo |
+|---|---|---|
+| RT52 colonna 2 | risultato dei derivati | 1.000 |
+| RT71 colonna 3 | la perdita del 2022 | 400 |
+| RT72 | 1.000 meno 400 | 600 |
+| RT73 | 26% di 600 | 156 |
+| RT15 | nessuna eccedenza | 0 |
+| RT74 | 156 meno 0 | **156** |
+
+**F24:** codice 1100, rateazione `0101`, anno 2025, importo a debito 156,00. Con la maggiorazione dello 0,40% il versamento sarebbe 156,62.
+
+### Caso 4, un credito che nasce e si usa in due anni
+
+**Anno 2024.** L'imposta sulle plusvalenze è 1.560 (RT88 6.000 per 26%). Il contribuente ha versato per sbaglio 1.960. Ha pagato **400 in più**.
+
+- RX21 colonna 1: 1.560, il debito.
+- RX21 colonna 3: 400, l'eccedenza di versamento.
+- RX21 colonna 5: 400, che riporta tutta l'eccedenza.
+
+**Anno 2025.** RT112 colonna 1 è 400 (RX21 colonna 5 dell'anno prima). Le plusvalenze danno RT88 1.000 e RT89 260.
+
+| Rigo | Calcolo | Importo |
+|---|---|---|
+| RT45 | 400, ma fino a concorrenza di RT89 | 260 |
+| RT90 | 260 meno 260 | **0** |
+| RT112 colonna 3 | 400 meno 260 | 140 |
+| RX21 colonna 2 | RT112 colonna 3 | 140 |
+
+Non c'è nulla da versare, quindi **nessun F24**. Restano 140 euro di credito, e il contribuente decide che cosa farne in RX21:
+
+- **Se non chiede nulla a rimborso**: colonna 4 vuota, colonna 5 uguale a 140. L'anno dopo RT112 colonna 1 è 140.
+- **Se chiede 40 a rimborso** (la parte chiesta non può essere inferiore a 12): colonna 4 uguale a 40, colonna 5 uguale a 100. L'anno dopo RT112 colonna 1 è **100**, perché la parte rimborsata non si riporta.
+
+Nella scheda *Riporti* la proposta di RT45 per l'anno dopo è proprio 140 meno il rimborso scritto, cioè 100.
+
+**Lettura.** Nell'anno 2024 la colonna 1 resta il debito che risulta dai righi e la colonna 3 la parte versata in più. Le istruzioni non fanno un esempio con entrambe.
+
+### Caso 5, il bollo: acconti e saldo
+
+L'imposta è lo 0,2% del valore per un anno intero. Le cifre sono l'imposta dovuta complessiva, cioè RW8 colonna 1.
+
+| Anno | Valore a fine anno | RW8 colonna 1 |
+|---|---|---|
+| 2024 | 30.000 | 60 |
+| 2025 | 150.000 | 300 |
+| 2026 | 175.000 | 350 |
+
+**Gli acconti 2025** si calcolano su RW8 colonna 1 del 2024, cioè 60. Sta fra 52 e 257,51, quindi c'è un solo acconto: **1729**, anno 2025, 60,00, entro il 30 novembre 2025.
+
+**Il saldo 2025**, dopo la fine dell'anno:
+
+| RW8 | Calcolo | Importo |
+|---|---|---|
+| colonna 1 | imposta dovuta | 300 |
+| colonna 2 | nessun credito | 0 |
+| colonna 3 | nessuna compensazione | 0 |
+| colonna 4 | acconti versati (il 1729 del 2025) | 60 |
+| colonna 5 | 300 meno 0 più 0 meno 60 | **240** |
+
+**Gli acconti 2026** si calcolano su 300. Questa volta è almeno 257,52, quindi si divide: **40%** uguale a 120 con il 1728 e **60%** uguale a 180 con il 1729.
+
+L'**F24 del 30 giugno 2026**, con tutti i debiti di quella scadenza (qui insieme al saldo del caso 1):
+
+| Codice | Rateazione | Anno | Importi a debito |
+|---|---|---|---|
+| 1715 | | 2025 | 1.690,00 |
+| 1727 | 0101 | 2025 | 240,00 |
+| 1728 | 0101 | 2026 | 120,00 |
+
+Totale A 2.050,00. Il **30 novembre 2026** un altro F24 con 1729, anno 2026, 180,00.
+
+**Il saldo 2026**: RW8 colonna 1 uguale a 350, colonna 4 uguale a 300 (120 più 180), colonna 5 uguale a 50. Il saldo da versare nel 2027 è 50 con il 1727 e l'anno 2026. Gli acconti 2027, sul 350, sono 140 (1728) e 210 (1729).
+
+**Le tre fasce** si vedono con tre imposte diverse. RW8 colonna 1 di 40 non dà acconto, 60 dà un solo acconto (1729) e 300 dà due acconti (1728 e 1729).
+
+### Caso 6, il bollo con un credito
+
+Qui gli acconti pagati superano l'imposta dell'anno. L'imposta del 2024 era 340, quindi gli acconti 2025 sono stati 40% uguale a 136 e 60% uguale a 204, in tutto 340. L'imposta 2025 risulta 300.
+
+| RW8 | Calcolo | Importo |
+|---|---|---|
+| colonna 1 | imposta dovuta | 300 |
+| colonna 4 | acconti versati | 340 |
+| colonna 5 | l'operazione è negativa, quindi non c'è debito | vuota |
+| colonna 6 | 340 meno 300 | **40** |
+
+RX27 colonna 2 riporta 40, che si può chiedere a rimborso (colonna 4, almeno 12) o riportare (colonna 5). Si riporta tutto, quindi RX27 colonna 5 è 40.
+
+**Nel 2026** gli acconti dovuti sono 120 (1728, 30 giugno) e 180 (1729, 30 novembre), perché RW8 colonna 1 del 2025 è 300. L'imposta 2026 risulta 350. Ci sono due strade, che portano allo stesso esborso totale.
+
+**Strada A, il credito si usa solo nella dichiarazione.** Gli acconti si pagano in contanti.
+
+| RW8 2026 | Calcolo | Importo |
+|---|---|---|
+| colonna 1 | imposta | 350 |
+| colonna 2 | il credito del 2025 | 40 |
+| colonna 3 | nessuna compensazione in F24 | 0 |
+| colonna 4 | 120 più 180 pagati in contanti | 300 |
+| colonna 5 | 350 meno 40 più 0 meno 300 | 10 |
+
+Il saldo è **10**, che non supera 12, quindi **non si versa**. Con un'imposta di 360 il saldo sarebbe 20 e si verserebbe.
+
+**Strada B, il credito si usa in F24 contro il primo acconto.** L'F24 del 30 giugno 2026, presentato per via telematica:
+
+| Codice | Rateazione | Anno | Importi a debito | Importi a credito |
+|---|---|---|---|---|
+| 1728 | 0101 | 2026 | 120,00 | |
+| 1727 | | vedi punti aperti | | 40,00 |
+
+Totale A 120,00, Totale B 40,00, saldo **80,00**. Nel 2027, nel RW8 2026:
+
+| RW8 2026 | Calcolo | Importo |
+|---|---|---|
+| colonna 1 | imposta | 350 |
+| colonna 2 | il credito del 2025, per intero | 40 |
+| colonna 3 | la parte già compensata in F24 | 40 |
+| colonna 4 | gli acconti per intero, 120 più 180 | 300 |
+| colonna 5 | 350 meno 40 più 40 meno 300 | **50** |
+
+**Perché tornano.** Nella strada A il contribuente versa 300 di acconti e 10 di saldo, in tutto 310. Nella strada B versa 80 e 180 di acconti e 50 di saldo, in tutto 310. La colonna 3 serve a non contare due volte il credito: la colonna 2 lo toglie per intero e la colonna 3 aggiunge la parte che si è già tolta pagando l'acconto.
+
+**Lettura.** Le istruzioni di RW8 colonna 4 dicono «gli importi versati con il modello F24» con i codici 1728 e 1729, senza chiarire se un acconto pagato in parte con un credito si scrive per l'intero rigo a debito o solo per la parte in contanti. La guida usa l'intero rigo, perché è l'unica lettura per cui il totale dell'imposta torna.
+
+### Caso 7, una compensazione in F24 con un credito Irpef
+
+Questo esempio non è del bollo: usa un credito Irpef perché è quello che le istruzioni stesse usano per spiegare la compensazione, e per il codice 4001 l'Agenzia pubblica anche un esempio del rigo a credito. Il meccanismo è lo stesso.
+
+Il contribuente ha un credito Irpef di 200 euro nella dichiarazione 2026 (anno d'imposta 2025). Il saldo del bollo 2025 è 240 (caso 5). Sceglie di usare il credito per pagare il bollo.
+
+| Codice | Rateazione | Anno | Importi a debito | Importi a credito |
+|---|---|---|---|---|
+| 1727 | 0101 | 2025 | 240,00 | |
+| 4001 | 0101 | 2025 | | 200,00 |
+
+Totale A 240,00, Totale B 200,00, saldo **40,00**. Si paga la differenza.
+
+Se il credito fosse 240, il saldo sarebbe **zero**. Il modello va presentato lo stesso: le istruzioni dicono che chi compensa deve presentarlo anche con saldo zero, così gli enti conoscono la compensazione.
+
+**Che cosa serve per farlo:**
+
+- **Il canale.** Il modello si presenta con i servizi telematici dell'Agenzia delle entrate. Il PDF che prepara il programma è il modello ordinario cartaceo, adatto ai soli versamenti. Un modello con una compensazione è fuori da quello che il programma prepara.
+- **I tempi.** Con 200 euro, sotto 5.000, il credito si usa da gennaio 2026. Sopra 5.000 si aspetta il decimo giorno dopo la presentazione e serve il visto di conformità.
+- **La soglia.** Un credito Irpef di 12 euro o meno non si compensa.
+
+### Caso 8, i derivati con un'eccedenza già compensata
+
+Nel 2025 i derivati chiudono a +2.000 euro, senza minusvalenze da usare. L'anno prima l'eccedenza riportata in RX20 colonna 5 era 100. Nel 2025 il contribuente ne ha già usati 30 in compensazione con un F24.
+
+| Rigo | Calcolo | Importo |
+|---|---|---|
+| RT52 colonna 2 | risultato dei derivati | 2.000 |
+| RT71 colonna 3 | nessuna minusvalenza | 0 |
+| RT72 | 2.000 meno 0 | 2.000 |
+| RT73 | 26% di 2.000 | 520 |
+| RT111 colonna 1 | l'eccedenza dell'anno prima | 100 |
+| RT111 colonna 2 | la parte compensata in F24 | 30 |
+| RT15 | 100 meno 30, fino a concorrenza di RT73 | 70 |
+| RT74 | 520 meno 70 | **450** |
+| RT111 colonna 3 | 100 meno 30 meno 0 meno 70 | 0 |
+
+**F24:** codice 1100, rateazione `0101`, anno 2025, importo a debito 450,00. A differenza di RT112, RT111 ha la colonna 2: la parte già compensata si toglie da quella che può ridurre l'imposta, e l'eccedenza residua è zero.
+
+### Caso 9, un versamento in ritardo
+
+Il saldo del caso 1 è 1.690 euro, con scadenza il 30 giugno 2026. Dipende dal giorno in cui si versa.
+
+| Giorno del versamento | Che cosa si versa |
+|---|---|
+| fino al 30 giugno 2026 | 1.690,00 |
+| dal 1° al 30 luglio 2026 | 1.690,00 più lo 0,40%, cioè **1.696,76**, senza sanzione |
+| 1° settembre 2026 | ravvedimento, vedi sotto |
+
+**Versamento del 1° settembre 2026.** Il termine con la maggiorazione era il 30 luglio. Il ritardo si conta da quel giorno: **33 giorni**, nella fascia da 31 a 90. Sanzione e interessi si calcolano sulla somma già maggiorata, 1.696,76:
+
+| Voce | Calcolo | Importo |
+|---|---|---|
+| Tributo con la maggiorazione | 1.690 per 1,004 | 1.696,76 |
+| Sanzione ridotta | un nono di 12,5% su 1.696,76 | 23,57 |
+| Interessi | 1.696,76 per 1,6% per 33 giorni diviso 36.500 | 2,45 |
+| Totale | | **1.722,78** |
+
+L'F24 ha tre righi:
+
+| Codice | Rateazione | Anno | Importi a debito |
+|---|---|---|---|
+| 1715 | | 2025 | 1.696,76 |
+| 8945 | | 2025 | 23,57 |
+| 1945 | | 2025 | 2,45 |
+
+Totale A 1.722,78. La sanzione, nella tabella del manuale [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#ravvedimento), è l'1,39% arrotondato. Il calcolo esatto usa un nono di 12,5%, che dà 23,57. Il 2,45 è sopra il minimo di 1,03 euro, quindi il rigo si può scrivere.
+
+## Parte 4, gestirli nel programma
+
+### Il giro dell'anno
+
+Il percorso, con le schede del tab **Dichiarazioni**:
+
+1. **Importa e classifica i movimenti** e imposta le opzioni di calcolo, come sempre.
+2. **Calcola e archivia il W/RW** e il **T/RT** dell'anno. È la fotografia da cui il programma legge i risultati. Se manca qualcosa che il programma non può sapere, in archiviazione compare una finestra con le domande (vedi sotto).
+3. **Scheda Riporti.** Con *Leggi dalle dichiarazioni* il programma aggiunge le perdite che i T/RT archiviati chiudono in perdita. Scegli l'anno, guarda quanto si usa e registra l'uso con *Registra l'uso proposto*. La scheda mostra RT43, RT88, RT89, RT45, RT90 per le cripto e RT52-RT74 per i derivati.
+4. **Scheda Versamenti.** Porta qui RT90 con *Scrivi RT90 in Versamenti* e RT74 con *Scrivi RT74 in Versamenti*. Scrivi le colonne 2 e 3 di RW8 con *Salva RW8*. La scheda mostra una riga per ognuno dei cinque codici (1715, 1100, 1727, 1728, 1729), con il dovuto, il versato e il residuo.
+5. **Prepara l'F24** quando il residuo c'è. Scegli il giorno in cui versi e il programma tiene conto di maggiorazione o ravvedimento.
+6. **Dopo il versamento**, scrivilo con *Aggiungi un versamento*, con la quietanza se vuoi. Il residuo si aggiorna.
+7. **L'anno dopo**, la scheda parte da quello che hai scritto: il credito di RW8 diventa la proposta per la colonna 2, l'eccedenza di RT112 diventa la proposta per RT45.
+
+### Che cosa sa il programma e che cosa scrivi tu
+
+| Dato | Chi lo sa | Dove |
+|---|---|---|
+| Plusvalenze, costi, risultato delle cripto | il programma | dal T/RT archiviato |
+| Imposta del bollo, RW8 colonna 1 | il programma | dal W/RW archiviato |
+| Se una perdita è stata indicata in dichiarazione | tu | *Riporti*, elenco delle minusvalenze, o domanda in archiviazione |
+| Perdite di anni prima del programma | tu | *Riporti*, *Aggiungi una minusvalenza* |
+| RT45, l'eccedenza dell'anno prima | tu o la proposta | *Riporti*, *Salva RT45* e *Proponi RT45* |
+| RT90 | proposta del programma | *Riporti*, *Scrivi RT90 in Versamenti* |
+| RT74 e RT111 | proposta e tu | *Riporti*, campi *RT111* e *Scrivi RT74 in Versamenti* |
+| RW8 colonna 2 | proposta del programma | *Versamenti*, *Usa la proposta* |
+| RW8 colonna 3 | tu | *Versamenti*, *Salva RW8* |
+| Il rimborso chiesto in RX21 e RX27 colonna 4 | tu | domanda dell'archiviazione, o campo della proposta |
+| I versamenti già fatti | tu | *Versamenti*, *Aggiungi un versamento* |
+| Le compensazioni già fatte in F24 | tu | RW8 colonna 3, RT111 colonna 2 |
+
+### Le domande dell'archiviazione
+
+Quando archivi un T/RT o un W/RW il programma controlla se gli mancano dati che cambiano un numero. Se mancano, una finestra fa **al massimo una domanda per riquadro**:
+
+- se la **perdita dell'anno** sarà indicata in dichiarazione
+- se una **minusvalenza di un anno prima** da confermare è stata indicata
+- **quanto del credito dell'anno prima hai chiesto a rimborso**, in RX21 colonna 4 per il T/RT e in RX27 colonna 4 per il W/RW
+
+Le risposte si scrivono solo se l'archiviazione riesce. *Continua senza salvare* non scrive niente e la domanda si ripresenta la prossima volta. Il dettaglio è nei manuali [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#guida) e [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html#guida-rw).
+
+### Dove ritrovi gli esempi nella scheda
+
+| Caso | Scheda | Che cosa vedi |
+|---|---|---|
+| 1, 2 | Riporti | la catena RT57, RT43, RT88, RT89, RT90 |
+| 3 | Riporti | i due gruppi separati, e RT52-RT74 per i derivati |
+| 4 | Riporti | *Proponi RT45* con il campo del rimborso |
+| 5, 6 | Versamenti | le righe 1727, 1728, 1729, il residuo e la proposta per RW8 colonna 2 |
+| 7 | | fuori dal programma (compensazione) |
+| 8 | Riporti e Versamenti | RT111 e la riga 1100 |
+| 9 | Versamenti | *Prepara l'F24* con il giorno del versamento |
+
+### Che cosa il programma non fa
+
+- **Non compila il quadro RX.** Le colonne 3, 4 e 5 le scrivi tu sul modello della dichiarazione.
+- **Non prepara un F24 con righi a credito.** Il PDF contiene solo versamenti. Una compensazione si presenta per via telematica ed è fuori da quello che il programma prepara.
+- **Non chiede il rimborso** e non compila la richiesta di accredito.
+- **Non verifica il visto di conformità** né il limite di 5.000 euro o di 2.000.000 euro.
+- **Non sa se l'Agenzia ha rettificato** una dichiarazione già presentata.
+- **Non calcola il 2026**, con le due aliquote, né il 730.
+
+## Punti che le fonti non chiariscono
+
+Dove le fonti non dicono, la guida e il programma scelgono una lettura e lo dichiarano.
+
+1. **Come si compensa in F24 il credito delle plusvalenze e dei redditi finanziari.** La Risoluzione 36/E e la scheda ufficiale del codice 1715 mostrano solo il debito. Nessuna fonte consultata indica un codice per la colonna dei crediti per RT112, né per RT111. Per questo la guida non mostra un rigo a credito per 1715 e 1100. Di conseguenza la proposta di RT45 della scheda *Riporti* **non toglie** una parte già compensata in F24: le istruzioni di RT112 non dicono come indicarla (RX colonna 5 si scrive al lordo degli utilizzi e RT112 non ha una colonna per la compensazione, a differenza di RT111). Se hai usato in F24 parte di quel credito, l'importo proposto è da riscontrare, e la nota della scheda lo dice.
+2. **L'anno di riferimento del rigo a credito del 1727.** La Risoluzione 10/E dice solo che il codice si può usare nella colonna dei crediti compensati. Per il 4001 l'Agenzia mostra l'anno d'imposta a cui si riferisce il credito, ma la guida non lo estende al 1727.
+3. **La base dell'acconto del bollo.** La guida e il programma usano il 100% di RW8 colonna 1 dell'anno prima, come per l'imposta sul valore delle attività finanziarie all'estero. Le istruzioni rinviano alle regole dell'Irpef, e nessuna fonte ufficiale dice la base in modo diretto.
+4. **Il rimborso e RW8 colonna 2.** Per RT112 le istruzioni dicono che entra solo RX21 colonna 5. Per RW8 colonna 2 dicono «il credito che risulta dalla dichiarazione precedente». La guida toglie anche per RW8 la parte chiesta a rimborso, per analogia.
+5. **RW8 colonna 4 con un acconto pagato in parte con un credito.** Vedi il caso 6.
+6. **La soglia dei 2.000 euro nel 2023.** Il modulo dice «non inferiore a 2.000 euro», che si può leggere come tutto o niente. Si segue la Circolare 30/E.
+7. **I codici di sanzione e interessi.** I codici 8945 e 1945 sono quelli delle altre imposte sui redditi. Nessuna fonte li abbina in modo espresso al bollo sulle cripto-attività né al 1100.
+8. **La norma sulla compensazione.** Le istruzioni 2026 citano ancora l'articolo 17 del d.lgs. 241/1997. Il testo vigente nella cartella *Normativa* lo indica come abrogato dal d.lgs. 33/2025. La guida riporta le parole delle istruzioni.
+
+## Glossario
+
+- **Acconto.** Anticipo sull'imposta dell'anno che sta per finire.
+- **Anno di riferimento.** L'anno d'imposta a cui si riferisce il versamento, nel formato AAAA.
+- **Codice tributo.** Il codice che dice nell'F24 a quale imposta va la somma.
+- **Compensazione.** L'uso di un credito per pagare un debito.
+- **Credito.** Un'imposta versata in più o non dovuta, che si può rimborsare, riportare o compensare.
+- **Eccedenza.** Un credito, specie se è il residuo che resta dopo averne usata una parte.
+- **Eccedenza di versamento.** La parte versata in più del dovuto a saldo, in RX colonna 3.
+- **Maggiorazione dello 0,40%.** L'interesse di chi versa il saldo o il primo acconto entro il trentesimo giorno dopo la scadenza.
+- **Minusvalenza.** Un risultato negativo che si può togliere dalle plusvalenze degli anni dopo.
+- **Quietanza.** La ricevuta del pagamento di un F24.
+- **Ravvedimento.** La regolarizzazione spontanea di un versamento in ritardo, con sanzione ridotta e interessi.
+- **Rateazione.** Il campo dell'F24 che indica la rata e il numero di rate, `NNRR`, o `0101` per un versamento unico.
+- **Rimborso.** La restituzione di un credito da parte dell'Agenzia, chiesta in RX colonna 4.
+- **Riporto.** L'uso di una perdita o di un credito in un anno successivo.
+- **Saldo.** L'imposta di un anno che si versa dopo la sua chiusura.
+- **Visto di conformità.** L'asseverazione di un professionista, richiesta dalle istruzioni per compensare crediti oltre 5.000 euro.
+
+## Le fonti
+
+Le regole vengono dai documenti ufficiali della cartella *Normativa*:
+
+- **Istruzioni Redditi Persone fisiche 2026**, fascicolo 1 (versamenti, compensazione e quadro RX con le sue colonne e la sezione II), fascicolo 2 (quadro RT sezioni V-A, V-B, VII e VIII, e rigo RW8). Per gli anni 2023 e 2024 i fascicoli dei rispettivi anni.
+- **Risoluzione 36/E del 26 giugno 2023** e **Risoluzione 10/E del 6 febbraio 2024**, per i codici 1715, 1727, 1728 e 1729 e per l'uso del 1727 nella colonna dei crediti.
+- **Circolare 30/E del 27 ottobre 2023**, per la soglia dei 2.000 euro e il rinvio all'Irpef per saldo e acconto.
+- **Circolare 27/E del 2013** e **articolo 17 del DPR 435/2001**, per la maggiorazione dello 0,40% e il ravvedimento che parte dal termine lungo.
+- **Schede ufficiali dei codici tributo** sul sito dell'Agenzia delle entrate, per il campo rateazione dei codici 1715, 1727 e 4001 e per l'esempio del rigo a credito.
+- **Articolo 17 del d.lgs. 241/1997** nel testo della cartella *Normativa*, che lo riporta come abrogato dal d.lgs. 33/2025.
+- **Manuale del programma sul quadro W/RW**, per lo 0,2% del bollo.
+
+Il programma non dà consulenza fiscale: la guida spiega come funzionano le regole e come le applica il programma. L'idea della scheda *Riporti* e della scheda *Versamenti* nasce da quelle che lo sviluppatore di Tax Rebirth, un fork di Giacenze Crypto con licenza MIT, ha reso disponibili.
 
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/creazione-json-importazioni-personalizzate.html

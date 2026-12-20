@@ -472,12 +472,24 @@ Il programma divide le plusvalenze mostrate nella tabella dei movimenti in tre g
 
 Per aprire il dettaglio si **clicca il riquadro della plusvalenza** nella scheda *Transazioni Crypto* ("Plusvalenze della
 tabella"). Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
-filtri di colonna, e in testa dice quali sono. Anche i tre riquadri della tabella seguono le stesse righe. In alto una tabella con una
-riga per aliquota (26% e 33%, senza divisione per anno) e il totale mostra il numero di movimenti, la somma delle **vendite**, la somma dei **costi di
-carico**, la **plusvalenza** e l'**imposta**. Vendite e costi si contano come nei riquadri della tabella e il totale coincide con loro.
+filtri di colonna, e in testa dice quali sono. Anche i tre riquadri della tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
+(26% e 33%, senza divisione per anno). La tabella mostra il numero di movimenti, la somma delle **vendite**, dei **costi di carico**, della
+**plusvalenza**, la parte in **guadagno** e quella in **perdita**, e l'**imposta**. Il totale non è una riga ma la somma sotto il titolo delle
+colonne, come nelle altre tabelle, e coincide con i riquadri della tabella dei movimenti. Vendite e costi si contano come in quei riquadri.
 Scegliendo una riga, la tabella sotto elenca i **movimenti che hanno determinato quel calcolo**, con la data al secondo, le monete, le quantità,
-il corrispettivo, il costo di carico, la plusvalenza e il gruppo (le righe al 26% comprendono sia il periodo fino al 2025 sia i token in euro).
-In fondo si elencano i token di moneta elettronica che hanno prodotto plusvalenza dal 2026, divisi fra quelli in euro (26%) e quelli che non lo sono (33%).
+il corrispettivo, il costo di carico, la plusvalenza, l'aliquota e il motivo (le righe al 26% comprendono sia il periodo fino al 2025 sia i token
+in euro). Con Ctrl si toglie la riga scelta e si vedono i movimenti di tutte le aliquote.
+
+La tabella dei movimenti ha come le altre il campo *Cerca*, i filtri per colonna con il tasto destro sull'intestazione, la somma delle colonne in
+euro sotto il titolo e il menu dei movimenti in sola consultazione. Sotto la tabella si legge quanti movimenti si vedono e la loro plusvalenza.
+*Azzera filtri* toglie la ricerca e i filtri sulle colonne.
+
+Se qualche movimento ha la plusvalenza calcolata ma il corrispettivo o la plusvalenza non sono numeri, il dialogo lo dice in rosso: le somme lo
+contano per quello che c'è, quindi possono essere più basse del vero. Il costo di carico vuoto non conta, perché reward, earn e cashback nascono
+senza costo.
+
+In fondo, nelle *Note* (si aprono con il pulsante), si elencano i token di moneta elettronica che hanno prodotto plusvalenza dal 2026, divisi
+fra quelli in euro (26%) e quelli che non lo sono (33%), e si spiega che cos'è l'imposta mostrata.
 
 L'imposta è un'**indicazione**: è la plusvalenza di ogni aliquota per l'aliquota stessa, con tutti gli anni insieme, e vale zero dove la somma
 è negativa. Non tiene conto di compensazioni fra le due aliquote o con minusvalenze di altri anni, né delle regole del quadro RT dei singoli
@@ -1119,6 +1131,20 @@ esattamente l'ordine che il programma utilizzerà per il calcolo delle plusvalen
 Dall'esempio si capisce che vendendo tutti i 350 token si genererebbe una plusvalenza di 105 €, mentre
 vendendone soltanto 200 si genererebbe una minusvalenza di 20 € — un'informazione utile per un'eventuale
 pianificazione fiscale.
+
+### Lotti per cessione nell'Excel dell'archivio {#lotti-per-cessione}
+
+Quando archivi la dichiarazione RT di un anno, l'Excel di dettaglio ha anche il foglio *Lotti per cessione*. Elenca le vendite dell'anno con una cripto in uscita e la plusvalenza calcolata. Per ognuna mette accanto la quantità, il costo e la plusvalenza scritti sulla riga e quelli dei lotti che il programma ha tolto dalla pila LIFO.
+
+I controlli sono tre, uno per colonna:
+
+- **Quantità**: la quantità venduta è uguale alla somma delle quantità dei lotti usciti.
+- **Costo**: il costo registrato è uguale alla somma dei costi dei lotti usciti.
+- **Guadagno**: corrispettivo meno costo registrato è uguale alla plusvalenza registrata, con uno scarto massimo di 1,5 centesimi.
+
+Ogni cessione ha un esito. *Quadra* vuol dire che i tre controlli coincidono. *Non quadra* vuol dire che almeno uno non coincide, e la colonna *Dettaglio* dice quale e di quanto. *Non verificabile* vuol dire che una parte della vendita non ha un lotto in pila (la stessa situazione segnalata come «parte del LiFo mancante») o che il motore non ha registrato i lotti. In quel caso la quantità non può quadrare e la cessione non è contata né fra quelle che quadrano né fra quelle che non quadrano.
+
+Il foglio è un riscontro e basta. Legge i lotti che il motore ha già registrato, non li ricalcola e non cambia nessun valore del quadro. Non entra nel confronto con le dichiarazioni definitive. Controlla che i numeri di una riga stiano in piedi con i suoi lotti, ma non può dire se il motore ha scelto i lotti giusti, perché li legge dal motore stesso.
 
 ## Note importanti {#note-importanti}
 

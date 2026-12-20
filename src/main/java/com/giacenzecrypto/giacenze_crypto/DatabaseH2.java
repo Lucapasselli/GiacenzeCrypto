@@ -337,6 +337,9 @@ public class DatabaseH2 {
                 stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS PeriodoDal VARCHAR(10) DEFAULT ''");
                 stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS PeriodoAl VARCHAR(10) DEFAULT ''");
                 stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS Descrizione VARCHAR(500) DEFAULT ''");
+                //Copertura per rapporto (18/12/2026): il rapporto bancario a cui appartiene un estratto conto, scritto dall'utente.
+                //Vuoto per tutti i documenti esistenti. Il backup riassocia le colonne per nome.
+                stmtDoc.execute("ALTER TABLE DOCUMENTIFONTE ADD COLUMN IF NOT EXISTS Rapporto VARCHAR(100) DEFAULT ''");
             }
 
             //Registro dei record grezzi che un'importazione ha scartato perche' sconosciuti (es. un codice
@@ -528,6 +531,10 @@ public class DatabaseH2 {
             //stava sul periodo FIAT si sposta qui a ogni apertura (anche dopo il ripristino di un backup
             //vecchio): una migrazione che non riesce non deve impedire di aprire il database.
             RapportiISEE.CreaTabella(connectionPersonale);
+            //Versamenti con il modello F24 e importi dichiarati della scheda "Versamenti" di Dichiarazioni (17/12/2026)
+            VersamentiF24.CreaTabelle(connectionPersonale);
+            //Minusvalenze da riportare e loro utilizzi della scheda "Riporti" di Dichiarazioni (18/12/2026)
+            RiportiFiscali.CreaTabelle(connectionPersonale);
             try {
                 RapportiISEE.MigraIdentificativiPeriodi();
             } catch (RuntimeException ex) {

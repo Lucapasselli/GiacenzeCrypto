@@ -340,6 +340,13 @@ public class Backup_Restore {
         //Il registro dei documenti sta nel gruppo dei movimenti: il campo [41] di ogni movimento ne
         //referenzia l'Id, separarli lascerebbe quei riferimenti appesi
         t.add(new Tabella("DOCUMENTIFONTE", DB.PERSONALE, Gruppo.MOVIMENTI));
+        //Versamenti F24 e importi dichiarati (scheda Versamenti): la quietanza di un versamento e' un documento del registro, quindi
+        //stanno insieme (17/12/2026)
+        t.add(new Tabella("VERSAMENTI_F24", DB.PERSONALE, Gruppo.MOVIMENTI));
+        t.add(new Tabella("VERSAMENTI_DICHIARATO", DB.PERSONALE, Gruppo.MOVIMENTI));
+        //Minusvalenze da riportare e loro utilizzi (scheda Riporti, 18/12/2026): dati dell'utente come i versamenti
+        t.add(new Tabella("RIPORTI_MINUSVALENZE", DB.PERSONALE, Gruppo.MOVIMENTI));
+        t.add(new Tabella("RIPORTI_UTILIZZI", DB.PERSONALE, Gruppo.MOVIMENTI));
         //Storico delle modifiche ai movimenti: sta nel gruppo dei movimenti per lo stesso motivo di
         //DOCUMENTIFONTE, referenzia gli ID dei movimenti e non ha senso ripristinato separatamente
         t.add(new Tabella("MOVIMENTI_STORICO", DB.PERSONALE, Gruppo.MOVIMENTI));

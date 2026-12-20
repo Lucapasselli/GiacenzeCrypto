@@ -100,6 +100,7 @@ public class Importazioni_Gestione extends javax.swing.JDialog {
     static final String NAT_BINANCE_AUTO_INVEST = "BINANCE_AUTO_INVEST";
     static final String NAT_MINIPAY_CARTA = "MINIPAY_CARTA";
     static final String NAT_ETHERFI_CARTA = "ETHERFI_CARTA";
+    static final String NAT_OKX_CARTA = "OKX_CARTA";
     static final String NAT_BYBIT_DEPOSITI_PRELIEVI = "BYBIT_DEPOSITI_PRELIEVI";
     static final String NAT_BYBIT_EU_DEPOSITI_PRELIEVI = "BYBIT_EU_DEPOSITI_PRELIEVI";
     static final String NAT_COINTRACKING   = "COINTRACKING";
@@ -314,7 +315,7 @@ public class Importazioni_Gestione extends javax.swing.JDialog {
  * A parità di nome file vince comunque la versione in {@code config/import/}.
  * @return i file di configurazione da proporre, ordinati per nome
  */
-private static java.util.List<java.io.File> elencoConfigurazioniImport() {
+static java.util.List<java.io.File> elencoConfigurazioniImport() {
     java.util.Map<String, java.io.File> perNome = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     java.io.File[] nuovi = new java.io.File(VarStatiche.getCartella_ConfigImport())
@@ -426,6 +427,12 @@ static java.util.Map<String, java.util.List<VoceImport>> RaccogliEstrazioni() {
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("CoinTracking", "Formato storico",  NAT_COINTRACKING,   null));
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("Tatax",        "Formato storico",  NAT_TATAX_OLD,      null));
     aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("OKX",          "Formato storico",  NAT_OKX_OLD,        null));
+    aggiungiEstrazione(estrazioniPerFornitore, new VoceImport("OKX",          "Estratto conto della carta (PDF)", NAT_OKX_CARTA, null,
+            "<html><div style='width:380px'>OKX &ndash; <b>estratto conto mensile della carta</b> (OKX Card Statement, PDF"
+            + " dell'app), anche pi&ugrave; mesi insieme.<br>Non aggiunge movimenti: abbina le spese con la carta gi&agrave;"
+            + " scaricate dal wallet della carta su X Layer, sostituisce il loro valore in euro con quello addebitato e scrive"
+            + " nelle note esercente, addebito e spread.<br>Una spesa pagata in due movimenti (USDG e aXlrUSDG) divide l'addebito"
+            + " fra i due.<br>Se la catena non &egrave; aggiornata fino alla fine dell'estratto propone di scaricarla prima.</div></html>"));
 
     try {
         //Le configurazioni della community (config/community/) dopo le altre: stessa lettura, voce marcata a parte
@@ -1591,6 +1598,145 @@ private VoceImport voceSelezionata() {
     }
 
     /**
+     * Gli estratti conto PDF della carta OKX ({@link OKX_SpeseCarta}): stesso percorso di {@link #ImportaSpeseCartaEtherFi}, con
+     * il wallet della carta su X Layer individuato dallo scaricamento OKX e piu' estratti mensili insieme.
+     */
+    private void ImportaSpeseCartaOKX() {
+        File[] files = ScegliFileDaImportare(true);
+        if (files == null) {
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            java.util.List<OKX_SpeseCarta.Estratto> estratti = new java.util.ArrayList<>();
+            for (int i = 0; i < files.length; i++) {
+                try {
+                    String testo = OKX_SpeseCarta.TestoDaPdf(java.nio.file.Files.readAllBytes(files[i].toPath()));
+                    estratti.add(OKX_SpeseCarta.Leggi(testo, i));
+                } catch (IllegalArgumentException ex) {
+                    Messaggi.WarningMessage("Carta OKX", "Il file \"" + files[i].getName() + "\" non &egrave; un estratto conto"
+                            + " della carta OKX:<br>" + ex.getMessage(), this);
+                    return;
+                } catch (java.io.IOException | RuntimeException ex) {
+                    Messaggi.WarningMessage("Carta OKX", "Impossibile leggere il file \"" + files[i].getName() + "\":<br>"
+                            + ex.getMessage(), this);
+                    return;
+                }
+            }
+
+            //1. Il wallet della carta lo individua lo scaricamento OKX via API (bill 325) e deve essere fra i wallet DeFi
+            String wallet = DatabaseH2.Pers_Opzioni_Leggi(OKX_WalletCarta.OPZIONE_WALLET);
+            if (wallet == null || wallet.isBlank()
+                    || DatabaseH2.Pers_Wallets_LeggiTabella().get(wallet.trim() + "_" + Trans_XLayer.RETE) == null) {
+                Messaggi.WarningMessage("Carta OKX - importazione annullata",
+                        "Il wallet della carta OKX su X Layer non &egrave; ancora stato individuato.<br>"
+                        + "Lo trova da solo lo scaricamento di OKX da Exchange API, alla prima ricarica della carta: scarica"
+                        + " prima OKX e poi rileggi gli estratti.", this);
+                return;
+            }
+            wallet = wallet.trim();
+
+            //2. Le spese degli estratti devono essere nell'archivio: il regolamento sulla catena arriva fino a un giorno dopo
+            java.time.LocalDate ultimo = OKX_SpeseCarta.UltimoGiorno(estratti);
+            long finoA = ultimo.plusDays(1).atStartOfDay(java.time.ZoneId.of("Europe/Rome")).toInstant().toEpochMilli();
+            long scaricatoFino = OKX_SpeseCarta.UltimoMovimentoMs(Principale.MappaCryptoWallet, wallet);
+            if (scaricatoFino < finoA && System.currentTimeMillis() > scaricatoFino) {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                AppDialog.DialogResult scarica = AppDialog.builder(this)
+                        .windowTitle("Carta OKX")
+                        .bodyTitle("Movimenti forse non aggiornati")
+                        .showTitleInBody(true)
+                        .theme()
+                        .type(AppDialog.DialogType.INFO)
+                        .message("I movimenti del wallet della carta arrivano fino al <b>"
+                                + (scaricatoFino == 0 ? "- (nessuno)" : FunzioniDate.ConvertiDatadaLongAlSecondo(scaricatoFino))
+                                + "</b>, gli estratti fino al <b>" + ultimo.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                                + "</b>.")
+                        .details("Le spese vengono regolate sulla catena anche un giorno dopo: prima di abbinarle posso scaricare i"
+                                + " nuovi movimenti del wallet della carta.")
+                        .action(AppDialog.DialogAction.builder("annulla", "Annulla importazione")
+                                .role(AppDialog.ActionRole.SECONDARY).build())
+                        .action(AppDialog.DialogAction.builder("prosegui", "Prosegui senza scaricare")
+                                .role(AppDialog.ActionRole.SECONDARY).build())
+                        .action(AppDialog.DialogAction.builder("scarica", "Scarica ora")
+                                .role(AppDialog.ActionRole.PRIMARY).build())
+                        .showDialog();
+                if (scarica == null || "annulla".equals(scarica.getActionId())) {
+                    return;
+                }
+                if ("scarica".equals(scarica.getActionId())) {
+                    final Trans_XLayer.EsitoCarta[] esito = {null};
+                    Download progress = new Download();
+                    progress.setIndeterminate(true);
+                    progress.SetLabel("Aggiornamento del wallet della carta OKX su X Layer");
+                    progress.setLocationRelativeTo(this);
+                    progress.EseguiBloccante(() -> esito[0] = Trans_XLayer.AggiornaWalletCarta(() -> progress.FineThread,
+                            progress::SetMessaggioAvanzamento), "Aggiornamento del wallet della carta OKX", this);
+                    if (esito[0] != null && !esito[0].completo()) {
+                        Messaggi.WarningMessage("Carta OKX", "Aggiornamento del wallet della carta non completato: abbino con i"
+                                + " movimenti gi&agrave; presenti.", this);
+                    }
+                }
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+            }
+
+            //3. Anteprima: niente viene scritto prima della conferma
+            OKX_SpeseCarta.Piano piano = OKX_SpeseCarta.Pianifica(estratti, Principale.MappaCryptoWallet, wallet);
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+            if (piano.abbinamenti.isEmpty()) {
+                Messaggi.InfoMessage("Carta OKX", "Nessuna spesa da correggere.", OKX_SpeseCarta.RiepilogoHtml(piano, 15), this);
+                return;
+            }
+            AppDialog.DialogResult conferma = AppDialog.builder(this)
+                    .windowTitle("Carta OKX")
+                    .bodyTitle("Spese della carta OKX")
+                    .showTitleInBody(true)
+                    .theme()
+                    .type(AppDialog.DialogType.INFO)
+                    .message("Spese abbinate: <b>" + piano.abbinamenti.size() + "</b>, movimenti che verranno corretti: <b>"
+                            + piano.movimentiCorretti() + "</b>.")
+                    .details(OKX_SpeseCarta.RiepilogoHtml(piano, 15))
+                    .detailsScrollable()
+                    .action(AppDialog.DialogAction.builder("annulla", "Annulla")
+                            .role(AppDialog.ActionRole.SECONDARY).build())
+                    .action(AppDialog.DialogAction.builder("applica", "Applica")
+                            .role(AppDialog.ActionRole.PRIMARY).build())
+                    .showDialog();
+            if (conferma == null || !"applica".equals(conferma.getActionId())) {
+                return;
+            }
+
+            //4. Ogni estratto si conserva come documento di supporto e si collega alle gambe delle sue spese
+            int[] idDocumenti = new int[files.length];
+            boolean[] nuovi = new boolean[files.length];
+            for (int i = 0; i < files.length; i++) {
+                DocumentiFonte.Registrazione documento = DocumentiFonte.Registra(files[i], DocumentiFonte.TIPO_PDF, "OKX carta");
+                idDocumenti[i] = documento.Id;
+                nuovi[i] = documento.Nuovo;
+            }
+            int corretti = OKX_SpeseCarta.Applica(piano, idDocumenti);
+            java.util.Set<Integer> usati = new java.util.HashSet<>();
+            for (OKX_SpeseCarta.Abbinamento a : piano.abbinamenti) usati.add(a.pagamento.file());
+            for (int i = 0; i < files.length; i++) {
+                if (nuovi[i] && idDocumenti[i] > 0 && !usati.contains(i)) DocumentiFonte.Annulla(idDocumenti[i]);
+            }
+            Principale.TabellaCryptodaAggiornare = true;
+            Messaggi.SuccessMessage("Carta OKX", "Movimenti corretti: <b>" + corretti + "</b>.<br>"
+                    + "Spread complessivo: <b>" + MiniPay_SpeseCarta.Segno(piano.totaleSalvato().subtract(piano.totaleReale()))
+                    + " EUR (" + MiniPay_SpeseCarta.Segno(piano.spreadPercentuale()) + "%)</b>.<br><br>"
+                    + "Il valore in euro dei movimenti &egrave; cambiato: le plusvalenze e le giacenze degli anni interessati"
+                    + " vengono ricalcolate.<br>Premi <b>Salva</b> nella sezione 'Transazioni Crypto' per rendere permanenti"
+                    + " le modifiche.", this);
+            dispose();
+        } catch (Exception ex) {
+            LoggerGC.ScriviErrore(ex);
+            Messaggi.WarningMessage("Carta OKX", "Errore durante l'importazione: " + ex.getMessage(), this);
+        } finally {
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        }
+    }
+
+    /**
      * L'avviso mostrato prima di scegliere i file Auto-Invest: cosa cambia nei movimenti importati, cosa il programma aggiunge
      * con le quantità del file e cosa ricostruisce da sé (il verso e gli abbinamenti dei ribilanciamenti). La risposta va nel log
      * come ogni {@link AppDialog}.
@@ -2021,6 +2167,10 @@ if (voce.isJson()) {
 
         else if (voce.isNativo(NAT_ETHERFI_CARTA)) {
             ImportaSpeseCartaEtherFi();
+        }
+
+        else if (voce.isNativo(NAT_OKX_CARTA)) {
+            ImportaSpeseCartaOKX();
         }
 
         else if (voce.isNativo(NAT_BYBIT_DEPOSITI_PRELIEVI) || voce.isNativo(NAT_BYBIT_EU_DEPOSITI_PRELIEVI)) {

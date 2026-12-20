@@ -27,9 +27,10 @@ public class GUI_DocumentiFonte extends javax.swing.JDialog {
      * che chiude il giro, ed è lo stesso meccanismo di {@code GestioneTokenScamDaAggiornare}.
      *
      * @param Proprietario finestra rispetto a cui centrarsi
+     * @param DopoCollegamento cosa fare quando il Raccordo documentale collega dei movimenti (rendere salvabile la mappa)
      */
-    public static void Mostra(Window Proprietario) {
-        GUI_DocumentiFonte g = new GUI_DocumentiFonte(Proprietario);
+    public static void Mostra(Window Proprietario, Runnable DopoCollegamento) {
+        GUI_DocumentiFonte g = new GUI_DocumentiFonte(Proprietario, DopoCollegamento);
         g.setLocationRelativeTo(Proprietario);
         g.setVisible(true);
         if (g.Pannello.Modificato()) {
@@ -40,8 +41,9 @@ public class GUI_DocumentiFonte extends javax.swing.JDialog {
     /**
      * Crea la finestra attorno al pannello.
      * @param Proprietario finestra parent
+     * @param DopoCollegamento vedi {@link #Mostra}
      */
-    private GUI_DocumentiFonte(Window Proprietario) {
+    private GUI_DocumentiFonte(Window Proprietario, Runnable DopoCollegamento) {
         super(Proprietario, ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("Documenti di origine dei movimenti");
@@ -49,6 +51,7 @@ public class GUI_DocumentiFonte extends javax.swing.JDialog {
         Pannello = new GUI_DocumentiFonte_Pannello();
         //Qui il pulsante "Chiudi" serve, nel tab no : è il pannello a saperlo fare comparire.
         Pannello.ImpostaAzioneChiusura(this::dispose);
+        Pannello.ImpostaAzioneDopoCollegamento(DopoCollegamento);
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(Pannello, BorderLayout.CENTER);
 

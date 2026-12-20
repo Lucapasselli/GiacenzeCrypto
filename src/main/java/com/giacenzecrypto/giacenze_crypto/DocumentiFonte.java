@@ -63,6 +63,8 @@ public class DocumentiFonte {
     public static final String TIPO_CSV = "CSV";
     public static final String TIPO_JSON = "JSON";
     public static final String TIPO_NDJSON = "NDJSON";
+    /** Documento di supporto in PDF letto dal programma (estratto conto della carta OKX). */
+    public static final String TIPO_PDF = "PDF";
     /** Giustificativo di spesa scelto dall'utente (estratto conto, ricevuta): un file, di solito PDF o immagine. */
     public static final String TIPO_GIUSTIFICATIVO = "GIUSTIFICATIVO";
     /** Nota dell'utente al posto di un giustificativo («non richiede giustificativo»): un breve testo. */
@@ -129,6 +131,11 @@ public class DocumentiFonte {
         public String PeriodoAl = "";
         /** Descrizione scritta dall'utente («Estratto conto 2024»), vuota per i documenti di importazione */
         public String Descrizione = "";
+        /**
+         * Il rapporto bancario a cui appartiene un estratto conto, scritto dall'utente («Conto corrente Banca X»): serve alla vista
+         * <i>Copertura per rapporto</i>. Vuoto per i documenti di importazione e per i giustificativi che non lo indicano.
+         */
+        public String Rapporto = "";
 
         /** @return {@code true} se è un documento che l'utente ha scelto a giustificazione di una spesa o di un deposito */
         public boolean EGiustificativo() {
@@ -642,7 +649,7 @@ public class DocumentiFonte {
         }
         try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(
                 "SELECT Id, PercorsoRelativo, NomeOriginale, Tipo, Origine, DataImport, Hash, Movimenti, "
-                + "PeriodoDal, PeriodoAl, Descrizione FROM DOCUMENTIFONTE WHERE Id = ?")) {
+                + "PeriodoDal, PeriodoAl, Descrizione, Rapporto FROM DOCUMENTIFONTE WHERE Id = ?")) {
             ps.setInt(1, Id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -666,7 +673,7 @@ public class DocumentiFonte {
         try (Statement st = DatabaseH2.connectionPersonale.createStatement();
              ResultSet rs = st.executeQuery(
                      "SELECT Id, PercorsoRelativo, NomeOriginale, Tipo, Origine, DataImport, Hash, Movimenti, "
-                     + "PeriodoDal, PeriodoAl, Descrizione FROM DOCUMENTIFONTE ORDER BY Id DESC")) {
+                     + "PeriodoDal, PeriodoAl, Descrizione, Rapporto FROM DOCUMENTIFONTE ORDER BY Id DESC")) {
             while (rs.next()) {
                 Documento d = DaResultSet(rs);
                 if (!BufferCancellazioni.contains(d.Id)) {
@@ -1208,6 +1215,14 @@ public class DocumentiFonte {
      * @return la registrazione; {@code Id == 0} se il file non si è potuto conservare
      */
     public static Registrazione RegistraGiustificativo(File File, String Descrizione, String Dal, String Al) {
+        return RegistraGiustificativo(File, Descrizione, Dal, Al, "");
+    }
+
+    /**
+     * Come {@link #RegistraGiustificativo(File, String, String, String)}, con il rapporto bancario a cui appartiene il documento.
+     * Un rapporto vuoto non cancella quello già scritto: ricaricare lo stesso file senza ripeterlo non lo deve perdere.
+     */
+    public static Registrazione RegistraGiustificativo(File File, String Descrizione, String Dal, String Al, String Rapporto) {
         List<Integer> cancellazioniPrima = new ArrayList<>(BufferCancellazioni);
         Registrazione r = Registra(File, TIPO_GIUSTIFICATIVO, "Giustificativi di spesa");
         if (r.Id > 0 && !r.Nuovo && !UsabileComeGiustificativo(r.Id)) {
@@ -1216,7 +1231,10 @@ public class DocumentiFonte {
             RipristinaCancellazioni(cancellazioniPrima);
             return new Registrazione();
         }
-        if (r.Id > 0) ImpostaDatiGiustificativo(r.Id, Descrizione, Dal, Al);
+        if (r.Id > 0) {
+            ImpostaDatiGiustificativo(r.Id, Descrizione, Dal, Al);
+            if (!Funzioni.noData(Rapporto)) ImpostaRapporto(r.Id, Rapporto);
+        }
         return r;
     }
 
@@ -1252,7 +1270,7 @@ public class DocumentiFonte {
 
     /**
      * Scrive periodo e descrizione di un documento. Un dato vuoto non cancella quello che c'è: ricaricare lo stesso file
-     * senza ripetere il periodo non deve perderlo.
+     * senza ripetere il periodo non deve perderlo. Il rapporto non si tocca.
      */
     public static boolean ImpostaDatiGiustificativo(int Id, String Descrizione, String Dal, String Al) {
         Documento d = Leggi(Id);
@@ -1260,22 +1278,54 @@ public class DocumentiFonte {
         String desc = Funzioni.noData(Descrizione) ? d.Descrizione : Descrizione.trim();
         String dal = Funzioni.noData(Dal) ? d.PeriodoDal : Dal.trim();
         String al = Funzioni.noData(Al) ? d.PeriodoAl : Al.trim();
-        return ScriviDatiGiustificativo(Id, desc, dal, al);
+        return ScriviDatiGiustificativo(Id, desc, dal, al, null);
     }
 
-    /** Come {@link #ImpostaDatiGiustificativo} ma scrive esattamente quello che riceve, vuoti compresi (la modifica dell'utente). */
+    /**
+     * Come {@link #ImpostaDatiGiustificativo} ma scrive esattamente quello che riceve, vuoti compresi (la modifica dell'utente).
+     * Il rapporto non si tocca: lo cambia {@link #ModificaDatiGiustificativo(int, String, String, String, String)}.
+     */
     public static boolean ModificaDatiGiustificativo(int Id, String Descrizione, String Dal, String Al) {
         return ScriviDatiGiustificativo(Id, Descrizione == null ? "" : Descrizione.trim(), Dal == null ? "" : Dal.trim(),
-                Al == null ? "" : Al.trim());
+                Al == null ? "" : Al.trim(), null);
     }
 
-    private static boolean ScriviDatiGiustificativo(int Id, String Descrizione, String Dal, String Al) {
-        try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(
-                "UPDATE DOCUMENTIFONTE SET Descrizione = ?, PeriodoDal = ?, PeriodoAl = ? WHERE Id = ?")) {
+    /** Come {@link #ModificaDatiGiustificativo(int, String, String, String)}, scrivendo anche il rapporto (vuoto compreso). */
+    public static boolean ModificaDatiGiustificativo(int Id, String Descrizione, String Dal, String Al, String Rapporto) {
+        return ScriviDatiGiustificativo(Id, Descrizione == null ? "" : Descrizione.trim(), Dal == null ? "" : Dal.trim(),
+                Al == null ? "" : Al.trim(), NormalizzaRapporto(Rapporto));
+    }
+
+    /** Scrive il solo rapporto di un documento, lasciando descrizione e periodo come sono. */
+    public static boolean ImpostaRapporto(int Id, String Rapporto) {
+        Documento d = Leggi(Id);
+        return d != null && ScriviDatiGiustificativo(Id, d.Descrizione, d.PeriodoDal, d.PeriodoAl, NormalizzaRapporto(Rapporto));
+    }
+
+    /** Lunghezza massima del rapporto, quella della colonna. */
+    public static final int RAPPORTO_MAX = 100;
+
+    /**
+     * Il rapporto come si conserva: senza spazi in testa e in coda, con gli spazi interni ridotti a uno e senza caratteri di
+     * controllo. Due scritture che differiscono solo per questo sono lo stesso rapporto.
+     */
+    public static String NormalizzaRapporto(String Rapporto) {
+        if (Rapporto == null) return "";
+        String r = Rapporto.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").trim();
+        return r.length() > RAPPORTO_MAX ? r.substring(0, RAPPORTO_MAX).trim() : r;
+    }
+
+    /** @param Rapporto il rapporto da scrivere, {@code null} per lasciare quello che c'è */
+    private static boolean ScriviDatiGiustificativo(int Id, String Descrizione, String Dal, String Al, String Rapporto) {
+        String sql = "UPDATE DOCUMENTIFONTE SET Descrizione = ?, PeriodoDal = ?, PeriodoAl = ?"
+                + (Rapporto == null ? "" : ", Rapporto = ?") + " WHERE Id = ?";
+        try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(sql)) {
             ps.setString(1, Descrizione.length() > 500 ? Descrizione.substring(0, 500) : Descrizione);
             ps.setString(2, Dal);
             ps.setString(3, Al);
-            ps.setInt(4, Id);
+            int i = 4;
+            if (Rapporto != null) ps.setString(i++, Rapporto);
+            ps.setInt(i, Id);
             return ps.executeUpdate() > 0;
         } catch (Exception e) {
             System.out.println("DocumentiFonte.ScriviDatiGiustificativo : " + e.getMessage());
@@ -1362,6 +1412,7 @@ public class DocumentiFonte {
         d.PeriodoDal = Funzioni.noData(rs.getString("PeriodoDal")) ? "" : rs.getString("PeriodoDal");
         d.PeriodoAl = Funzioni.noData(rs.getString("PeriodoAl")) ? "" : rs.getString("PeriodoAl");
         d.Descrizione = Funzioni.noData(rs.getString("Descrizione")) ? "" : rs.getString("Descrizione");
+        d.Rapporto = Funzioni.noData(rs.getString("Rapporto")) ? "" : rs.getString("Rapporto");
         return d;
     }
 
@@ -1385,6 +1436,20 @@ public class DocumentiFonte {
     private static String Formatta(long Timestamp, String Schema) {
         return java.time.format.DateTimeFormatter.ofPattern(Schema)
                 .format(java.time.Instant.ofEpochMilli(Timestamp).atZone(java.time.ZoneId.systemDefault()));
+    }
+
+    /**
+     * Dice se un file con questo contenuto è già archiviato, senza archiviarlo (a differenza di {@link #Registra}).
+     * @return l'id del documento, {@code 0} se non c'è o il file non si legge
+     */
+    public static int IdArchiviato(File f) {
+        if (f == null || !f.isFile()) return 0;
+        try {
+            return CercaPerImpronta(ImprontaFile(f));
+        } catch (IOException e) {
+            LoggerGC.ScriviErrore(e);
+            return 0;
+        }
     }
 
     /** @return SHA-256 esadecimale del contenuto del file, letto a blocchi */

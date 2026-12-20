@@ -8,6 +8,7 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -144,7 +145,8 @@ public class GUI_Giustificativi_Pannello extends JPanel {
         JButton Apri = Bottone("Apri il documento", "Documento", "Apre un documento collegato all'acquisto selezionato");
         JButton Dati = Bottone("Periodo e descrizione", "Dettagli", "Modifica descrizione e periodo coperto di un documento collegato");
         JButton Fascicolo = Bottone("Fascicolo dell'anno", "Condividi", "Scrive in una cartella l'elenco degli acquisti dell'anno e i documenti collegati");
-        for (JButton b : new JButton[]{AllegaFile, Collega, Nota, Scollega, Apri, Dati, Fascicolo}) Azioni.add(b);
+        JButton Copertura = Bottone("Copertura per rapporto", "Tabella", "Mostra, per ogni conto, quali giorni dell'anno hanno un estratto e quali no");
+        for (JButton b : new JButton[]{AllegaFile, Collega, Nota, Scollega, Apri, Dati, Fascicolo, Copertura}) Azioni.add(b);
         add(Azioni, BorderLayout.SOUTH);
 
         Aggiorna.addActionListener(e -> Ricarica());
@@ -157,6 +159,10 @@ public class GUI_Giustificativi_Pannello extends JPanel {
         Apri.addActionListener(e -> Apri());
         Dati.addActionListener(e -> ModificaDati());
         Fascicolo.addActionListener(e -> Fascicolo());
+        Copertura.addActionListener(e -> {
+            GUI_CoperturaRapporti.Mostra(Proprietario());
+            Ricarica();
+        });
         Anno.addActionListener(e -> {
             if (!InRiempimento) Riempi();
         });
@@ -295,20 +301,12 @@ public class GUI_Giustificativi_Pannello extends JPanel {
         File file = fc.getSelectedFile();
         DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE_CARTELLA_FILE, file.getParent() == null ? "" : file.getParent());
         if (!file.isFile()) return;
-        if (file.length() > DIMENSIONE_AVVISO) {
-            AppDialog.DialogResult r = AppDialog.builder(Proprietario()).windowTitle("File grande").bodyTitle("Il file è grande").showTitleInBody(true)
-                    .theme().type(AppDialog.DialogType.WARNING).message("")
-                    .details("Il file pesa " + file.length() / (1024 * 1024) + " MB e resterà in ogni backup così com'è.<br>"
-                            + "Se contiene più del necessario, meglio collegarne una copia con le sole pagine utili.")
-                    .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
-                    .action(AppDialog.DialogAction.builder("prosegui", "Prosegui").role(AppDialog.ActionRole.PRIMARY).build())
-                    .showDialog();
-            if (r == null || !r.isAction("prosegui")) return;
-        }
+        if (!ConfermaFileGrande(Proprietario(), file)) return;
         String[] periodo = Principale_Giustificativi.PeriodoProposto(sel);
-        String[] dati = ChiediDati("Giustificativo di spesa", file.getName(), nomeSenzaEstensione(file.getName()), periodo[0], periodo[1], sel.size());
+        String[] dati = ChiediDati(Proprietario(), "Giustificativo di spesa", file.getName(), nomeSenzaEstensione(file.getName()),
+                periodo[0], periodo[1], "", sel.size());
         if (dati == null) return;
-        DocumentiFonte.Registrazione reg = DocumentiFonte.RegistraGiustificativo(file, dati[0], dati[1], dati[2]);
+        DocumentiFonte.Registrazione reg = DocumentiFonte.RegistraGiustificativo(file, dati[0], dati[1], dati[2], dati[3]);
         if (reg.Id <= 0) {
             Messaggi.WarningMessage("Giustificativi di spesa", "Il file non si è potuto conservare.",
                     "Controlla che il file si possa leggere e riprova.<br>Se è lo stesso file di un'importazione, è già conservato come documento di origine e non si usa anche come giustificativo.", Proprietario());
@@ -316,6 +314,19 @@ public class GUI_Giustificativi_Pannello extends JPanel {
         }
         int n = Principale_Giustificativi.Allega(sel, reg.Id);
         Modificato("Giustificativo collegato", n + (n == 1 ? " acquisto collegato" : " acquisti collegati") + (reg.Nuovo ? "." : ", il file era già archiviato."));
+    }
+
+    /** @return {@code false} se il file è grande e l'utente rinuncia: i documenti stanno in ogni backup, quindi si chiede conferma */
+    static boolean ConfermaFileGrande(Window Proprietario, File file) {
+        if (file.length() <= DIMENSIONE_AVVISO) return true;
+        AppDialog.DialogResult r = AppDialog.builder(Proprietario).windowTitle("File grande").bodyTitle("Il file è grande").showTitleInBody(true)
+                .theme().type(AppDialog.DialogType.WARNING).message("")
+                .details("Il file pesa " + file.length() / (1024 * 1024) + " MB e resterà in ogni backup così com'è.<br>"
+                        + "Se contiene più del necessario, meglio collegarne una copia con le sole pagine utili.")
+                .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
+                .action(AppDialog.DialogAction.builder("prosegui", "Prosegui").role(AppDialog.ActionRole.PRIMARY).build())
+                .showDialog();
+        return r != null && r.isAction("prosegui");
     }
 
     private void CollegaArchiviato() {
@@ -398,9 +409,10 @@ public class GUI_Giustificativi_Pannello extends JPanel {
         DocumentiFonte.Documento d = giustificativi.size() == 1 ? giustificativi.get(0)
                 : ScegliDocumento("Periodo e descrizione", "Documento da modificare", giustificativi);
         if (d == null) return;
-        String[] dati = ChiediDati("Periodo e descrizione", d.NomeOriginale, d.Descrizione, d.PeriodoDal, d.PeriodoAl, 0);
+        String[] dati = ChiediDati(Proprietario(), "Periodo e descrizione", d.NomeOriginale, d.Descrizione, d.PeriodoDal, d.PeriodoAl,
+                d.Rapporto, 0);
         if (dati == null) return;
-        DocumentiFonte.ModificaDatiGiustificativo(d.Id, dati[0], dati[1], dati[2]);
+        DocumentiFonte.ModificaDatiGiustificativo(d.Id, dati[0], dati[1], dati[2], dati[3]);
         Ricarica();
     }
 
@@ -478,25 +490,33 @@ public class GUI_Giustificativi_Pannello extends JPanel {
     }
 
     /**
-     * Chiede descrizione e periodo di un documento, e li ripete finché le date non sono valide.
+     * Chiede descrizione, periodo e rapporto di un documento, e li ripete finché le date non sono valide. Lo usa anche la finestra
+     * della copertura per rapporto.
      *
+     * @param Rapporto il rapporto bancario a cui appartiene il documento, vuoto se non lo si indica
      * @param Righe quanti acquisti riceveranno il documento, {@code 0} se non si sta collegando
-     * @return {@code {descrizione, dal, al}}, {@code null} se l'utente annulla
+     * @return {@code {descrizione, dal, al, rapporto}}, {@code null} se l'utente annulla
      */
-    private String[] ChiediDati(String Titolo, String NomeFile, String Descrizione, String Dal, String Al, int Righe) {
-        String dal = Dal, al = Al, desc = Descrizione, errore = "";
+    static String[] ChiediDati(Window Proprietario, String Titolo, String NomeFile, String Descrizione, String Dal, String Al,
+            String Rapporto, int Righe) {
+        String dal = Dal, al = Al, desc = Descrizione, rapporto = Rapporto == null ? "" : Rapporto, errore = "";
         while (true) {
+            Collection<String> usati = Principale_CoperturaRapporti.Rapporti(DocumentiFonte.Elenco()).values();
             String dettagli = "File: <i>" + Principale_FiltriMovimenti.EscapeHtml(NomeFile) + "</i>"
                     + (Righe > 0 ? "<br>Sarà collegato a " + Righe + (Righe == 1 ? " acquisto." : " acquisti.") : "")
                     + "<br><br>Il periodo è quello che il documento copre, come è scritto sul documento: serve a controllare che la data"
-                    + " dell'acquisto ci rientri. Si può lasciare vuoto, e allora il controllo non si fa."
+                    + " dell'acquisto ci rientri e, con il rapporto, a vedere quali giorni dell'anno hanno un estratto. Si può lasciare vuoto,"
+                    + " e allora il controllo non si fa."
                     + "<br>Le date si scrivono nella forma aaaa-mm-gg."
+                    + "<br>Il rapporto è il conto a cui appartiene l'estratto, per esempio Conto corrente Banca X. Si può lasciare vuoto."
+                    + (usati.isEmpty() ? "" : "<br>Rapporti già indicati: " + Principale_FiltriMovimenti.EscapeHtml(String.join(", ", usati)) + ".")
                     + (errore.isEmpty() ? "" : "<br><br><font color='#c0392b'>" + errore + "</font>");
-            AppDialog.DialogResult r = AppDialog.builder(Proprietario()).windowTitle(Titolo).bodyTitle("Descrizione e periodo del documento")
+            AppDialog.DialogResult r = AppDialog.builder(Proprietario).windowTitle(Titolo).bodyTitle("Descrizione, periodo e rapporto del documento")
                     .showTitleInBody(true).theme().type(AppDialog.DialogType.INFO).message("").details(dettagli)
                     .inputField("Descrizione, per esempio: Estratto conto 2024", desc)
                     .extraInputField("Primo giorno coperto", dal)
                     .extraInputField("Ultimo giorno coperto", al)
+                    .extraInputField("Rapporto", rapporto)
                     .inputColumns(30)
                     .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
                     .action(AppDialog.DialogAction.builder("salva", "Conferma").role(AppDialog.ActionRole.PRIMARY).build())
@@ -505,6 +525,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
             desc = r.getInputValue() == null ? "" : r.getInputValue().trim();
             dal = r.getExtraInputValue(0).trim();
             al = r.getExtraInputValue(1).trim();
+            rapporto = DocumentiFonte.NormalizzaRapporto(r.getExtraInputValue(2));
             if (!dal.isEmpty() && !Principale_Giustificativi.GiornoValido(dal)) {
                 errore = "Il primo giorno non è una data valida.";
             } else if (!al.isEmpty() && !Principale_Giustificativi.GiornoValido(al)) {
@@ -512,7 +533,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
             } else if (!dal.isEmpty() && !al.isEmpty() && dal.compareTo(al) > 0) {
                 errore = "Il primo giorno viene dopo l'ultimo.";
             } else {
-                return new String[]{desc, dal, al};
+                return new String[]{desc, dal, al, rapporto};
             }
         }
     }

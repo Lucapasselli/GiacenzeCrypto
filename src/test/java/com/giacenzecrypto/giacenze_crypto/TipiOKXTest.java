@@ -108,6 +108,20 @@ public class TipiOKXTest {
     }
 
     /**
+     * Il codice funding 371 ({@code notes} "Rewards") è un premio in crypto senza contropartita: prende la
+     * stessa etichetta del CSV del Funding, e quindi la stessa categoria REWARD sulle due strade.
+     */
+    @Test
+    public void iPremiDelFundingSonoReward() {
+        TipiOKX t = TipiOKX.Carica();
+        assertNotNull(t);
+        assertEquals("Rewards", t.Causale("371", "25", false, "Rewards"));
+        Map<String, String> causali = Importazioni.Ex_OKX_MappaCausali();
+        assertNotNull(causali);
+        assertEquals("REWARD", causali.get("Rewards"));
+    }
+
+    /**
      * Le due forme del valore — etichetta fissa e coppia {@code positivo}/{@code negativo} — devono essere
      * entrambe accettate, perché il file è pensato per essere corretto a mano.
      */

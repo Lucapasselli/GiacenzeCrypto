@@ -1,5 +1,14 @@
 /Backup/
 /Temporanei/
+# File che il programma scrive nella cartella di lavoro: se lo si avvia senza --workdir la cartella
+# di lavoro e' quella di avvio, cioe' la radice del repository (il log contiene percorsi locali).
+/GiacenzeCrypto.log*
+/ChatbotIA.json
+/profili.json
+/Dichiarazioni/
+/DocumentiFonte/
+/ArchivioBackup/
+/tools/
 /test/
 /nocommit/
 

@@ -1059,7 +1059,13 @@ public class Stampe {
 
             //Costo = new BigDecimal(Costo).setScale(0, RoundingMode.HALF_UP).toPlainString();
             //Vendite = new BigDecimal(Vendite).setScale(0, RoundingMode.HALF_UP).toPlainString();
-            String Plusvalenze = new BigDecimal(Vendite).subtract(new BigDecimal(Costo)).toPlainString();
+            BigDecimal risultato = new BigDecimal(Vendite).subtract(new BigDecimal(Costo));
+            //Negli anni con la soglia (2024) la perdita di RT105 colonna 5 è solo la parte oltre i 2.000 euro
+            int annoNumero = AnnoDi(Anno, 0);
+            if (Principale_Riporti.AnnoConSoglia(annoNumero)) {
+                risultato = Principale_Riporti.RisultatoStampato(annoNumero, risultato.setScale(0, RoundingMode.HALF_UP));
+            }
+            String Plusvalenze = risultato.toPlainString();
             Font font;
            // Costo = Funzioni.formattaBigDecimal(new BigDecimal(Costo), false);
            // Vendite = Funzioni.formattaBigDecimal(new BigDecimal(Vendite), false);
@@ -1328,6 +1334,15 @@ public class Stampe {
         }
     }
 
+    /** @return l'anno scritto in {@code testo}, {@code predefinito} se non è un numero */
+    private static int AnnoDi(String testo, int predefinito) {
+        try {
+            return Integer.parseInt(testo.trim());
+        } catch (NumberFormatException | NullPointerException e) {
+            return predefinito;
+        }
+    }
+
     /**
      * Quadro RT del modello Redditi PF 2024 (anno d'imposta 2023, {@code QuadroRT_2023.pdf}), una pagina sola. La numerazione è
      * quella di quell'anno: cripto-attività in RT31 (corrispettivi), RT32 colonna 2 (costi), RT33 (risultato) e RT94 colonna 5
@@ -1340,10 +1355,11 @@ public class Stampe {
             float y0 = SfondoModulo(FilePdf);
             BigDecimal vendite = new BigDecimal(Vendite).setScale(0, RoundingMode.HALF_UP);
             BigDecimal costo = new BigDecimal(Costo).setScale(0, RoundingMode.HALF_UP);
-            BigDecimal plus = vendite.subtract(costo);
+            //RT33 e la perdita in RT94: solo la parte oltre i 2.000 euro (Principale_Riporti.RisultatoStampato), sotto soglia vuoti
+            BigDecimal plus = Principale_Riporti.RisultatoStampato(AnnoDi(Anno, 2023), vendite.subtract(costo));
             ScriviValore(vendite, 440, y0 + 373.5f);
             ScriviValore(costo, 437, y0 + 363);
-            ScriviValore(plus, plus.signum() < 0 ? 282 : 437, y0 + 352.5f);
+            if (plus.signum() != 0) ScriviValore(plus, plus.signum() < 0 ? 282 : 437, y0 + 352.5f);
             if (plus.signum() < 0) ScriviValore(plus, 440, y0 + 57);
             if (Derivati != null && Derivati.presente()) {
                 ScriviValore(Derivati.colonna1(), 440, y0 + 479);

@@ -241,4 +241,30 @@ Per importare i dati nel programma procedere come segue.
 > dettaglio di un movimento il file da cui nasce compare come *Documento di origine*, gli altri come
 > *Documento collegato*.
 
+### Raccordare un estratto ai movimenti già importati {#raccordare-un-estratto}
+
+Se i movimenti di un exchange sono già in archivio perché sono arrivati da un'altra strada, per esempio dall'API o da un altro file, l'estratto CSV ufficiale non va reimportato: si può **raccordare**. Il file viene conservato fra i documenti e collegato ai movimenti che il programma riconosce, così compare fra i documenti di origine della dichiarazione dell'anno.
+
+In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre una finestra in cui:
+
+1. si sceglie la **configurazione** con cui il file è stato importato (la stessa che si userebbe per importarlo)
+2. si indica il **nome dell'exchange** usato importando, se la configurazione non lo fissa
+3. si scelgono uno o più file, e se il fuso orario non è nella configurazione né nel nome del file il programma lo chiede
+4. si preme **Analizza**, che legge i file e dice quanti movimenti riconosce, senza scrivere niente
+5. si preme **Collega ai movimenti**
+
+L'analisi riporta, per ogni file, le righe lette, i movimenti ricostruiti, quelli riconosciuti in archivio (da collegare e già collegati), quelli **ambigui** e quelli **senza corrispondenza**.
+
+Come funziona il riconoscimento:
+
+- Il file si legge come in importazione, senza cercare prezzi e senza scrivere movimenti.
+- Un movimento del file è lo stesso dell'archivio se hanno in comune l'istante al secondo, il nome dell'exchange e le monete con le quantità. Per questo il **nome dell'exchange** e il **fuso orario** devono essere quelli usati importando: con un nome o un fuso diversi non si riconosce niente.
+- Il riconoscimento è **uno a uno**. Se più movimenti dell'archivio hanno la stessa chiave, o più righe del file portano allo stesso movimento, il programma non collega nessuno di loro e li conta fra gli ambigui.
+- Un movimento che l'archivio ha in un'altra forma, per esempio un movimento Binance importato dall'API che il CSV descrive in modo diverso, risulta senza corrispondenza.
+- Il file è collegato come **documento collegato** e non come origine: i movimenti che lo avevano già come origine non cambiano, e il collegamento riguarda solo il movimento riconosciuto, non quelli generati da una classificazione. Ripetere il raccordo con lo stesso file non duplica niente.
+- Se non si riconosce nessun movimento il file non viene archiviato.
+- Il raccordo non cambia nessun valore dei movimenti e non richiede un ricalcolo. I collegamenti restano in memoria fino a **Salva** nella scheda *Transazioni Crypto*.
+
+Il raccordo funziona con le configurazioni JSON. I file dell'app Crypto.com e i CSV mensili di Crypto.com Exchange non si raccordano. Per togliere un collegamento si elimina il documento da *Gestione Documentale*: se non ne nascono movimenti, i movimenti restano e perdono soltanto il collegamento.
+
 [Torna all'indice della documentazione](./)

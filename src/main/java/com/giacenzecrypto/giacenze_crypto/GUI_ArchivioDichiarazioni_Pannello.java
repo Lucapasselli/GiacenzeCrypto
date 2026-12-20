@@ -73,6 +73,7 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
         Label_Riepilogo = new javax.swing.JLabel();
         Bottone_ApriPdf = new javax.swing.JButton();
         Bottone_ApriExcel = new javax.swing.JButton();
+        Bottone_ApriReport = new javax.swing.JButton();
         Bottone_ApriCartella = new javax.swing.JButton();
         Bottone_Definitiva = new javax.swing.JButton();
         Bottone_Nota = new javax.swing.JButton();
@@ -162,6 +163,15 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
         Bottone_ApriExcel.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 Bottone_ApriExcelActionPerformed(evt);
+            }
+        });
+
+        Bottone_ApriReport.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_ApriLink.png"))); // NOI18N
+        Bottone_ApriReport.setText("Apri report");
+        Bottone_ApriReport.setToolTipText("Apre il report HTML della dichiarazione selezionata. Se non c'è, lo crea con i dati di adesso e lo salva dove scegli");
+        Bottone_ApriReport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Bottone_ApriReportActionPerformed(evt);
             }
         });
 
@@ -265,6 +275,8 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(Bottone_ApriExcel, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(Bottone_ApriReport, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(Bottone_ApriCartella, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(Bottone_Definitiva, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -299,6 +311,7 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(Bottone_ApriPdf, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_ApriExcel, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(Bottone_ApriReport, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_ApriCartella, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Definitiva, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Nota, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -372,6 +385,19 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
             }
         }
     }//GEN-LAST:event_Bottone_ApriExcelActionPerformed
+
+    private void Bottone_ApriReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ApriReportActionPerformed
+        Dichiarazioni.Dichiarazione d = Selezionata();
+        if (d == null) {
+            return;
+        }
+        this.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        try {
+            Principale_Dichiarazioni.ApriReport(d, Proprietario());
+        } finally {
+            this.setCursor(java.awt.Cursor.getDefaultCursor());
+        }
+    }//GEN-LAST:event_Bottone_ApriReportActionPerformed
 
     private void Bottone_ApriCartellaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ApriCartellaActionPerformed
         Dichiarazioni.Dichiarazione d = Selezionata();
@@ -641,6 +667,7 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
         Dichiarazioni.Dichiarazione d = Selezionata();
         Bottone_ApriPdf.setEnabled(selezionate == 1);
         Bottone_ApriExcel.setEnabled(selezionate == 1);
+        Bottone_ApriReport.setEnabled(selezionate == 1 && Principale_ReportHtml_Dati.Previsto(d));
         Bottone_ApriCartella.setEnabled(selezionate == 1);
         Bottone_Definitiva.setEnabled(selezionate == 1);
         Bottone_Definitiva.setToolTipText(d != null && d.Definitiva
@@ -696,6 +723,7 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
     private javax.swing.JButton Bottone_Allegati;
     private javax.swing.JButton Bottone_ApriCartella;
     private javax.swing.JButton Bottone_ApriExcel;
+    private javax.swing.JButton Bottone_ApriReport;
     private javax.swing.JButton Bottone_ApriPdf;
     private javax.swing.JButton Bottone_Confronta;
     private javax.swing.JButton Bottone_Continuita;

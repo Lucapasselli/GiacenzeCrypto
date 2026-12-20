@@ -11,6 +11,7 @@ title: Giustificativi di spesa degli acquisti
 - [Collegare un estratto conto a molti acquisti](#estratto-conto)
 - [Un deposito che non viene da una banca](#nota)
 - [Il periodo coperto e il controllo della data](#periodo)
+- [La copertura per rapporto](#copertura)
 - [Scollegare, correggere, salvare](#scollegare)
 - [Il fascicolo dell'anno](#fascicolo)
 - [I giustificativi nell'archivio delle dichiarazioni](#archivio)
@@ -100,7 +101,35 @@ Esempio. L'estratto conto copre dal 2024-01-01 al 2024-12-31 ed è collegato a u
 Se lasci vuoto il periodo il controllo non si fa, e il documento vale per qualunque data. Se una riga ha più documenti, basta che
 uno comprenda la data perché sia *Coperto*.
 
-*Periodo e descrizione* cambia i dati di un documento già collegato.
+*Periodo e descrizione* cambia i dati di un documento già collegato. Nella stessa finestra c'è anche il campo *Rapporto*, che serve alla copertura per rapporto descritta qui sotto e si può lasciare vuoto.
+
+## La copertura per rapporto {#copertura}
+
+Il pulsante *Copertura per rapporto* apre una finestra che risponde a una domanda diversa: per ogni conto, **quali giorni dell'anno hanno un estratto e quali no**.
+
+Per usarla scrivi, sugli estratti conto, il **rapporto** a cui appartengono (per esempio *Conto corrente Banca X*) e il periodo che coprono, come sta scritto sul documento. Il rapporto si scrive nella finestra *Periodo e descrizione* e in quella con cui si aggiunge un file. Due scritture che differiscono solo per maiuscole o spazi doppi sono lo stesso rapporto.
+
+In alto, per l'anno scelto, ci sono quattro schede con i totali e una tabella con una riga per rapporto:
+
+| Colonna | Significa |
+|---|---|
+| Estratti nell'anno | Quanti estratti hanno un periodo che tocca l'anno |
+| Periodo atteso | L'anno intero, o fino a oggi per l'anno in corso |
+| Giorni coperti, scoperti | Quanti giorni del periodo atteso hanno almeno un estratto, e quanti nessuno |
+| Stato | *Coperto*, *Con lacune*, *Nessun estratto nell'anno* o *Estratti senza periodo* |
+| Lacune | I tratti scoperti, e quanti estratti del rapporto non hanno un periodo valido |
+
+Esempio. *Conto Banca X* ha tre estratti del 2025: dal 1° gennaio al 31 marzo, dal 1° aprile al 30 giugno e dal 1° agosto al 31 dicembre. Gli ultimi due si toccano, quindi non c'è un buco fra loro. I giorni coperti sono 334 su 365 e la lacuna è dal 1° al 31 luglio, cioè 31 giorni.
+
+Sotto la tabella ci sono gli estratti del rapporto scelto, o tutti i giustificativi se non ne scegli nessuno (con Ctrl togli la scelta). Da lì puoi *Aggiungere un estratto* senza collegarlo ad acquisti, cambiare *Rapporto e periodo* di un estratto e aprirlo. Gli estratti senza rapporto compaiono nell'elenco ma non contano nel calcolo. Come per gli altri elenchi, la ricerca e i filtri per colonna valgono per la tabella in cui li usi.
+
+Cose da sapere:
+
+- Il periodo è **quello che scrivi tu**: il programma non lo ricava dai movimenti né dal contenuto del file. Un estratto senza periodo, o con un solo estremo, non copre niente.
+- Un conto chiuso prima dell'anno scelto compare con tutti i giorni scoperti, perché il programma non sa quando un conto si chiude.
+- Per l'anno in corso gli ultimi giorni mancano di solito perché l'estratto non è ancora uscito.
+- È un controllo di completezza dei documenti, non una verifica del patrimonio, e non entra in nessun calcolo né nell'archivio delle dichiarazioni.
+- Il rapporto sta nel registro dei documenti, quindi segue i backup. Gli estratti aggiunti da questa finestra si scrivono subito, senza passare dal *Salva* dei movimenti.
 
 ## Scollegare, correggere, salvare {#scollegare}
 
@@ -148,3 +177,4 @@ Un giustificativo collegato a movimenti di più anni entra in tutte le dichiaraz
   decidi tu.
 - Non stabilisce quali documenti l'Agenzia delle entrate accetti né quanti ne servano.
 - Non propone da solo l'abbinamento fra un bonifico e un deposito.
+- Non sa a quale conto appartiene un estratto: il rapporto lo scrivi tu, e un errore di battitura crea un rapporto in più.

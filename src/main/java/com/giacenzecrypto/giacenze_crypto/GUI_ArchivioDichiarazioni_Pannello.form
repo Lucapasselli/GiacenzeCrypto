@@ -32,6 +32,8 @@
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="Bottone_ApriExcel" min="-2" pref="122" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
+                      <Component id="Bottone_ApriReport" min="-2" pref="122" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
                       <Component id="Bottone_ApriCartella" min="-2" pref="122" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="Bottone_Definitiva" min="-2" pref="122" max="-2" attributes="0"/>
@@ -71,6 +73,7 @@
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component id="Bottone_ApriPdf" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_ApriExcel" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
+                  <Component id="Bottone_ApriReport" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_ApriCartella" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_Definitiva" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
                   <Component id="Bottone_Nota" alignment="3" min="-2" pref="50" max="-2" attributes="0"/>
@@ -170,6 +173,18 @@
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_ApriExcelActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="Bottone_ApriReport">
+      <Properties>
+        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+          <Image iconType="3" name="/Images/24_ApriLink.png"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Apri report"/>
+        <Property name="toolTipText" type="java.lang.String" value="Apre il report HTML della dichiarazione selezionata. Se non c'è, lo crea con i dati di adesso e lo salva dove scegli"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="Bottone_ApriReportActionPerformed"/>
       </Events>
     </Component>
     <Component class="javax.swing.JButton" name="Bottone_ApriCartella">

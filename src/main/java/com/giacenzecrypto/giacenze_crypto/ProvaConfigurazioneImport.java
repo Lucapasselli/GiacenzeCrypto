@@ -252,6 +252,55 @@ public class ProvaConfigurazioneImport {
         return e;
     }
 
+    /**
+     * Le righe che l'importazione vera scriverebbe per un file, senza prezzi e senza toccare l'archivio: la stessa lettura
+     * della prova, ma con il nome dell'exchange e il fuso che l'utente ha usato importando, perche' la chiave con cui un
+     * movimento si riconosce in archivio ({@code Importazioni.F_buildKeyMovimento}) ne dipende. Non cerca niente in rete.
+     * Come {@link #Esegui} azzera i contatori di {@link Importazioni}: va lanciata quando non e' in corso un'importazione.
+     *
+     * @param json la configurazione con cui il file e' stato (o sarebbe stato) importato
+     * @param csv il file
+     * @param nomeExchange il nome dell'exchange; se vuoto vale quello della configurazione
+     * @param fuso il fuso orario del file; se vuoto vale quello della configurazione
+     * @return le righe, o l'errore che ha impedito di leggerle
+     */
+    static Lettura LeggiMovimenti(File json, File csv, String nomeExchange, String fuso) {
+        if (csv == null || !csv.isFile()) return Lettura.errore("File CSV non trovato: " + csv);
+        ConfigurazioneImport cfg;
+        try {
+            cfg = ConfigurazioneImport.carica(json.getAbsolutePath());
+        } catch (Exception ex) {
+            return Lettura.errore("La configurazione non si puo' usare: " + ex.getMessage());
+        }
+        if (nomeExchange != null && !nomeExchange.isBlank()) cfg.nomeExchange = nomeExchange.trim();
+        if (fuso != null && !fuso.isBlank()) cfg.fuso = fuso.trim();
+        if (cfg.nomeExchange == null || cfg.nomeExchange.isBlank()) {
+            return Lettura.errore("Manca il nome dell'exchange: e' quello con cui il file e' stato importato.");
+        }
+        Esito e = new Esito();
+        e.fileConfigurazione = json;
+        e.fileCSV = csv;
+        Importazioni.AzzeraContatori();
+        try {
+            List<Movimento> movimenti = Prezzi.SenzaValorizzare(() -> CostruisciMovimenti(cfg, csv, e));
+            if (movimenti == null) return Lettura.errore(e.errore == null ? "Il file non si puo' leggere." : e.errore);
+            List<String[]> righe = new ArrayList<>();
+            for (Movimento m : movimenti) righe.add(m.v());
+            int scartate = 0;
+            for (String r : Importazioni.Sconosciuti().split("\n")) if (!r.isBlank()) scartate++;
+            return new Lettura(righe, e.righeLette, scartate, null);
+        } finally {
+            Importazioni.AzzeraContatori();
+        }
+    }
+
+    /** Esito di {@link #LeggiMovimenti}: i movimenti ricostruiti e quante righe del file sono state scartate in lettura. */
+    record Lettura(List<String[]> movimenti, int righeLette, int scartate, String errore) {
+        static Lettura errore(String testo) {
+            return new Lettura(List.of(), 0, 0, testo);
+        }
+    }
+
     /** La parte che deve girare a valorizzazione spenta: dalla lettura del CSV ai movimenti */
     private static List<Movimento> CostruisciMovimenti(ConfigurazioneImport cfg, File csv, Esito e) {
         List<String[]> righe;

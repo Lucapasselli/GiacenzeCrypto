@@ -3462,22 +3462,20 @@ public static List<String[]> F_ritornaSoloElementiNuovi(List<String[]> lista) {
  * chiama, per identificativo.
  */
 static List<String[]> F_ritornaSoloElementiNuovi(List<String[]> lista, java.util.function.Predicate<String[]> IdentificatoAParte) {
-    // STEP 1: Precalcolo TUTTE le chiavi logiche dei movimenti esistenti (HashSet: lookup O(1)), e a parte quelle dei movimenti
-    // che non sono identificati a parte
-    // STEP 1-bis: le forme che un movimento aveva prima di essere modificato nel programma (prelievo prima della
-    // classificazione del trasferimento, versioni precedenti a Trasla Orario o a Modifica movimento) sono quelle che il
-    // file riporta ancora: se ne aggiungono le chiavi, altrimenti la riga del file rientrerebbe come doppione
-    Set<String> movimentiEsistenti = new HashSet<>();
-    Set<String> esistentiNonIdentificati = IdentificatoAParte == null ? movimentiEsistenti : new HashSet<>();
+    // STEP 1: l'indice delle chiavi logiche dei movimenti esistenti (lookup O(1)), e a parte quello dei movimenti che non sono
+    // identificati a parte. L'indice comprende le forme che un movimento aveva prima di essere modificato nel programma
+    // (vedi F_indiceMovimenti): sono quelle che il file riporta ancora, altrimenti la riga del file rientrerebbe come doppione.
+    // L'indice e' lo stesso di F_riconosciMovimenti, cosi' deduplica e raccordo documentale non possono divergere
+    // Un solo passaggio sull'archivio: la lettura dello storico di ogni movimento costa, non si fa due volte
+    var movimentiEsistenti = new java.util.HashMap<String, String[]>();
+    var esistentiNonIdentificati = IdentificatoAParte == null ? movimentiEsistenti : new java.util.HashMap<String, String[]>();
     for (String[] v : Principale.MappaCryptoWallet.values()) {
         boolean aParte = IdentificatoAParte != null && IdentificatoAParte.test(v);
-        String k = F_buildKeyMovimento(v);
-        movimentiEsistenti.add(k);
-        if (!aParte) esistentiNonIdentificati.add(k);
-        for (String[] Forma : FormeImportate.FormePrecedenti(v)) {
-            String kf = F_buildKeyMovimento(Forma);
-            movimentiEsistenti.add(kf);
-            if (!aParte) esistentiNonIdentificati.add(kf);
+        for (String chiave : F_chiaviMovimento(v)) {
+            movimentiEsistenti.merge(chiave, v, Importazioni::F_univoca);
+            if (!aParte && esistentiNonIdentificati != movimentiEsistenti) {
+                esistentiNonIdentificati.merge(chiave, v, Importazioni::F_univoca);
+            }
         }
     }
 
@@ -3486,8 +3484,8 @@ static List<String[]> F_ritornaSoloElementiNuovi(List<String[]> lista, java.util
     // STEP 2: Per ogni riga nuova, verifica se la chiave logica esiste già
     for (String[] valoreLista : lista) {
         String chiave = F_buildKeyMovimento(valoreLista);  // Calcola chiave univoca
-        Set<String> confronto = IdentificatoAParte != null && IdentificatoAParte.test(valoreLista) ? esistentiNonIdentificati : movimentiEsistenti;
-        if (!confronto.contains(chiave)) {
+        var confronto = IdentificatoAParte != null && IdentificatoAParte.test(valoreLista) ? esistentiNonIdentificati : movimentiEsistenti;
+        if (!confronto.containsKey(chiave)) {
             listaNew.add(valoreLista);                     // Nuovo → lo tengo
         }
         // Se chiave già presente → skip (duplicato)
@@ -3503,6 +3501,78 @@ static List<String[]> F_ritornaSoloElementiNuovi(List<String[]> lista, java.util
     }
 
     return listaNew;  // Lista ripulita da duplicati
+}
+
+/** Marcatore di una chiave che piu' movimenti dell'archivio hanno in comune: c'e', ma non indica una riga sola. */
+private static final String[] CHIAVE_AMBIGUA = new String[0];
+
+/**
+ * Le chiavi logiche ({@link #F_buildKeyMovimento}) dei movimenti, correnti e precedenti (le forme che il movimento aveva
+ * prima di essere modificato nel programma, {@link FormeImportate#FormePrecedenti}), ognuna con la riga viva a cui porta:
+ * la riga stessa se la chiave e' univoca, {@code CHIAVE_AMBIGUA} se due righe diverse la condividono (due movimenti
+ * identici nello stesso secondo).
+ */
+private static Map<String, String[]> F_indiceMovimenti(java.util.Collection<String[]> archivio,
+        java.util.function.Predicate<String[]> include) {
+    var indice = new java.util.HashMap<String, String[]>();
+    for (String[] movimento : archivio) {
+        if (!include.test(movimento)) continue;
+        for (String chiave : F_chiaviMovimento(movimento)) indice.merge(chiave, movimento, Importazioni::F_univoca);
+    }
+    return indice;
+}
+
+/** La chiave attuale del movimento e quelle delle forme che aveva prima, senza ripetizioni. */
+private static Set<String> F_chiaviMovimento(String[] movimento) {
+    var chiavi = new java.util.LinkedHashSet<String>();
+    chiavi.add(F_buildKeyMovimento(movimento));
+    for (String[] forma : FormeImportate.FormePrecedenti(movimento)) chiavi.add(F_buildKeyMovimento(forma));
+    return chiavi;
+}
+
+private static String[] F_univoca(String[] prima, String[] seconda) {
+    return prima == seconda ? prima : CHIAVE_AMBIGUA;
+}
+
+/**
+ * Esito di {@link #F_riconosciMovimenti}: per ogni riga riconosciuta il movimento dell'archivio, e le righe che non si
+ * possono abbinare con certezza.
+ * @param collegamenti movimento dell'archivio (chiave) → riga del file (valore), uno a uno
+ * @param righeAmbigue righe del file che portano a piu' movimenti, o che portano allo stesso movimento di un'altra riga
+ */
+record CorrispondenzeNative(Map<String[], String[]> collegamenti, Set<String[]> righeAmbigue) {}
+
+/**
+ * Riconosce le righe di un file fra i movimenti gia' in archivio con la stessa chiave logica della deduplica
+ * ({@link #F_ritornaSoloElementiNuovi}), senza scrivere niente e <b>uno a uno</b>: una riga che porta a piu' movimenti, o
+ * piu' righe che portano allo stesso movimento, restano tutte fuori e finiscono fra le ambigue. Non usa la riconciliazione
+ * Binance CSV/API: un movimento che l'archivio ha in un'altra forma risulta senza corrispondenza.
+ */
+static CorrispondenzeNative F_riconosciMovimenti(List<String[]> righe, java.util.Collection<String[]> archivio) {
+    var indice = F_indiceMovimenti(archivio, v -> true);
+    var riconosciuti = new java.util.HashMap<String[], String[]>();
+    var ambigue = new HashSet<String[]>();
+    for (String[] riga : righe) {
+        var movimento = indice.get(F_buildKeyMovimento(riga));
+        if (movimento == CHIAVE_AMBIGUA) ambigue.add(riga);
+        else if (movimento != null) riconosciuti.put(riga, movimento);
+    }
+    var scontrati = new HashSet<String[]>();
+    var collegamenti = new java.util.HashMap<String[], String[]>();
+    riconosciuti.forEach((riga, movimento) -> {
+        if (scontrati.contains(movimento)) {
+            ambigue.add(riga);
+            return;
+        }
+        var altra = collegamenti.putIfAbsent(movimento, riga);
+        if (altra != null) {
+            ambigue.add(altra);
+            ambigue.add(riga);
+            scontrati.add(movimento);
+            collegamenti.remove(movimento);
+        }
+    });
+    return new CorrispondenzeNative(collegamenti, ambigue);
 }
 
 /**

@@ -34,7 +34,7 @@ import org.json.JSONObject;
  *
  * <p><b>L'esercente</b>: per la carta Crypto.com è la descrizione del CSV, senza {@code Refund:}/{@code Refund reversal:} e senza il
  * prefisso {@code Crv*}. Per le carte che spendono cripto la descrizione è la causale generica («Pagamento con carta MiniPay»): l'esercente
- * c'è solo nelle note scritte dall'abbinamento del CSV della carta ({@link MiniPay_SpeseCarta#MARCATORE}, {@link EtherFi_SpeseCarta#MARCATORE}).
+ * c'è solo nelle note scritte dall'abbinamento del file della carta ({@link MiniPay_SpeseCarta#MARCATORE}, {@link EtherFi_SpeseCarta#MARCATORE}, {@link OKX_SpeseCarta#MARCATORE}).
  * Senza, la categoria si sceglie movimento per movimento (chiave {@code movimento:<ID>}). La chiave di un esercente è prudente
  * ({@link #ChiaveEsercente}): toglie solo maiuscole, punteggiatura e le parole con cifre (numeri d'ordine), mai fusioni approssimate.</p>
  */
@@ -132,12 +132,12 @@ final class Principale_CarteCategorie {
     }
 
     /**
-     * L'esercente dalle note di un movimento abbinato al CSV della carta: dopo {@code "Carta MiniPay: "} (o {@code "Carta MiniPay 2/3: "})
-     * e {@code "Carta ether.fi: "}, fino alla prima virgola. Vuoto se le note non lo hanno.
+     * L'esercente dalle note di un movimento abbinato al file della carta: dopo {@code "Carta MiniPay: "} (o {@code "Carta MiniPay 2/3: "}),
+     * {@code "Carta ether.fi: "} e {@code "Carta OKX: "} (o {@code "Carta OKX 1/2: "}), fino alla prima virgola. Vuoto se le note non lo hanno.
      */
     static String EsercenteDaNote(String note) {
         if (note == null || note.isBlank()) return "";
-        for (String marcatore : List.of(MiniPay_SpeseCarta.MARCATORE, EtherFi_SpeseCarta.MARCATORE)) {
+        for (String marcatore : List.of(MiniPay_SpeseCarta.MARCATORE, EtherFi_SpeseCarta.MARCATORE, OKX_SpeseCarta.MARCATORE)) {
             int i = note.indexOf(marcatore);
             while (i >= 0) {
                 int dp = note.indexOf(": ", i + marcatore.length());

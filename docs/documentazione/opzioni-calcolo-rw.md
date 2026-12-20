@@ -1167,6 +1167,23 @@ Una nuova stampa identica all'ultima archiviata per lo stesso anno propone di ap
 crearne una copia. Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza
 mai sovrascrivere o cancellare quelle già presenti.
 
+### Il report in HTML {#report-html}
+
+Insieme ai PDF e all'Excel, ogni dichiarazione W/RW e T/RT archiviata ha un file *Report_RW_2025.html* (o *Report_RT_2025.html*). È un file solo, che si apre con qualsiasi browser, anche dal telefono, e non ha bisogno di internet: puoi mandarlo per mail o metterlo in una cartella condivisa.
+
+Le sezioni sono in alto, come pulsanti che portano al punto giusto. Ogni sezione si apre e si chiude con un clic. Le tabelle grandi hanno una casella di ricerca, un menu per filtrare per colonna dove serve, l'ordinamento con un clic sull'intestazione e le righe a pagine di cento. Sotto le colonne di importi c'è la somma delle righe che stai guardando. Nella tabella delle cessioni il segno *+* a sinistra di una riga ne apre i lotti usciti dalla pila.
+
+- **W/RW**: il riepilogo con i totali, le opzioni e i righi, i giustificativi di spesa dell'anno, la copertura documentale per rapporto e i versamenti.
+- **T/RT**: tutto questo, più le [plusvalenze per aliquota](calcolo-plusvalenze-opzioni.html#plusvalenze-per-aliquota) e la [quadratura per cessione](calcolo-plusvalenze-opzioni.html#lotti-per-cessione) con i lotti di ogni vendita.
+
+Il riepilogo riporta i valori stampati nella dichiarazione. Le altre sezioni sono lette dal programma nel momento in cui hai archiviato, e in alto c'è la data e l'ora. Per questo i versamenti e i giustificativi di un report vecchio possono essere diversi da quelli di oggi: il file è una fotografia, come i PDF.
+
+Per ottenere un PDF basta stampare la pagina dal browser e scegliere *Salva come PDF*: in stampa le sezioni sono tutte aperte e le tabelle mostrano tutte le righe, senza le pagine da cento (una tabella con migliaia di righe fa molte pagine).
+
+Il report è un riscontro e basta. Non cambia nessun valore dei quadri, non entra nel confronto con le dichiarazioni definitive e non contiene nome, codice fiscale o dati anagrafici del profilo. Contiene però tutti i movimenti dell'anno con i wallet e gli importi: trattalo come gli altri documenti della dichiarazione. Il file non fa nessuna richiesta di rete.
+
+Dal pulsante *Apri report* dell'archivio si apre il report della dichiarazione selezionata. Se la dichiarazione è stata archiviata prima di questa funzione non ce l'ha: il programma lo crea allora con i dati di adesso, lo salva nella cartella che scegli (mai dentro la dichiarazione, che non si modifica) e lo apre. Una dichiarazione di un altro profilo non si può rifare, perché i dati attuali sono quelli del profilo aperto. Se per un guasto la sezione di un report non si riesce a costruire, il report c'è lo stesso e in quel punto dice che la sezione non è disponibile: la dichiarazione si archivia comunque.
+
 ## Gestione degli Errori {#gestione-degli-errori}
 
 Dopo il calcolo dell’ RW è possibile che vengano visualizzati diversi errori, senza la correzione degli stessi i risultati del quadro saranno anch’essi errati.

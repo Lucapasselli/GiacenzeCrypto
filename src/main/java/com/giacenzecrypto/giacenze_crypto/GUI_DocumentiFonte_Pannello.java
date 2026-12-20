@@ -57,6 +57,12 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
      */
     private Runnable AzioneRicalcolo = null;
 
+    /**
+     * Cosa fare quando il Raccordo documentale ha collegato dei documenti a dei movimenti: cambia solo il campo {@code [41]},
+     * quindi non serve nessun ricalcolo, basta rendere salvabile la mappa dei movimenti. Lo passa chi ospita il pannello.
+     */
+    private Runnable AzioneDopoCollegamento = null;
+
     /** {@code true} se da quando il pannello è aperto è stato eliminato qualche documento */
     private boolean Modificato = false;
 
@@ -101,6 +107,7 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
         Bottone_Apri = new javax.swing.JButton();
         Bottone_Esporta = new javax.swing.JButton();
         Bottone_Elimina = new javax.swing.JButton();
+        Bottone_Raccorda = new javax.swing.JButton();
         Bottone_Aggiorna = new javax.swing.JButton();
         Bottone_Chiudi = new javax.swing.JButton();
 
@@ -157,6 +164,15 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
             }
         });
 
+        Bottone_Raccorda.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Catena.png"))); // NOI18N
+        Bottone_Raccorda.setText("Raccorda un estratto");
+        Bottone_Raccorda.setToolTipText("Collega un estratto già importato per un'altra strada ai movimenti dell'archivio, come documento di supporto");
+        Bottone_Raccorda.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                Bottone_RaccordaActionPerformed(evt);
+            }
+        });
+
         Bottone_Aggiorna.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
         Bottone_Aggiorna.setText("Aggiorna");
         Bottone_Aggiorna.setToolTipText("Rilegge il registro e ricalcola i movimenti agganciati");
@@ -183,13 +199,15 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(ScrollPane_Tabella, javax.swing.GroupLayout.DEFAULT_SIZE, 1160, Short.MAX_VALUE)
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(Label_Riepilogo)
+                        .addComponent(Label_Riepilogo, 0, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addComponent(Bottone_Apri, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(Bottone_Esporta, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(Bottone_Elimina, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(Bottone_Raccorda, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -207,6 +225,7 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
                     .addComponent(Bottone_Apri, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Esporta, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Elimina, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(Bottone_Raccorda, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(Bottone_Chiudi, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap())
@@ -257,6 +276,15 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
                 Proprietario());
     }//GEN-LAST:event_Bottone_EliminaActionPerformed
 
+    private void Bottone_RaccordaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_RaccordaActionPerformed
+        //Il raccordo cambia solo il campo [41] dei movimenti: niente ricalcolo, chi ospita il pannello rende salvabile la mappa
+        new GUI_RaccordoDocumentale(Proprietario(), () -> {
+            Modificato = true;
+            if (AzioneDopoCollegamento != null) AzioneDopoCollegamento.run();
+        }).setVisible(true);
+        Ricarica();
+    }//GEN-LAST:event_Bottone_RaccordaActionPerformed
+
     private void Bottone_AggiornaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiornaActionPerformed
         Ricarica();
     }//GEN-LAST:event_Bottone_AggiornaActionPerformed
@@ -288,6 +316,13 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
      */
     public void ImpostaAzioneRicalcolo(Runnable Azione) {
         AzioneRicalcolo = Azione;
+    }
+
+    /**
+     * @param Azione cosa eseguire dopo un raccordo che ha collegato dei movimenti, tipicamente rendere salvabile la mappa
+     */
+    public void ImpostaAzioneDopoCollegamento(Runnable Azione) {
+        AzioneDopoCollegamento = Azione;
     }
 
     /** @return {@code true} se da quando il pannello esiste sono stati eliminati dei documenti */
@@ -391,6 +426,7 @@ public class GUI_DocumentiFonte_Pannello extends javax.swing.JPanel {
     private javax.swing.JButton Bottone_Chiudi;
     private javax.swing.JButton Bottone_Elimina;
     private javax.swing.JButton Bottone_Esporta;
+    private javax.swing.JButton Bottone_Raccorda;
     private javax.swing.JLabel Label_Riepilogo;
     private javax.swing.JScrollPane ScrollPane_Tabella;
     private javax.swing.JTable Tabella;

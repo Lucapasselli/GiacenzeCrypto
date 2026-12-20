@@ -379,4 +379,77 @@ class ProfiliUtenteTest {
         assertEquals(ProfiliUtente.PERSONALE_IMPOSTAZIONI.size(), new java.util.HashSet<>(ProfiliUtente.PERSONALE_IMPOSTAZIONI).size(),
                 "nessuna impostazione ripetuta");
     }
+
+    // ---- dati anagrafici per il modello F24 (nascita, sesso, domicilio), 17/12/2026
+
+    private static ProfiliUtente.DatiAnagrafici anag(String data, String sesso, String comuneN, String provN, String comuneD, String provD, String via) {
+        return new ProfiliUtente.DatiAnagrafici(data, sesso, comuneN, provN, comuneD, provD, via);
+    }
+
+    @Test
+    void idatiAnagraficiSiSalvanoSiRileggonoESiRipulisconoNelRegistro() throws Exception {
+        ProfiliUtente.Profilo p = ProfiliUtente.Crea(c(), "Anna");
+        ProfiliUtente.DatiContribuente d = ProfiliUtente.DatiValidi("Anna", "Bianchi", "bncnna80d45f205q", "una nota",
+                anag("25/04/1980", "f", "  Milano ", "mi", "Roma", "rm", "Via   Verdi   10"));
+        assertEquals("1980-04-25", d.anagrafica().dataNascita(), "si conserva aaaa-mm-gg");
+        assertEquals(java.time.LocalDate.of(1980, 4, 25), d.anagrafica().nascita());
+        assertEquals("F", d.anagrafica().sesso());
+        assertEquals("Milano", d.anagrafica().comuneNascita());
+        assertEquals("MI", d.anagrafica().provinciaNascita());
+        assertEquals("RM", d.anagrafica().provinciaDomicilio());
+        assertEquals("Via Verdi 10", d.anagrafica().indirizzo());
+        ProfiliUtente.ModificaDati(c(), p.id(), "Anna", d);
+        assertEquals(d, ProfiliUtente.Leggi(c()).Trova(p.id()).dati());
+        //Aprire e risalvare il registro non perdono i dati
+        ProfiliUtente.SegnaAperto(c(), p.id());
+        assertEquals(d, ProfiliUtente.Leggi(c()).Trova(p.id()).dati());
+        assertTrue(Files.readString(comune.resolve(ProfiliUtente.FILE_REGISTRO)).contains("dataNascita"));
+        //Senza dati anagrafici le chiavi non ci sono: un registro senza dati resta identico a prima
+        ProfiliUtente.ModificaDati(c(), p.id(), "Anna", new ProfiliUtente.DatiContribuente("Anna", "Bianchi", "ABC", ""));
+        String json = Files.readString(comune.resolve(ProfiliUtente.FILE_REGISTRO));
+        for (String chiave : new String[]{"dataNascita", "comuneNascita", "provinciaNascita", "comuneDomicilio", "provinciaDomicilio", "indirizzoDomicilio"}) {
+            assertFalse(json.contains(chiave), chiave);
+        }
+        assertEquals(ProfiliUtente.DatiAnagrafici.VUOTI, ProfiliUtente.Leggi(c()).Trova(p.id()).dati().anagrafica());
+    }
+
+    @Test
+    void laDataDiNascitaAccettaAncheLaFormaIso() throws Exception {
+        assertEquals("1980-04-25", ProfiliUtente.DatiValidi("", "", "", "", anag("1980-04-25", "", "", "", "", "", "")).anagrafica().dataNascita());
+        assertEquals("", ProfiliUtente.DatiValidi("", "", "", "", anag("", "", "", "", "", "", "")).anagrafica().dataNascita());
+    }
+
+    @Test
+    void idatiAnagraficiNonValidiSiRifiutanoConUnMessaggio() {
+        for (String data : new String[]{"31/02/1980", "1980-13-01", "25-04-1980", "domani", "01/01/1899", "01/01/2999"}) {
+            assertThrows(java.io.IOException.class, () -> ProfiliUtente.DatiValidi("", "", "", "", anag(data, "", "", "", "", "", "")), data);
+        }
+        assertThrows(java.io.IOException.class, () -> ProfiliUtente.DatiValidi("", "", "", "", anag("", "X", "", "", "", "", "")));
+        for (String prov : new String[]{"MIL", "M1", "M", "12"}) {
+            assertThrows(java.io.IOException.class, () -> ProfiliUtente.DatiValidi("", "", "", "", anag("", "", "", prov, "", "", "")), prov);
+            assertThrows(java.io.IOException.class, () -> ProfiliUtente.DatiValidi("", "", "", "", anag("", "", "", "", "", prov, "")), prov);
+        }
+        assertThrows(java.io.IOException.class, () -> ProfiliUtente.DatiValidi("", "", "", "",
+                anag("", "", "x".repeat(ProfiliUtente.COMUNE_MAX + 1), "", "", "", "")));
+        assertThrows(java.io.IOException.class, () -> ProfiliUtente.DatiValidi("", "", "", "",
+                anag("", "", "", "", "", "", "x".repeat(ProfiliUtente.INDIRIZZO_MAX + 1))));
+        //L'estero si indica con EE
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> ProfiliUtente.DatiValidi("", "", "", "", anag("", "", "Parigi", "ee", "", "", "")));
+    }
+
+    @Test
+    void ilCostruttoreAQuattroArgomentiResta() {
+        ProfiliUtente.DatiContribuente d = new ProfiliUtente.DatiContribuente("Anna", "Bianchi", "ABC", "n");
+        assertEquals(ProfiliUtente.DatiAnagrafici.VUOTI, d.anagrafica());
+        assertTrue(ProfiliUtente.DatiAnagrafici.VUOTI.vuoti());
+    }
+
+    @Test
+    void idatiAnagraficiNonEntranoMaiNellaRigaDelleDichiarazioni() throws Exception {
+        ProfiliUtente.DatiContribuente d = ProfiliUtente.DatiValidi("Anna", "Bianchi", "BNCNNA80D45F205Q", "",
+                anag("25/04/1980", "F", "Milano", "MI", "Roma", "RM", "Via Verdi 10"));
+        String riga = d.riga();
+        assertEquals("Contribuente: Bianchi Anna - Codice fiscale: BNCNNA80D45F205Q", riga);
+        for (String dato : new String[]{"Milano", "Roma", "Verdi", "1980"}) assertFalse(riga.contains(dato), riga);
+    }
 }

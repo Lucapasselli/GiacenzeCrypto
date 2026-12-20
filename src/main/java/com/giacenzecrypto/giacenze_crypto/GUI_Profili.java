@@ -464,6 +464,16 @@ public class GUI_Profili extends JPanel {
         javax.swing.JTextField nomeContribuente = new javax.swing.JTextField(p.dati().nome(), 30);
         javax.swing.JTextField cognome = new javax.swing.JTextField(p.dati().cognome(), 30);
         javax.swing.JTextField codiceFiscale = new javax.swing.JTextField(p.dati().codiceFiscale(), 20);
+        ProfiliUtente.DatiAnagrafici an = p.dati().anagrafica();
+        String nascitaTesto = an.nascita() == null ? "" : an.nascita().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu"));
+        javax.swing.JTextField dataNascita = new javax.swing.JTextField(nascitaTesto, 12);
+        javax.swing.JComboBox<String> sesso = new javax.swing.JComboBox<>(new String[]{"", "M", "F"});
+        sesso.setSelectedItem(an.sesso());
+        javax.swing.JTextField comuneNascita = new javax.swing.JTextField(an.comuneNascita(), 30);
+        javax.swing.JTextField provinciaNascita = new javax.swing.JTextField(an.provinciaNascita(), 4);
+        javax.swing.JTextField comuneDomicilio = new javax.swing.JTextField(an.comuneDomicilio(), 30);
+        javax.swing.JTextField provinciaDomicilio = new javax.swing.JTextField(an.provinciaDomicilio(), 4);
+        javax.swing.JTextField indirizzo = new javax.swing.JTextField(an.indirizzo(), 30);
         javax.swing.JTextArea note = new javax.swing.JTextArea(p.dati().note(), 5, 30);
         note.setLineWrap(true);
         note.setWrapStyleWord(true);
@@ -477,7 +487,10 @@ public class GUI_Profili extends JPanel {
         c.anchor = java.awt.GridBagConstraints.WEST;
         Object[][] righe = {
             {"Nome del profilo", nome}, {"Nome", nomeContribuente}, {"Cognome", cognome},
-            {"Codice fiscale", codiceFiscale}, {"Note", new JScrollPane(note)}};
+            {"Codice fiscale", codiceFiscale}, {"Data di nascita (gg/mm/aaaa)", dataNascita}, {"Sesso (M o F)", sesso},
+            {"Comune di nascita", comuneNascita}, {"Provincia di nascita (2 lettere)", provinciaNascita},
+            {"Comune del domicilio fiscale", comuneDomicilio}, {"Provincia del domicilio (2 lettere)", provinciaDomicilio},
+            {"Via e numero civico", indirizzo}, {"Note", new JScrollPane(note)}};
         for (int i = 0; i < righe.length; i++) {
             c.gridx = 0;
             c.gridy = i;
@@ -490,8 +503,9 @@ public class GUI_Profili extends JPanel {
             c.weightx = 1;
             form.add((java.awt.Component) righe[i][1], c);
         }
-        javax.swing.JTextArea Spiegazione = GUI_Dashboard.TestoACapo("Nome, cognome, codice fiscale e note sono facoltativi."
+        javax.swing.JTextArea Spiegazione = GUI_Dashboard.TestoACapo("Nome, cognome, codice fiscale, dati anagrafici e note sono facoltativi."
                 + "\nNome, cognome e codice fiscale compaiono nelle dichiarazioni che si generano dopo averli scritti."
+                + "\nData e luogo di nascita, sesso e domicilio fiscale servono solo a precompilare il modello F24 e non compaiono altrove."
                 + "\nLe note si vedono solo in questo elenco. Nessun dato entra nei backup.");
 
         JPanel contenuto = new JPanel(new BorderLayout(0, 8));
@@ -529,7 +543,9 @@ public class GUI_Profili extends JPanel {
         }
         try {
             ProfiliUtente.DatiContribuente dati = ProfiliUtente.DatiValidi(nomeContribuente.getText(), cognome.getText(),
-                    codiceFiscale.getText(), note.getText());
+                    codiceFiscale.getText(), note.getText(),
+                    new ProfiliUtente.DatiAnagrafici(dataNascita.getText(), String.valueOf(sesso.getSelectedItem()), comuneNascita.getText(),
+                            provinciaNascita.getText(), comuneDomicilio.getText(), provinciaDomicilio.getText(), indirizzo.getText()));
             ProfiliUtente.ModificaDati(Comune(), id, nome.getText(), dati);
             if (id.equals(ProfiliUtente.Aperto().id())) {
                 ProfiliUtente.Profilo aggiornato = ProfiliUtente.Leggi(Comune()).Trova(id);

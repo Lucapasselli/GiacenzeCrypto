@@ -63,12 +63,18 @@ final class Principale_PlusvalenzeAliquote {
         BigDecimal vendite = BigDecimal.ZERO;
         BigDecimal costi = BigDecimal.ZERO;
         BigDecimal plusvalenza = BigDecimal.ZERO;
+        /** La parte di {@link #plusvalenza} fatta dai movimenti in guadagno (positiva, zero se non ce ne sono). */
+        BigDecimal positivi = BigDecimal.ZERO;
+        /** La parte di {@link #plusvalenza} fatta dai movimenti in perdita (negativa, zero se non ce ne sono). */
+        BigDecimal negativi = BigDecimal.ZERO;
 
         private void somma(Riga altra) {
             movimenti += altra.movimenti;
             vendite = vendite.add(altra.vendite);
             costi = costi.add(altra.costi);
             plusvalenza = plusvalenza.add(altra.plusvalenza);
+            positivi = positivi.add(altra.positivi);
+            negativi = negativi.add(altra.negativi);
         }
     }
 
@@ -100,6 +106,8 @@ final class Principale_PlusvalenzeAliquote {
         final Map<String, Integer> tokenEuro = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         /** Token E-Money NON in euro (o non nell'elenco) che hanno prodotto plusvalenza dal 2026 (al 33%). */
         final Map<String, Integer> tokenEmtNonEuro = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        /** Movimenti con plusvalenza calcolata ("S") a cui manca corrispettivo o plusvalenza numerici: contano per quello che c'è. */
+        int senzaValori;
         /** {@code false} se l'elenco {@code EmoneyToken.json} non c'era: nessun token è risultato in euro. */
         boolean elencoDisponibile = true;
 
@@ -143,6 +151,7 @@ final class Principale_PlusvalenzeAliquote {
             boolean haPlusvalenza = "S".equals(v[33]);
             if (mov.plusvalenza.signum() == 0 && !haPlusvalenza) continue;
             mov.movimenti = 1;
+            if (MancaUnValoreRealizzato(v)) r.senzaValori++;
 
             Categoria c = Categoria(v, elenco);
             r.riga(c).somma(mov);
@@ -198,10 +207,23 @@ final class Principale_PlusvalenzeAliquote {
         return t;
     }
 
+    /**
+     * @return {@code true} se il movimento ha la plusvalenza calcolata ("S") ma corrispettivo o plusvalenza non sono
+     *         numeri: le somme lo contano per quello che c'è, quindi risultano più basse del vero. Il costo di carico
+     *         <b>non</b> si controlla: reward, earn e cashback nascono senza costo ({@code v[16]} vuoto vale zero), sono
+     *         righe frequenti e non sono dati mancanti.
+     */
+    static boolean MancaUnValoreRealizzato(String[] v) {
+        return v != null && v.length > 33 && "S".equals(v[33]) && (!Funzioni.isNumeric(v[15], false)
+                || !Funzioni.isNumeric(v[19], false));
+    }
+
     /** @return plusvalenza, vendite e costi del movimento, come li conta il ciclo della tabella */
     private static Riga SommeDelMovimento(String[] v) {
         Riga m = new Riga();
         if (Funzioni.isNumeric(v[19], false)) m.plusvalenza = new BigDecimal(v[19]);
+        if (m.plusvalenza.signum() > 0) m.positivi = m.plusvalenza;
+        if (m.plusvalenza.signum() < 0) m.negativi = m.plusvalenza;
         if ("S".equals(v[33])) {
             //Corrispettivo: per restituzioni e liquidazioni dei prestiti e' il valore del prestito (Prestiti), non v[15]
             m.vendite = NumeroOZero(Prestiti.CorrispettivoFiscale(v));

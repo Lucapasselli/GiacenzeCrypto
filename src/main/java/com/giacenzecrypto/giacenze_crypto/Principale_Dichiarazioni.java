@@ -65,6 +65,19 @@ public final class Principale_Dichiarazioni {
      */
     public static Dichiarazioni.Dichiarazione Genera(Dichiarazioni.Dichiarazione Bozza, List<String> FileAttesi,
             Scrittore S, String DaAprire, Window owner) {
+        return Genera(Bozza, FileAttesi, List.of(), S, DaAprire, owner);
+    }
+
+    /**
+     * Come {@link #Genera(Dichiarazioni.Dichiarazione, List, Scrittore, String, Window)}, con in più dei file
+     * <b>facoltativi</b>: se lo scrittore li ha prodotti (non vuoti) si archiviano insieme agli altri, se non ci sono la
+     * dichiarazione si archivia lo stesso. Servono ai file informativi, come il report HTML, che non devono bloccare una
+     * dichiarazione se per un guasto non nascono.
+     *
+     * @param FileFacoltativi i nomi dei file che lo scrittore può produrre
+     */
+    public static Dichiarazioni.Dichiarazione Genera(Dichiarazioni.Dichiarazione Bozza, List<String> FileAttesi,
+            List<String> FileFacoltativi, Scrittore S, String DaAprire, Window owner) {
         Dichiarazioni.Dichiarazione uguale = Dichiarazioni.UltimaUguale(Bozza);
         if (uguale != null && TuttiIntegri(uguale)) {
             AppDialog.DialogResult r = AppDialog.builder(owner)
@@ -134,7 +147,7 @@ public final class Principale_Dichiarazioni {
                         : (scelta & SCELTA_ANNO) != 0 ? Dichiarazioni.INCLUSI_ANNO : Dichiarazioni.INCLUSI_NESSUNO;
                 Bozza.GiustificativiInclusi = (scelta & SCELTA_GIUSTIFICATIVI) != 0;
             }
-            registrata = Dichiarazioni.Registra(temporanea, Bozza, FileAttesi);
+            registrata = Dichiarazioni.Registra(temporanea, Bozza, FileDaRegistrare(temporanea, FileAttesi, FileFacoltativi));
         } catch (Exception e) {
             Dichiarazioni.Scarta(temporanea);
             LoggerGC.ScriviErrore(e);
@@ -149,6 +162,20 @@ public final class Principale_Dichiarazioni {
             ApriFile(new File(registrata.Cartella, DaAprire), owner);
         }
         return registrata;
+    }
+
+    /**
+     * @return i file da registrare: quelli attesi e, fra i facoltativi, solo quelli che lo scrittore ha davvero prodotto (non vuoti)
+     */
+    static List<String> FileDaRegistrare(File Cartella, List<String> FileAttesi, List<String> FileFacoltativi) {
+        List<String> daRegistrare = new java.util.ArrayList<>(FileAttesi);
+        for (String nome : FileFacoltativi) {
+            File f = new File(Cartella, nome);
+            if (f.isFile() && f.length() > 0) {
+                daRegistrare.add(nome);
+            }
+        }
+        return daRegistrare;
     }
 
     /**
@@ -276,12 +303,14 @@ public final class Principale_Dichiarazioni {
      *        {@link Principale_RT_Tipologie#COLONNE_MOVIMENTI}
      * @param NoteRiepilogo righe di testo scritte sotto il riepilogo (la nota della soglia dei 51.645,69 euro di un anno
      *        azzerato nel quadro RT), vuoto se non ce ne sono
+     * @param Quadratura la quadratura per cessione dell'anno ({@link Principale_QuadraturaCessioni#CalcolaAnno}), informativa: il foglio
+     *        «Lotti per cessione» si scrive solo se c'è e ha almeno una cessione
      * @throws IOException se la scrittura fallisce
      */
     public static void RT_CreaExcel(File f, String Anno, String[] IntestazioneRiepilogo, Object[] RigaRiepilogo,
             String[] IntestazioneMonete, List<Object[]> Monete, List<Object[]> Gruppi,
             Principale_RT_Tipologie.DatiTipologie Tipologie, List<Object[]> Movimenti, String[] NoteRiepilogo,
-            Principale_RT_Derivati.Esito Derivati) throws IOException {
+            Principale_RT_Derivati.Esito Derivati, Principale_QuadraturaCessioni.Esito Quadratura) throws IOException {
         Map<String, String[]> alias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
         try (FileOutputStream fos = new FileOutputStream(f)) {
             Workbook wb = new Workbook(fos, "excel1", "1.0");
@@ -337,10 +366,31 @@ public final class Principale_Dichiarazioni {
             }
             ws.finish();
 
+            if (Quadratura != null && !Quadratura.vuoto()) ScriviFoglioQuadratura(wb.newWorksheet("Lotti per cessione " + Anno), Anno, Quadratura);
+
             if (Derivati != null && Derivati.presente()) ScriviFoglioDerivati(wb.newWorksheet("Derivati " + Anno), Derivati);
 
             wb.finish();
         }
+    }
+
+    /**
+     * Il foglio «Lotti per cessione»: i tre controlli con i loro conteggi, poi una riga per cessione con la quantità, il costo e la
+     * plusvalenza della riga accanto a quelli dei lotti usciti dalla pila. Informativo (vedi {@link Principale_QuadraturaCessioni}):
+     * non entra nel manifest e non cambia nessun valore del quadro.
+     */
+    private static void ScriviFoglioQuadratura(Worksheet ws, String Anno, Principale_QuadraturaCessioni.Esito Quadratura) throws IOException {
+        ws.value(0, 0, "Quadro T/RT - lotti per cessione, controllo di quadratura anno " + Anno);
+        int r = 2;
+        for (String frase : Quadratura.TestoControlli()) {
+            ws.value(r++, 0, frase);
+        }
+        r++;
+        ScriviRiga(ws, r++, Principale_QuadraturaCessioni.COLONNE);
+        for (Principale_QuadraturaCessioni.Riga riga : Quadratura.righe) {
+            ScriviRiga(ws, r++, riga.RigaExcel());
+        }
+        ws.finish();
     }
 
     /**
@@ -905,6 +955,59 @@ public final class Principale_Dichiarazioni {
         }
         Messaggi.SuccessMessage("Esportazione", "Dichiarazione esportata in " + zip.getAbsolutePath(), owner);
         return zip;
+    }
+
+    /**
+     * Apre il report HTML di una dichiarazione. Se è stata archiviata con il suo report (sempre dalla versione che lo
+     * ha introdotto) apre quello, che dice i dati di quel giorno. Altrimenti lo crea adesso con i dati attuali del programma,
+     * lo salva nella cartella scelta (mai dentro la dichiarazione archiviata, che non si modifica) e lo apre.
+     *
+     * <p>Una dichiarazione di un altro profilo non si può rifare: i dati attuali sono quelli del profilo aperto.
+     *
+     * @return il file aperto, {@code null} se non c'è niente da aprire o l'utente annulla
+     */
+    public static File ApriReport(Dichiarazioni.Dichiarazione D, Window owner) {
+        if (D == null || D.Cartella == null) {
+            return null;
+        }
+        if (!Principale_ReportHtml_Dati.Previsto(D)) {
+            Messaggi.WarningMessage("Report", "Per questa dichiarazione non c'è un report.",
+                    "Il report è previsto per i quadri W/RW e T/RT.", owner);
+            return null;
+        }
+        String nome = Principale_ReportHtml_Dati.NomeFile(D);
+        File archiviato = new File(D.Cartella, nome);
+        if (D.File.containsKey(nome) && archiviato.isFile()) {
+            ApriFile(archiviato, owner);
+            return archiviato;
+        }
+        if (Dichiarazioni.DaAltroProfilo(D)) {
+            Messaggi.WarningMessage("Report", "Questa dichiarazione è di un altro profilo.",
+                    "Il report si crea con i dati del profilo aperto: apri quel profilo per farlo.", owner);
+            return null;
+        }
+        JFileChooser fc = new JFileChooser(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_CARTELLA_ESPORTA, ""));
+        fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        fc.setDialogTitle("Cartella in cui salvare il report");
+        if (fc.showSaveDialog(owner) != JFileChooser.APPROVE_OPTION || fc.getSelectedFile() == null) {
+            return null;
+        }
+        File cartella = fc.getSelectedFile();
+        DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE_CARTELLA_ESPORTA, cartella.getAbsolutePath());
+        File destinazione = new File(cartella, nome);
+        if (destinazione.exists() && Dialoghi.showConfirmDialog(owner, "Nella cartella c'è già " + nome + ". Lo sostituisco?",
+                "Report", javax.swing.JOptionPane.YES_NO_OPTION) != javax.swing.JOptionPane.YES_OPTION) {
+            return null;
+        }
+        try {
+            Principale_ReportHtml_Dati.Scrivi(cartella, D, null);
+        } catch (IOException | RuntimeException e) {
+            LoggerGC.ScriviErrore(e);
+            Messaggi.WarningMessage("Report", "Report non creato.", String.valueOf(e.getMessage()), owner);
+            return null;
+        }
+        ApriFile(destinazione, owner);
+        return destinazione;
     }
 
     /**

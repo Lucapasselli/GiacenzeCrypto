@@ -935,6 +935,7 @@ tutti gli anni in cui lo si è usato.
 | **Funding** | L'export *Funding History* del conto Funding |
 | **Trading** | L'export *Trading History* del conto Trading |
 | **Formato storico** | I CSV di OKX letti dal vecchio importatore |
+| **Estratto conto della carta (PDF)** | L'estratto mensile della carta OKX (*OKX Card Statement*): non importa movimenti, corregge il valore delle spese (vedi [sotto](#okx-carta)) |
 
 La strada consigliata sono le **API**: con il pulsante *Exchange API* della scheda dei movimenti si
 inserisce una chiave in **sola lettura** (senza permessi di trading né di prelievo), con secret e passphrase
@@ -989,6 +990,31 @@ ultimi 90 giorni, ma il file scaricato copre tutto il periodo scelto.
 
 *Formato storico* è il vecchio importatore, rimasto per chi lo usava: per i nuovi import si usano le API
 oppure *Funding* e *Trading*. Come per gli altri exchange, per uno stesso periodo si usa una sola fonte.
+
+### L'estratto conto della carta {#okx-carta}
+
+Le spese con la carta OKX arrivano dal wallet della carta sulla rete X Layer, che il programma trova e scarica da solo insieme alle
+API di OKX. Sulla blockchain si vede solo il token speso (USDG o aXlrUSDG), valorizzato al prezzo di mercato.
+L'estratto conto mensile in PDF della carta (*OKX Card Statement*) dice invece quanto è stato addebitato in euro e a quale
+esercente: la voce *Estratto conto della carta (PDF)* lo usa per correggere le spese già scaricate.
+Si possono scegliere più estratti insieme, uno per mese.
+
+- **Non aggiunge movimenti**: il wallet della carta deve essere già stato trovato da uno scaricamento OKX. Se i suoi movimenti non
+  arrivano fino al giorno dopo la fine dell'estratto, il programma propone di scaricarli prima.
+- **Il valore in euro** di ogni spesa diventa quello addebitato, e nelle note si scrivono esercente, giorno della spesa, ora
+  dell'autorizzazione, addebito e spread (la differenza fra il valore che il movimento aveva e quello reale).
+  L'orario del movimento non cambia: resta quello in cui la spesa è stata regolata sulla blockchain.
+- **Una spesa in due movimenti**: quando sul wallet c'è dell'USDG libero (cashback, interessi), la carta lo usa per primo e il resto
+  esce in aXlrUSDG pochi minuti dopo. Il programma riconosce la coppia e divide l'addebito fra i due movimenti in proporzione al loro
+  valore. Un residuo sotto il centesimo uscito accanto a una spesa si aggrega a quella spesa.
+- **Come si abbina**: l'estratto dà il giorno senza ora. Il programma cerca i movimenti di quel giorno, del giorno prima o del giorno
+  dopo, non anteriori all'autorizzazione, con un valore entro il 3% dall'addebito. Se due spese possono usare gli stessi movimenti,
+  o due combinazioni sono ugualmente plausibili, non sceglie: la spesa resta com'è ed è elencata fra le non abbinate.
+- **Rimborsi** e righe non in euro si contano nell'anteprima ma non si abbinano.
+- **I premi** (*Rewards earned*) dell'estratto si mostrano accanto ai cashback del wallet nello stesso periodo, solo come confronto.
+- **L'anteprima** mostra ogni movimento con il valore salvato, quello reale e lo spread: niente cambia finché non si conferma.
+- **Rileggere un estratto** è sicuro: le spese già abbinate si riconoscono dalle note e non si duplicano. Gli estratti si conservano
+  fra i documenti di supporto dei movimenti.
 
 ## Tatax {#tatax}
 

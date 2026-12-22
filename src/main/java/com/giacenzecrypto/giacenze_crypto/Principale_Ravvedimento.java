@@ -18,11 +18,12 @@ import java.util.TreeMap;
  * 173/2024, stesso testo): 25% dell'imposta non versata, la metà (12,5%) se il ritardo non supera 90 giorni, e per ritardi fino a 15
  * giorni un quindicesimo di quest'ultima (0,83%) per ogni giorno. Prima del 1° settembre 2024 era 30%, 15% e 1% al giorno;</li>
  * <li><b>riduzioni del ravvedimento</b> (art. 13 del d.lgs. 472/1997, dal 2027 art. 14 del testo unico, stesso testo): un decimo
- * della sanzione se si paga entro 30 giorni, un nono entro 90, un ottavo oltre fino al termine della dichiarazione, un settimo
- * oltre (prima del 1° settembre 2024 anche un sesto dopo due anni). La scheda dell'Agenzia delle entrate sul ravvedimento le applica
- * alla sanzione già dimezzata fino a 90 giorni e a quella piena dopo: 0,083% al giorno nei primi 14 giorni, 1,25% da 15 a 30,
- * 1,39% da 31 a 90, 3,125% fino a un anno, 3,57% oltre. Per le violazioni precedenti 0,1% al giorno, 1,5%, 1,67%, 3,75% fino a un
- * anno, 4,29% fino a due, 5% oltre;</li>
+ * della sanzione se si paga entro 30 giorni, un nono entro 90, un ottavo oltre ma entro il termine della dichiarazione «relativa
+ * all'anno nel corso del quale è stata commessa la violazione» ({@link #TermineDichiarazione}), un settimo oltre. Per le violazioni
+ * precedenti al 1° settembre 2024 un settimo vale fino al termine della dichiarazione dell'anno successivo, poi un sesto. La scheda
+ * dell'Agenzia delle entrate sul ravvedimento le applica alla sanzione già dimezzata fino a 90 giorni e a quella piena dopo: 0,083%
+ * al giorno nei primi 14 giorni, 1,25% da 15 a 30, 1,39% da 31 a 90, poi 3,125% e 3,57%. Per le violazioni precedenti 0,1% al
+ * giorno, 1,5%, 1,67%, poi 3,75%, 4,29% e 5%;</li>
  * <li><b>interessi</b> al tasso legale annuo: imposta x tasso x giorni di ritardo / 36500, calcolati per ogni anno con il suo tasso
  * (tabella dell'Agenzia, fino al 2027);</li>
  * <li><b>codici tributo</b> della tabella ufficiale dell'Agenzia (24/11/2026): 8945 «sanzione per ravvedimento, altre imposte sui
@@ -32,13 +33,14 @@ import java.util.TreeMap;
  * non è confermato da una fonte ufficiale.</li>
  * </ul>
  *
- * <p>Il termine «entro la dichiarazione» dell'ottavo si traduce come fa la scheda dell'Agenzia, in un anno dalla scadenza. Non è
- * coperto: il ravvedimento dopo una constatazione, la sanzione unica, il cumulo, il ravvedimento parziale.
+ * <p>Il limite dell'ottavo è il termine della dichiarazione e non un anno dalla scadenza: l'articolo 13 usa l'anno solo «quando non è
+ * prevista dichiarazione periodica», e qui la dichiarazione c'è. Per il saldo di giugno il termine arriva dopo un anno, per l'acconto di
+ * novembre prima. Non è coperto: il ravvedimento dopo una constatazione, la sanzione unica, il cumulo, il ravvedimento parziale.
  *
- * <p>Il chiamante passa <b>la data da cui si conta il ritardo e l'imposta su cui si calcola</b>: per il saldo e il primo acconto, che
- * si possono versare entro 30 giorni dalla scadenza maggiorando la somma dello 0,40%, il ritardo parte dal termine con la maggiorazione
- * e l'imposta è già comprensiva della maggiorazione (Circolare 27/E del 2013 dell'Agenzia delle entrate, vedi
- * {@link Principale_Versamenti#PreparaModelli}).
+ * <p>Il chiamante passa <b>la data da cui si conta il ritardo e l'imposta su cui si calcola</b>: di norma la scadenza ordinaria e il
+ * tributo. Per il saldo e il primo acconto, se il primo versamento era stato fatto nei 30 giorni dopo la scadenza con lo 0,40%, sono il
+ * termine lungo e la somma maggiorata (Circolare 27/E del 2013 dell'Agenzia delle entrate, vedi
+ * {@link Principale_Versamenti#TermineLungo}).
  *
  * <p>Nello stile delle estrazioni recenti: metodi {@code static}, nessun campo Swing, nessun riferimento a {@link Principale}.
  */
@@ -65,6 +67,23 @@ public final class Principale_Ravvedimento {
         return TASSI_LEGALI.lastKey();
     }
 
+    private static final java.time.format.DateTimeFormatter GIORNO = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /** Il primo anno di scadenze che il calcolo copre: prima i termini della dichiarazione erano altri. */
+    static final int PRIMO_ANNO = 2024;
+
+    /**
+     * Il termine per presentare la dichiarazione di un anno d'imposta: il 31 ottobre dell'anno dopo (istruzioni Redditi PF 2025 e 2026),
+     * che se cade di sabato o in un giorno festivo slitta al primo giorno feriale, quindi oltre il 1° novembre.
+     *
+     * @param annoImposta l'anno in cui è stata commessa la violazione, cioè quello della scadenza saltata
+     */
+    static LocalDate TermineDichiarazione(int annoImposta) {
+        LocalDate d = LocalDate.of(annoImposta + 1, 10, 31);
+        while (d.getDayOfWeek() == java.time.DayOfWeek.SATURDAY || d.getDayOfWeek() == java.time.DayOfWeek.SUNDAY
+                || (d.getMonthValue() == 11 && d.getDayOfMonth() == 1)) d = d.plusDays(1);
+        return d;
+    }
+
     /** Un ravvedimento calcolato: sanzione e interessi in euro e centesimi, con la fascia che ha deciso la sanzione. */
     public record Calcolo(BigDecimal imposta, LocalDate scadenza, LocalDate pagamento, long giorni, String fascia,
             BigDecimal sanzione, BigDecimal interessi) {
@@ -76,7 +95,7 @@ public final class Principale_Ravvedimento {
 
     /**
      * @param imposta   l'imposta non versata alla scadenza, maggiore di zero
-     * @param scadenza  il termine ordinario di pagamento (già spostato al lunedì se cadeva nel fine settimana)
+     * @param scadenza  il termine da cui si conta il ritardo (già spostato al lunedì se cadeva nel fine settimana)
      * @param pagamento il giorno in cui si versa, dopo la scadenza
      * @throws IllegalArgumentException se i dati non sono validi o il tasso legale di un anno del ritardo non è noto, con un
      *                                  messaggio per l'utente
@@ -89,7 +108,11 @@ public final class Principale_Ravvedimento {
             throw new IllegalArgumentException("Il versamento è nei termini: il ravvedimento serve solo dopo la scadenza.");
         }
         long giorni = ChronoUnit.DAYS.between(scadenza, pagamento);
+        if (scadenza.getYear() < PRIMO_ANNO) {
+            throw new IllegalArgumentException("Il programma calcola il ravvedimento solo per le scadenze dal " + PRIMO_ANNO + " in poi.");
+        }
         boolean riformata = !scadenza.isBefore(RIFORMA_SANZIONI);
+        LocalDate dichiarazione = TermineDichiarazione(scadenza.getYear());
         //La sanzione ridotta come frazione dell'imposta: numeratore e denominatore interi, così non si accumulano arrotondamenti
         long num;
         long den;
@@ -107,14 +130,16 @@ public final class Principale_Ravvedimento {
                 num = 1;
                 den = 72;
                 fascia = "da 31 a 90 giorni: 1,39% (un nono di 12,5%)";
-            } else if (!pagamento.isAfter(scadenza.plusYears(1))) {
+            } else if (!pagamento.isAfter(dichiarazione)) {
                 num = 1;
                 den = 32;
-                fascia = "da 91 giorni a un anno: 3,125% (un ottavo di 25%)";
+                fascia = "oltre 90 giorni ed entro il " + dichiarazione.format(GIORNO) + ", termine della dichiarazione del "
+                        + scadenza.getYear() + ": 3,125% (un ottavo di 25%)";
             } else {
                 num = 1;
                 den = 28;
-                fascia = "oltre un anno: 3,57% (un settimo di 25%)";
+                fascia = "oltre il " + dichiarazione.format(GIORNO) + ", termine della dichiarazione del " + scadenza.getYear()
+                        + ": 3,57% (un settimo di 25%)";
             }
         } else {
             if (giorni <= 14) {
@@ -129,18 +154,21 @@ public final class Principale_Ravvedimento {
                 num = 1;
                 den = 60;
                 fascia = "da 31 a 90 giorni: 1,67% (violazione precedente al 1° settembre 2024)";
-            } else if (!pagamento.isAfter(scadenza.plusYears(1))) {
+            } else if (!pagamento.isAfter(dichiarazione)) {
                 num = 3;
                 den = 80;
-                fascia = "da 91 giorni a un anno: 3,75% (violazione precedente al 1° settembre 2024)";
-            } else if (!pagamento.isAfter(scadenza.plusYears(2))) {
+                fascia = "oltre 90 giorni ed entro il " + dichiarazione.format(GIORNO) + ", termine della dichiarazione del "
+                        + scadenza.getYear() + ": 3,75% (violazione precedente al 1° settembre 2024)";
+            } else if (!pagamento.isAfter(TermineDichiarazione(scadenza.getYear() + 1))) {
                 num = 3;
                 den = 70;
-                fascia = "da uno a due anni: 4,29% (violazione precedente al 1° settembre 2024)";
+                fascia = "entro il " + TermineDichiarazione(scadenza.getYear() + 1).format(GIORNO) + ", termine della dichiarazione dell'anno dopo: "
+                        + "4,29% (violazione precedente al 1° settembre 2024)";
             } else {
                 num = 1;
                 den = 20;
-                fascia = "oltre due anni: 5% (violazione precedente al 1° settembre 2024)";
+                fascia = "oltre il " + TermineDichiarazione(scadenza.getYear() + 1).format(GIORNO) + ", termine della dichiarazione dell'anno dopo: "
+                        + "5% (violazione precedente al 1° settembre 2024)";
             }
         }
         BigDecimal sanzione = imposta.multiply(BigDecimal.valueOf(num)).divide(BigDecimal.valueOf(den), 2, RoundingMode.HALF_UP);

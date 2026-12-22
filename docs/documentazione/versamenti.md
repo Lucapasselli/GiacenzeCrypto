@@ -28,6 +28,8 @@ Le imposte sulle cripto-attività di una persona fisica si pagano con il modello
 
 Per capire prima come funzionano i righi, i crediti, la compensazione e il modello F24, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
+**Che cosa vuol dire un rigo.** Accanto ai campi che citano un rigo della dichiarazione (RT90, RW8 colonna 2 e 3) c'è un'icona *Info*. Passandoci sopra con il mouse compare la spiegazione, e con un clic si apre in una finestra. Nella tabella dei righi basta passare il mouse su una riga per sapere che cosa versa quel codice tributo, e sulle colonne *Anno rif.* e *Rateazione* per sapere come si compilano quei campi. Nel modello che prepara *Prepara l'F24* il riepilogo finisce con una riga per ogni codice, che dice che cosa versa.
+
 ## I cinque righi {#righi}
 
 | Codice | Che cosa è | Anno di riferimento | Campo rateazione | Scadenza ordinaria |
@@ -46,7 +48,7 @@ Gli importi si espongono nella sezione *Erario*, nella colonna degli importi a d
 
 - **Bollo (1727, 1728, 1729)**: dal totale *IC dovuta complessiva* del W/RW archiviato per quell'anno. È la somma dei righi arrotondati all'unità di euro, la stessa che compare nel PDF, e corrisponde a RW8 colonna 1. Il saldo segue le istruzioni di RW8, colonna 1 meno colonna 2 più colonna 3 meno colonna 4, dove la colonna 4 sono gli acconti dell'anno che hai scritto nella scheda e le colonne 2 e 3 le scrivi tu (vedi [le colonne 2 e 3 di RW8](#rw8)). Un risultato positivo è la colonna 5 da versare a saldo, uno negativo è il credito della colonna 6. Il programma non conosce eventuali crediti per imposte pagate all'estero, quindi il totale è quello del programma.
 - **Acconti (1728 e 1729)**: sono il 100% di RW8 colonna 1 dell'anno prima, come per l'imposta del valore degli immobili e delle attività finanziarie all'estero. Le istruzioni ufficiali rinviano per il bollo cripto alle regole dell'Irpef su acconto e saldo. La base dell'acconto per il bollo cripto resta da riscontrare su una fonte ufficiale: la indicano le istruzioni per l'IVAFE e alcune fonti professionali, ma non una norma o una risoluzione dedicate.
-- **Imposta sostitutiva sulle plusvalenze (1715)**: la scrivi tu, copiandola dal rigo RT90 della dichiarazione presentata. Dipende da minusvalenze degli anni prima (RT43 e RT44) e da un'eccedenza d'imposta precedente (RT45): la scheda [Riporti](riporti.html) le tiene e può calcolare RT90, che da lì puoi scrivere qui.
+- **Imposta sostitutiva sulle plusvalenze (1715)**: la scrivi tu, copiandola dal rigo RT90 della dichiarazione presentata. Dipende da minusvalenze degli anni prima (RT43 e RT44) e da un'eccedenza d'imposta precedente (RT45): la scheda [Riporti](riporti.html) le tiene e può calcolare RT90, che da lì puoi scrivere qui. Con il modello 730 il rigo RT90 non c'è: l'imposta è quella del prospetto 730-3.
 
 - **Imposta sostitutiva sui redditi finanziari (1100)**: la scrivi tu, copiandola dal rigo RT74. La scheda [Riporti](riporti.html#finanziari) la calcola per il 2024 e il 2025 e il pulsante *Scrivi RT74 in Versamenti* la porta qui. Finché non è scritta la riga conta zero e non compare fra quelle escluse dal modello F24, perché chi non ha redditi finanziari non ha niente da versare.
 
@@ -64,11 +66,11 @@ Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altr
 
 La scheda mostra la scadenza ordinaria, cioè il 30 giugno per il saldo e il primo acconto e il 30 novembre per il secondo o unico acconto. Se cade di sabato o di domenica, slitta al lunedì.
 
-Chi sceglie di versare entro il 30 luglio applica sul saldo e sul primo acconto la maggiorazione dello 0,40%, che *Prepara l'F24* calcola. Oltre il 30 luglio si calcola il ravvedimento.
+Chi sceglie di versare entro il 30 luglio applica sul saldo e sul primo acconto la maggiorazione dello 0,40%, che *Prepara l'F24* calcola. Oltre il 30 luglio si calcola il [ravvedimento](#ravvedimento), che per chi non ha versato niente parte dal 30 giugno.
 
 ## Scrivere RT90 {#rt90}
 
-Scrivi nel campo *RT90 dichiarato* l'importo del rigo RT90 della dichiarazione presentata, in euro interi, e premi **Salva RT90**. Vuoto lo cancella.
+Scrivi nel campo *RT90 dichiarato* l'importo del rigo RT90 della dichiarazione presentata, in euro interi, e premi **Salva RT90**. Zero è un importo valido e vuol dire che non c'è imposta da versare. Vuoto lo cancella.
 
 La scheda [Riporti](riporti.html#rt90) calcola l'RT90 con le minusvalenze e l'eccedenza d'imposta che hai scritto, e il pulsante *Scrivi RT90 in Versamenti* lo porta qui: lo puoi correggere.
 
@@ -76,7 +78,9 @@ Finché non lo scrivi la riga del 1715 resta *Da definire*. Solo per il 2025 la 
 
 ## Le colonne 2 e 3 di RW8 {#rw8}
 
-Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu sopra la tabella, in euro interi, con **Salva RW8** (un campo vuoto cancella il valore):
+Il PDF del quadro RW archiviato stampa le colonne 2-6 di RW8 quando il programma le conosce tutte: le colonne 2 e 3 scritte qui (o date come risposta in *Le mie dichiarazioni*) e gli acconti dell'anno tutti scritti come versati, o non dovuti. La colonna 2 vale zero senza scriverla se il W/RW dell'anno prima è completo e non ha lasciato un credito. Altrimenti stampa solo la colonna 1, e una nota dice che cosa manca (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
+
+Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu sopra la tabella, in euro interi, con **Salva RW8** (zero è un valore, un campo vuoto lo cancella):
 
 - **Colonna 2**, l'eccedenza della dichiarazione precedente: l'eventuale credito del bollo che risulta dalla dichiarazione dell'anno prima. Si toglie dal saldo.
 - **Colonna 3**, l'eccedenza compensata con il modello F24: quanta eccedenza hai già usato in compensazione. Si aggiunge al saldo, come dicono le istruzioni.
@@ -95,7 +99,13 @@ Quando archivi un W/RW, e per l'anno la colonna 2 non è ancora scritta, se l'an
 
 Con **Aggiungi un versamento** scrivi un pagamento già fatto: il codice tributo, l'anno di riferimento, la data, l'importo e, se vuoi, una nota e la quietanza. Il codice propone da solo l'anno di riferimento e la data della scadenza.
 
-Ogni riga della scheda toglie dal dovuto i versamenti con il suo codice e il suo anno di riferimento. Gli acconti del bollo versati nell'anno si tolgono anche dal saldo del bollo di quell'anno, come fa RW8 colonna 4.
+**Di cui maggiorazione 0,40%.** Se hai versato il saldo o il primo acconto nei trenta giorni dopo la scadenza, una parte della somma è la maggiorazione. È un interesse, non imposta: non riduce il dovuto e non conta fra gli acconti di RW8 colonna 4. Il programma propone l'importo dal codice, dalla data e dalla somma, per esempio 4,00 euro su 1.004,00, e lo puoi correggere. La tabella dei versamenti lo mostra nella colonna *Di cui 0,40%*. In un versamento scritto con una versione di prova precedente il campo è vuoto: con *Modifica* si propone.
+
+**La sanzione e gli interessi del ravvedimento non vanno in quel campo**, perché hanno righi e codici loro (8945 e 1945). Nell'importo scrivi solo quello del rigo del tributo.
+
+Gli importi si scrivono all'italiana: `1.234,56`, `1234,56` e `1.234` sono milleduecentotrentaquattro. Il programma accetta anche `1234.56`. Un testo che si può leggere in due modi, come `1,234`, non viene accettato.
+
+Ogni riga della scheda toglie dal dovuto i versamenti con il suo codice e il suo anno di riferimento, senza la maggiorazione. Gli acconti del bollo versati nell'anno si tolgono anche dal saldo del bollo di quell'anno, come fa RW8 colonna 4.
 
 La quietanza è un file che si conserva tra i documenti, con tutto ciò che ne consegue: sta nei backup così com'è. *Elimina* toglie il versamento ma lascia la quietanza nei documenti, dove si può togliere dalla *Gestione Documentale*.
 
@@ -121,7 +131,7 @@ Nel dialogo scegli il **giorno in cui versi**. Il modello dipende da quel giorno
 
 - **Entro la scadenza ordinaria** il modello porta i soli tributi, uno per scadenza: uno con i righi del 30 giugno e uno con il 1729 del 30 novembre.
 - **Entro il trentesimo giorno dopo la scadenza**, per il saldo e il primo acconto (non per il secondo acconto di novembre), si versa **maggiorando la somma dello 0,40%**, come spiegato sotto. Non è un versamento tardivo e non c'è sanzione.
-- **Dopo**, il rigo si regolarizza con il ravvedimento, descritto sotto. Il modello porta il tributo, la sanzione ridotta e gli interessi, e riguarda un solo anno di riferimento: i righi con un anno diverso stanno in modelli separati.
+- **Dopo**, il rigo si regolarizza con il ravvedimento, descritto sotto. Il modello porta il tributo, la sanzione ridotta e gli interessi, e riguarda un solo anno di riferimento e una sola data da cui si conta il ritardo: gli altri righi stanno in modelli separati.
 
 Sul modulo si stampano solo i dati del contribuente e i righi della sezione *Erario* con codice tributo, rateazione, anno di riferimento e importo a debito, più il totale e il saldo. Non c'è nessuna scritta aggiunta, perché una banca può rifiutare una delega che non sembri quella standard. Le tre copie del modulo (banca, contribuente e ente) sono compilate allo stesso modo. Il PDF si salva dove scegli e non entra nell'archivio delle dichiarazioni.
 
@@ -141,17 +151,35 @@ La proroga vale per il saldo dell'imposta sostitutiva sulle plusvalenze (1715), 
 
 ### Il ravvedimento {#ravvedimento}
 
-Se versi dopo il termine, il programma calcola il ravvedimento operoso del tributo non versato. Per il saldo e il primo acconto il termine è quello con la maggiorazione (di norma il 30 luglio): **il ritardo si conta da quel giorno e sanzione e interessi si calcolano sulla somma già maggiorata dello 0,40%**, che resta nel rigo del tributo (Circolare 27/E del 2013). Per il secondo acconto il ritardo parte dal 30 novembre e non c'è maggiorazione. Vale solo se la violazione non è già stata constatata e non sono iniziati controlli. La sanzione piena è il 25% dell'imposta non versata, e la sanzione ridotta si calcola così:
+Se versi dopo il termine, il programma calcola il ravvedimento operoso del tributo non versato. Vale solo se la violazione non è già stata constatata e non sono iniziati controlli.
+
+**Da quando si conta il ritardo.** Per il saldo e il primo acconto dipende da che cosa hai già versato (Circolare 27/E del 2013), e il programma lo legge dai versamenti che hai scritto:
+
+| Che cosa risulta versato per quel codice | Da quando si conta | Su che cosa si calcola |
+|---|---|---|
+| niente, né entro il 30 giugno né entro il 30 luglio | dalla scadenza ordinaria, il 30 giugno | il tributo, senza la maggiorazione |
+| una parte entro il 30 giugno | dalla scadenza ordinaria, il 30 giugno | quello che resta, senza la maggiorazione |
+| una parte fra il 1° e il 30 luglio | dal termine con la maggiorazione, il 30 luglio | quello che resta, con la maggiorazione dello 0,40% |
+
+La circolare lo spiega con un esempio: chi doveva 400 euro e nel termine lungo ne ha versati 100,40, cioè 100 più lo 0,40%, si ravvede su 301,20 euro, che sono 401,60 meno 100,40.
+
+Chi ha versato una parte entro il 30 giugno e un'altra a luglio non è un caso della circolare. Il programma guarda il primo versamento, quindi conta dal 30 giugno, che è il ritardo più lungo. Per il secondo acconto il ritardo parte sempre dal 30 novembre e non c'è maggiorazione.
+
+**La sanzione.** Quella piena è il 25% dell'imposta non versata, la metà se il ritardo non supera 90 giorni. La sanzione ridotta si calcola così:
 
 | Giorni di ritardo | Sanzione sull'imposta |
 |---|---|
 | da 1 a 14 | 0,083% per ogni giorno di ritardo |
 | da 15 a 30 | 1,25% |
 | da 31 a 90 | 1,39% |
-| da 91 a un anno | 3,125% |
-| oltre un anno | 3,57% |
+| da 91 al termine della dichiarazione dell'anno della violazione | 3,125% |
+| oltre quel termine | 3,57% |
 
-Sono le percentuali della scheda sul ravvedimento del sito dell'Agenzia delle entrate, che applica un decimo, un nono, un ottavo e un settimo della sanzione prevista. Per le violazioni precedenti al 1° settembre 2024 la sanzione piena era il 30% e le percentuali sono 0,1% al giorno, 1,5%, 1,67%, 3,75%, 4,29% da uno a due anni e 5% oltre.
+Sono le percentuali della scheda sul ravvedimento del sito dell'Agenzia delle entrate, che applica un decimo, un nono, un ottavo e un settimo della sanzione prevista.
+
+**Il termine della dichiarazione.** Il passaggio da un ottavo a un settimo non è dopo un anno, ma al termine per presentare la dichiarazione dell'anno in cui il versamento è mancato (articolo 13 del d.lgs. 472/1997, che usa l'anno solo quando una dichiarazione non è prevista). Il termine è il 31 ottobre dell'anno dopo, o il primo giorno feriale se è festivo. Per un versamento mancato nel 2026, di giugno o di novembre, è il 2 novembre 2027.
+
+**Violazioni precedenti al 1° settembre 2024.** La sanzione piena era il 30% e le percentuali sono 0,1% al giorno, 1,5%, 1,67%, poi 3,75% fino al termine della dichiarazione dell'anno della violazione, 4,29% fino a quello dell'anno dopo e 5% oltre.
 
 Gli **interessi** sono al tasso legale annuo: imposta per tasso per giorni di ritardo diviso 36.500, con il tasso di ogni anno (1,6% nel 2026, 3,4% dal 2027). I giorni si contano dal giorno dopo la scadenza a quello del versamento. Il programma conosce i tassi fino al 2027, per un ritardo che arriva oltre non calcola gli interessi e lo dice.
 
@@ -190,8 +218,8 @@ Le regole sono state verificate sui documenti ufficiali della cartella *Normativ
 - Istruzioni Redditi Persone fisiche 2026, fascicoli 1 e 2, per le soglie, le scadenze, i righi RX21 e RX27 e la regola degli importi in unità di euro.
 - Scheda ufficiale dei codici tributo 1727, 1728 e 1729 sul sito dell'Agenzia delle entrate, per il campo rateazione.
 - Il modulo F24 ordinario, scaricato dalla pagina «F24, modello e istruzioni» del sito dell'Agenzia delle entrate.
-- Articolo 17 del DPR 435/2001 su Normattiva, e Circolare 27/E del 2 agosto 2013 dell'Agenzia delle entrate, per la maggiorazione dello 0,40% e per il ravvedimento che parte dal termine con la maggiorazione.
-- Articolo 13 del d.lgs. 471/1997 e articolo 13 del d.lgs. 472/1997 nel testo vigente su Normattiva, e gli articoli 38 e 14 del testo unico delle sanzioni tributarie (d.lgs. 173/2024) che li sostituiscono dal 2027.
+- Articolo 17 del DPR 435/2001 su Normattiva, e Circolare 27/E del 2 agosto 2013 dell'Agenzia delle entrate, per la maggiorazione dello 0,40% e per il giorno da cui si conta il ritardo nel ravvedimento.
+- Articolo 13 del d.lgs. 471/1997 e articolo 13 del d.lgs. 472/1997 nel testo vigente e, per le violazioni fino al 31 agosto 2024, in quello precedente, e gli articoli 38 e 14 del testo unico delle sanzioni tributarie (d.lgs. 173/2024) che li sostituiscono dal 2027.
 - Pagina «Ravvedimento, come regolarizzare» del sito dell'Agenzia delle entrate, per le percentuali, la formula degli interessi e i tassi legali.
 - Tabella dei codici tributo erariali e regionali dell'Agenzia delle entrate (aggiornata al 24/11/2026), per i codici 8945, 1945 e 1100.
 - Istruzioni Redditi Persone fisiche 2026, fascicolo 2, quadro RT e appendice sui versamenti, per il codice 1100 e i termini dei versamenti dell'imposta sostitutiva sulle plusvalenze.

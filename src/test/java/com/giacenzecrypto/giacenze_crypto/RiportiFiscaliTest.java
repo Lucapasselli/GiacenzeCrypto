@@ -116,6 +116,22 @@ class RiportiFiscaliTest {
         assertEquals(b, usi.get(0).minusId());
     }
 
+    /** Il ripristino di un backup scrive le righe con i loro id: dopo si deve poter aggiungere una minusvalenza e registrarne l'uso. */
+    @Test
+    void dopoUnRipristinoSiPuoAncoraScrivere() throws Exception {
+        int id = RiportiFiscali.ScriviMinusvalenza(minus(2022, "100", "100", true));
+        assertTrue(RiportiFiscali.SostituisciUtilizzi(2024, List.of(new Principale_Riporti.Utilizzo(0, id, 2024, BigDecimal.ONE, ""))));
+        int uso = RiportiFiscali.LeggiUtilizzi().get(0).id();
+        try (Statement st = DatabaseH2.connectionPersonale.createStatement()) {
+            st.execute("INSERT INTO RIPORTI_MINUSVALENZE (Id, Gruppo, Origine, Realizzata, Riportabile, Indicata, Provenienza, Nota) VALUES ("
+                    + (id + 1) + ", 'CRIPTO', 2023, '3000', '1000', TRUE, 'x', '')");
+            st.execute("INSERT INTO RIPORTI_UTILIZZI (Id, MinusId, Anno, Importo, Nota) VALUES (" + (uso + 1) + ", " + (id + 1) + ", 2024, '5', '')");
+        }
+        assertEquals(id + 2, RiportiFiscali.ScriviMinusvalenza(minus(2025, "700", "700", true)));
+        assertTrue(RiportiFiscali.SostituisciUtilizzi(2025, List.of(new Principale_Riporti.Utilizzo(0, id, 2025, BigDecimal.TEN, ""))));
+        assertEquals(3, RiportiFiscali.LeggiUtilizzi().size());
+    }
+
     @Test
     void laNotaLungaSiTaglia() {
         String lunga = "x".repeat(500);

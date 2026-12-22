@@ -44,6 +44,8 @@ public final class Principale_F24Pdf {
     public static final String URL_MODULO = "https://www.agenziaentrate.gov.it/portale/documents/20143/250689/Modello+di+versamento+unificato+-+F24+Ordinario_i+Modello+F24+%282%29.pdf/b773b043-a490-82de-550a-eda75246efa0";
     /** L'impronta del modulo, uguale a quella del file scaricato dal sito. */
     public static final String SHA256_MODULO = "a5429ca42c7330fdd514a4143734342b1e29dbe66edb27185e3be36a6d51712a";
+    /** Sotto questo corpo un campo non si legge più: meglio non stampare il modello. */
+    private static final float CORPO_MINIMO = 6;
     /** Righi della sezione Erario del modulo. */
     static final int RIGHI_MASSIMI = 6;
 
@@ -120,7 +122,7 @@ public final class Principale_F24Pdf {
      * @param righi da 1 a {@value #RIGHI_MASSIMI} righi della sezione Erario, ognuno con un importo a debito maggiore di zero e, per i
      *              tributi, almeno pari al minimo del rigo ({@link Principale_Versamenti#MINIMO_RIGO})
      * @throws IllegalArgumentException se i righi sono troppi, nessuno, o con un importo non valido, o se un campo non entra nello
-     *                                  spazio del modulo
+     *                                  spazio del modulo. Come per l'{@code IOException}, un file già presente resta com'era
      * @throws IOException              se il modulo manca, non è quello ufficiale o il PDF non si scrive
      */
     public static void Scrivi(File modulo, File destinazione, Contribuente contribuente, List<Principale_Versamenti.RigoF24> righi)
@@ -136,46 +138,54 @@ public final class Principale_F24Pdf {
                 throw new IllegalArgumentException("Il rigo " + r.codice() + " ha un importo non valido per un rigo F24.");
             }
         }
+        //Il PDF si prepara in memoria e si scrive in un file a parte: se qualcosa non va, il file che c'era con quel nome resta com'è
+        java.io.ByteArrayOutputStream uscita = new java.io.ByteArrayOutputStream();
         PdfReader lettore = Modulo(modulo);
         try {
             Stampe.CaricaFont();
             BaseFont font = Stampe.bfRegular;
-            try (java.io.OutputStream uscita = Files.newOutputStream(destinazione.toPath())) {
-                PdfStamper stampante = new PdfStamper(lettore, uscita);
-                //Metadati senza dati del contribuente
-                stampante.setInfoDictionary(Map.of("Title", "Modello F24 ordinario", "Creator", "Giacenze Crypto"));
-                try {
-                    for (int pagina = 1; pagina <= lettore.getNumberOfPages(); pagina++) {
-                        Compila(stampante.getOverContent(pagina), font, contribuente, righi);
-                    }
-                } finally {
-                    stampante.close();
+            PdfStamper stampante = new PdfStamper(lettore, uscita);
+            //Metadati senza dati del contribuente
+            stampante.setInfoDictionary(Map.of("Title", "Modello F24 ordinario", "Creator", "Giacenze Crypto"));
+            try {
+                for (int pagina = 1; pagina <= lettore.getNumberOfPages(); pagina++) {
+                    Compila(stampante.getOverContent(pagina), font, contribuente, righi);
                 }
+            } finally {
+                stampante.close();
             }
         } catch (DocumentException e) {
             throw new IOException("Preparazione del PDF F24 non riuscita.", e);
         } finally {
             lettore.close();
         }
-        if (!Stampe.PdfValido(destinazione)) {
-            throw new IOException("Il PDF F24 scritto non è leggibile.");
+        java.nio.file.Path definitivo = destinazione.toPath().toAbsolutePath();
+        java.nio.file.Path provvisorio = Files.createTempFile(definitivo.getParent(), "f24_", ".tmp");
+        try {
+            Files.write(provvisorio, uscita.toByteArray());
+            if (!Stampe.PdfValido(provvisorio.toFile())) {
+                throw new IOException("Il PDF F24 scritto non è leggibile.");
+            }
+            Files.move(provvisorio, definitivo, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(provvisorio);
         }
     }
 
     /** Coordinate in punti PDF misurate sul modulo ufficiale ({@link #SHA256_MODULO}), uguali nelle tre copie. */
     private static void Compila(PdfContentByte c, BaseFont f, Contribuente k, List<Principale_Versamenti.RigoF24> righi) {
         Caselle(c, f, k.codiceFiscale(), 120.8f, 723.1f, 14.4f);
-        Scrivi(c, f, k.cognome(), 116, 701, 286, 9.5f, PdfContentByte.ALIGN_LEFT);
-        Scrivi(c, f, k.nome(), 419, 701, 143, 9.5f, PdfContentByte.ALIGN_LEFT);
+        ScriviCampo(c, f, "Il cognome", k.cognome(), 116, 701, 286);
+        ScriviCampo(c, f, "Il nome", k.nome(), 419, 701, 143);
         if (k.nascita() != null) {
             Caselle(c, f, k.nascita().format(java.time.format.DateTimeFormatter.ofPattern("ddMMyyyy")), 120.5f, 677.1f, 14.4f);
         }
         Scrivi(c, f, k.sesso(), 250.5f, 677, 11, 9, PdfContentByte.ALIGN_CENTER);
-        Scrivi(c, f, k.comuneNascita(), 275, 677, 253, 9.5f, PdfContentByte.ALIGN_LEFT);
+        ScriviCampo(c, f, "Il comune di nascita", k.comuneNascita(), 275, 677, 253);
         Scrivi(c, f, k.provinciaNascita(), 553, 677, 24, 9, PdfContentByte.ALIGN_CENTER);
-        Scrivi(c, f, k.comuneDomicilio(), 116, 653, 202, 9.5f, PdfContentByte.ALIGN_LEFT);
+        ScriviCampo(c, f, "Il comune del domicilio", k.comuneDomicilio(), 116, 653, 202);
         Scrivi(c, f, k.provinciaDomicilio(), 344, 653, 24, 9, PdfContentByte.ALIGN_CENTER);
-        Scrivi(c, f, k.indirizzo(), 368, 653, 196, 9.5f, PdfContentByte.ALIGN_LEFT);
+        ScriviCampo(c, f, "L'indirizzo", k.indirizzo(), 368, 653, 196);
         BigDecimal totale = BigDecimal.ZERO;
         int n = 0;
         for (Principale_Versamenti.RigoF24 r : righi) {
@@ -205,11 +215,19 @@ public final class Principale_F24Pdf {
         }
     }
 
+    /** Un campo dell'anagrafica. Se non entra nel modulo nemmeno rimpicciolito il messaggio dice quale, mai il suo contenuto. */
+    private static void ScriviCampo(PdfContentByte c, BaseFont f, String nome, String testo, float x, float y, float spazio) {
+        if (testo != null && !testo.isEmpty() && 9.5f * spazio / f.getWidthPoint(testo, 9.5f) < CORPO_MINIMO) {
+            throw new IllegalArgumentException(nome + " è troppo lungo per lo spazio del modulo F24. Si può accorciare con le abbreviazioni nei dati del contribuente del profilo.");
+        }
+        Scrivi(c, f, testo, x, y, spazio, 9.5f, PdfContentByte.ALIGN_LEFT);
+    }
+
     private static void Scrivi(PdfContentByte c, BaseFont f, String testo, float x, float y, float spazio, float pt, int allineamento) {
         if (testo == null || testo.isEmpty()) return;
         float larghezza = f.getWidthPoint(testo, pt);
         float dimensione = larghezza <= spazio ? pt : pt * spazio / larghezza;
-        if (dimensione < 6) throw new IllegalArgumentException("Un campo supera lo spazio leggibile del modulo F24.");
+        if (dimensione < CORPO_MINIMO) throw new IllegalArgumentException("Un campo supera lo spazio leggibile del modulo F24.");
         c.beginText();
         c.setFontAndSize(f, dimensione);
         c.showTextAligned(allineamento, testo, x, y, 0);

@@ -125,9 +125,26 @@ public final class Principale_Versamenti {
         }
     }
 
-    /** Un versamento fatto con il modello F24, scritto dall'utente. {@code documento} è l'id della quietanza, 0 se non c'è. */
+    /**
+     * Un versamento fatto con il modello F24, scritto dall'utente. {@code documento} è l'id della quietanza, 0 se non c'è.
+     *
+     * @param importo       l'importo del rigo dell'F24, tutto quello che si è versato con quel codice
+     * @param maggiorazione quanto di {@code importo} è la maggiorazione dello 0,40%, che si versa nello stesso rigo del tributo ma non è
+     *                      tributo: {@code null} se non è stata indicata, e vale zero. La sanzione e gli interessi del ravvedimento
+     *                      hanno righi propri (8945 e 1945) e qui non entrano
+     */
     public record Versamento(int id, String codice, int annoRiferimento, LocalDate data, BigDecimal importo, String nota,
-            int documento) {
+            int documento, BigDecimal maggiorazione) {
+
+        /** Un versamento senza maggiorazione. */
+        public Versamento(int id, String codice, int annoRiferimento, LocalDate data, BigDecimal importo, String nota, int documento) {
+            this(id, codice, annoRiferimento, data, importo, nota, documento, null);
+        }
+
+        /** @return la parte che estingue il tributo, cioè l'importo meno la maggiorazione: è quella che conta per il residuo e per RW8 */
+        public BigDecimal tributo() {
+            return importo == null || maggiorazione == null ? importo : importo.subtract(maggiorazione);
+        }
     }
 
     /**
@@ -234,10 +251,69 @@ public final class Principale_Versamenti {
         return new PropostaColonna2(importo, bozza, nota);
     }
 
-    /** Una riga della scheda. {@code dovuto} è {@code null} se non si può ancora dire. */
+    /**
+     * Una riga della scheda. {@code dovuto} è {@code null} se non si può ancora dire. {@code versato} è il solo tributo, senza la
+     * maggiorazione dello 0,40%.
+     *
+     * @param termineLungo {@code true} se il primo versamento di questo rigo è stato fatto fra la scadenza e il termine con la
+     *                     maggiorazione: solo in quel caso un residuo in ritardo si conta da {@code scadenzaLunga}
+     */
     public record Riga(Voce voce, int annoRiferimento, LocalDate scadenza, LocalDate scadenzaLunga, BigDecimal dovuto,
-            BigDecimal versato, BigDecimal residuo, Stato stato, String nota) {
+            BigDecimal versato, BigDecimal residuo, Stato stato, String nota, boolean termineLungo) {
+
+        /** @return il giorno da cui si conta il ritardo del ravvedimento, vedi {@link Principale_Versamenti#TermineLungo} */
+        public LocalDate decorrenza() {
+            return termineLungo ? scadenzaLunga : scadenza;
+        }
     }
+
+    /**
+     * Da quale termine si conta il ritardo di un residuo, per i righi che hanno la proroga con lo 0,40% (Circolare 27/E del 2013
+     * dell'Agenzia delle entrate, paragrafo 2):
+     * <ul>
+     * <li>non si è versato niente, né entro la scadenza né entro il termine con la maggiorazione: vale «la data naturale di
+     * scadenza», e la maggiorazione non è dovuta;</li>
+     * <li>si è versato qualcosa: vale «il termine entro cui si è scelto di eseguire l'originario versamento da correggere». Se era
+     * quello con la maggiorazione il ritardo parte da lì e il dovuto è l'imposta più la maggiorazione.</li>
+     * </ul>
+     * Chi ha versato una parte entro la scadenza e una parte nei trenta giorni dopo non è un caso della circolare: qui decide il primo
+     * versamento, quindi la scadenza naturale, che è il ritardo più lungo.
+     *
+     * @param pagamenti tutti i versamenti scritti dall'utente
+     * @return {@code true} se il primo versamento di quel codice e anno è fra la scadenza e il termine con la maggiorazione
+     */
+    static boolean TermineLungo(Voce v, int anno, List<Versamento> pagamenti) {
+        LocalDate lunga = v.scadenzaLunga(anno);
+        if (lunga == null) return false;
+        LocalDate primo = null;
+        for (Versamento p : pagamenti) {
+            if (!p.codice().equals(v.codice) || p.annoRiferimento() != v.annoRiferimento(anno) || p.data() == null || p.importo() == null) continue;
+            if (p.importo().signum() > 0 && (primo == null || p.data().isBefore(primo))) primo = p.data();
+        }
+        return primo != null && primo.isAfter(v.scadenza(anno)) && !primo.isAfter(lunga);
+    }
+
+    /**
+     * Quanto di un versamento è la maggiorazione dello 0,40%, da proporre a chi lo scrive: la parte che sta sopra il tributo se la somma
+     * è stata versata nel termine con la maggiorazione, o dopo quando il ritardo parte da quel termine ({@link #TermineLungo}).
+     *
+     * @param altri gli altri versamenti scritti, senza questo
+     * @return zero se la maggiorazione non c'entra (codice senza proroga, versamento nei termini, ravvedimento dalla scadenza naturale)
+     */
+    public static BigDecimal MaggiorazioneProposta(String codice, int annoRiferimento, LocalDate data, BigDecimal importo, List<Versamento> altri) {
+        BigDecimal zero = BigDecimal.ZERO.setScale(2);
+        if (codice == null || data == null || importo == null || importo.signum() <= 0) return zero;
+        for (Voce v : Voce.values()) {
+            if (!v.codice.equals(codice.trim()) || !v.proroga) continue;
+            int anno = v.acconto ? annoRiferimento - 1 : annoRiferimento;
+            if (!data.isAfter(v.scadenza(anno))) return zero;
+            if (data.isAfter(v.scadenzaLunga(anno)) && !TermineLungo(v, anno, altri)) return zero;
+            return importo.subtract(importo.divide(BigDecimal.ONE.add(MAGGIORAZIONE), 2, RoundingMode.HALF_UP)).setScale(2, RoundingMode.HALF_UP);
+        }
+        return zero;
+    }
+
+    private static final java.time.format.DateTimeFormatter GIORNO = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** La maggiorazione dello 0,40% di chi versa entro 30 giorni dalla scadenza (art. 17, comma 2, del DPR 435/2001). */
     static final BigDecimal MAGGIORAZIONE = new BigDecimal("0.004");
@@ -282,10 +358,11 @@ public final class Principale_Versamenti {
         return plusvalenza.max(BigDecimal.ZERO).multiply(ALIQUOTA_RT_2025).setScale(0, RoundingMode.HALF_UP);
     }
 
+    /** @return il tributo versato con un codice per un anno, senza la maggiorazione dello 0,40% (non è un acconto né riduce il residuo) */
     private static BigDecimal Versato(List<Versamento> pagamenti, String codice, int annoRiferimento) {
         BigDecimal t = BigDecimal.ZERO;
         for (Versamento v : pagamenti) {
-            if (v.codice().equals(codice) && v.annoRiferimento() == annoRiferimento && v.importo() != null) t = t.add(v.importo());
+            if (v.codice().equals(codice) && v.annoRiferimento() == annoRiferimento && v.importo() != null) t = t.add(v.tributo());
         }
         return t;
     }
@@ -307,6 +384,7 @@ public final class Principale_Versamenti {
             LocalDate scadenza = v.scadenza(anno);
             LocalDate lunga = v.scadenzaLunga(anno);
             BigDecimal versato = Versato(pagamenti, v.codice, rif);
+            boolean lungo = TermineLungo(v, anno, pagamenti);
             BigDecimal dovuto;
             String nota = "";
             switch (v) {
@@ -316,7 +394,7 @@ public final class Principale_Versamenti {
                         righe.add(new Riga(v, rif, scadenza, lunga, null, versato, null, Stato.DA_DEFINIRE,
                                 "Scrivi RT90 dalla dichiarazione presentata, oppure calcolalo dalla scheda Riporti." + (stima == null ? ""
                                         : " Stima sul P&L archiviato al 26%: " + stima.toPlainString()
-                                        + " euro, prima di minusvalenze degli anni prima (RT43, RT44) e di eccedenza d'imposta (RT45), senza i derivati.")));
+                                        + " euro, prima di minusvalenze degli anni prima (RT43, RT44) e di eccedenza d'imposta (RT45), senza i derivati."), lungo));
                         continue;
                     }
                     dovuto = d.rt90().compareTo(MINIMO_RIGO) < 0 ? BigDecimal.ZERO : d.rt90();
@@ -335,7 +413,7 @@ public final class Principale_Versamenti {
                 case SALDO_RW -> {
                     if (d.rw8Colonna1() == null) {
                         righe.add(new Riga(v, rif, scadenza, lunga, null, versato, null, Stato.DA_DEFINIRE,
-                                "Manca il W/RW archiviato di questo anno."));
+                                "Manca il W/RW archiviato di questo anno.", lungo));
                         continue;
                     }
                     //RW8: colonna 5 (debito) o colonna 6 (credito) = colonna 1 - colonna 2 + colonna 3 - colonna 4. La 2 e la 3 le scrive
@@ -354,7 +432,7 @@ public final class Principale_Versamenti {
                 default -> {
                     if (d.rw8Colonna1() == null) {
                         righe.add(new Riga(v, rif, scadenza, lunga, null, versato, null, Stato.DA_DEFINIRE,
-                                "Manca il W/RW archiviato di questo anno."));
+                                "Manca il W/RW archiviato di questo anno.", lungo));
                         continue;
                     }
                     dovuto = QuotaAcconto(v, d.rw8Colonna1());
@@ -381,17 +459,19 @@ public final class Principale_Versamenti {
                 nota += " Il residuo è sotto il minimo di 1,03 euro per un rigo F24.";
             } else if (oggi.isAfter(scadenza) && lunga != null && !oggi.isAfter(lunga)) {
                 stato = Stato.IN_PROROGA;
-                nota += " La scadenza ordinaria è passata: fino al " + lunga.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                nota += " La scadenza ordinaria è passata: fino al " + lunga.format(GIORNO)
                         + " si versa maggiorando la somma dello 0,40%, da Prepara l'F24.";
             } else if (oggi.isAfter(lunga != null ? lunga : scadenza)) {
                 stato = Stato.SCADUTO;
-                nota += lunga != null
-                        ? " Anche il termine con la maggiorazione dello 0,40% è passato: il ravvedimento si calcola da Prepara l'F24, dal " + lunga.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "."
-                        : " Il ravvedimento si calcola da Prepara l'F24.";
+                nota += lunga == null ? " Il ravvedimento si calcola da Prepara l'F24."
+                        : " Anche il termine con la maggiorazione dello 0,40% è passato. Il ravvedimento si calcola da Prepara l'F24, dal "
+                        + (lungo ? lunga.format(GIORNO) + ", perché il primo versamento è stato fatto in quel termine."
+                                : scadenza.format(GIORNO) + ", perché " + (versato.signum() > 0 ? "il primo versamento non è stato fatto in quel termine."
+                                        : "non è stato versato niente."));
             } else {
                 stato = Stato.DA_VERSARE;
             }
-            righe.add(new Riga(v, rif, scadenza, lunga, dovuto, versato, residuo, stato, nota.trim()));
+            righe.add(new Riga(v, rif, scadenza, lunga, dovuto, versato, residuo, stato, nota.trim(), lungo));
         }
         return righe;
     }
@@ -410,8 +490,9 @@ public final class Principale_Versamenti {
      * <li>nei termini: solo i tributi;</li>
      * <li>{@code maggiorazione} senza {@code ravvedimento}: si versa entro il trentesimo giorno dopo la scadenza, e le somme dei tributi
      * sono maggiorate dello 0,40%;</li>
-     * <li>{@code ravvedimento}: i tributi sono seguiti da sanzione e interessi. Per i righi che hanno la proroga il ravvedimento parte
-     * dal termine con la maggiorazione e i tributi sono già maggiorati, perché è su quella somma che si calcolano.</li>
+     * <li>{@code ravvedimento}: i tributi sono seguiti da sanzione e interessi. Con anche {@code maggiorazione} il primo versamento era
+     * stato fatto nel termine con lo 0,40%: il ritardo si conta da lì e i tributi sono maggiorati, perché è su quella somma che si
+     * calcolano. Senza, il ritardo si conta dalla scadenza ordinaria e la maggiorazione non c'è.</li>
      * </ul>
      * {@code scadenza} è la data da cui si conta il ritardo, o la scadenza ordinaria se si è nei termini o in proroga.
      */
@@ -456,9 +537,10 @@ public final class Principale_Versamenti {
      * <li><b>entro il trentesimo giorno dopo</b>, per il saldo e il primo acconto: si versa maggiorando la somma dello 0,40% a titolo di
      * interesse corrispettivo, nello stesso rigo del tributo e con lo stesso codice (art. 17, comma 2, del DPR 435/2001 e Circolare 27/E
      * del 2013): non è un versamento tardivo e non ha sanzione;</li>
-     * <li><b>dopo</b>: il rigo si regolarizza con il ravvedimento ({@link Principale_Ravvedimento}), un modello per scadenza e anno di
-     * riferimento con il tributo, la sanzione ridotta e gli interessi. Per il saldo e il primo acconto il ritardo si conta dal termine con
-     * la maggiorazione e la sanzione e gli interessi si calcolano sulla somma maggiorata (Circolare 27/E del 2013).</li>
+     * <li><b>dopo</b>: il rigo si regolarizza con il ravvedimento ({@link Principale_Ravvedimento}), un modello per decorrenza e anno di
+     * riferimento con il tributo, la sanzione ridotta e gli interessi. Il ritardo si conta dalla scadenza ordinaria, sul tributo senza
+     * maggiorazione; per il saldo e il primo acconto si conta dal termine lungo, sulla somma maggiorata, solo se il primo versamento era
+     * stato fatto in quel termine ({@link #TermineLungo}).</li>
      * </ul>
      * Un rigo in ritardo di cui non si può calcolare il ravvedimento, o con una sanzione o interessi sotto il minimo del rigo F24, non
      * entra e se ne dice il motivo. Nessuna fonte ufficiale dice come trattare una sanzione o degli interessi sotto 1,03 euro, quindi
@@ -479,8 +561,7 @@ public final class Principale_Versamenti {
                     } else if (lunga != null && !pagamento.isAfter(lunga)) {
                         inProroga.computeIfAbsent(r.scadenza().toString(), k -> new ArrayList<>()).add(r);
                     } else {
-                        LocalDate da = lunga != null ? lunga : r.scadenza();
-                        inRitardo.computeIfAbsent(da + "|" + r.annoRiferimento(), k -> new ArrayList<>()).add(r);
+                        inRitardo.computeIfAbsent(r.decorrenza() + "|" + r.annoRiferimento(), k -> new ArrayList<>()).add(r);
                     }
                 }
                 case DA_DEFINIRE -> escluse.add(new Esclusa(r, "Manca un dato o il residuo è sotto il minimo del rigo. " + r.nota()));
@@ -512,10 +593,10 @@ public final class Principale_Versamenti {
             List<Riga> ammessi = new ArrayList<>();
             List<RigoF24> tributi = new ArrayList<>();
             List<Principale_Ravvedimento.Calcolo> calcoli = new ArrayList<>();
-            boolean conMaggiorazione = l.get(0).scadenzaLunga() != null;
-            LocalDate da = conMaggiorazione ? l.get(0).scadenzaLunga() : l.get(0).scadenza();
+            boolean conMaggiorazione = l.get(0).termineLungo();
+            LocalDate da = l.get(0).decorrenza();
             for (Riga r : l) {
-                //Con la proroga il ritardo parte dal termine con la maggiorazione e la base è la somma maggiorata
+                //Solo se si era scelto il termine con la maggiorazione il ritardo parte da lì e la base è la somma maggiorata
                 BigDecimal base = conMaggiorazione ? Maggiorata(r.residuo()) : r.residuo();
                 try {
                     calcoli.add(Principale_Ravvedimento.Calcola(base, da, pagamento));

@@ -8,7 +8,6 @@ import java.awt.Insets;
 import java.awt.Window;
 import java.io.File;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -33,8 +32,14 @@ public class GUI_VersamentoF24 extends JDialog {
     static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String OPZIONE_CARTELLA_QUIETANZE = "Versamenti_CartellaQuietanze";
 
-    /** Quello che l'utente ha scritto. {@code documento} è l'id della quietanza già conservata, 0 se non c'è. */
-    public record Risultato(String codice, int annoRiferimento, LocalDate data, BigDecimal importo, String nota, int documento) {
+    /**
+     * Quello che l'utente ha scritto.
+     *
+     * @param maggiorazione quanto di {@code importo} è la maggiorazione dello 0,40%, {@code null} se non c'è
+     * @param documento l'id della quietanza già conservata, 0 se non c'è
+     */
+    public record Risultato(String codice, int annoRiferimento, LocalDate data, BigDecimal importo, BigDecimal maggiorazione, String nota,
+            int documento) {
     }
 
     private final int annoScheda;
@@ -42,12 +47,17 @@ public class GUI_VersamentoF24 extends JDialog {
     private final JTextField AnnoRiferimento = new JTextField(6);
     private final JTextField Data = new JTextField(10);
     private final JTextField Importo = new JTextField(10);
+    private final JTextField Maggiorazione = new JTextField(10);
     private final JTextField Nota = new JTextField(34);
     private final JLabel Quietanza = new JLabel("Nessuna quietanza");
     private File NuovaQuietanza;
     private int DocumentoEsistente;
     private Risultato esito;
     private boolean InImpostazione;
+    /** Gli altri versamenti già scritti: dicono se il primo di quel codice è stato fatto nel termine con la maggiorazione. */
+    private final java.util.List<Principale_Versamenti.Versamento> Altri = new java.util.ArrayList<>();
+    /** L'utente ha scritto lui la maggiorazione: la proposta non la tocca più. */
+    private boolean MaggiorazioneAMano;
 
     /**
      * @param iniziale il versamento da correggere, {@code null} per scriverne uno nuovo
@@ -56,6 +66,9 @@ public class GUI_VersamentoF24 extends JDialog {
         super(owner, iniziale == null ? "Nuovo versamento" : "Modifica il versamento", ModalityType.APPLICATION_MODAL);
         this.annoScheda = annoScheda;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        for (Principale_Versamenti.Versamento v : VersamentiF24.Leggi()) {
+            if (iniziale == null || v.id() != iniziale.id()) Altri.add(v);
+        }
 
         Codice.setRenderer((lista, v, i, sel, fuoco) -> {
             JLabel l = new JLabel(v == null ? "" : v.codice + " · " + v.nome);
@@ -69,10 +82,23 @@ public class GUI_VersamentoF24 extends JDialog {
         JPanel campi = new JPanel(new GridBagLayout());
         campi.setBorder(BorderFactory.createEmptyBorder(12, 12, 6, 12));
         int riga = 0;
-        Aggiungi(campi, riga++, "Codice tributo", Codice, "Il codice con cui è stato versato nel modello F24");
-        Aggiungi(campi, riga++, "Anno di riferimento", AnnoRiferimento, "L'anno d'imposta del versamento: per gli acconti è quello dell'anno dopo la dichiarazione");
+        JPanel codice = new JPanel(new BorderLayout(6, 0));
+        codice.add(Codice, BorderLayout.CENTER);
+        codice.add(InfoRigo.Icona(() -> "Codice tributo " + CodiceScelto(), this::TestoCodice), BorderLayout.EAST);
+        Aggiungi(campi, riga++, "Codice tributo", codice, "");
+        JPanel anno = new JPanel(new BorderLayout(6, 0));
+        anno.add(AnnoRiferimento, BorderLayout.CENTER);
+        anno.add(InfoRigo.Icona("Anno di riferimento", SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.ANNO_RIFERIMENTO, annoScheda)), BorderLayout.EAST);
+        Aggiungi(campi, riga++, "Anno di riferimento", anno, "");
+        AnnoRiferimento.setToolTipText(SpiegazioniRighi.Html(SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.ANNO_RIFERIMENTO, annoScheda)));
         Aggiungi(campi, riga++, "Data del versamento", Data, "Giorno, mese e anno, per esempio 30/06/2026");
-        Aggiungi(campi, riga++, "Importo in euro", Importo, "L'importo versato con quel codice, con i centesimi se ci sono");
+        Aggiungi(campi, riga++, "Importo in euro", Importo, "Tutto l'importo versato con quel codice, con i centesimi se ci sono, per esempio 1.234,56");
+        JPanel maggiorazione = new JPanel(new BorderLayout(6, 0));
+        maggiorazione.add(Maggiorazione, BorderLayout.CENTER);
+        String testoMaggiorazione = SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.MAGGIORAZIONE, annoScheda);
+        maggiorazione.add(InfoRigo.Icona(SpiegazioniRighi.Nome(SpiegazioniRighi.Voce.MAGGIORAZIONE, annoScheda), testoMaggiorazione), BorderLayout.EAST);
+        Maggiorazione.setToolTipText(SpiegazioniRighi.Html(testoMaggiorazione));
+        Aggiungi(campi, riga++, "Di cui maggiorazione 0,40%", maggiorazione, "");
         Aggiungi(campi, riga++, "Nota", Nota, "Facoltativa: per esempio la banca o il numero dell'operazione");
         JButton ScegliFile = new JButton("Scegli la quietanza");
         Icone.Imposta(ScegliFile, "Upload");
@@ -104,7 +130,12 @@ public class GUI_VersamentoF24 extends JDialog {
             }
             AnnoRiferimento.setText(String.valueOf(iniziale.annoRiferimento()));
             Data.setText(iniziale.data().format(FORMATO_DATA));
-            Importo.setText(iniziale.importo().toPlainString());
+            Importo.setText(FormatoNumeri.PerCampo(iniziale.importo()));
+            BigDecimal scritta = iniziale.maggiorazione() == null ? BigDecimal.ZERO : iniziale.maggiorazione();
+            Maggiorazione.setText(scritta.signum() == 0 ? "" : FormatoNumeri.PerCampo(scritta));
+            //se è quella che la scheda proporrebbe continua a seguire data e importo, altrimenti è una scelta dell'utente
+            MaggiorazioneAMano = scritta.compareTo(Principale_Versamenti.MaggiorazioneProposta(iniziale.codice(), iniziale.annoRiferimento(),
+                    iniziale.data(), iniziale.importo(), Altri)) != 0;
             Nota.setText(iniziale.nota());
             DocumentoEsistente = iniziale.documento();
             AggiornaQuietanza();
@@ -115,8 +146,17 @@ public class GUI_VersamentoF24 extends JDialog {
         InImpostazione = false;
 
         Codice.addActionListener(e -> {
+            Codice.setToolTipText(SpiegazioniRighi.Html(TestoCodice()));
             if (!InImpostazione) ProponiPerCodice();
+            ProponiMaggiorazione();
         });
+        QuandoCambia(Importo, this::ProponiMaggiorazione);
+        QuandoCambia(Data, this::ProponiMaggiorazione);
+        QuandoCambia(AnnoRiferimento, this::ProponiMaggiorazione);
+        QuandoCambia(Maggiorazione, () -> {
+            if (!InImpostazione) MaggiorazioneAMano = true;
+        });
+        Codice.setToolTipText(SpiegazioniRighi.Html(TestoCodice()));
         ScegliFile.addActionListener(e -> ScegliQuietanza());
         TogliFile.addActionListener(e -> {
             NuovaQuietanza = null;
@@ -129,6 +169,17 @@ public class GUI_VersamentoF24 extends JDialog {
         Icone.AdattaIconeAlTema(this);
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    private String CodiceScelto() {
+        Principale_Versamenti.Voce v = (Principale_Versamenti.Voce) Codice.getSelectedItem();
+        return v == null ? "" : v.codice;
+    }
+
+    /** @return che cosa versa il codice scelto */
+    private String TestoCodice() {
+        String t = SpiegazioniRighi.Codice(CodiceScelto());
+        return t == null ? SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.CODICE_TRIBUTO, annoScheda) : t;
     }
 
     private static void Aggiungi(JPanel p, int riga, String etichetta, java.awt.Component c, String suggerimento) {
@@ -154,6 +205,43 @@ public class GUI_VersamentoF24 extends JDialog {
         if (Data.getText().isBlank()) Data.setText(v.scadenza(annoScheda).format(FORMATO_DATA));
     }
 
+    private static void QuandoCambia(JTextField campo, Runnable azione) {
+        campo.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                azione.run();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                azione.run();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                azione.run();
+            }
+        });
+    }
+
+    /** Ricalcola la maggiorazione da codice, anno, data e importo, finché l'utente non la scrive lui. */
+    private void ProponiMaggiorazione() {
+        if (MaggiorazioneAMano || InImpostazione) return;
+        BigDecimal proposta = BigDecimal.ZERO;
+        try {
+            proposta = Principale_Versamenti.MaggiorazioneProposta(CodiceScelto(), Integer.parseInt(AnnoRiferimento.getText().trim()),
+                    LocalDate.parse(Data.getText().trim(), FORMATO_DATA), LeggiImporto(Importo.getText()), Altri);
+        } catch (NumberFormatException | DateTimeParseException e) {
+            //anno o data ancora a metà: per adesso nessuna proposta
+        }
+        InImpostazione = true;
+        try {
+            Maggiorazione.setText(proposta.signum() == 0 ? "" : FormatoNumeri.PerCampo(proposta));
+        } finally {
+            InImpostazione = false;
+        }
+    }
+
     private void ScegliQuietanza() {
         JFileChooser fc = new JFileChooser(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_CARTELLA_QUIETANZE, ""));
         fc.setDialogTitle("Scegli la quietanza del versamento");
@@ -171,17 +259,10 @@ public class GUI_VersamentoF24 extends JDialog {
         else Quietanza.setText("Nessuna quietanza");
     }
 
-    /** @return l'importo scritto con la virgola o il punto, ai centesimi, {@code null} se non è un importo positivo */
+    /** @return l'importo scritto in formato italiano, ai centesimi, {@code null} se non è un importo maggiore di zero */
     static BigDecimal LeggiImporto(String testo) {
-        if (testo == null) return null;
-        String t = testo.trim().replace(" ", "").replace(',', '.');
-        if (t.isEmpty()) return null;
-        try {
-            BigDecimal b = new BigDecimal(t).setScale(2, RoundingMode.HALF_UP);
-            return b.signum() > 0 ? b : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        BigDecimal b = FormatoNumeri.Leggi(testo);
+        return b == null || b.signum() <= 0 ? null : b;
     }
 
     private void Conferma() {
@@ -201,7 +282,13 @@ public class GUI_VersamentoF24 extends JDialog {
             return;
         }
         if (importo == null) {
-            Messaggi.WarningMessage("Versamento", "L'importo non è valido.", "Scrivi un importo maggiore di zero, per esempio 500,00.", this);
+            Messaggi.WarningMessage("Versamento", "L'importo non è valido.", "Scrivi un importo maggiore di zero, per esempio 1.234,56.", this);
+            return;
+        }
+        BigDecimal maggiorazione = Maggiorazione.getText().isBlank() ? BigDecimal.ZERO : FormatoNumeri.LeggiNonNegativo(Maggiorazione.getText());
+        if (maggiorazione == null || maggiorazione.compareTo(importo) >= 0) {
+            Messaggi.WarningMessage("Versamento", "La maggiorazione non è valida.",
+                    "È la parte dell'importo che corrisponde allo 0,40%, per esempio 4,00 su 1.004,00. Lascia il campo vuoto se non c'è.", this);
             return;
         }
         int documento = DocumentoEsistente;
@@ -214,7 +301,7 @@ public class GUI_VersamentoF24 extends JDialog {
             documento = reg.Id;
         }
         Principale_Versamenti.Voce voce = (Principale_Versamenti.Voce) Codice.getSelectedItem();
-        esito = new Risultato(voce.codice, anno, data, importo, Nota.getText().trim(), documento);
+        esito = new Risultato(voce.codice, anno, data, importo, maggiorazione.signum() == 0 ? null : maggiorazione, Nota.getText().trim(), documento);
         dispose();
     }
 

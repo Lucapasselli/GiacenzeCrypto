@@ -1,0 +1,284 @@
+package com.giacenzecrypto.giacenze_crypto;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * {@link Principale_MieDichiarazioni}: i riquadri della scheda «Le mie dichiarazioni», con archivi inventati e senza database. Le
+ * risposte si simulano scrivendo i valori dichiarati nella mappa, come farebbe {@link Principale_RiportiGuida#Applica}.
+ */
+class Principale_MieDichiarazioniTest {
+
+    private static final LocalDate OGGI = LocalDate.of(2026, 5, 10);
+    private static final Principale_RiportiGuida.Tipo PERDITA = Principale_RiportiGuida.Tipo.PERDITA;
+
+    private final List<Dichiarazioni.Dichiarazione> archivio = new ArrayList<>();
+    private final List<Principale_Riporti.Minusvalenza> minus = new ArrayList<>();
+    private final Map<String, BigDecimal> dichiarati = new HashMap<>();
+    private final List<Principale_Versamenti.Versamento> versamenti = new ArrayList<>();
+
+    private static BigDecimal d(String s) {
+        return new BigDecimal(s);
+    }
+
+    private void rt(int anno, String netto) {
+        Dichiarazioni.Dichiarazione x = new Dichiarazioni.Dichiarazione();
+        x.Fam = Dichiarazioni.Famiglia.RT;
+        x.Anno = String.valueOf(anno);
+        x.Totali.put(Principale_Dichiarazioni.TOT_RT_PLUS, netto);
+        x.Creata = anno + 1 + "-05-01 10:00";
+        archivio.add(x);
+    }
+
+    private void rw(int anno, String ic) {
+        Dichiarazioni.Dichiarazione x = new Dichiarazioni.Dichiarazione();
+        x.Fam = Dichiarazioni.Famiglia.RW;
+        x.Anno = String.valueOf(anno);
+        x.Totali.put(Principale_Dichiarazioni.TOT_RW_IC, ic);
+        x.Creata = anno + 1 + "-05-01 10:00";
+        archivio.add(x);
+    }
+
+    private void dichiara(String chiave, int anno, String valore) {
+        dichiarati.put(chiave + "|" + anno, d(valore));
+    }
+
+    private Principale_MieDichiarazioni.Dati dati() {
+        return new Principale_MieDichiarazioni.Dati(archivio, minus, List.of(), (k, a) -> dichiarati.get(k + "|" + a), versamenti, OGGI);
+    }
+
+    private Principale_MieDichiarazioni.Riquadro riquadro(int anno) {
+        for (Principale_MieDichiarazioni.Riquadro r : Principale_MieDichiarazioni.Esamina(dati())) {
+            if (r.anno() == anno) return r;
+        }
+        return null;
+    }
+
+    private static boolean chiede(Principale_MieDichiarazioni.Riquadro r, Principale_RiportiGuida.Tipo t) {
+        return r.domande().stream().anyMatch(q -> q.tipo() == t);
+    }
+
+    @Test
+    void gliAnniVannoDalPrimoAllUltimoArchiviato() {
+        assertTrue(Principale_MieDichiarazioni.Anni(dati()).isEmpty());
+        rt(2023, "100");
+        rw(2025, "8");
+        rt(2026, "100");
+        assertEquals(List.of(2023, 2024, 2025), Principale_MieDichiarazioni.Anni(dati()), "il 2026 non si calcola, il 2024 sta in mezzo");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2024);
+        assertEquals(Principale_MieDichiarazioni.Stato.MANCA_DICHIARAZIONE, r.stato());
+        assertTrue(r.domande().isEmpty(), "senza dichiarazione non si chiede niente");
+    }
+
+    @Test
+    void unaPerditaSiChiedeNelSuoAnnoENonInQuelliDopo() {
+        rt(2024, "-5000");
+        rt(2025, "6000");
+        //non ancora nel registro: la chiede la guida dell'archiviazione
+        assertTrue(chiede(riquadro(2024), PERDITA));
+        //nel registro da una dichiarazione non definitiva: si chiede nel 2024, non come conferma nel 2025
+        minus.add(new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), false,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, ""));
+        Principale_MieDichiarazioni.Riquadro r24 = riquadro(2024);
+        assertEquals(1, r24.domande().stream().filter(q -> q.tipo() == PERDITA).count());
+        assertEquals(7, r24.domande().stream().filter(q -> q.tipo() == PERDITA).findFirst().get().minus().id(),
+                "si aggiorna la riga del registro, non se ne scrive una nuova");
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.CONFERMA));
+    }
+
+    @Test
+    void unNoNonSiChiedePiu() {
+        rt(2024, "-5000");
+        rt(2025, "6000");
+        minus.add(new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), false,
+                Principale_Riporti.PROVENIENZA_RISPOSTA, ""));
+        assertFalse(chiede(riquadro(2024), PERDITA));
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.CONFERMA));
+    }
+
+    @Test
+    void ilRimborsoSiChiedeSoloSeCeUnCredito() {
+        rt(2024, "1000");
+        rt(2025, "6500");
+        //nel 2024 la plusvalenza sotto i 2.000 euro non dà imposta: senza credito non c'è niente da chiedere
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.RIMBORSO));
+        //un credito di 400 nel 2024 che non si usa: resta 400, e nel 2025 si chiede quanto ne è stato chiesto a rimborso
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "400");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        Principale_RiportiGuida.Domanda q = r.domande().stream().filter(x -> x.tipo() == Principale_RiportiGuida.Tipo.RIMBORSO).findFirst().orElse(null);
+        assertNotNull(q);
+        assertEquals(0, d("400").compareTo(q.credito()));
+        //con l'anno prima archiviato il credito non si chiede a mano
+        assertFalse(chiede(r, Principale_RiportiGuida.Tipo.CREDITO_RT45));
+    }
+
+    @Test
+    void ilCreditoDiUnaDichiarazioneCheIlProgrammaNonHaSiChiedeDal2024() {
+        rt(2025, "6500");
+        assertTrue(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.CREDITO_RT45));
+        archivio.clear();
+        rt(2023, "6500");
+        assertFalse(chiede(riquadro(2023), Principale_RiportiGuida.Tipo.CREDITO_RT45), "l'imposta sulle cripto c'è dal 2023");
+    }
+
+    @Test
+    void lImpostaSiConfermaSoloDopoLeDomandeDaCuiDipende() {
+        rt(2025, "6500");
+        rw(2025, "8");
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2025, "0");
+        //manca il credito dell'anno prima: l'imposta non si propone ancora
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.IMPOSTA_RT90));
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "0");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        Principale_RiportiGuida.Domanda q = r.domande().stream().filter(x -> x.tipo() == Principale_RiportiGuida.Tipo.IMPOSTA_RT90).findFirst().orElse(null);
+        assertNotNull(q);
+        //6.500 per il 26% = 1.690
+        assertEquals(0, d("1690").compareTo(q.rimborsoNoto()), "il campo si apre con l'imposta calcolata");
+        assertEquals(Principale_MieDichiarazioni.Stato.DA_COMPLETARE, r.stato());
+    }
+
+    @Test
+    void conTutteLeRisposteRestaSoloDaVersare() {
+        rt(2025, "6500");
+        rw(2025, "8");
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2025, "0");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "0");
+        dichiara(VersamentiF24.CHIAVE_RT90, 2025, "1690");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        assertTrue(r.domande().isEmpty());
+        assertEquals(Principale_MieDichiarazioni.Stato.DA_VERSARE, r.stato());
+        assertEquals(0, d("1690").compareTo(r.daVersare()));
+        versamenti.add(new Principale_Versamenti.Versamento(1, "1715", 2025, LocalDate.of(2026, 5, 2), d("1690"), "", 0));
+        assertEquals(Principale_MieDichiarazioni.Stato.COMPLETA, riquadro(2025).stato());
+    }
+
+    @Test
+    void ilBolloChiedeIlCreditoInizialeELaParteCompensata() {
+        rw(2025, "300");
+        assertTrue(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.CREDITO_RW8));
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2025, "40");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        assertFalse(chiede(r, Principale_RiportiGuida.Tipo.CREDITO_RW8));
+        assertTrue(chiede(r, Principale_RiportiGuida.Tipo.COMPENSATO_RW8));
+        dichiara(VersamentiF24.CHIAVE_RW8_COL3, 2025, "0");
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.COMPENSATO_RW8), "zero è una risposta");
+        archivio.clear();
+        rw(2023, "300");
+        assertFalse(chiede(riquadro(2023), Principale_RiportiGuida.Tipo.CREDITO_RW8), "il 2023 è il primo anno del bollo");
+    }
+
+    @Test
+    void unaCorrezioneDiUnAnnoCambiaQuelliDopo() {
+        rt(2024, "-5000");
+        rt(2025, "9000");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "0");
+        //la perdita del 2024 risulta non indicata: nel 2025 non si usa
+        minus.add(new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), false,
+                Principale_Riporti.PROVENIENZA_RISPOSTA, ""));
+        List<Principale_MieDichiarazioni.Riquadro> prima = Principale_MieDichiarazioni.Esamina(dati());
+        //corretta: è indicata, e nel 2025 si usano 3.000 euro
+        minus.set(0, new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), true,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, ""));
+        List<Principale_MieDichiarazioni.Riquadro> dopo = Principale_MieDichiarazioni.Esamina(dati());
+        assertEquals(List.of(2025), Principale_MieDichiarazioni.Cambiati(prima, dopo, 2024));
+        assertTrue(Principale_MieDichiarazioni.Cambiati(dopo, dopo, 2024).isEmpty());
+    }
+
+    @Test
+    void cambiareSoloLeDomandeNonDiceCheINumeriSonoCambiati() {
+        rt(2024, "1000");
+        rt(2025, "6500");
+        dichiara(VersamentiF24.CHIAVE_RX21_COL4, 2024, "0");
+        List<Principale_MieDichiarazioni.Riquadro> prima = Principale_MieDichiarazioni.Esamina(dati());
+        //un credito nel 2024: nel 2025 nasce la domanda sul rimborso, ma i numeri del 2025 non cambiano finché non c'è la risposta
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "400");
+        List<Principale_MieDichiarazioni.Riquadro> dopo = Principale_MieDichiarazioni.Esamina(dati());
+        assertTrue(chiede(dopo.get(1), Principale_RiportiGuida.Tipo.RIMBORSO));
+        assertTrue(Principale_MieDichiarazioni.Cambiati(prima, dopo, 2024).isEmpty());
+    }
+
+    @Test
+    void i_righiDel2023HannoINomiDelSuoModulo() {
+        rt(2023, "6500");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2023);
+        List<String> righi = r.risultato().stream().map(Principale_MieDichiarazioni.Riga::rigo).toList();
+        assertTrue(righi.contains("RT33 col. 2"), righi.toString());
+        assertTrue(righi.contains("RT39"), righi.toString());
+        //2023: si tassa solo la parte oltre i 2.000 euro, 4.500 per il 26% = 1.170
+        assertEquals(0, d("1170").compareTo(r.risultato().stream().filter(x -> x.rigo().equals("RT39")).findFirst().get().importo()));
+    }
+
+    @Test
+    void ilRiassuntoDiceLoStatoInParoleSemplici() {
+        rt(2025, "6500");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        String t = Principale_MieDichiarazioni.Riassunto(r);
+        assertTrue(t.startsWith("Da completare."), t);
+        assertTrue(t.contains("Manca una dichiarazione archiviata"), t);
+        assertFalse(t.contains(";"));
+    }
+
+    @Test
+    void unAnnoAspettaQuelloPrimaAncoraDaCompletare() {
+        rt(2024, "-5000");
+        rt(2025, "9000");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        assertEquals(Integer.valueOf(2024), r.attesa(), "la perdita del 2024 non ha ancora una risposta");
+        assertFalse(chiede(r, Principale_RiportiGuida.Tipo.IMPOSTA_RT90), "l'imposta del 2025 dipende da quella risposta");
+        assertTrue(r.usoProposto().isEmpty());
+        assertTrue(Principale_MieDichiarazioni.Riassunto(r).contains("Prima va completata la dichiarazione del 2024"));
+        //la risposta data: il 2025 non aspetta più e propone l'uso dei 3.000 euro riportabili
+        minus.add(new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), true,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, ""));
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "0");
+        Principale_MieDichiarazioni.Riquadro dopo = riquadro(2025);
+        assertEquals(null, dopo.attesa());
+        assertEquals(0, d("3000").compareTo(Principale_RiportiGuida.Totale(dopo.usoProposto())));
+        //(9.000 - 3.000) per il 26% = 1.560
+        assertEquals(0, d("1560").compareTo(dopo.domande().stream().filter(q -> q.tipo() == Principale_RiportiGuida.Tipo.IMPOSTA_RT90)
+                .findFirst().get().rimborsoNoto()));
+    }
+
+    @Test
+    void unAnnoInPerditaMostraLaPerditaENonChiedeUnImpostaZero() {
+        rt(2024, "-5000");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "0");
+        minus.add(new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), true,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, ""));
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2024);
+        assertFalse(chiede(r, Principale_RiportiGuida.Tipo.IMPOSTA_RT90));
+        assertTrue(r.risultato().stream().noneMatch(x -> x.nome().startsWith("Plusvalenza")), "non una plusvalenza zero");
+        Principale_MieDichiarazioni.Riga riporto = r.risultato().stream().filter(x -> x.nome().startsWith("Perdita da riportare")).findFirst().get();
+        //nel 2024 si riporta la parte oltre i 2.000 euro, come stampa il PDF
+        assertEquals(0, d("3000").compareTo(riporto.importo()));
+        assertEquals("RT57 col. 1 e RT105 colonna 5", riporto.rigo());
+        archivio.clear();
+        rt(2023, "-5000");
+        assertTrue(riquadro(2023).risultato().stream().anyMatch(x -> "RT33 col. 1 e RT94 colonna 5".equals(x.rigo())));
+    }
+
+    @Test
+    void soloPerIl2024SiChiedeQuantoCreditoEGiaStatoUsatoInF24() {
+        rt(2024, "9000");
+        rt(2025, "9000");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "400");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "100");
+        assertTrue(chiede(riquadro(2024), Principale_RiportiGuida.Tipo.COMPENSATO_RT112));
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.COMPENSATO_RT112), "il modulo del 2025 non ha la colonna 2");
+        dichiara(VersamentiF24.CHIAVE_RT112_COL2, 2024, "150");
+        assertFalse(chiede(riquadro(2024), Principale_RiportiGuida.Tipo.COMPENSATO_RT112));
+        //7.000 oltre la soglia per il 26% = 1.820, meno i 250 euro di credito che restano
+        assertTrue(riquadro(2024).risultato().stream().anyMatch(x -> "1715".equals(x.codice()) && x.importo().compareTo(new java.math.BigDecimal("1570")) == 0),
+                riquadro(2024).risultato().toString());
+    }
+}

@@ -319,7 +319,8 @@ public final class Principale_Riporti {
      *
      * @param nettoCripto il risultato netto delle cripto dell'anno, {@code null} se non lo si conosce
      * @param rt43 le minusvalenze del gruppo cripto che si usano, {@code null} per nessuna
-     * @param rt45 l'eccedenza d'imposta della dichiarazione precedente, {@code null} per nessuna
+     * @param rt45 l'eccedenza d'imposta della dichiarazione precedente che si può usare ({@link #EccedenzaDisponibile}), {@code null} per
+     *             nessuna: nel rigo RT45 ne va solo la parte che l'imposta dell'anno assorbe, il resto è il credito
      */
     public static Righi CalcolaRighi(int anno, BigDecimal nettoCripto, BigDecimal rt43, BigDecimal rt45) {
         if (anno < PRIMO_ANNO_CRIPTO) {
@@ -342,6 +343,45 @@ public final class Principale_Riporti {
         BigDecimal rt90 = rt89.subtract(uso45);
         BigDecimal credito = eccedenza.subtract(uso45);
         return new Righi(anno, rt57, uso43, rt88, rt89, uso45, rt90, credito, "");
+    }
+
+    /**
+     * La provenienza di una minusvalenza dopo che l'utente l'ha corretta: scritta a mano se ha cambiato un importo, una sua risposta se ha
+     * tolto l'indicazione in dichiarazione, altrimenti quella di prima. Conta perché di una minusvalenza letta dalla dichiarazione e non
+     * ancora confermata il programma chiede la conferma, di una scritta o risposta dall'utente no.
+     */
+    static String ProvenienzaDopoModifica(Minusvalenza prima, BigDecimal realizzata, BigDecimal riportabile, boolean indicata) {
+        if (prima.realizzata().compareTo(realizzata) != 0 || prima.riportabile().compareTo(riportabile) != 0) return PROVENIENZA_MANUALE;
+        return prima.indicata() && !indicata ? PROVENIENZA_RISPOSTA : prima.provenienza();
+    }
+
+    /**
+     * Il modulo dell'anno ha la colonna 2 del rigo RT112 (T112 nel 730), «la parte dell'eccedenza compensata» con il modello F24? C'è solo
+     * in quello dell'anno d'imposta 2024 (istruzioni Redditi PF 2025 e 730/2025): il 2023 non ha il rigo e dal 2025 la colonna non c'è
+     * più (istruzioni Redditi PF 2026 e 730/2026).
+     */
+    public static boolean HaRt112Colonna2(int anno) {
+        return anno == 2024;
+    }
+
+    /**
+     * Quanto credito dell'anno prima si può usare in RT45: RT112 colonna 1 meno la colonna 2, negli anni in cui la colonna 2 esiste. Il
+     * residuo della colonna 3 è poi la stessa differenza meno RT45, come nelle istruzioni.
+     *
+     * @param rt45 il credito scritto dall'utente per intero (RT112 colonna 1), {@code null} se non c'è
+     * @param colonna2 la parte compensata con il modello F24, {@code null} se non è stata detta e vale zero
+     * @return {@code null} se {@code rt45} è {@code null}
+     */
+    public static BigDecimal EccedenzaDisponibile(int anno, BigDecimal rt45, BigDecimal colonna2) {
+        if (rt45 == null || colonna2 == null || !HaRt112Colonna2(anno)) return rt45;
+        return rt45.subtract(colonna2).max(BigDecimal.ZERO);
+    }
+
+    /** Che cosa fare della parte del credito già compensata con il modello F24, per le proposte dell'RT45 di un anno. */
+    static String NotaCompensazione(int anno) {
+        return "Se una parte è già stata compensata con il modello F24 la proposta non la toglie: "
+                + (HaRt112Colonna2(anno) ? "per il " + anno + " si scrive a parte, in RT112 colonna 2."
+                : "nel modulo del " + anno + " il rigo RT112 non ha la colonna per indicarla, e in quel caso l'importo è da riscontrare.");
     }
 
     /** I righi di un anno e l'uso del rigo delle minusvalenze degli anni prima che era già registrato (zero se non c'è). */
@@ -415,11 +455,11 @@ public final class Principale_Riporti {
     /**
      * La proposta per RT45 di un anno: il credito residuo del rigo RT112 colonna 3 dell'anno prima, cioè l'eccedenza che l'anno prima non
      * ha trovato abbastanza imposta da coprire, meno la parte chiesta a rimborso nel rigo RX21 colonna 4 di quell'anno (nell'RT112 colonna 1
-     * dell'anno dopo entra solo quanto stava nella colonna 5). Una parte già compensata con il modello F24 non si toglie: le istruzioni
-     * dell'RT112 non dicono come indicarla (non ha la colonna della compensazione, a differenza dell'RT111) e la proposta resta da riscontrare
-     * in quel caso. Il programma non conta un versamento in eccedenza rispetto all'RT90.
+     * dell'anno dopo entra solo quanto stava nella colonna 5). Una parte già compensata con il modello F24 non si toglie: per il 2024 va in
+     * RT112 colonna 2 ({@link #HaRt112Colonna2}), dal 2025 l'RT112 non ha più quella colonna e la proposta resta da riscontrare. Il
+     * programma non conta un versamento in eccedenza rispetto all'RT90.
      *
-     * @param rt45DellAnnoPrima l'RT45 scritto dall'utente per l'anno prima, {@code null} se non c'è
+     * @param rt45DellAnnoPrima il credito che l'anno prima poteva usare ({@link #EccedenzaDisponibile}), {@code null} se non c'è
      * @param rimborsoDellAnnoPrima l'RX21 colonna 4 dell'anno prima, {@code null} se non è stato detto
      */
     public static PropostaRt45 ProponiRt45(int anno, List<Dichiarazioni.Dichiarazione> elenco, List<Minusvalenza> minus,
@@ -449,7 +489,7 @@ public final class Principale_Riporti {
                 + (rimborsoDellAnnoPrima == null
                         ? " Il programma non sa se ne hai chiesto una parte a rimborso nel rigo RX21 colonna 4: quella parte non si riporta."
                         : " Dell'eccedenza " + rimborsoDellAnnoPrima.toPlainString() + " euro sono stati chiesti a rimborso nel rigo RX21 colonna 4 e non si riportano.")
-                + " Se una parte è già stata compensata con il modello F24 la proposta non la toglie, perché le istruzioni del rigo RT112 non dicono come indicarla: in quel caso l'importo è da riscontrare."
+                + " " + NotaCompensazione(anno)
                 + " Non conta un versamento in eccedenza rispetto all'RT90."
                 + (rt.Definitiva ? "" : " Quella non è una dichiarazione definitiva.");
         return new PropostaRt45(importo, !rt.Definitiva, nota);

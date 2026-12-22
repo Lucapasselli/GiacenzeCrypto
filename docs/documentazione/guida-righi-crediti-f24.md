@@ -68,7 +68,7 @@ Un credito nasce in quattro modi:
 
 1. **Hai versato più del dovuto a saldo.** La parte in eccesso è una *eccedenza di versamento* e va in RX colonna 3.
 2. **Gli acconti del bollo superano l'imposta dell'anno.** Il risultato negativo di RW8 va in colonna 6 e poi in RX27 colonna 2.
-3. **Hai un'eccedenza dell'anno prima che non hai usato tutta.** In RT112 la colonna 3 è il credito residuo dopo RT45, e passa in RX21 colonna 2.
+3. **Hai un'eccedenza dell'anno prima che non hai usato tutta.** In RT112 la colonna 3 è il credito residuo dopo RT45, e passa in RX21 colonna 2. Succede anche in un anno in perdita, quando non c'è imposta da coprire.
 4. **Hai compensato più di quanto spettava e hai riversato la differenza.** Lo dicono le istruzioni di RX colonna 3. Il caso è raro e la guida non lo sviluppa.
 
 ### Saldo, acconto e rata {#saldo-acconti}
@@ -174,7 +174,7 @@ Un rigo a credito dell'Agenzia, per il codice 4001 (saldo Irpef), ha lo stesso a
 | **Bollo, codice 1727** | la Risoluzione 10/E del 2024 dice che il codice 1727 «è utilizzabile anche in corrispondenza degli importi a credito compensati» |
 | **Plusvalenze, codice 1715** | la Risoluzione 36/E del 2023 e la scheda dell'Agenzia mostrano solo il debito, con la colonna dei crediti da non compilare. Nessuna fonte indica un codice per usare in compensazione il credito di RT112 |
 | **Redditi finanziari, codice 1100** | le fonti consultate non indicano come esporre il credito di RT111 nella colonna dei crediti |
-| **RT111 e RT112 nel quadro RT** | RT111 ha la colonna 2, «la parte dell'eccedenza compensata con il modello F24». RT112 non ce l'ha |
+| **RT111 e RT112 nel quadro RT** | RT111 ha la colonna 2, «la parte dell'eccedenza compensata con il modello F24». RT112 ce l'ha solo nel modulo dell'anno d'imposta 2024 (Redditi PF 2025), in quello del 2025 non c'è più |
 
 Per questo la guida non mostra un rigo F24 a credito per il 1715 e il 1100, e per il 1727 non mostra l'anno di riferimento del rigo a credito. È l'[elenco dei punti aperti](#aperti).
 
@@ -194,7 +194,7 @@ Per questo la guida non mostra un rigo F24 a credito per il 1715 e il 1100, e pe
 | RT89 | il 26% di RT88 | sempre, se c'è plusvalenza |
 | RT45 | l'eccedenza d'imposta della dichiarazione precedente, fino a concorrenza di RT89 | se c'è un credito dell'anno prima |
 | RT90 | RT89 meno RT45. È l'imposta da versare, che va in RX21 colonna 1 | sempre, se c'è plusvalenza |
-| RT112 | colonna 1 il credito di RX21 colonna 5 dell'anno prima, colonna 3 il residuo dopo RT45 | se c'è un credito |
+| RT112 | colonna 1 il credito di RX21 colonna 5 dell'anno prima, colonna 3 il residuo dopo RT45. Solo per il 2024, colonna 2 la parte già compensata in F24 | se c'è un credito, anche in un anno in perdita |
 | RT105 | le minusvalenze residue degli anni prima, e nella colonna 5 quelle dell'anno | se c'è una perdita |
 
 Gli anni cambiano i nomi dei righi. Il **2023** sta nella sezione II-B del modulo Redditi PF 2024 e usa RT33 colonna 2, RT34, RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. Il **2024** usa i nomi del 2025. La scheda *Riporti* mostra i nomi dell'anno scelto.
@@ -229,6 +229,8 @@ Gli anni cambiano i nomi dei righi. Il **2023** sta nella sezione II-B del modul
 **RX20, RX21 e RX27.** Nella colonna 1 vanno RT74, RT90 e RW8 colonna 5. Nella colonna 2 vanno RT111 colonna 3, RT112 colonna 3 e RW8 colonna 6. Le colonne 3, 4 e 5 le compili tu secondo quanto hai pagato e quello che vuoi fare del credito.
 
 **Chi compila il quadro RX.** Il quadro RX fa parte del modello Redditi PF, e lo compila chi presenta la dichiarazione, tu o chi la prepara per te. Nessuno lo aggiunge dopo la presentazione. Le colonne 1 e 2 copiano righi di altri quadri, e un programma di compilazione può riportarle da solo. La colonna 3 dipende da quanto hai versato davvero, che la dichiarazione non conosce. Le colonne 4 e 5 sono una tua scelta. Nel modello 730 il quadro RX non c'è (vedi la [parte 5](#730)).
+
+**Il quadro RX del 2023.** Nel modello Redditi PF 2024, per l'anno d'imposta 2023, i righi RX21 e RX27 hanno solo le colonne 1, 3 e 4: non ci sono la colonna 2 (credito) e la colonna 5 (credito da riportare). Dal modello 2025 le colonne sono cinque.
 
 ### Da dove nascono debiti e crediti e dove vanno l'anno dopo {#origini}
 
@@ -472,7 +474,7 @@ Nel 2025 i derivati chiudono a +2.000 euro, senza minusvalenze da usare. L'anno 
 | RT74 | 520 meno 70 | **450** |
 | RT111 colonna 3 | 100 meno 30 meno 0 meno 70 | 0 |
 
-**F24:** codice 1100, rateazione `0101`, anno 2025, importo a debito 450,00. A differenza di RT112, RT111 ha la colonna 2: la parte già compensata si toglie da quella che può ridurre l'imposta, e l'eccedenza residua è zero.
+**F24:** codice 1100, rateazione `0101`, anno 2025, importo a debito 450,00. A differenza di RT112 del 2025, RT111 ha la colonna 2: la parte già compensata si toglie da quella che può ridurre l'imposta, e l'eccedenza residua è zero.
 
 ### Caso 9, un versamento in ritardo {#caso-9}
 
@@ -484,24 +486,35 @@ Il saldo del caso 1 è 1.690 euro, con scadenza il 30 giugno 2026. Dipende dal g
 | dal 1° al 30 luglio 2026 | 1.690,00 più lo 0,40%, cioè **1.696,76**, senza sanzione |
 | 1° settembre 2026 | ravvedimento, vedi sotto |
 
-**Versamento del 1° settembre 2026.** Il termine con la maggiorazione era il 30 luglio. Il ritardo si conta da quel giorno: **33 giorni**, nella fascia da 31 a 90. Sanzione e interessi si calcolano sulla somma già maggiorata, 1.696,76:
+**Versamento del 1° settembre 2026.** Non è stato versato niente, né entro il 30 giugno né entro il 30 luglio. In questo caso vale la scadenza ordinaria (Circolare 27/E del 2013): il ritardo si conta dal 30 giugno, **63 giorni**, nella fascia da 31 a 90, e la maggiorazione dello 0,40% non c'entra:
 
 | Voce | Calcolo | Importo |
 |---|---|---|
-| Tributo con la maggiorazione | 1.690 per 1,004 | 1.696,76 |
-| Sanzione ridotta | un nono di 12,5% su 1.696,76 | 23,57 |
-| Interessi | 1.696,76 per 1,6% per 33 giorni diviso 36.500 | 2,45 |
-| Totale | | **1.722,78** |
+| Tributo | il saldo del caso 1 | 1.690,00 |
+| Sanzione ridotta | un nono di 12,5% su 1.690,00 | 23,47 |
+| Interessi | 1.690,00 per 1,6% per 63 giorni diviso 36.500 | 4,67 |
+| Totale | | **1.718,14** |
 
 L'F24 ha tre righi:
 
 | Codice | Rateazione | Anno | Importi a debito |
 |---|---|---|---|
-| 1715 | | 2025 | 1.696,76 |
-| 8945 | | 2025 | 23,57 |
-| 1945 | | 2025 | 2,45 |
+| 1715 | | 2025 | 1.690,00 |
+| 8945 | | 2025 | 23,47 |
+| 1945 | | 2025 | 4,67 |
 
-Totale A 1.722,78. La sanzione, nella tabella del manuale [Versamenti](versamenti.html#ravvedimento), è l'1,39% arrotondato. Il calcolo esatto usa un nono di 12,5%, che dà 23,57. Il 2,45 è sopra il minimo di 1,03 euro, quindi il rigo si può scrivere.
+Totale A 1.718,14. La sanzione, nella tabella del manuale [Versamenti](versamenti.html#ravvedimento), è l'1,39% arrotondato. Il calcolo esatto usa un nono di 12,5%, che dà 23,47. Il 4,67 è sopra il minimo di 1,03 euro, quindi il rigo si può scrivere.
+
+**Se una parte era stata versata a luglio.** Il 20 luglio 2026 versa 1.004,00 euro, cioè 1.000 di imposta e 4,00 di maggiorazione. Il resto lo versa il 1° settembre. Ha scelto il termine lungo, quindi il ritardo si conta dal 30 luglio, **33 giorni**, e quello che resta si maggiora dello 0,40%:
+
+| Voce | Calcolo | Importo |
+|---|---|---|
+| Tributo con la maggiorazione | 690 per 1,004 | 692,76 |
+| Sanzione ridotta | un nono di 12,5% su 692,76 | 9,62 |
+| Interessi | 692,76 per 1,6% per 33 giorni diviso 36.500 | 1,00 |
+| Totale | | **703,38** |
+
+Qui gli interessi sono sotto il minimo di 1,03 euro per rigo, e nessuna fonte dice come trattarli: vedi il manuale [Versamenti](versamenti.html#ravvedimento). Nel programma i 4,00 euro di luglio si scrivono nel campo *Di cui maggiorazione 0,40%* del versamento, perché non sono imposta versata.
 
 ## Parte 4, gestirli nel programma {#programma}
 
@@ -525,14 +538,14 @@ Il percorso, con le schede del tab **Dichiarazioni**:
 | Imposta del bollo, RW8 colonna 1 | il programma | dal W/RW archiviato |
 | Se una perdita è stata indicata in dichiarazione | tu | *Riporti*, elenco delle minusvalenze, o domanda in archiviazione |
 | Perdite di anni prima del programma | tu | *Riporti*, *Aggiungi una minusvalenza* |
-| RT45, l'eccedenza dell'anno prima | tu o la proposta | *Riporti*, *Salva RT45* e *Proponi RT45* |
+| RT45, l'eccedenza dell'anno prima | tu o la proposta | *Riporti*, *Salva il credito* e *Proponi RT45* |
 | RT90 | proposta del programma | *Riporti*, *Scrivi RT90 in Versamenti* |
 | RT74 e RT111 | proposta e tu | *Riporti*, campi *RT111* e *Scrivi RT74 in Versamenti* |
 | RW8 colonna 2 | proposta del programma | *Versamenti*, *Usa la proposta* |
 | RW8 colonna 3 | tu | *Versamenti*, *Salva RW8* |
 | Il rimborso chiesto in RX21 e RX27 colonna 4 | tu | domanda dell'archiviazione, o campo della proposta |
 | I versamenti già fatti | tu | *Versamenti*, *Aggiungi un versamento* |
-| Le compensazioni già fatte in F24 | tu | RW8 colonna 3, RT111 colonna 2 |
+| Le compensazioni già fatte in F24 | tu | RW8 colonna 3, RT111 colonna 2 e, solo per il 2024, RT112 colonna 2 |
 
 ### Le domande dell'archiviazione {#domande}
 
@@ -558,7 +571,7 @@ Le risposte si scrivono solo se l'archiviazione riesce. *Continua senza salvare*
 
 ### Che cosa il programma non fa {#non-fa}
 
-- **Non compila il quadro RX.** Le colonne 3, 4 e 5 le scrivi tu sul modello della dichiarazione.
+- **Il quadro RX lo compila solo in parte.** Nel PDF dei quadri e nel riepilogo per la compilazione scrive le colonne 1 e 2 di RX20, RX21 e RX27, la colonna 4 quando il rimborso chiesto è scritto nel programma e la colonna 5 quando si può ricavare. La colonna 3 (eccedenza di versamento a saldo) non la scrive mai: un versamento in più può comprendere la maggiorazione dello 0,40% o il ravvedimento, che non sono eccedenze. Vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf).
 - **Non prepara un F24 con righi a credito.** Il PDF contiene solo versamenti. Una compensazione si presenta per via telematica ed è fuori da quello che il programma prepara.
 - **Non chiede il rimborso** e non compila la richiesta di accredito.
 - **Non verifica il visto di conformità** né il limite di 5.000 euro o di 2.000.000 euro.
@@ -580,7 +593,7 @@ I righi hanno gli stessi numeri del modello Redditi PF: T41, T43, T45, T105, T11
 
 ### Chi fa i conti {#730-conti}
 
-- **Nel quadro T scrivi solo i dati.** Per le cripto del 2025: T41 (corrispettivi e costi), T43 (le minusvalenze degli anni prima, da T105 del 730 o da RT105 del Redditi PF dell'anno prima) e T45 (l'eccedenza d'imposta dell'anno prima). Il quadro T non ha i righi RT88, RT89 e RT90.
+- **Nel quadro T scrivi solo i dati.** Per le cripto del 2025: T41 (corrispettivi e costi), T43 (le minusvalenze degli anni prima, da T105 del 730 o da RT105 del Redditi PF dell'anno prima) e T45 (l'eccedenza d'imposta dell'anno prima, con il rigo T112 che nel 730/2025 ha anche la colonna 2 per la parte già compensata in F24). Il quadro T non ha i righi RT88, RT89 e RT90.
 - **L'imposta la calcola chi presta l'assistenza fiscale**, cioè il sostituto, il CAF o il professionista, e la mostra nel prospetto di liquidazione **730-3**. Con il 730 precompilato l'esito della liquidazione e il 730-3 li mostra l'Agenzia nella dichiarazione precompilata.
 - **La perdita dell'anno non la scrivi tu.** La mostra il 730-3 (nel 730-3/2025 era il rigo 150 colonna 5), e l'anno dopo va in T105.
 - **Nel rigo W8 scrivi solo le colonne 2, 3 e 4**: il credito dell'anno prima, la parte già compensata in F24 e gli acconti versati con il 1728 e il 1729. Il debito e il credito dell'anno li calcola il prospetto.
@@ -613,13 +626,14 @@ I righi hanno gli stessi numeri del modello Redditi PF: T41, T43, T45, T105, T11
 
 - **Il programma prepara i PDF dei quadri W e T** accanto a quelli di RW e RT (vedi la [stampa del quadro W/RW](opzioni-calcolo-rw.html#stampa-del-quadro) e i [derivati nei quadri T e RT](calcolo-plusvalenze-opzioni.html#derivati-quadri)).
 - **Le schede Riporti e Versamenti usano i nomi dei righi RT e RW.** Con il 730 i numeri sono gli stessi (T43, T45, W8 colonne 2 e 3). Il debito che la scheda Versamenti ricava da RT90 è quello che il 730-3 dovrebbe mostrare: riscontralo con il prospetto, che è il documento che conta.
+- **Il riepilogo per la compilazione** della scheda *Le mie dichiarazioni* ha una versione per il 730, con i righi dei quadri T e W e quello da riscontrare nel 730-3 (vedi il [manuale](le-mie-dichiarazioni.html#riepilogo)).
 - **L'F24 lo prepara chi presta l'assistenza.** Se te lo consegna o lo trasmette, non serve prepararne un altro con il programma. Scrivi il versamento con *Aggiungi un versamento*, così l'anno dopo il residuo e le proposte tornano.
 
 ## Punti che le fonti non chiariscono {#aperti}
 
 Dove le fonti non dicono, la guida e il programma scelgono una lettura e lo dichiarano.
 
-1. **Come si compensa in F24 il credito delle plusvalenze e dei redditi finanziari.** La Risoluzione 36/E e la scheda ufficiale del codice 1715 mostrano solo il debito. Nessuna fonte consultata indica un codice per la colonna dei crediti per RT112, né per RT111. Per questo la guida non mostra un rigo a credito per 1715 e 1100. Di conseguenza la proposta di RT45 della scheda *Riporti* **non toglie** una parte già compensata in F24: le istruzioni di RT112 non dicono come indicarla (RX colonna 5 si scrive al lordo degli utilizzi e RT112 non ha una colonna per la compensazione, a differenza di RT111). Se hai usato in F24 parte di quel credito, l'importo proposto è da riscontrare, e la nota della scheda lo dice.
+1. **Come si compensa in F24 il credito delle plusvalenze e dei redditi finanziari.** La Risoluzione 36/E e la scheda ufficiale del codice 1715 mostrano solo il debito. Nessuna fonte consultata indica un codice per la colonna dei crediti per RT112, né per RT111. Per questo la guida non mostra un rigo a credito per 1715 e 1100. Di conseguenza la proposta di RT45 della scheda *Riporti* **non toglie** una parte già compensata in F24: per il 2025 le istruzioni di RT112 non dicono come indicarla (RX colonna 5 si scrive al lordo degli utilizzi e RT112 non ha una colonna per la compensazione, a differenza di RT111). Il modulo dell'anno 2024 invece la colonna ce l'ha, e lì la parte compensata si scrive a parte. Se hai usato in F24 parte di quel credito nel 2025, l'importo proposto è da riscontrare, e la nota della scheda lo dice.
 2. **L'anno di riferimento del rigo a credito del 1727.** La Risoluzione 10/E dice solo che il codice si può usare nella colonna dei crediti compensati. Per il 4001 l'Agenzia mostra l'anno d'imposta a cui si riferisce il credito, ma la guida non lo estende al 1727.
 3. **La base dell'acconto del bollo.** La guida e il programma usano il 100% di RW8 colonna 1 dell'anno prima, come per l'imposta sul valore delle attività finanziarie all'estero. Le istruzioni rinviano alle regole dell'Irpef, e nessuna fonte ufficiale dice la base in modo diretto.
 4. **Il rimborso e RW8 colonna 2.** Per RT112 le istruzioni dicono che entra solo RX21 colonna 5. Per RW8 colonna 2 dicono «il credito che risulta dalla dichiarazione precedente». La guida toglie anche per RW8 la parte chiesta a rimborso, per analogia.
@@ -630,6 +644,7 @@ Dove le fonti non dicono, la guida e il programma scelgono una lettura e lo dich
 9. **Il codice dell'acconto unico del bollo.** La Risoluzione 10/E e la scheda ufficiale chiamano il 1729 «Acconto II rata» e non dicono quale codice usa l'acconto versato in una sola volta. La guida e il programma usano il 1729, per il rinvio alle regole dell'Irpef (vedi [Saldo, acconto e rata](#saldo-acconti)).
 10. **Il credito delle plusvalenze cripto nel modello 730.** Per T45 e T112 colonna 1 le istruzioni del 730/2026 citano solo RX21 colonna 5 del modello Redditi PF, e nessun rigo del 730-3. Per il credito del bollo e per quello di T111 citano invece anche il 730-3. Le istruzioni non dicono da dove viene un credito delle plusvalenze cripto nato in un 730.
 11. **Il credito del bollo contro l'acconto, nel modello 730.** Le istruzioni dicono che chi presta l'assistenza usa il credito prima contro i debiti delle stesse imposte, senza dire in modo esplicito se l'acconto è fra questi. La guida lo conta (vedi i [casi 5 e 6 con il 730](#730-casi)).
+12. **Il ravvedimento di chi ha versato in due volte, a giugno e a luglio.** La Circolare 27/E del 2013 distingue chi non ha versato niente e chi ha scelto il termine lungo, ma non chi ha versato una parte entro il 30 giugno e una parte a luglio. Il programma guarda il primo versamento e conta dal 30 giugno, che è il ritardo più lungo.
 
 ## Glossario {#glossario}
 
@@ -658,7 +673,7 @@ Le regole vengono dai documenti ufficiali della cartella *Normativa*:
 - **Istruzioni del modello 730/2026**, per rimborsi, trattenute e pagamenti, il quadro T sezioni V, VII e VIII, il quadro W sezione IV, i righi F6, F14 e I2. **Istruzioni del modello 730/2024**, per il quadro RT da presentare insieme al 730 per l'anno 2023.
 - **Risoluzione 36/E del 26 giugno 2023** e **Risoluzione 10/E del 6 febbraio 2024**, per i codici 1715, 1727, 1728 e 1729 e per l'uso del 1727 nella colonna dei crediti.
 - **Circolare 30/E del 27 ottobre 2023**, per la soglia dei 2.000 euro e il rinvio all'Irpef per saldo e acconto.
-- **Circolare 27/E del 2013** e **articolo 17 del DPR 435/2001**, per la maggiorazione dello 0,40% e il ravvedimento che parte dal termine lungo.
+- **Circolare 27/E del 2013** e **articolo 17 del DPR 435/2001**, per la maggiorazione dello 0,40% e per il giorno da cui parte il ravvedimento. **Articolo 13 del d.lgs. 472/1997**, per le riduzioni della sanzione.
 - **Schede ufficiali dei codici tributo** sul sito dell'Agenzia delle entrate, per il campo rateazione dei codici 1715, 1727, 1728, 1729 e 4001 e per l'esempio del rigo a credito.
 - **Articolo 17 del d.lgs. 241/1997** nel testo della cartella *Normativa*, che lo riporta come abrogato dal d.lgs. 33/2025.
 - **Manuale del programma sul quadro W/RW**, per lo 0,2% del bollo.

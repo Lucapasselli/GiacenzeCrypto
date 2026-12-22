@@ -79,6 +79,51 @@ final class FormatoNumeri {
         return (negativo ? "-" : "") + gruppi + (decimali.isEmpty() ? "" : "," + decimali);
     }
 
+    /** Le migliaia separate dal punto: il primo gruppo non comincia per zero, altrimenti {@code 0.500} sembrerebbe cinquecento. */
+    private static final String MIGLIAIA = "[1-9]\\d{0,2}(\\.\\d{3})+";
+
+    /**
+     * Legge un importo in euro scritto in un campo, come lo si scrive in Italia: la virgola separa i decimali e il punto le migliaia
+     * ({@code 1.234,56}). Accetta anche il punto come separatore dei decimali quando non si può confondere, cioè con una o due cifre
+     * dopo ({@code 1234.56}): {@code 1.234} è milleduecentotrentaquattro. È l'unico lettore degli importi delle finestre di
+     * Dichiarazioni, e chi riempie quei campi usa {@link #PerCampo}, che questo metodo rilegge identico.
+     *
+     * @return l'importo con due decimali, anche negativo, {@code null} se il testo è vuoto, non è un numero o si può leggere in due modi
+     *         ({@code 1,234}, {@code 1.2345})
+     */
+    static BigDecimal Leggi(String testo) {
+        if (testo == null) return null;
+        String t = testo.replace("€", "").replaceAll("[\\s\\u00A0]", "");
+        boolean negativo = t.startsWith("-");
+        if (negativo) t = t.substring(1);
+        String numero;
+        if (t.matches("\\d+") || t.matches("\\d+\\.\\d{1,2}")) {
+            numero = t;
+        } else if (t.matches("(\\d+|" + MIGLIAIA + "),\\d{1,2}") || t.matches(MIGLIAIA)) {
+            numero = t.replace(".", "").replace(',', '.');
+        } else {
+            return null;
+        }
+        BigDecimal v = new BigDecimal(numero).setScale(2, RoundingMode.UNNECESSARY);
+        return negativo ? v.negate() : v;
+    }
+
+    /** @return l'importo come {@link #Leggi}, {@code null} anche se è negativo */
+    static BigDecimal LeggiNonNegativo(String testo) {
+        BigDecimal v = Leggi(testo);
+        return v == null || v.signum() < 0 ? null : v;
+    }
+
+    /**
+     * @return l'importo da mettere in un campo che si rilegge con {@link #Leggi}: ai centesimi, con la virgola e senza il punto delle
+     *         migliaia, senza decimali se è intero, vuoto per {@code null}
+     */
+    static String PerCampo(BigDecimal importo) {
+        if (importo == null) return "";
+        BigDecimal v = importo.setScale(2, RoundingMode.HALF_UP);
+        return (v.stripTrailingZeros().scale() <= 0 ? v.setScale(0) : v).toPlainString().replace('.', ',');
+    }
+
     /**
      * Un renderer che fa lavorare {@code base} e poi mette in formato italiano il testo delle colonne numeriche, allineandole a destra.
      * Resta un {@link DefaultTableCellRenderer} per chi lo converte. Le colonne si dicono per indice di <b>model</b>: con le colonne

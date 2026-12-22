@@ -191,13 +191,14 @@ class Principale_RiportiGuidaTest {
     @Test
     void ilRimborsoNonPuoEssereNegativoSuperioreAlCreditoOSottoIlMinimo() {
         BigDecimal credito = d("140");
-        assertNotNull(Principale_RiportiGuida.ControllaRimborso(credito, d("-1")));
-        assertNotNull(Principale_RiportiGuida.ControllaRimborso(credito, d("141")));
-        assertTrue(Principale_RiportiGuida.ControllaRimborso(credito, d("5")).contains("12"));
-        assertNull(Principale_RiportiGuida.ControllaRimborso(credito, d("0")));
-        assertNull(Principale_RiportiGuida.ControllaRimborso(credito, d("12")));
-        assertNull(Principale_RiportiGuida.ControllaRimborso(credito, d("140")));
-        assertNull(Principale_RiportiGuida.ControllaRimborso(credito, null));
+        assertNotNull(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, d("-1")));
+        assertNotNull(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, d("141")));
+        assertTrue(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, d("5")).contains("RX21 colonna 4 non può essere inferiore a 12"));
+        assertTrue(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO, credito, d("5")).contains("RX27"), "il bollo ha un altro rigo");
+        assertNull(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, d("0")));
+        assertNull(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, d("12")));
+        assertNull(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, d("140")));
+        assertNull(Principale_RiportiGuida.ControllaRimborso(Principale_RiportiGuida.Tipo.RIMBORSO, credito, null));
     }
 
     @Test
@@ -469,5 +470,26 @@ class Principale_RiportiGuidaTest {
         esamina(2025, b);
         Principale_RiportiGuida.UsoProposto(2025, b, new ArrayList<>(), List.of(), List.of());
         assertEquals(prima, b.Totali.toString() + b.Errori + b.Definitiva, "la guida non scrive mai nella bozza");
+    }
+
+    /** Le domande «importo» della scheda Le mie dichiarazioni: il valore si scrive così com'è, zero compreso, in unità di euro. */
+    @Test
+    void leRisposteImportoSiScrivonoNeiValoriDichiarati() {
+        for (Principale_RiportiGuida.Tipo t : Principale_RiportiGuida.Tipo.values()) {
+            if (!t.Importo()) continue;
+            assertNotNull(t.rigo, t.name());
+            Principale_RiportiGuida.Domanda q = new Principale_RiportiGuida.Domanda(t, 2025, null, null, null, "t", "testo");
+            assertTrue(Principale_RiportiGuida.Applica(List.of(new Principale_RiportiGuida.Risposta(q, null, d("12.60")))), t.name());
+            assertEquals(0, d("13").compareTo(VersamentiF24.LeggiDichiarato(t.chiave, 2025)), t.name() + ": in unità di euro");
+            assertTrue(Principale_RiportiGuida.Applica(List.of(new Principale_RiportiGuida.Risposta(q, null, d("0")))));
+            assertEquals(0, BigDecimal.ZERO.compareTo(VersamentiF24.LeggiDichiarato(t.chiave, 2025)), t.name() + ": zero è una risposta");
+            //nessuna risposta: resta quello di prima
+            assertTrue(Principale_RiportiGuida.Applica(List.of(new Principale_RiportiGuida.Risposta(q, null, null))));
+            assertEquals(0, BigDecimal.ZERO.compareTo(VersamentiF24.LeggiDichiarato(t.chiave, 2025)));
+            assertFalse(Principale_RiportiGuida.Applica(List.of(new Principale_RiportiGuida.Risposta(q, null, d("-1")))), t.name() + ": un negativo no");
+        }
+        assertEquals(VersamentiF24.CHIAVE_RT90, Principale_RiportiGuida.Tipo.IMPOSTA_RT90.chiave);
+        assertFalse(Principale_RiportiGuida.Tipo.RIMBORSO.Importo());
+        assertFalse(Principale_RiportiGuida.Tipo.PERDITA.Importo());
     }
 }

@@ -341,6 +341,21 @@ public class Stampe {
                  //precedenti e il programma non le conosce, quindi ci scriveva un debito giusto solo
                  //per chi non ha eccedenze ne' acconti. Ora resta vuota, con la formula nelle note.
                  setPara(writer.getDirectContent(), new Phrase(ICTot,font), 150+doc.leftMargin(), psosizioneVeriticale+12);
+                 //Colonne 2-6 compilate con le risposte (21/12/2026). L'immagine è la pagina del modello ritagliata, larga 1241 pixel e
+                 //scalata alla larghezza utile: le posizioni sono quelle in pixel dell'inizio del ,00 di ogni casella. Nel modulo del
+                 //2023 le colonne 2, 3, 4 e 6 sono grigie: si compila solo la 5
+                 if (RighiRW8 != null) {
+                     float k = LarghezzaPagina / LarghezzaImmagine;
+                     boolean del2023 = RighiRW8.anno() <= Principale_Versamenti.ANNO_MINIMO;
+                     float[] px = del2023 ? new float[]{0, 421, 571, 721, 871, 1021, 1187} : new float[]{0, 417, 567, 717, 867, 1017, 1183};
+                     float y = psosizioneVeriticale + k * (image01.getHeight() - (del2023 ? 1571 : 1568));
+                     for (int c = 2; c <= 6; c++) {
+                         if (del2023 && c != 5) continue;
+                         ScriviAllineatoADestra(RighiRW8.Colonna(c), doc.leftMargin() + k * px[c] - 1.5f, y);
+                     }
+                     //il primo foglio del quadro una volta sola: i fogli della liquidità hanno di nuovo il numero 1
+                     RighiRW8 = null;
+                 }
 
              }
              font = new Font(Font.HELVETICA, 10, Font.BOLD);
@@ -538,6 +553,12 @@ public class Stampe {
             font = new Font(Font.HELVETICA, 8, Font.NORMAL);
             setPara(writer.getDirectContent(), new Phrase(ICTot, font),
                     133 + doc.leftMargin(), psosizioneVeriticale + 38);
+            //Colonne 2-6 compilate con le risposte (21/12/2026), posizioni dal modulo (pdftotext -bbox)
+            if (RighiRW8 != null) {
+                float[] x = {0, 181.8f, 253.8f, 325.8f, 397.8f, 469.8f, 549.0f};
+                for (int c = 2; c <= 6; c++) ScriviSuModulo(RighiRW8.Colonna(c), x[c], 767.8f);
+                RighiRW8 = null;
+            }
         }
 
         font = new Font(Font.HELVETICA, 10, Font.BOLD);
@@ -862,6 +883,17 @@ public class Stampe {
                  ScriviValore(Derivati.colonna2(), 415, psosizioneVeriticale + 524.5f);
                  ScriviValore(Derivati.risultato(), Derivati.risultato().signum() < 0 ? 324.5f : 414.5f, psosizioneVeriticale + 242.5f);
              }
+             //Righi compilati con le risposte, solo sul modulo del 2024 (le stampe fino al 2022 usano la stessa immagine ma non sono il
+             //loro modulo): l'immagine è la pagina del modello Redditi PF 2025 scalata al 95% della larghezza, quindi le posizioni
+             //vengono dal PDF di quel modello (pdftotext -bbox) con la stessa scala
+             Principale_RighiStampa.Rt righi = RighiRT(Anno);
+             if (righi != null && righi.anno() == 2024) {
+                 float k = LarghezzaPagina * 0.95f / 595.276f;
+                 float xVirgola = doc.leftMargin() + k * 549.2f - 1.2f;
+                 ScriviAllineatoADestra(righi.rt43(), xVirgola, psosizioneVeriticale + k * (841.89f - 504.0f) - 0.5f);
+                 ScriviAllineatoADestra(righi.rt45(), xVirgola, psosizioneVeriticale + k * (841.89f - 528.0f) - 0.5f);
+                 ScriviAllineatoADestra(righi.rt15(), xVirgola, psosizioneVeriticale + k * (841.89f - 264.0f) - 0.5f);
+             }
              
              font = new Font(Font.HELVETICA, 10, Font.BOLD);
              String MessPlus="Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze;
@@ -977,6 +1009,13 @@ public class Stampe {
                 ScriviValore(Derivati.colonna2(), 441, psosizioneVeriticale + 521);
                 ScriviValore(Derivati.risultato(), Derivati.risultato().signum() < 0 ? 345 : 440, psosizioneVeriticale + 194.5f);
             }
+            //Righi compilati con le risposte: RT43, RT45 e RT15 (posizioni dal modulo, misurate con pdftotext -bbox)
+            Principale_RighiStampa.Rt righi = RighiRT(Anno);
+            if (righi != null) {
+                ScriviSuModulo(righi.rt43(), 549.2f, 540.0f);
+                ScriviSuModulo(righi.rt45(), 549.2f, 564.0f);
+                ScriviSuModulo(righi.rt15(), 549.2f, 264.0f);
+            }
 
             font = new Font(Font.HELVETICA, 10, Font.BOLD);
             String MessPlus ="NB : Ricordarsi di compilare i campi non completati dal programma seguendo le istruzioni di compilazione";
@@ -1085,6 +1124,24 @@ public class Stampe {
             //Rigo RT102 colonna 5: la perdita dell'anno dei derivati (sezione II-A)
             if (Derivati != null && Derivati.presente() && Derivati.risultato().signum() < 0) {
                 ScriviValore(Derivati.risultato(), 440, psosizioneVeriticale + 479.5f);
+            }
+            //Righi compilati con le risposte: RT88-RT90, RT112, RT71-RT74, RT111 (stesse posizioni nei moduli 2025 e 2026)
+            Principale_RighiStampa.Rt righi = RighiRT(Anno);
+            if (righi != null) {
+                ScriviSuModulo(righi.rt88(), 549.2f, 203.3f);
+                ScriviSuModulo(righi.rt89(), 549.2f, 215.3f);
+                ScriviSuModulo(righi.rt90(), 549.2f, 227.3f);
+                ScriviSuModulo(righi.rt112c1(), 320.2f, 324.3f);
+                //la colonna 2 di RT112 c'è solo nel modulo dell'anno 2024, e Principale_RighiStampa la riempie solo per quell'anno
+                ScriviSuModulo(righi.rt112c2(), 441.1f, 323.6f);
+                ScriviSuModulo(righi.rt112c3(), 549.2f, 323.5f);
+                ScriviSuModulo(righi.rt71(), 549.2f, 107.3f);
+                ScriviSuModulo(righi.rt72(), 549.2f, 119.3f);
+                ScriviSuModulo(righi.rt73(), 549.2f, 131.3f);
+                ScriviSuModulo(righi.rt74(), 549.2f, 143.3f);
+                ScriviSuModulo(righi.rt111c1(), 320.2f, 312.3f);
+                ScriviSuModulo(righi.rt111c2(), 441.1f, 311.6f);
+                ScriviSuModulo(righi.rt111c3(), 549.2f, 311.5f);
             }
 
             font = new Font(Font.HELVETICA, 10, Font.BOLD);
@@ -1290,6 +1347,110 @@ public class Stampe {
         doc.add(spazio);
     }
 
+    // =================================================================================================
+    // RIGHI COMPILATI CON LE RISPOSTE (21/12/2026): catena RT, RW8 colonne 2-6, quadro RX
+    // =================================================================================================
+    /** I righi del quadro RT da compilare con le risposte, {@code null} se la stampa non ne ha. */
+    private Principale_RighiStampa.Rt RighiRT;
+    /** Le colonne del rigo RW8 da compilare con le risposte, {@code null} se la stampa non ne ha. */
+    private Principale_RighiStampa.Rw8 RighiRW8;
+
+    /** Imposta i righi del quadro RT che le pagine del modulo dello stesso anno compilano. */
+    public void ImpostaRighiRT(Principale_RighiStampa.Rt righi) {
+        this.RighiRT = righi;
+    }
+
+    /** Imposta le colonne del rigo RW8 che il primo foglio del quadro RW dello stesso anno compila. */
+    public void ImpostaRighiRW8(Principale_RighiStampa.Rw8 righi) {
+        this.RighiRW8 = righi;
+    }
+
+    /** @return i righi del quadro RT di quell'anno, {@code null} se non ce ne sono */
+    private Principale_RighiStampa.Rt RighiRT(String Anno) {
+        return RighiRT != null && RighiRT.anno() == AnnoDi(Anno, -1) ? RighiRT : null;
+    }
+
+    private static String Importo(BigDecimal Valore) {
+        return Funzioni.formattaBigDecimal(Valore.setScale(0, RoundingMode.HALF_UP).abs(), false);
+    }
+
+    /**
+     * Scrive un importo su un modulo PDF disegnato da {@link #SfondoModulo} (o con la stessa trasformazione), allineato a destra
+     * contro la virgola del {@code ,00} della casella. Le coordinate sono quelle del modulo, misurate con {@code pdftotext -bbox} sul
+     * PDF del modulo: {@code xVirgola} il bordo sinistro del {@code ,00}, {@code yBasso} il suo bordo basso, dall'alto della pagina.
+     * Un valore {@code null} non scrive niente.
+     */
+    private void ScriviSuModulo(BigDecimal Valore, float xVirgola, float yBasso) {
+        if (Valore == null) return;
+        float larghezzaPagina = doc.getPageSize().getWidth() - doc.rightMargin() - doc.leftMargin();
+        float altezzaPagina = doc.getPageSize().getHeight() - doc.topMargin() - doc.bottomMargin();
+        float scala = Math.min(larghezzaPagina / 595.276f, altezzaPagina / 841.89f);
+        float x = doc.leftMargin() + scala * xVirgola - 1.2f;
+        float y = doc.bottomMargin() + scala * (841.89f - yBasso) + 2f;
+        ColumnText.showTextAligned(writer.getDirectContent(), Element.ALIGN_RIGHT,
+                new Phrase(Importo(Valore), new Font(Font.HELVETICA, 8, Font.NORMAL)), x, y, 0);
+    }
+
+    /** Come {@link #ScriviSuModulo}, ma con le coordinate già della pagina: per i moduli che sono immagini. */
+    private void ScriviAllineatoADestra(BigDecimal Valore, float x, float y) {
+        if (Valore == null) return;
+        ColumnText.showTextAligned(writer.getDirectContent(), Element.ALIGN_RIGHT,
+                new Phrase(Importo(Valore), new Font(Font.HELVETICA, 8, Font.NORMAL)), x, y, 0);
+    }
+
+    /**
+     * Il quadro RX: la pagina del modello dell'anno d'imposta ({@code QuadroRX_<anno>.pdf}, estratta dal fascicolo 1 del modello
+     * Redditi PF dell'anno dopo) con i righi RX20, RX21 e RX27. Nel modello del 2023 i righi RX21 e RX27 hanno solo le colonne 1, 3 e
+     * 4: le altre non si scrivono.
+     *
+     * <p>Se il modulo non si può leggere la pagina non resta vuota: dice che manca e porta i valori come testo.
+     *
+     * @param Note le spiegazioni da stampare in fondo alla pagina, una per riga
+     */
+    public void AggiungiRX(String FilePdf, Principale_RighiStampa.Rx Righi, java.util.List<String> Note) {
+        try {
+            SfondoModulo(FilePdf);
+            boolean del2023 = Righi.anno() <= Principale_Riporti.PRIMO_ANNO_CRIPTO;
+            float[] x = del2023 ? new float[]{0, 261.6f, 334.3f, 406.3f, 478.3f, 550.3f} : new float[]{0, 262.1f, 334.9f, 406.9f, 478.9f, 550.9f};
+            float y20 = del2023 ? 552.4f : 576.3f, y21 = del2023 ? 564.4f : 588.3f, y27 = del2023 ? 612.3f : 648.2f;
+            for (int c = 1; c <= 5; c++) {
+                ScriviSuModulo(Righi.rx20()[c], x[c], y20);
+                if (!del2023 || c == 1 || c == 3 || c == 4) {
+                    ScriviSuModulo(Righi.rx21()[c], x[c], y21);
+                    ScriviSuModulo(Righi.rx27()[c], x[c], y27);
+                }
+            }
+            //le spiegazioni sotto la sezione I, nella parte del modulo che non riguarda le cripto
+            StringBuilder testo = new StringBuilder();
+            for (String n : Note) testo.append(n).append('\n');
+            ColumnText ct = new ColumnText(writer.getDirectContent());
+            ct.setText(new Phrase(testo.toString(), new Font(Font.HELVETICA, 7, Font.NORMAL)));
+            ct.setSimpleColumn(doc.leftMargin(), doc.bottomMargin(), doc.getPageSize().getWidth() - doc.rightMargin(), doc.bottomMargin() + 60);
+            ct.go();
+        } catch (IOException | RuntimeException ex) {
+            Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
+            RxSenzaModulo(new java.io.File(FilePdf).getName(), Righi);
+        }
+    }
+
+    /** La pagina del quadro RX quando il suo modulo manca o non si legge: l'avviso e i valori che ci sarebbero andati. */
+    private void RxSenzaModulo(String NomeModulo, Principale_RighiStampa.Rx Righi) {
+        StringBuilder testo = new StringBuilder("Il quadro RX dell'anno d'imposta " + Righi.anno() + " non è stampato sul modulo: il file " + NomeModulo
+                + " della cartella Immagini manca o non si legge.\nI valori da scrivere sono questi.\n\n");
+        String[] nomi = {"RX20 (redditi finanziari)", "RX21 (plusvalenze delle cripto-attività)", "RX27 (bollo delle cripto-attività)"};
+        BigDecimal[][] valori = {Righi.rx20(), Righi.rx21(), Righi.rx27()};
+        for (int i = 0; i < nomi.length; i++) {
+            for (int c = 1; c <= 5; c++) {
+                if (valori[i][c] != null) testo.append(nomi[i]).append(", colonna ").append(c).append(": ").append(Importo(valori[i][c])).append(" euro\n");
+            }
+        }
+        try {
+            doc.add(new Paragraph(testo.toString(), new Font(Font.HELVETICA, 10, Font.NORMAL)));
+        } catch (RuntimeException ex) {
+            Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }
+
     /**
      * Disegna come sfondo della pagina corrente la prima pagina del PDF indicato, scalata come nei moduli 2025, e restituisce la
      * posizione verticale di riferimento dei valori (la stessa di {@link #AggiungiRT2025}).
@@ -1366,6 +1527,15 @@ public class Stampe {
                 ScriviValore(Derivati.colonna2(), 437, y0 + 468.5f);
                 ScriviValore(Derivati.risultato(), Derivati.risultato().signum() < 0 ? 269 : 437, y0 + 459);
                 if (Derivati.risultato().signum() < 0) ScriviValore(Derivati.risultato(), 440, y0 + 68.5f);
+            }
+            //Righi compilati con le risposte, con la numerazione del 2023: RT34, RT36, RT37, RT38 e RT39 (il 2023 non ha il credito che resta)
+            Principale_RighiStampa.Rt righi = RighiRT(Anno);
+            if (righi != null) {
+                ScriviSuModulo(righi.rt43(), 549.8f, 420.4f);
+                ScriviSuModulo(righi.rt88(), 549.8f, 444.3f);
+                ScriviSuModulo(righi.rt89(), 549.8f, 455.3f);
+                ScriviSuModulo(righi.rt45(), 549.8f, 467.3f);
+                ScriviSuModulo(righi.rt90(), 549.8f, 479.7f);
             }
             //Il modulo di quell'anno arriva fino in fondo alla pagina: nota e segnalazioni nella striscia bianca sopra il logo
             ScriviSegnalazioni(Segnalazioni, y0 + 740, 48);

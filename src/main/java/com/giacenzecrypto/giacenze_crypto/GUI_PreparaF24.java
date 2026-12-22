@@ -72,7 +72,8 @@ public class GUI_PreparaF24 extends JDialog {
         nord.setBorder(BorderFactory.createEmptyBorder(10, 12, 4, 12));
         nord.add(GUI_Dashboard.TestoACapo("Il modello F24 ordinario compilato per le imposte sulle cripto-attività, sopra il modulo ufficiale dell'Agenzia delle entrate."
                 + "\nScegli il giorno in cui versi: nei termini il modello porta i soli tributi."
-                + "\nEntro 30 giorni dalla scadenza il saldo e il primo acconto si versano con la maggiorazione dello 0,40%, dopo anche con sanzione ridotta e interessi del ravvedimento."
+                + "\nEntro 30 giorni dalla scadenza il saldo e il primo acconto si versano con la maggiorazione dello 0,40%, senza sanzione."
+                + "\nPassato anche quel termine servono sanzione ridotta e interessi del ravvedimento.\nSe non hai versato niente il ritardo si conta dalla scadenza ordinaria, senza lo 0,40%."
                 + "\nIl ravvedimento vale solo se la violazione non è già stata constatata e non sono iniziati controlli."
                 + "\nCredito e spazi della banca restano in bianco, da scrivere a mano."
                 + "\nPrima di versare conviene riscontrare gli importi con un professionista."), BorderLayout.NORTH);
@@ -160,6 +161,28 @@ public class GUI_PreparaF24 extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    /**
+     * Che cosa versa ogni codice del modello e che cosa vogliono dire anno e rateazione, per chi non conosce i righi.
+     *
+     * @return il blocco da mettere sotto il totale, vuoto se non c'è nessun rigo
+     */
+    static String ComeSiLeggono(List<Principale_Versamenti.RigoF24> righi) {
+        if (righi == null || righi.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder("\nCome si leggono i righi:\n");
+        java.util.Set<String> visti = new java.util.LinkedHashSet<>();
+        boolean conRateazione = false;
+        for (Principale_Versamenti.RigoF24 r : righi) {
+            if (!r.rateazione().isEmpty()) conRateazione = true;
+            if (!visti.add(r.codice())) continue;
+            String t = SpiegazioniRighi.Codice(r.codice());
+            if (t != null) sb.append("  ").append(SpiegazioniRighi.PrimaFrase(t)).append('\n');
+        }
+        sb.append("  Anno: ").append(SpiegazioniRighi.PrimaFrase(SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.ANNO_RIFERIMENTO, 0))
+                .replaceFirst("^L'", "l'")).append('\n');
+        if (conRateazione) sb.append("  Rateazione 0101: versamento in un'unica soluzione, senza rate mensili.\n");
+        return sb.toString();
+    }
+
     private static void Campo(JPanel p, int riga, String etichetta, java.awt.Component c) {
         GridBagConstraints g = new GridBagConstraints();
         g.gridy = riga;
@@ -244,6 +267,7 @@ public class GUI_PreparaF24 extends JDialog {
                         .append("  ").append(Principale_F24Pdf.Euro(r.importo())).append(" euro  ").append(r.descrizione()).append('\n');
             }
             sb.append("Totale ").append(Principale_F24Pdf.Euro(m.totale())).append(" euro\n");
+            sb.append(ComeSiLeggono(m.righiF24()));
             if (m.maggiorazione() && !m.ravvedimento()) {
                 sb.append("\nVersamento entro il ").append(m.righe().get(0).scadenzaLunga().format(GUI_VersamentoF24.FORMATO_DATA))
                         .append(", trenta giorni dopo la scadenza: le somme sono maggiorate dello 0,40% a titolo di interesse corrispettivo.")
@@ -251,8 +275,11 @@ public class GUI_PreparaF24 extends JDialog {
             }
             if (m.ravvedimento()) {
                 if (m.maggiorazione()) {
-                    sb.append("\nIl termine con la maggiorazione dello 0,40% è passato (").append(m.scadenza().format(GUI_VersamentoF24.FORMATO_DATA))
-                            .append("): il ritardo si conta da quel giorno e sanzione e interessi si calcolano sulla somma maggiorata, che resta nel rigo del tributo (Circolare 27/E del 2013).\n");
+                    sb.append("\nIl primo versamento è stato fatto nel termine con la maggiorazione dello 0,40%, scaduto il ").append(m.scadenza().format(GUI_VersamentoF24.FORMATO_DATA))
+                            .append(". Per quello che resta il ritardo si conta da quel giorno, e sanzione e interessi si calcolano sulla somma maggiorata, che sta nel rigo del tributo (Circolare 27/E del 2013).\n");
+                } else if (m.righe().get(0).scadenzaLunga() != null) {
+                    sb.append("\nIl ritardo si conta dalla scadenza ordinaria del ").append(m.scadenza().format(GUI_VersamentoF24.FORMATO_DATA))
+                            .append(", senza la maggiorazione dello 0,40%, perché nel termine lungo non è stato fatto il primo versamento (Circolare 27/E del 2013).\n");
                 }
                 sb.append("\nRavvedimento, versamento il ").append(m.pagamento().format(GUI_VersamentoF24.FORMATO_DATA)).append(":\n");
                 for (Principale_Ravvedimento.Calcolo c : m.calcoli()) {

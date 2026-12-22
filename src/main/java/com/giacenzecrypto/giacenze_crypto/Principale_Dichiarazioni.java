@@ -88,7 +88,10 @@ public final class Principale_Dichiarazioni {
                     .type(AppDialog.DialogType.INFO)
                     .message("L'ultima dichiarazione " + Bozza.Descrizione()
                             + " archiviata il " + uguale.Creata + " ha gli stessi valori, le stesse opzioni e gli stessi errori.")
-                    .details("Puoi aprire i file già archiviati, oppure archiviarne una nuova copia.")
+                    .details("Puoi aprire i file già archiviati, oppure archiviarne una nuova copia."
+                            + (Bozza.Fam == Dichiarazioni.Famiglia.RT || Bozza.Fam == Dichiarazioni.Famiglia.RW
+                            ? "<br>Le risposte date nelle schede Le mie dichiarazioni, Riporti e Versamenti non sono fra i valori confrontati."
+                            + "<br>Se le hai date dopo l'ultima archiviazione, una nuova copia ha nel PDF i righi compilati con quelle risposte." : ""))
                     .action(AppDialog.DialogAction.builder("annulla", "Annulla")
                             .role(AppDialog.ActionRole.SECONDARY).build())
                     .action(AppDialog.DialogAction.builder("nuova", "Archivia una nuova copia")

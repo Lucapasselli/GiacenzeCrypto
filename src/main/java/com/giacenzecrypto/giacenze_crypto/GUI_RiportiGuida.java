@@ -120,13 +120,36 @@ public class GUI_RiportiGuida extends JDialog {
         g.fill = GridBagConstraints.NONE;
         g.anchor = GridBagConstraints.WEST;
         g.insets = new Insets(2, 0, 2, 8);
-        if (d.tipo().Rimborso()) {
+        if (d.tipo().Importo()) {
+            //Un importo da scrivere così com'è: il campo si apre con la proposta del programma, se c'è, e vuoto vuol dire «lo decido dopo»
             Scelte.add(null);
             JTextField importo = new JTextField(9);
-            importo.setToolTipText("Quanto hai chiesto a rimborso nel rigo " + d.tipo().rigoRimborso + " colonna 4, in euro. Zero se non hai chiesto niente, vuoto se lo decidi dopo");
-            if (d.rimborsoNoto() != null) importo.setText(d.rimborsoNoto().toPlainString());
+            if (d.rimborsoNoto() != null) importo.setText(FormatoNumeri.PerCampo(d.rimborsoNoto()));
+            String spiegazione = SpiegazioniRighi.Testo(d.tipo().rigo, d.anno());
+            importo.setToolTipText(SpiegazioniRighi.Html("Importo in euro, zero se non c'è.\nVuoto se lo decidi dopo.\n" + spiegazione));
             Importi.add(importo);
-            p.add(new JLabel("Chiesto a rimborso in " + d.tipo().rigoRimborso + " colonna 4, in euro:"), g);
+            JPanel etichetta = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+            etichetta.add(new JLabel(SpiegazioniRighi.Nome(d.tipo().rigo, d.anno()) + ", in euro:"));
+            etichetta.add(InfoRigo.Icona(SpiegazioniRighi.Nome(d.tipo().rigo, d.anno()), spiegazione));
+            p.add(etichetta, g);
+            g.gridx = 1;
+            g.weightx = 1;
+            g.fill = GridBagConstraints.HORIZONTAL;
+            p.add(importo, g);
+        } else if (d.tipo().Rimborso()) {
+            Scelte.add(null);
+            JTextField importo = new JTextField(9);
+            SpiegazioniRighi.Voce rigo = d.tipo() == Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO ? SpiegazioniRighi.Voce.RX27_COL4 : SpiegazioniRighi.Voce.RX21_COL4;
+            //l'anno della domanda è quello che riceve il riporto: il quadro RX è della dichiarazione dell'anno prima
+            String spiegazione = SpiegazioniRighi.Testo(rigo, d.anno() - 1);
+            importo.setToolTipText(SpiegazioniRighi.Html("Quanto hai chiesto a rimborso nel rigo " + d.tipo().rigoRimborso + " colonna 4, in euro."
+                    + "\nZero se non hai chiesto niente, vuoto se lo decidi dopo.\n" + spiegazione));
+            if (d.rimborsoNoto() != null) importo.setText(FormatoNumeri.PerCampo(d.rimborsoNoto()));
+            Importi.add(importo);
+            JPanel etichetta = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+            etichetta.add(new JLabel("Chiesto a rimborso in " + d.tipo().rigoRimborso + " colonna 4, in euro:"));
+            etichetta.add(InfoRigo.Icona(d.tipo().rigoRimborso + " colonna 4", spiegazione));
+            p.add(etichetta, g);
             g.gridx = 1;
             g.weightx = 1;
             g.fill = GridBagConstraints.HORIZONTAL;
@@ -160,7 +183,7 @@ public class GUI_RiportiGuida extends JDialog {
                     } else if (r == null) {
                         risultato.setText("L'importo non è valido");
                     } else {
-                        String errore = Principale_RiportiGuida.ControllaRimborso(d.credito(), r);
+                        String errore = Principale_RiportiGuida.ControllaRimborso(d.tipo(), d.credito(), r);
                         risultato.setText(errore != null ? errore : d.tipo().rigoRiporto + " " + d.anno() + ": " + Principale_RiportiGuida.Rt45Da(d.credito(), r).toPlainString() + " euro");
                     }
                 }
@@ -180,28 +203,36 @@ public class GUI_RiportiGuida extends JDialog {
         return p;
     }
 
-    /** @return l'importo scritto con la virgola o il punto, {@code null} se non è un numero */
+    /** @return l'importo scritto in formato italiano, {@code null} se non è un numero o è negativo */
     static BigDecimal Leggi(String testo) {
-        try {
-            BigDecimal b = new BigDecimal(testo.trim().replace(',', '.'));
-            return b.signum() < 0 ? null : b;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return FormatoNumeri.LeggiNonNegativo(testo);
     }
 
     private void Conferma() {
         List<Principale_RiportiGuida.Risposta> out = new ArrayList<>();
         for (int i = 0; i < domande.size(); i++) {
             Principale_RiportiGuida.Domanda d = domande.get(i);
-            if (d.tipo().Rimborso()) {
+            if (d.tipo().Importo()) {
                 String testo = Importi.get(i).getText();
                 if (testo.isBlank()) {
                     out.add(new Principale_RiportiGuida.Risposta(d, null, null));
                     continue;
                 }
                 BigDecimal r = Leggi(testo);
-                String errore = r == null ? "L'importo chiesto a rimborso non è un numero." : Principale_RiportiGuida.ControllaRimborso(d.credito(), r);
+                if (r == null) {
+                    Messaggi.WarningMessage("Riporti", "L'importo di " + SpiegazioniRighi.Nome(d.tipo().rigo, d.anno()) + " non è valido.",
+                            "Scrivi un importo uguale o maggiore di zero, per esempio 1.234,56, oppure lascia il campo vuoto se lo decidi dopo.", this);
+                    return;
+                }
+                out.add(new Principale_RiportiGuida.Risposta(d, null, r));
+            } else if (d.tipo().Rimborso()) {
+                String testo = Importi.get(i).getText();
+                if (testo.isBlank()) {
+                    out.add(new Principale_RiportiGuida.Risposta(d, null, null));
+                    continue;
+                }
+                BigDecimal r = Leggi(testo);
+                String errore = r == null ? "L'importo chiesto a rimborso non è valido. Scrivilo per esempio così: 1.234,56." : Principale_RiportiGuida.ControllaRimborso(d.tipo(), d.credito(), r);
                 if (errore != null) {
                     Messaggi.WarningMessage("Riporti", errore, this);
                     return;

@@ -106,6 +106,12 @@ public class DocumentiAiuto {
      */
     public static final String GUIDA_RIGHI_F24 = "guida-righi-crediti-f24.html";
 
+    /**
+     * La scheda «Le mie dichiarazioni»: un riquadro per ogni anno con quello che manca, quello che risulta e quello che resta da
+     * versare, e le domande in parole semplici.
+     */
+    public static final String MIE_DICHIARAZIONI = "le-mie-dichiarazioni.html";
+
     /** Elenco delle novità di ogni versione: pagina sola, non ha una copia in PDF */
     public static final String NOVITA_VERSIONI = "changelog.html";
 
@@ -113,7 +119,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, MIE_DICHIARAZIONI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

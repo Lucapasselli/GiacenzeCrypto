@@ -86,8 +86,8 @@ public class GUI_Riporto extends JDialog {
             Gruppo.setEnabled(false);
             Origine.setText(String.valueOf(iniziale.origine()));
             Origine.setEditable(false);
-            Realizzata.setText(iniziale.realizzata().toPlainString());
-            Riportabile.setText(iniziale.riportabile().toPlainString());
+            Realizzata.setText(FormatoNumeri.PerCampo(iniziale.realizzata()));
+            Riportabile.setText(FormatoNumeri.PerCampo(iniziale.riportabile()));
             Indicata.setSelected(iniziale.indicata());
             Nota.setText(iniziale.nota());
         } else {
@@ -117,17 +117,9 @@ public class GUI_Riporto extends JDialog {
         if (!suggerimento.isEmpty() && c instanceof javax.swing.JComponent jc) jc.setToolTipText(suggerimento);
     }
 
-    /** @return l'importo scritto con la virgola o il punto, ai centesimi, {@code null} se non è un numero maggiore o uguale a zero */
+    /** @return l'importo scritto in formato italiano, ai centesimi, {@code null} se non è un numero maggiore o uguale a zero */
     static BigDecimal LeggiImportoOZero(String testo) {
-        if (testo == null) return null;
-        String t = testo.trim().replace(" ", "").replace(',', '.');
-        if (t.isEmpty()) return null;
-        try {
-            BigDecimal b = new BigDecimal(t).setScale(2, RoundingMode.HALF_UP);
-            return b.signum() >= 0 ? b : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return FormatoNumeri.LeggiNonNegativo(testo);
     }
 
     private Integer LeggiOrigine() {
@@ -146,7 +138,7 @@ public class GUI_Riporto extends JDialog {
             Messaggi.WarningMessage("Minusvalenza", "Servono l'anno e la perdita.", "Scrivi l'anno di origine e la perdita netta dell'anno, poi riprova.", this);
             return;
         }
-        Riportabile.setText(Principale_Riporti.Riportabile((Principale_Riporti.Gruppo) Gruppo.getSelectedItem(), origine, perdita.negate()).toPlainString());
+        Riportabile.setText(FormatoNumeri.PerCampo(Principale_Riporti.Riportabile((Principale_Riporti.Gruppo) Gruppo.getSelectedItem(), origine, perdita.negate())));
     }
 
     private void Conferma() {
@@ -164,7 +156,7 @@ public class GUI_Riporto extends JDialog {
         }
         BigDecimal realizzata = LeggiImportoOZero(Realizzata.getText());
         if (realizzata == null || realizzata.signum() == 0) {
-            Messaggi.WarningMessage("Minusvalenza", "La perdita non è valida.", "Scrivi la perdita netta dell'anno come numero maggiore di zero, per esempio 2500,00.", this);
+            Messaggi.WarningMessage("Minusvalenza", "La perdita non è valida.", "Scrivi la perdita netta dell'anno come numero maggiore di zero, per esempio 2.500,00.", this);
             return;
         }
         BigDecimal riportabile = LeggiImportoOZero(Riportabile.getText());

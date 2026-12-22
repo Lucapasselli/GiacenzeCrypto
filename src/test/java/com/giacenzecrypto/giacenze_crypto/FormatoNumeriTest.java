@@ -41,6 +41,44 @@ class FormatoNumeriTest {
                 "i diciotto decimali di un token non si arrotondano");
     }
 
+    private static void letto(String atteso, String testo) {
+        java.math.BigDecimal v = FormatoNumeri.Leggi(testo);
+        assertTrue(v != null && new java.math.BigDecimal(atteso).compareTo(v) == 0, testo + " letto come " + v);
+    }
+
+    @Test
+    void gliImportiSiLegganoComeSiScrivonoInItalia() {
+        letto("1234.56", "1.234,56");
+        letto("1234.56", "1234,56");
+        letto("1234.56", "1234.56");
+        letto("1234", "1.234");
+        letto("1234567", "1.234.567");
+        letto("1234567.8", "1.234.567,8");
+        letto("0.5", "0,5");
+        letto("0.5", "0.5");
+        letto("12", " 12 € ");
+        letto("1234.56", "1 234,56");
+        letto("0", "0");
+        letto("-1234.5", "-1.234,50");
+        for (String t : new String[] {null, "", "  ", "abc", "1,234", "1.2345", "12.34.56", "0.500", "1.23,45", "1,2,3", "1234.567", "1e3", "--5", "-"}) {
+            assertNull(FormatoNumeri.Leggi(t), String.valueOf(t));
+        }
+        assertNull(FormatoNumeri.LeggiNonNegativo("-1"));
+        assertEquals(0, FormatoNumeri.LeggiNonNegativo("0").signum(), "lo zero è una risposta");
+    }
+
+    /** Un campo riempito dal programma e confermato senza toccarlo deve dare lo stesso importo: 1234.567 letto come migliaia sarebbe un disastro. */
+    @Test
+    void ilTestoDeiCampiSiRileggeIdentico() {
+        for (String t : new String[] {"0", "0.5", "12", "12.30", "1234", "1234.56", "1000000", "-500", "-1234.5"}) {
+            java.math.BigDecimal v = new java.math.BigDecimal(t);
+            assertEquals(0, v.compareTo(FormatoNumeri.Leggi(FormatoNumeri.PerCampo(v))), t);
+        }
+        assertEquals("1234,57", FormatoNumeri.PerCampo(new java.math.BigDecimal("1234.567")));
+        assertEquals("1234", FormatoNumeri.PerCampo(new java.math.BigDecimal("1234.00")));
+        assertEquals("", FormatoNumeri.PerCampo(null));
+    }
+
     @Test
     void cheNonEUnNumero_resta_com_e() {
         for (String t : new String[] {null, "", "  ", "n.d.", "Token senza prezzo", "<html>1</html>", "1,5"}) {

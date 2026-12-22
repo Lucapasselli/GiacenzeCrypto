@@ -347,8 +347,51 @@ class Principale_VersamentiTest {
         var righe = Principale_Versamenti.Calcola(dati(2025, "500", "123", null), List.of(), LocalDate.of(2026, 7, 31));
         var rt = riga(righe, Principale_Versamenti.Voce.SALDO_RT);
         assertEquals(Principale_Versamenti.Stato.SCADUTO, rt.stato());
-        assertTrue(rt.nota().contains("30/07/2026"), rt.nota());
+        assertTrue(rt.nota().contains("dal 30/06/2026") && rt.nota().contains("non è stato versato niente"), rt.nota());
+        assertFalse(rt.termineLungo());
+        //con una parte versata nel termine lungo il ritardo parte da lì
+        var parte = new Principale_Versamenti.Versamento(1, "1715", 2025, LocalDate.of(2026, 7, 20), b("50.20"), "", 0, b("0.20"));
+        rt = riga(Principale_Versamenti.Calcola(dati(2025, "500", "123", null), List.of(parte), LocalDate.of(2026, 7, 31)), Principale_Versamenti.Voce.SALDO_RT);
+        assertTrue(rt.termineLungo());
+        assertEquals(LocalDate.of(2026, 7, 30), rt.decorrenza());
+        assertTrue(rt.nota().contains("dal 30/07/2026"), rt.nota());
+        uguali("73", rt.residuo());
         assertEquals(Principale_Versamenti.Stato.DA_VERSARE, riga(righe, Principale_Versamenti.Voce.SECONDO_ACCONTO).stato());
+    }
+
+    @Test
+    void laMaggiorazioneNonEImpostaVersata() {
+        //primo acconto da 200 versato a luglio con lo 0,40%: 200,80 di cui 0,80
+        var p = new Principale_Versamenti.Versamento(1, "1728", 2025, LocalDate.of(2025, 7, 20), b("200.80"), "", 0, b("0.80"));
+        uguali("200", p.tributo());
+        uguali("200", Principale_Versamenti.AccontiBollo(List.of(p), 2025));
+        //lo stesso importo senza dirlo resta tutto acconto: 200,80 che in dichiarazione è 201
+        var senza = new Principale_Versamenti.Versamento(1, "1728", 2025, LocalDate.of(2025, 7, 20), b("200.80"), "", 0);
+        uguali("200.80", senza.tributo());
+    }
+
+    @Test
+    void unRigoPagatoConLaMaggiorazioneRisultaVersatoENonInCredito() {
+        var p = new Principale_Versamenti.Versamento(1, "1715", 2025, LocalDate.of(2026, 7, 20), b("1004"), "", 0, b("4"));
+        var rt = riga(Principale_Versamenti.Calcola(dati(2025, "500", "1000", null), List.of(p), LocalDate.of(2026, 8, 1)), Principale_Versamenti.Voce.SALDO_RT);
+        assertEquals(Principale_Versamenti.Stato.VERSATO, rt.stato());
+        uguali("0", rt.residuo());
+        uguali("1000", rt.versato());
+    }
+
+    @Test
+    void laMaggiorazionePropostaDipendeDalCodiceEDallaData() {
+        LocalDate luglio = LocalDate.of(2026, 7, 20);
+        uguali("4.00", Principale_Versamenti.MaggiorazioneProposta("1715", 2025, luglio, b("1004"), List.of()));
+        uguali("0.40", Principale_Versamenti.MaggiorazioneProposta("1728", 2026, luglio, b("100.40"), List.of()));
+        uguali("0", Principale_Versamenti.MaggiorazioneProposta("1715", 2025, LocalDate.of(2026, 6, 30), b("1004"), List.of()));
+        uguali("0", Principale_Versamenti.MaggiorazioneProposta("1729", 2026, LocalDate.of(2026, 12, 5), b("1004"), List.of()));
+        //dopo il termine lungo: niente se non si era versato niente, sì se il primo versamento era nel termine lungo
+        LocalDate agosto = LocalDate.of(2026, 8, 10);
+        uguali("0", Principale_Versamenti.MaggiorazioneProposta("1715", 2025, agosto, b("301.20"), List.of()));
+        var primo = new Principale_Versamenti.Versamento(1, "1715", 2025, luglio, b("100.40"), "", 0, b("0.40"));
+        uguali("1.20", Principale_Versamenti.MaggiorazioneProposta("1715", 2025, agosto, b("301.20"), List.of(primo)));
+        uguali("0", Principale_Versamenti.MaggiorazioneProposta("1715", 2025, luglio, null, List.of()));
     }
 
     @Test

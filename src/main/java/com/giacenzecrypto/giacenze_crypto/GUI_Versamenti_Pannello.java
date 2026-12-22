@@ -33,7 +33,7 @@ public class GUI_Versamenti_Pannello extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private static final int COLONNA_ID = 6;
+    private static final int COLONNA_ID = 7;
     private static final int[] COLONNE_IMPORTO_RIEPILOGO = {5, 6, 7};
 
     private final JComboBox<Integer> Anno = new JComboBox<>();
@@ -62,9 +62,10 @@ public class GUI_Versamenti_Pannello extends JPanel {
 
         javax.swing.JTextArea Testo = GUI_Dashboard.TestoACapo("I versamenti con il modello F24 delle imposte sulle cripto-attività di un anno d'imposta."
                 + "\nGli importi partono dalle dichiarazioni archiviate: il bollo è il totale IC del W/RW, l'imposta sostitutiva sulle plusvalenze la scrivi tu dal rigo RT90, quella sui redditi finanziari (per esempio i derivati) dal rigo RT74."
-                + "\nI versamenti già fatti si scrivono qui con la loro data: la scheda li toglie dal dovuto e mostra il residuo."
+                + "\nI versamenti già fatti si scrivono qui con la loro data: la scheda li toglie dal dovuto e mostra il residuo. La maggiorazione dello 0,40% compresa in un versamento non conta come imposta versata."
                 + "\nPer il bollo le colonne 2 e 3 di RW8 (eccedenza della dichiarazione precedente e eccedenza compensata con il modello F24) le scrivi tu: la scheda propone la colonna 2 dal credito dell'anno prima."
-                + "\nNon sono considerati compensazioni nel modello F24, metodo previsionale, rateazione, 730 con sostituto d'imposta e IVAFE."
+                + "\nNon sono considerati compensazioni nel modello F24, metodo previsionale, rateazione, il prospetto 730-3 del modello 730 e IVAFE."
+                + "\nPer sapere che cosa contiene un rigo passa il mouse sul campo o sulla riga della tabella, oppure premi l'icona Info accanto al campo."
                 + "\nLa maggiorazione dello 0,40% entro 30 giorni dalla scadenza e il ravvedimento di un rigo scaduto si calcolano da Prepara l'F24."
                 + "\nLa scheda non scrive nulla nelle dichiarazioni né nei movimenti.");
         JPanel Filtri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -76,18 +77,21 @@ public class GUI_Versamenti_Pannello extends JPanel {
         JButton Guida = Bottone("Guida", "Libro", "Apre il manuale dei versamenti");
         Filtri.add(Guida);
         Filtri.add(new JLabel("   RT90 dichiarato, in euro:"));
-        Rt90.setToolTipText("L'imposta sostitutiva sulle plusvalenze dovuta, come nel rigo RT90 della dichiarazione presentata");
+        Rt90.setToolTipText(SpiegazioniRighi.Html(TestoRt90()));
         Filtri.add(Rt90);
-        JButton SalvaRt90 = Bottone("Salva RT90", "Salva", "Scrive l'importo del rigo RT90 per questo anno, vuoto lo cancella");
+        Filtri.add(InfoRigo.Icona(() -> "Rigo " + SpiegazioniRighi.Nome(SpiegazioniRighi.Voce.RT90, AnnoScelto()), this::TestoRt90));
+        JButton SalvaRt90 = Bottone("Salva RT90", "Salva", "Scrive l'importo del rigo RT90 per questo anno, zero se non c'è imposta da versare, vuoto lo cancella");
         Filtri.add(SalvaRt90);
         JPanel Bollo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         Bollo.add(new JLabel("RW8 colonna 2, in euro:"));
-        Rw8Col2.setToolTipText("L'eccedenza del bollo risultante dalla dichiarazione precedente, come nel rigo RW8 colonna 2");
+        Rw8Col2.setToolTipText(SpiegazioniRighi.Html(SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RW8_COL2, AnnoScelto())));
         Bollo.add(Rw8Col2);
+        Bollo.add(InfoRigo.Icona("RW8 colonna 2", SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RW8_COL2, AnnoScelto())));
         Bollo.add(new JLabel("colonna 3, in euro:"));
-        Rw8Col3.setToolTipText("L'eccedenza del bollo compensata con il modello F24, come nel rigo RW8 colonna 3");
+        Rw8Col3.setToolTipText(SpiegazioniRighi.Html(SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RW8_COL3, AnnoScelto())));
         Bollo.add(Rw8Col3);
-        JButton SalvaRw8 = Bottone("Salva RW8", "Salva", "Scrive le colonne 2 e 3 di RW8 per questo anno, vuote le cancellano");
+        Bollo.add(InfoRigo.Icona("RW8 colonna 3", SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RW8_COL3, AnnoScelto())));
+        JButton SalvaRw8 = Bottone("Salva RW8", "Salva", "Scrive le colonne 2 e 3 di RW8 per questo anno, zero se non c'era un credito, vuote le cancellano");
         Bollo.add(SalvaRw8);
         JButton UsaProposta = Bottone("Usa la proposta", "Conferma", "Scrive come colonna 2 il credito dell'anno prima");
         Bollo.add(UsaProposta);
@@ -99,6 +103,7 @@ public class GUI_Versamenti_Pannello extends JPanel {
         Nord.add(Testo, BorderLayout.NORTH);
         Nord.add(Campi, BorderLayout.CENTER);
         JPanel Info = new JPanel(new GridLayout(2, 1));
+        Fonti.setToolTipText(SpiegazioniRighi.Html(SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RW8_COL1, AnnoScelto())));
         Info.add(Fonti);
         Info.add(Riepilogo);
         Nord.add(Info, BorderLayout.SOUTH);
@@ -120,12 +125,12 @@ public class GUI_Versamenti_Pannello extends JPanel {
         TabellaRighe.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         int[] LarghezzeRighe = {340, 55, 70, 120, 90, 85, 85, 85, 190, 500};
         for (int i = 0; i < LarghezzeRighe.length; i++) TabellaRighe.getColumnModel().getColumn(i).setPreferredWidth(LarghezzeRighe[i]);
-        Tabelle.TooltipHeaderColonne(TabellaRighe, "Riga del modello F24", "Codice tributo da esporre nella sezione Erario",
+        Tabelle.TooltipHeaderColonne(TabellaRighe, "Riga del modello F24. Passa il mouse su una riga per sapere che cosa versa", "Codice tributo da esporre nella sezione Erario",
                 "Anno d'imposta da scrivere nel campo anno di riferimento", "Valore del campo rateazione, vuoto se non si compila",
                 "Scadenza ordinaria, senza maggiorazione dello 0,40% e senza ravvedimento", "Importo dovuto secondo le regole della scheda",
-                "Versamenti scritti qui con quel codice e quell'anno di riferimento", "Dovuto meno versato", "Come sta la riga", "Da dove viene l'importo");
+                "Versamenti scritti qui con quel codice e quell'anno di riferimento, senza la maggiorazione dello 0,40%", "Dovuto meno versato", "Come sta la riga", "Da dove viene l'importo");
 
-        ModelloVersamenti = new DefaultTableModel(new String[]{"Data", "Codice", "Anno rif.", "Importo €", "Nota", "Quietanza", "Id"}, 0) {
+        ModelloVersamenti = new DefaultTableModel(new String[]{"Data", "Codice", "Anno rif.", "Importo €", "Di cui 0,40% €", "Nota", "Quietanza", "Id"}, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -133,16 +138,17 @@ public class GUI_Versamenti_Pannello extends JPanel {
 
             @Override
             public Class<?> getColumnClass(int c) {
-                return c == 3 ? BigDecimal.class : String.class;
+                return c == 3 || c == 4 ? BigDecimal.class : String.class;
             }
         };
         TabellaVersamenti = Tabella(ModelloVersamenti);
         TabellaVersamenti.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         TabellaVersamenti.removeColumn(TabellaVersamenti.getColumnModel().getColumn(COLONNA_ID));
-        int[] LarghezzeVersamenti = {90, 60, 70, 100, 520, 150};
+        int[] LarghezzeVersamenti = {90, 60, 70, 100, 100, 480, 150};
         for (int i = 0; i < LarghezzeVersamenti.length; i++) TabellaVersamenti.getColumnModel().getColumn(i).setPreferredWidth(LarghezzeVersamenti[i]);
+        SpiegazioniCelle(TabellaRighe);
         Tabelle.TooltipHeaderColonne(TabellaVersamenti, "Giorno del versamento", "Codice tributo del modello F24", "Anno di riferimento del versamento",
-                "Importo versato", "Nota scritta dall'utente", "Documento della quietanza, se collegato", null);
+                "Tutto l'importo versato con quel codice", "Quanto dell'importo è la maggiorazione dello 0,40%, che non conta come tributo versato", "Nota scritta dall'utente", "Documento della quietanza, se collegato", null);
 
         //I righi sono sempre cinque: la tabella prende lo spazio che serve, il resto va ai versamenti
         JPanel Centro = new JPanel(new BorderLayout(0, 8));
@@ -181,6 +187,40 @@ public class GUI_Versamenti_Pannello extends JPanel {
             if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) Ricarica();
         });
         Icone.AdattaIconeAlTema(this);
+    }
+
+    /** La spiegazione dell'RT90 con il nome del rigo dell'anno scelto (RT39 per il 2023) e il codice con cui si versa. */
+    private String TestoRt90() {
+        return SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RT90, AnnoScelto());
+    }
+
+    /**
+     * Nella tabella dei righi il passaggio del mouse spiega la cella: il codice tributo e la voce dicono che cosa si versa, l'anno e
+     * la rateazione come si compilano quei campi, la nota si legge per intero.
+     */
+    private static void SpiegazioniCelle(JTable t) {
+        t.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int r = t.rowAtPoint(e.getPoint()), c = t.columnAtPoint(e.getPoint());
+                if (r < 0 || c < 0) {
+                    t.setToolTipText(null);
+                    return;
+                }
+                int mr = t.convertRowIndexToModel(r), mc = t.convertColumnIndexToModel(c);
+                Object codice = t.getModel().getValueAt(mr, 1);
+                String testo = switch (mc) {
+                    case 0, 1 -> SpiegazioniRighi.Codice(codice == null ? null : codice.toString());
+                    case 2 -> SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.ANNO_RIFERIMENTO, 0);
+                    case 3 -> SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.RATEAZIONE, 0);
+                    default -> {
+                        Object v = t.getModel().getValueAt(mr, mc);
+                        yield v == null || v.toString().isBlank() ? null : v.toString();
+                    }
+                };
+                t.setToolTipText(SpiegazioniRighi.Html(testo));
+            }
+        });
     }
 
     private static JButton Bottone(String Testo, String Icona, String Suggerimento) {
@@ -245,10 +285,11 @@ public class GUI_Versamenti_Pannello extends JPanel {
         try {
             int anno = AnnoScelto();
             BigDecimal rt90 = VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT90, anno);
-            Rt90.setText(rt90 == null ? "" : rt90.toPlainString());
+            Rt90.setText(FormatoNumeri.PerCampo(rt90));
+            Rt90.setToolTipText(SpiegazioniRighi.Html(TestoRt90()));
             Principale_Versamenti.Dati dati = Principale_Versamenti.LeggiDati(anno, rt90);
-            Rw8Col2.setText(dati.rw8Colonna2() == null ? "" : dati.rw8Colonna2().toPlainString());
-            Rw8Col3.setText(dati.rw8Colonna3() == null ? "" : dati.rw8Colonna3().toPlainString());
+            Rw8Col2.setText(FormatoNumeri.PerCampo(dati.rw8Colonna2()));
+            Rw8Col3.setText(FormatoNumeri.PerCampo(dati.rw8Colonna3()));
             Fonti.setText("Dichiarazioni usate: W/RW " + anno + " " + dati.fonteRW() + ", T/RT " + anno + " " + dati.fonteRT()
                     + (dati.rw8Colonna1() == null ? "" : ". RW8 colonna 1 (totale IC): " + dati.rw8Colonna1().toPlainString() + " euro"));
             List<Principale_Versamenti.Versamento> tutti = VersamentiF24.Leggi();
@@ -280,7 +321,7 @@ public class GUI_Versamenti_Pannello extends JPanel {
                 if (!dellAnno) continue;
                 Mostrati.add(v);
                 ModelloVersamenti.addRow(new Object[]{v.data().format(GUI_VersamentoF24.FORMATO_DATA), v.codice(), v.annoRiferimento(),
-                    v.importo(), v.nota(), v.documento() > 0 ? "Documento " + v.documento() : "", v.id()});
+                    v.importo(), v.maggiorazione(), v.nota(), v.documento() > 0 ? "Documento " + v.documento() : "", v.id()});
             }
         } finally {
             InRiempimento = false;
@@ -288,12 +329,11 @@ public class GUI_Versamenti_Pannello extends JPanel {
     }
 
     private void SalvaRt90() {
-        String t = Rt90.getText().trim();
         BigDecimal valore = null;
-        if (!t.isEmpty()) {
-            valore = GUI_VersamentoF24.LeggiImporto(t);
+        if (!Rt90.getText().isBlank()) {
+            valore = FormatoNumeri.LeggiNonNegativo(Rt90.getText());
             if (valore == null) {
-                Messaggi.WarningMessage("Versamenti", "L'importo del rigo RT90 non è valido.", "Scrivi un importo maggiore di zero oppure lascia il campo vuoto per cancellarlo.", Proprietario());
+                Messaggi.WarningMessage("Versamenti", "L'importo del rigo RT90 non è valido.", "Scrivi un importo uguale o maggiore di zero, per esempio 1.234, oppure lascia il campo vuoto per cancellarlo.", Proprietario());
                 return;
             }
             //Il rigo RT90 è in unità di euro come tutta la dichiarazione
@@ -318,11 +358,10 @@ public class GUI_Versamenti_Pannello extends JPanel {
         PropostaRw8.setText("<html>" + UltimaProposta.nota().replace("&", "&amp;").replace("<", "&lt;") + "</html>");
     }
 
-    /** @return {@code null} se il testo non è un importo valido, zero per un campo vuoto, altrimenti l'importo in unità di euro */
+    /** @return {@code null} se il testo non è un importo valido, zero per un campo vuoto, altrimenti l'importo (anche zero) in unità di euro */
     private static BigDecimal ImportoCampo(JTextField campo) {
-        String t = campo.getText().trim();
-        if (t.isEmpty()) return BigDecimal.ZERO;
-        BigDecimal v = GUI_VersamentoF24.LeggiImporto(t);
+        if (campo.getText().isBlank()) return BigDecimal.ZERO;
+        BigDecimal v = FormatoNumeri.LeggiNonNegativo(campo.getText());
         return v == null ? null : v.setScale(0, RoundingMode.HALF_UP);
     }
 
@@ -330,7 +369,7 @@ public class GUI_Versamenti_Pannello extends JPanel {
         boolean col2Vuota = Rw8Col2.getText().trim().isEmpty(), col3Vuota = Rw8Col3.getText().trim().isEmpty();
         BigDecimal c2 = ImportoCampo(Rw8Col2), c3 = ImportoCampo(Rw8Col3);
         if (c2 == null || c3 == null) {
-            Messaggi.WarningMessage("Versamenti", "Un importo di RW8 non è valido.", "Scrivi un importo maggiore di zero oppure lascia il campo vuoto per cancellarlo.", Proprietario());
+            Messaggi.WarningMessage("Versamenti", "Un importo di RW8 non è valido.", "Scrivi un importo uguale o maggiore di zero, per esempio 1.234, oppure lascia il campo vuoto per cancellarlo.", Proprietario());
             return;
         }
         int anno = AnnoScelto();
@@ -402,7 +441,7 @@ public class GUI_Versamenti_Pannello extends JPanel {
     private void Nuovo() {
         GUI_VersamentoF24.Risultato r = new GUI_VersamentoF24(Proprietario(), AnnoScelto(), null).Mostra();
         if (r == null) return;
-        if (VersamentiF24.Aggiungi(r.codice(), r.annoRiferimento(), r.data(), r.importo(), r.nota(), r.documento()) < 0) {
+        if (VersamentiF24.Aggiungi(r.codice(), r.annoRiferimento(), r.data(), r.importo(), r.maggiorazione(), r.nota(), r.documento()) < 0) {
             Messaggi.WarningMessage("Versamenti", "Il versamento non si è potuto salvare.", "Riprova dopo aver controllato che il database sia aperto.", Proprietario());
         }
         Ricarica();
@@ -413,7 +452,7 @@ public class GUI_Versamenti_Pannello extends JPanel {
         if (v == null) return;
         GUI_VersamentoF24.Risultato r = new GUI_VersamentoF24(Proprietario(), AnnoScelto(), v).Mostra();
         if (r == null) return;
-        if (!VersamentiF24.Modifica(v.id(), r.codice(), r.annoRiferimento(), r.data(), r.importo(), r.nota(), r.documento())) {
+        if (!VersamentiF24.Modifica(v.id(), r.codice(), r.annoRiferimento(), r.data(), r.importo(), r.maggiorazione(), r.nota(), r.documento())) {
             Messaggi.WarningMessage("Versamenti", "Il versamento non si è potuto salvare.", "Riprova dopo aver controllato che il database sia aperto.", Proprietario());
         }
         Ricarica();
@@ -431,7 +470,9 @@ public class GUI_Versamenti_Pannello extends JPanel {
                 .action(AppDialog.DialogAction.builder("elimina", "Elimina").role(AppDialog.ActionRole.PRIMARY).build())
                 .showDialog();
         if (r == null || !r.isAction("elimina")) return;
-        VersamentiF24.Elimina(v.id());
+        if (!VersamentiF24.Elimina(v.id())) {
+            Messaggi.WarningMessage("Versamenti", "Il versamento non si è potuto eliminare.", "Riprova dopo aver controllato che il database sia aperto.", Proprietario());
+        }
         Ricarica();
     }
 

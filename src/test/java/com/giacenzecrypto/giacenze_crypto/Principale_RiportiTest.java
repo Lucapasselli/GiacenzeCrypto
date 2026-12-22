@@ -421,6 +421,7 @@ class Principale_RiportiTest {
         //2025: risultato 1000, RT88 1000, RT89 260. RT45 scritto 400: se ne usano 260, RT90 0, restano 140 di credito
         List<Dichiarazioni.Dichiarazione> elenco = List.of(rt("2025", "1000", null, true, "2026-06-01 10:00:00"));
         Principale_Riporti.PropostaRt45 p = Principale_Riporti.ProponiRt45(2026, elenco, List.of(), List.of(), d("400"));
+        assertTrue(p.nota().contains("nel modulo del 2026 il rigo RT112 non ha la colonna"), p.nota());
         assertEquals(0, d("140").compareTo(p.importo()), String.valueOf(p.importo()));
         assertFalse(p.daConfermare());
         assertTrue(p.nota().contains("RX21") && p.nota().contains("modello F24"), p.nota());
@@ -451,5 +452,18 @@ class Principale_RiportiTest {
         List<Principale_Riporti.Utilizzo> usi = List.of(new Principale_Riporti.Utilizzo(1, 7, 2025, d("500"), ""));
         List<Dichiarazioni.Dichiarazione> elenco = List.of(rt("2025", "1000", null, true, "2026-06-01 10:00:00"));
         assertEquals(0, d("270").compareTo(Principale_Riporti.ProponiRt45(2026, elenco, minus, usi, d("400")).importo()));
+    }
+
+    @Test
+    void laProvenienzaCambiaSoloSeCambiaUnImportoOSiToglieLIndicazione() {
+        Principale_Riporti.Minusvalenza letta = new Principale_Riporti.Minusvalenza(1, CR, 2025, d("500"), d("500"), false,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, "");
+        assertEquals(Principale_Riporti.PROVENIENZA_DICHIARAZIONE, Principale_Riporti.ProvenienzaDopoModifica(letta, d("500.00"), d("500"), true));
+        assertEquals(Principale_Riporti.PROVENIENZA_DICHIARAZIONE, Principale_Riporti.ProvenienzaDopoModifica(letta, d("500"), d("500"), false),
+                "ha cambiato solo la nota: la conferma si chiede ancora");
+        assertEquals(Principale_Riporti.PROVENIENZA_MANUALE, Principale_Riporti.ProvenienzaDopoModifica(letta, d("600"), d("500"), true));
+        Principale_Riporti.Minusvalenza indicata = new Principale_Riporti.Minusvalenza(1, CR, 2025, d("500"), d("500"), true,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, "");
+        assertEquals(Principale_Riporti.PROVENIENZA_RISPOSTA, Principale_Riporti.ProvenienzaDopoModifica(indicata, d("500"), d("500"), false));
     }
 }

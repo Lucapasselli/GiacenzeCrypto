@@ -410,11 +410,11 @@ final class Principale_ReportHtml_Dati {
         Principale_ReportHtml.Tabella p = new Principale_ReportHtml.Tabella("versamenti-fatti", "Versamenti registrati");
         p.colonna(Principale_ReportHtml.Colonna.Testo("Codice tributo")).colonna(Principale_ReportHtml.Colonna.Numero("Anno di riferimento"))
                 .colonna(Principale_ReportHtml.Colonna.Testo("Data")).colonna(Principale_ReportHtml.Colonna.Somma("Importo (euro)"))
-                .colonna(Principale_ReportHtml.Colonna.Testo("Nota"));
+                .colonna(Principale_ReportHtml.Colonna.Somma("Di cui maggiorazione 0,40% (euro)")).colonna(Principale_ReportHtml.Colonna.Testo("Nota"));
         for (Principale_Versamenti.Versamento v : registrati) {
             if (v.annoRiferimento() == anno || v.annoRiferimento() == anno + 1) {
                 p.riga(v.codice(), String.valueOf(v.annoRiferimento()), v.data() == null ? "" : v.data().format(FMT_DATA), Euro(v.importo()),
-                        v.nota() == null ? "" : v.nota());
+                        v.maggiorazione() == null ? "" : Euro(v.maggiorazione()), v.nota() == null ? "" : v.nota());
             }
         }
         if (!p.righe.isEmpty()) {

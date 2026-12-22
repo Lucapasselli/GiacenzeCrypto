@@ -113,6 +113,7 @@ public final class RiportiFiscali {
                 }
                 return esistente;
             }
+            VersamentiF24.AllineaContatore(c, "RIPORTI_MINUSVALENZE");
             try (PreparedStatement ps = c.prepareStatement("INSERT INTO RIPORTI_MINUSVALENZE (Realizzata, Riportabile, Indicata, Provenienza, Nota, Origine, Gruppo) "
                     + "VALUES (?, ?, ?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS)) {
                 Imposta(ps, m);
@@ -167,6 +168,8 @@ public final class RiportiFiscali {
         boolean autoCommit = true;
         try {
             autoCommit = c.getAutoCommit();
+            //prima della transazione, che un ALTER TABLE chiuderebbe
+            VersamentiF24.AllineaContatore(c, "RIPORTI_UTILIZZI");
             c.setAutoCommit(false);
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM RIPORTI_UTILIZZI WHERE Anno = ?")) {
                 ps.setInt(1, anno);

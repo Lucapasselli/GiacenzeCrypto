@@ -266,22 +266,23 @@ class Principale_F24PdfTest {
     }
 
     @Test
-    void dopoIlTermineConLaMaggiorazioneIlRavvedimentoPartePerOgnunoDalTermineLungo() {
-        LocalDate giorno = LocalDate.of(2026, 8, 10);   // 11 giorni dopo il 30 luglio
+    void senzaNessunVersamentoIlRavvedimentoParteDallaScadenzaOrdinariaSenzaMaggiorazione() {
+        LocalDate giorno = LocalDate.of(2026, 8, 10);   // 41 giorni dopo il 30 giugno, 11 dopo il 30 luglio
         var prep = Principale_Versamenti.PreparaModelli(righe(dati("500", "5000"), giorno), giorno, false);
-        //Di luglio, anno 2025: 1715 e 1727 con la somma maggiorata (5020 e 502). Sanzione 5020 x 11 / 1200 = 46,02 e 502 x 11 / 1200 = 4,60,
-        //interessi 2,42 e 0,24. Il 1728 (anno 2026, 200,80) ha interessi di 0,10 euro: sotto il minimo, non entra. Il 1729 è nei termini
+        //Non si è versato niente: vale la data naturale di scadenza (Circolare 27/E del 2013). Anno 2025: 1715 da 5000 e 1727 da 500.
+        //Sanzione 5000 / 72 = 69,44 e 500 / 72 = 6,94, interessi all'1,6% per 41 giorni 8,99 e 0,90.
+        //Il 1728 (anno 2026, 200) ha interessi di 0,36 euro: sotto il minimo, non entra. Il 1729 è nei termini
         assertEquals(2, prep.modelli().size());
         var rav = prep.modelli().get(0);
         assertTrue(rav.ravvedimento());
-        assertTrue(rav.maggiorazione());
-        assertEquals(LocalDate.of(2026, 7, 30), rav.scadenza(), "il ritardo si conta dal termine con la maggiorazione");
+        assertFalse(rav.maggiorazione());
+        assertEquals(LocalDate.of(2026, 6, 30), rav.scadenza(), "il ritardo si conta dalla scadenza ordinaria");
         assertEquals(List.of("1715", "1727", "8945", "1945"), rav.righiF24().stream().map(Principale_Versamenti.RigoF24::codice).toList());
-        uguali("5020.00", rav.righiF24().get(0).importo());
-        uguali("502.00", rav.righiF24().get(1).importo());
-        uguali("50.62", rav.sanzione());
-        uguali("2.66", rav.interessi());
-        uguali("5575.28", rav.totale());
+        uguali("5000.00", rav.righiF24().get(0).importo());
+        uguali("500.00", rav.righiF24().get(1).importo());
+        uguali("76.38", rav.sanzione());
+        uguali("9.89", rav.interessi());
+        uguali("5586.27", rav.totale());
         assertEquals(2025, rav.righiF24().get(2).annoRiferimento(), "sanzione e interessi hanno l'anno d'imposta del tributo");
         assertEquals("", rav.righiF24().get(2).rateazione());
         assertEquals(1, prep.escluse().size());
@@ -290,18 +291,59 @@ class Principale_F24PdfTest {
         assertFalse(prep.modelli().get(1).ravvedimento());
     }
 
+    /** L'esempio della Circolare 27/E del 2013, con i suoi importi: 400 euro dovuti, 100,40 versati nel termine lungo, restano 301,20. */
+    @Test
+    void chiVersaUnaParteNelTermineLungoContaIlRitardoDaLiSullaSommaMaggiorata() {
+        LocalDate giorno = LocalDate.of(2026, 8, 10);
+        var versato = new Principale_Versamenti.Versamento(1, "1715", 2025, LocalDate.of(2026, 7, 20), new BigDecimal("100.40"), "", 0, new BigDecimal("0.40"));
+        var prep = Principale_Versamenti.PreparaModelli(Principale_Versamenti.Calcola(dati(null, "400"), List.of(versato), giorno), giorno, true);
+        var rav = prep.modelli().get(0);
+        assertTrue(rav.ravvedimento() && rav.maggiorazione());
+        assertEquals(LocalDate.of(2026, 7, 30), rav.scadenza());
+        uguali("301.20", rav.righiF24().get(0).importo());
+        uguali("2.76", rav.sanzione());    // 301,20 x 11 / 1200
+        uguali("0.15", rav.interessi());   // 301,20 x 1,6 x 11 / 36500
+    }
+
+    @Test
+    void chiVersaUnaParteEntroLaScadenzaOrdinariaContaIlRitardoDaLiSenzaMaggiorazione() {
+        LocalDate giorno = LocalDate.of(2026, 8, 10);
+        var versato = new Principale_Versamenti.Versamento(1, "1715", 2025, LocalDate.of(2026, 6, 30), new BigDecimal("100"), "", 0);
+        var prep = Principale_Versamenti.PreparaModelli(Principale_Versamenti.Calcola(dati(null, "400"), List.of(versato), giorno), giorno, true);
+        var rav = prep.modelli().get(0);
+        assertFalse(rav.maggiorazione());
+        assertEquals(LocalDate.of(2026, 6, 30), rav.scadenza());
+        uguali("300.00", rav.righiF24().get(0).importo());
+        uguali("4.17", rav.sanzione());    // 300 / 72
+    }
+
+    @Test
+    void seIlPdfNonRiesceIlFileCheCEraRestaComEra() throws Exception {
+        File dest = tempDir.resolve("esistente.pdf").toFile();
+        java.nio.file.Files.writeString(dest.toPath(), "il modello di prima");
+        var troppoLungo = new Principale_F24Pdf.Contribuente("", "Prova", "Prova", null, "", "", "", "", "", "Via di una strada dal nome lunghissimo ".repeat(6));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Principale_F24Pdf.Scrivi(MODULO, dest, troppoLungo,
+                List.of(new Principale_Versamenti.RigoF24("1715", "", 2025, new BigDecimal("100"), ""))));
+        assertTrue(e.getMessage().contains("L'indirizzo"), e.getMessage());
+        assertFalse(e.getMessage().contains("lunghissimo"), "il messaggio non porta il dato dell'utente");
+        assertEquals("il modello di prima", java.nio.file.Files.readString(dest.toPath()));
+        try (var s = java.nio.file.Files.list(tempDir)) {
+            assertTrue(s.noneMatch(p -> p.getFileName().toString().endsWith(".tmp")), "nessun file provvisorio rimasto");
+        }
+    }
+
     @Test
     void conLaCasellaDelSottoMinimoEntraAncheIlRigoPiccolo() {
         LocalDate giorno = LocalDate.of(2026, 8, 10);
         var prep = Principale_Versamenti.PreparaModelli(righe(dati("500", "5000"), giorno), giorno, true);
-        //tre modelli: luglio 2025, luglio 2026 (il 1728) e novembre
+        //tre modelli: anno 2025, anno 2026 (il 1728) e novembre
         assertEquals(3, prep.modelli().size());
         var rav2026 = prep.modelli().get(1);
         assertTrue(rav2026.ravvedimento());
         assertEquals(List.of("1728", "8945", "1945"), rav2026.righiF24().stream().map(Principale_Versamenti.RigoF24::codice).toList());
-        uguali("200.80", rav2026.righiF24().get(0).importo());
-        uguali("1.84", rav2026.sanzione());   // 200,80 x 11 / 1200
-        uguali("0.10", rav2026.interessi());  // 200,80 x 1,6 x 11 / 36500
+        uguali("200.00", rav2026.righiF24().get(0).importo());
+        uguali("2.78", rav2026.sanzione());   // 200 / 72
+        uguali("0.36", rav2026.interessi());  // 200 x 1,6 x 41 / 36500
         assertTrue(prep.escluse().isEmpty());
     }
 
@@ -322,7 +364,7 @@ class Principale_F24PdfTest {
     @Test
     void sanzioneESoloInteressiSottoMinimoEscludonoTuttoIlModello() {
         LocalDate giorno = LocalDate.of(2026, 8, 10);
-        //un solo tributo di 123 euro (123,49 maggiorato): sanzione 1,13, interessi 0,06
+        //un solo tributo di 123 euro: sanzione 1,71, interessi 0,22
         var prep = Principale_Versamenti.PreparaModelli(righe(dati(null, "123"), giorno), giorno, false);
         assertTrue(prep.modelli().isEmpty());
         assertTrue(prep.escluse().stream().anyMatch(e -> e.riga().voce().codice.equals("1715") && e.motivo().contains("Gli interessi")), prep.escluse().toString());
@@ -346,7 +388,7 @@ class Principale_F24PdfTest {
         Principale_F24Pdf.Scrivi(MODULO, dest, CONTRIBUENTE, rav.righiF24());
         String t = testo(dest, 1);
         assertTrue(t.contains("1715") && t.contains("1727") && t.contains("8945") && t.contains("1945"), t);
-        assertTrue(t.contains("5575"), t);
+        assertTrue(t.contains("5586"), t);
     }
 
     @Test

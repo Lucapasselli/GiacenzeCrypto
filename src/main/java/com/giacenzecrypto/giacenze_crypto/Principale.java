@@ -586,9 +586,22 @@ private static final long serialVersionUID = 3L;
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, ArchivioDichiarazioni) + 1);
         //Dichiarazioni, scheda "Versamenti" (scritta a mano, informativa): i righi del modello F24 delle imposte sulle cripto-attività, i
         //versamenti già fatti e il residuo (17/12/2026). Legge le dichiarazioni archiviate, non scrive nulla nei movimenti
+        //Dichiarazioni, scheda "Le mie dichiarazioni" (scritta a mano): un riquadro per anno con quello che manca, che risulta e che
+        //resta da versare, per chi non conosce i righi (21/12/2026). Scrive solo le risposte, negli stessi posti di Riporti e Versamenti
+        Dichiarazioni_MieDichiarazioni_Pannello = new GUI_MieDichiarazioni_Pannello(
+                anno -> {
+                    Dichiarazioni_Versamenti_Pannello.ImpostaAnno(anno);
+                    SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Versamenti_Pannello);
+                },
+                anno -> {
+                    Dichiarazioni_Riporti_Pannello.ImpostaAnno(anno);
+                    SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Riporti_Pannello);
+                });
+        Dichiarazioni_TabbedPane.insertTab("Le mie dichiarazioni", null, Dichiarazioni_MieDichiarazioni_Pannello, null,
+                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello) + 1);
         Dichiarazioni_Versamenti_Pannello = new GUI_Versamenti_Pannello();
         Dichiarazioni_TabbedPane.insertTab("Versamenti", null, Dichiarazioni_Versamenti_Pannello, null,
-                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello) + 1);
+                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_MieDichiarazioni_Pannello) + 1);
         //Dichiarazioni, scheda "Riporti" (scritta a mano, informativa): le minusvalenze cripto da riportare per quattro anni e il loro uso
         //(18/12/2026). Legge le dichiarazioni archiviate, non scrive nulla nei movimenti né nelle dichiarazioni
         Dichiarazioni_Riporti_Pannello = new GUI_Riporti_Pannello();
@@ -10950,6 +10963,13 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     //Scheda "Giustificativi acquisti" di Dichiarazioni, aggiunta nel costruttore dopo initComponents
     private GUI_Giustificativi_Pannello Dichiarazioni_Giustificativi_Pannello;
     //Scheda "Versamenti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei giustificativi
+    private GUI_MieDichiarazioni_Pannello Dichiarazioni_MieDichiarazioni_Pannello;
+    //I righi che i PDF dei quadri compilano con le risposte (Principale_RighiStampa), calcolati prima dell'archiviazione e validi solo
+    //mentre si scrivono i PDF di quella archiviazione: null fuori da lì
+    private Principale_RighiStampa.Rt RT_RighiStampa;
+    private Principale_RighiStampa.Rx RT_RxStampa;
+    private Principale_RighiStampa.Rw8 RW_RighiStampa;
+    private Principale_RighiStampa.Rx RW_RxStampa;
     private GUI_Versamenti_Pannello Dichiarazioni_Versamenti_Pannello;
     //Scheda "Riporti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei versamenti
     private GUI_Riporti_Pannello Dichiarazioni_Riporti_Pannello;
@@ -14387,6 +14407,18 @@ if (result.isAction("delete-all")) {
         Dichiarazioni.Dichiarazione bozza = RW_BozzaDichiarazione(AnnoDiCompetenza);
         //Il dato sul credito del bollo dell'anno prima che il programma non puo' avere si chiede prima e si scrive solo se l'archiviazione riesce
         java.util.List<Principale_RiportiGuida.Risposta> risposteBollo = Principale_RiportiGuida.ChiediPrimaDiArchiviareRw(this, bozza);
+        //Le colonne 2-6 di RW8 e il rigo RX27 che il PDF del RW compila con le risposte, comprese quelle appena date
+        try {
+            int annoStampa = Integer.parseInt(AnnoDiCompetenza);
+            Principale_MieDichiarazioni.Dati datiStampa = Principale_MieDichiarazioni.ConBozzaERisposte(
+                    Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now()), bozza, risposteBollo);
+            RW_RighiStampa = Principale_RighiStampa.CalcolaRw8(annoStampa, datiStampa);
+            RW_RxStampa = Principale_RighiStampa.CalcolaRx(annoStampa, datiStampa, null, RW_RighiStampa);
+        } catch (RuntimeException ex) {
+            LoggerGC.ScriviErrore(ex);
+            RW_RighiStampa = null;
+            RW_RxStampa = null;
+        }
         String fileW = "Quadro_W_" + AnnoDiCompetenza + ".pdf";
         String fileRW = "Quadro_RW_" + AnnoDiCompetenza + ".pdf";
         String fileExcel = "Dettaglio_RW_" + AnnoDiCompetenza + ".xlsx";
@@ -14405,6 +14437,8 @@ if (result.isAction("delete-all")) {
             Principale_ReportHtml_Dati.ScriviSenzaBloccare(cartella, bozza, null);
         }, ApriExcel ? fileExcel : apriW ? fileW : fileRW, this);
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        RW_RighiStampa = null;
+        RW_RxStampa = null;
         if (archiviataRW != null) {
             Principale_RiportiGuida.ScriviDopoArchiviazioneRw(this, risposteBollo);
         }
@@ -14571,6 +14605,7 @@ if (result.isAction("delete-all")) {
             String AnnoDiCompetenza=RW_Anno_ComboBox.getSelectedItem().toString();
             int anno=Integer.parseInt(AnnoDiCompetenza);
             Stampe stampa=new Stampe(Percorso);
+            if (!stampaW && RW_RighiStampa != null && RW_RighiStampa.anno() == anno) stampa.ImpostaRighiRW8(RW_RighiStampa);
             String quadroScelto = stampaW ? "QUADRO W" : "QUADRO RW";
             //String piede="Stampa generata da "+this.getTitle()+"  - https://sourceforge.net/projects/giacenze-crypto-com";
             //Veste grafica del report : sostituisce Piede(), che stamperebbe anche sulla copertina.
@@ -14794,6 +14829,7 @@ if (result.isAction("delete-all")) {
                                         
                                         testo = NoteCompilazione.Testo(NoteCompilazione.RW8, AnnoDiCompetenza);
                     stampa.AggiungiHtml(testo);                     
+                    if (RW_RighiStampa != null && RW_RighiStampa.anno() == anno) stampa.AggiungiHtml(Principale_RighiStampa.NoteHtml(RW_RighiStampa.note()));
                     
                     stampa.NuovaPagina();
                     
@@ -14801,6 +14837,12 @@ if (result.isAction("delete-all")) {
                  // String testo;
                     testo = NoteCompilazione.Testo(NoteCompilazione.RW, AnnoDiCompetenza);
                     stampa.AggiungiHtml(testo);
+                    //Il rigo RX27 del quadro RX, sul modulo dell'anno (21/12/2026)
+                    if (RW_RxStampa != null && RW_RxStampa.anno() == anno && RW_RxStampa.Presente() && Principale_RighiStampa.ModuloRx(anno) != null) {
+                        stampa.NuovaPagina();
+                        stampa.ContestoPagina("Quadro RX - anno "+AnnoDiCompetenza, false);
+                        stampa.AggiungiRX(VarStatiche.getPathImmagini() + Principale_RighiStampa.ModuloRx(anno), RW_RxStampa, RW_RxStampa.note());
+                    }
           } // fine if (!stampaW) : blocco Quadro RW (punto 5)
 
                     stampa.NuovaPagina();
@@ -19360,6 +19402,18 @@ if (erroreScelto != null) {
         //I dati dei riporti che il programma non puo' avere si chiedono prima, ma si scrivono solo se l'archiviazione riesce
         //(la guida non tocca la bozza ne' i totali archiviati)
         java.util.List<Principale_RiportiGuida.Risposta> risposteRiporti = Principale_RiportiGuida.ChiediPrimaDiArchiviare(this, bozza);
+        //I righi che il PDF del RT compila con le risposte, comprese quelle appena date (si scrivono solo dopo l'archiviazione)
+        try {
+            Principale_MieDichiarazioni.Dati datiStampa = Principale_MieDichiarazioni.ConBozzaERisposte(
+                    Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now()), bozza, risposteRiporti);
+            RT_RighiStampa = Principale_RighiStampa.CalcolaRT(Anno, datiStampa);
+            RT_RxStampa = Principale_RighiStampa.CalcolaRx(Anno, datiStampa, RT_RighiStampa, null);
+        } catch (RuntimeException ex) {
+            //i righi in più non devono fermare l'archiviazione: senza, il PDF resta com'era
+            LoggerGC.ScriviErrore(ex);
+            RT_RighiStampa = null;
+            RT_RxStampa = null;
+        }
 
         String[] intestazione = new String[m.getColumnCount()];
         Object[] riga = new Object[m.getColumnCount()];
@@ -19399,6 +19453,8 @@ if (erroreScelto != null) {
             Principale_ReportHtml_Dati.ScriviSenzaBloccare(cartella, bozza, quadratura);
         }, ApriExcel ? fileExcel : apriT ? fileT : fileRT, this);
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        RT_RighiStampa = null;
+        RT_RxStampa = null;
         if (archiviataRT != null) {
             Principale_RiportiGuida.ScriviDopoArchiviazione(this, bozza, risposteRiporti);
         }
@@ -19605,6 +19661,7 @@ if (erroreScelto != null) {
                                 Principale_RT_Derivati.PerditeAnniPrecedenti(String.valueOf(Anno)), QuadroT);
 
             Stampe stampa=new Stampe(Percorso);
+            if (!QuadroT && RT_RighiStampa != null && RT_RighiStampa.anno() == Anno) stampa.ImpostaRighiRT(RT_RighiStampa);
             String AnnoDiCompetenza=String.valueOf(Anno);
             String quadro = QuadroT ? "T" : "RT";
             String piede="Stampa generata da "+VarStatiche.Titolo+VarStatiche.RiferimentoStampe()+"                        REPORT x QUADRO "+quadro+" Anno "+AnnoDiCompetenza;
@@ -19647,6 +19704,7 @@ if (erroreScelto != null) {
             String NotaSoglia = Principale_Riporti.NotaSogliaPdf(Anno);
             if (!NotaSoglia.isEmpty()) stampa.AggiungiHtml(NotaSoglia);
             if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
+            if (RT_RighiStampa != null && RT_RighiStampa.anno() == Anno) stampa.AggiungiHtml(Principale_RighiStampa.NoteHtml(RT_RighiStampa.note()));
 
                     stampa.NuovaPagina();
                     String immagineRT=VarStatiche.getPathImmagini()+"QuadroRT_2024.jpg";
@@ -19664,6 +19722,11 @@ if (erroreScelto != null) {
                         stampa.AggiungiRT2025(PdfRT2025, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
                         stampa.NuovaPagina();
                         stampa.AggiungiRT2025p2(PdfRT2025p2, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
+                    }
+                    //I righi RX20 e RX21 del quadro RX, sul modulo dell'anno (21/12/2026)
+                    if (RT_RxStampa != null && RT_RxStampa.anno() == Anno && RT_RxStampa.Presente() && Principale_RighiStampa.ModuloRx(Anno) != null) {
+                        stampa.NuovaPagina();
+                        stampa.AggiungiRX(VarStatiche.getPathImmagini() + Principale_RighiStampa.ModuloRx(Anno), RT_RxStampa, RT_RxStampa.note());
                     }
           }
                     

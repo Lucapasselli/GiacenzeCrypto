@@ -58,6 +58,43 @@ class VersamentiF24Test {
     }
 
     @Test
+    void laMaggiorazioneSiScriveESiCorregge() {
+        int id = VersamentiF24.Aggiungi("1715", 2025, LocalDate.of(2026, 7, 20), new BigDecimal("1004.00"), new BigDecimal("4.00"), "", 0);
+        assertEquals(new BigDecimal("4.00"), VersamentiF24.Leggi().get(0).maggiorazione());
+        assertEquals(new BigDecimal("1000.00"), VersamentiF24.Leggi().get(0).tributo());
+        assertTrue(VersamentiF24.Modifica(id, "1715", 2025, LocalDate.of(2026, 6, 30), new BigDecimal("1004.00"), BigDecimal.ZERO, "", 0));
+        assertNull(VersamentiF24.Leggi().get(0).maggiorazione(), "zero è come non averla");
+    }
+
+    /** Il ripristino di un backup scrive le righe con i loro id: dopo si deve poter aggiungere un versamento. */
+    @Test
+    void dopoUnRipristinoSiPossonoAggiungereVersamenti() throws Exception {
+        int primo = VersamentiF24.Aggiungi("1727", 2025, LocalDate.of(2026, 6, 30), BigDecimal.ONE, "", 0);
+        try (Statement st = DatabaseH2.connectionPersonale.createStatement()) {
+            for (int i = 1; i <= 3; i++) {
+                st.execute("INSERT INTO VERSAMENTI_F24 (Id, Codice, AnnoRiferimento, Data, Importo, Nota, Documento) VALUES (" + (primo + i)
+                        + ", '1728', 2026, '2026-06-30', '10', 'dal backup', 0)");
+            }
+        }
+        int nuovo = VersamentiF24.Aggiungi("1729", 2026, LocalDate.of(2026, 11, 30), BigDecimal.TEN, "", 0);
+        assertEquals(primo + 4, nuovo);
+        assertEquals(5, VersamentiF24.Leggi().size());
+        //il contatore non torna indietro: un id cancellato non si riusa
+        assertTrue(VersamentiF24.Elimina(nuovo));
+        assertTrue(VersamentiF24.Aggiungi("1729", 2026, LocalDate.of(2026, 11, 30), BigDecimal.TEN, "", 0) > nuovo);
+    }
+
+    @Test
+    void zeroEUnImportoDichiaratoDiversoDaNessuno() {
+        assertTrue(VersamentiF24.ScriviDichiarato(VersamentiF24.CHIAVE_RW8_COL2, 2025, BigDecimal.ZERO));
+        assertEquals(0, BigDecimal.ZERO.compareTo(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL2, 2025)));
+        assertTrue(VersamentiF24.ScriviDichiarato(VersamentiF24.CHIAVE_RT45, 2024, new BigDecimal("500")));
+        assertTrue(VersamentiF24.ScriviDichiarato(VersamentiF24.CHIAVE_RT112_COL2, 2024, new BigDecimal("120")));
+        assertEquals(new BigDecimal("380"), VersamentiF24.LeggiEccedenzaRt45(2024));
+        assertNull(VersamentiF24.LeggiEccedenzaRt45(2023));
+    }
+
+    @Test
     void ordinatiPerData() {
         VersamentiF24.Aggiungi("1729", 2026, LocalDate.of(2026, 11, 30), BigDecimal.TEN, "", 0);
         VersamentiF24.Aggiungi("1727", 2025, LocalDate.of(2026, 6, 30), BigDecimal.ONE, "", 0);

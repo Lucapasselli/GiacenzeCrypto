@@ -67,7 +67,7 @@ class Principale_RavvedimentoTest {
     }
 
     @Test
-    void daNovantunoGiorniAUnAnnoUnOttavoDelVentiCinque() {
+    void daNovantunoGiorniAlTermineDellaDichiarazioneUnOttavoDelVentiCinque() {
         uguali("31.25", calcola(SCADENZA, SCADENZA.plusDays(91)).sanzione());
         var c = calcola(SCADENZA, SCADENZA.plusYears(1));
         uguali("31.25", c.sanzione());
@@ -75,9 +75,29 @@ class Principale_RavvedimentoTest {
         uguali("24.93", c.interessi());
     }
 
+    /**
+     * Il confine fra un ottavo e un settimo è il termine della dichiarazione dell'anno della violazione, non un anno dalla scadenza
+     * (art. 13, comma 1, lettere b e b-bis del d.lgs. 472/1997).
+     */
     @Test
-    void oltreUnAnnoUnSettimo() {
-        uguali("35.71", calcola(SCADENZA, SCADENZA.plusYears(1).plusDays(1)).sanzione());
+    void dopoIlTermineDellaDichiarazioneDellAnnoDellaViolazioneUnSettimo() {
+        //violazione del 30/06/2026: la dichiarazione dei redditi 2026 scade il 31/10/2027, domenica, e il 1° novembre è festa
+        assertEquals(LocalDate.of(2027, 11, 2), Principale_Ravvedimento.TermineDichiarazione(2026));
+        uguali("31.25", calcola(SCADENZA, SCADENZA.plusYears(1).plusDays(1)).sanzione());
+        uguali("31.25", calcola(SCADENZA, LocalDate.of(2027, 11, 2)).sanzione());
+        uguali("35.71", calcola(SCADENZA, LocalDate.of(2027, 11, 3)).sanzione());
+        //per l'acconto di novembre il termine arriva prima di un anno
+        LocalDate novembre = LocalDate.of(2026, 11, 30);
+        uguali("31.25", calcola(novembre, LocalDate.of(2027, 11, 2)).sanzione());
+        var c = calcola(novembre, LocalDate.of(2027, 11, 3));
+        assertTrue(c.giorni() < 365);
+        uguali("35.71", c.sanzione());
+    }
+
+    @Test
+    void ilTermineDellaDichiarazioneSlittaSeFestivo() {
+        assertEquals(LocalDate.of(2025, 10, 31), Principale_Ravvedimento.TermineDichiarazione(2024), "venerdì");
+        assertEquals(LocalDate.of(2026, 11, 2), Principale_Ravvedimento.TermineDichiarazione(2025), "sabato, poi domenica 1° novembre");
     }
 
     // ---- violazioni prima del 1° settembre 2024: sanzione 30%
@@ -88,8 +108,11 @@ class Principale_RavvedimentoTest {
         uguali("15.00", calcola(SCADENZA_VECCHIA, SCADENZA_VECCHIA.plusDays(20)).sanzione());    // 1,5%
         uguali("16.67", calcola(SCADENZA_VECCHIA, SCADENZA_VECCHIA.plusDays(60)).sanzione());    // 1,67%
         uguali("37.50", calcola(SCADENZA_VECCHIA, SCADENZA_VECCHIA.plusDays(200)).sanzione());   // 3,75%
-        uguali("42.86", calcola(SCADENZA_VECCHIA, SCADENZA_VECCHIA.plusDays(400)).sanzione());   // 4,29%
-        uguali("50.00", calcola(SCADENZA_VECCHIA, SCADENZA_VECCHIA.plusYears(2).plusDays(1)).sanzione()); // 5%
+        //violazione del 2024: 1/8 fino al termine della dichiarazione del 2024, 1/7 fino a quello del 2025, poi 1/6
+        uguali("37.50", calcola(SCADENZA_VECCHIA, LocalDate.of(2025, 10, 31)).sanzione());
+        uguali("42.86", calcola(SCADENZA_VECCHIA, LocalDate.of(2025, 11, 1)).sanzione());        // 4,29%
+        uguali("42.86", calcola(SCADENZA_VECCHIA, LocalDate.of(2026, 11, 2)).sanzione());
+        uguali("50.00", calcola(SCADENZA_VECCHIA, LocalDate.of(2026, 11, 3)).sanzione());        // 5%
     }
 
     @Test
@@ -144,6 +167,11 @@ class Principale_RavvedimentoTest {
     void versamentoNeiTerminiNonHaRavvedimento() {
         assertThrows(IllegalArgumentException.class, () -> calcola(SCADENZA, SCADENZA));
         assertThrows(IllegalArgumentException.class, () -> calcola(SCADENZA, SCADENZA.minusDays(1)));
+    }
+
+    @Test
+    void unaViolazionePrimaDel2024NonSiCalcola() {
+        assertThrows(IllegalArgumentException.class, () -> calcola(LocalDate.of(2023, 6, 30), LocalDate.of(2026, 1, 10)));
     }
 
     @Test

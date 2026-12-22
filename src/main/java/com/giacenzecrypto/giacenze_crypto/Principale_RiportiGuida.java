@@ -27,33 +27,73 @@ public final class Principale_RiportiGuida {
     /** Il tipo di domanda. */
     public enum Tipo {
         /** La perdita dell'anno si indica in dichiarazione? */
-        PERDITA(null, null),
+        PERDITA((String) null, (String) null),
         /** Una minusvalenza di un anno prima è indicata nella sua dichiarazione? */
-        CONFERMA(null, null),
+        CONFERMA((String) null, (String) null),
         /** Quanta eccedenza d'imposta dell'anno prima è stata chiesta a rimborso (T/RT)? */
         RIMBORSO("RX21", "RT45"),
         /** Quanto credito del bollo dell'anno prima è stato chiesto a rimborso (W/RW)? */
-        RIMBORSO_BOLLO("RX27", "RW8 colonna 2");
+        RIMBORSO_BOLLO("RX27", "RW8 colonna 2"),
+        //Le domande «importo» della scheda Le mie dichiarazioni (21/12/2026): un valore scritto così com'è fra i valori dichiarati
+        /** Il credito d'imposta sulle plusvalenze riportato da una dichiarazione che il programma non ha (RT45). */
+        CREDITO_RT45(VersamentiF24.CHIAVE_RT45, SpiegazioniRighi.Voce.RT45),
+        /** Il credito del bollo riportato da una dichiarazione che il programma non ha (RW8 colonna 2). */
+        CREDITO_RW8(VersamentiF24.CHIAVE_RW8_COL2, SpiegazioniRighi.Voce.RW8_COL2),
+        /** La parte del credito del bollo già usata con il modello F24 (RW8 colonna 3). */
+        COMPENSATO_RW8(VersamentiF24.CHIAVE_RW8_COL3, SpiegazioniRighi.Voce.RW8_COL3),
+        /** Il credito dei redditi finanziari riportato dalla dichiarazione precedente (RT111 colonna 1). */
+        CREDITO_RT111(VersamentiF24.CHIAVE_RT111_COL1, SpiegazioniRighi.Voce.RT111_COL1),
+        /** La parte di quel credito già usata con il modello F24 (RT111 colonna 2). */
+        COMPENSATO_RT111(VersamentiF24.CHIAVE_RT111_COL2, SpiegazioniRighi.Voce.RT111_COL2),
+        /** La parte del credito sulle plusvalenze già usata con il modello F24 (RT112 colonna 2, solo per il 2024). */
+        COMPENSATO_RT112(VersamentiF24.CHIAVE_RT112_COL2, SpiegazioniRighi.Voce.RT112_COL2),
+        /** L'imposta sulle plusvalenze della dichiarazione (RT90), con la proposta calcolata. */
+        IMPOSTA_RT90(VersamentiF24.CHIAVE_RT90, SpiegazioniRighi.Voce.RT90),
+        /** L'imposta sui redditi finanziari della dichiarazione (RT74), con la proposta calcolata. */
+        IMPOSTA_RT74(VersamentiF24.CHIAVE_RT74, SpiegazioniRighi.Voce.RT74);
 
         /** Il rigo di RX in cui si chiede il rimborso, {@code null} per le altre domande. */
         public final String rigoRimborso;
         /** Il rigo che riceve l'importo che resta da riportare, {@code null} per le altre domande. */
         public final String rigoRiporto;
+        /** Per le domande «importo»: la chiave dei valori dichiarati in cui si scrive la risposta, {@code null} per le altre. */
+        public final String chiave;
+        /** Per le domande «importo»: il rigo che la risposta riempie, per la spiegazione, {@code null} per le altre. */
+        public final SpiegazioniRighi.Voce rigo;
 
         Tipo(String rigoRimborso, String rigoRiporto) {
             this.rigoRimborso = rigoRimborso;
             this.rigoRiporto = rigoRiporto;
+            this.chiave = null;
+            this.rigo = null;
+        }
+
+        Tipo(String chiave, SpiegazioniRighi.Voce rigo) {
+            this.rigoRimborso = null;
+            this.rigoRiporto = null;
+            this.chiave = chiave;
+            this.rigo = rigo;
         }
 
         /** @return {@code true} se è la domanda sulla parte chiesta a rimborso (T/RT o W/RW) */
         public boolean Rimborso() {
             return rigoRimborso != null;
         }
+
+        /**
+         * @return {@code true} se la risposta è un importo da scrivere così com'è nella chiave {@link #chiave}: zero è una risposta, un
+         *         campo vuoto no
+         */
+        public boolean Importo() {
+            return chiave != null;
+        }
     }
 
     /**
      * Una domanda. Per {@link Tipo#PERDITA} e {@link Tipo#CONFERMA} serve {@code minus}, per {@link Tipo#RIMBORSO} serve {@code credito}
-     * (l'eccedenza dell'anno prima) e {@code rimborsoNoto} (quello già detto, {@code null} se non c'è).
+     * (l'eccedenza dell'anno prima) e {@code rimborsoNoto} (quello già detto, {@code null} se non c'è). Per le domande
+     * {@linkplain Tipo#Importo() importo} {@code rimborsoNoto} è il valore con cui il campo si apre (la proposta del programma,
+     * {@code null} se non ce n'è una) e {@code credito} non serve.
      */
     public record Domanda(Tipo tipo, int anno, Principale_Riporti.Minusvalenza minus, BigDecimal credito, BigDecimal rimborsoNoto,
             String titolo, String testo) {
@@ -91,7 +131,7 @@ public final class Principale_RiportiGuida {
         if (anno < 0) return new Esito(anno, List.of());
         return Esamina(anno, bozza, Dichiarazioni.Elenco(), RiportiFiscali.LeggiMinusvalenze(), RiportiFiscali.LeggiUtilizzi(),
                 VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT45, anno),
-                VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT45, anno - 1),
+                VersamentiF24.LeggiEccedenzaRt45(anno - 1),
                 VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RX21_COL4, anno - 1));
     }
 
@@ -108,7 +148,7 @@ public final class Principale_RiportiGuida {
      * @param bozza la dichiarazione T/RT che si sta per archiviare: i suoi valori sono quelli dell'anno, non quelli di una già archiviata
      * @param archivio le dichiarazioni archiviate
      * @param rt45 l'RT45 scritto per l'anno, {@code null} se non c'è
-     * @param rt45Prima l'RT45 scritto per l'anno prima, {@code null} se non c'è
+     * @param rt45Prima il credito che l'anno prima poteva usare ({@link Principale_Riporti#EccedenzaDisponibile}), {@code null} se non c'è
      * @param rimborsoPrima l'RX21 colonna 4 dell'anno prima, {@code null} se non è stato detto
      */
     public static Esito Esamina(int anno, Dichiarazioni.Dichiarazione bozza, List<Dichiarazioni.Dichiarazione> archivio,
@@ -137,12 +177,13 @@ public final class Principale_RiportiGuida {
         for (Principale_Riporti.Minusvalenza m : minus) {
             if (m.indicata() || !Principale_Riporti.PROVENIENZA_DICHIARAZIONE.equals(m.provenienza())) continue;
             if (m.origine() >= anno || anno > Principale_Riporti.UltimoAnno(m.origine()) || m.riportabile().signum() <= 0) continue;
-            if (Principale_Riporti.Residuo(m, utilizzi, anno).signum() <= 0) continue;
+            BigDecimal residuo = Principale_Riporti.Residuo(m, utilizzi, anno);
+            if (residuo.signum() <= 0) continue;
             BigDecimal base = m.gruppo() == Principale_Riporti.Gruppo.CRIPTO ? baseCripto : baseFin;
             if (base.signum() <= 0) continue;
             domande.add(new Domanda(Tipo.CONFERMA, anno, m, null, null, "Minusvalenza del " + m.origine() + ", " + m.gruppo().testo.toLowerCase(),
-                    "Nel " + anno + " ci sono " + Due(base) + " euro di plusvalenze su cui usarla, per " + Due(m.riportabile())
-                    + " euro riportabili. Finché non risulta indicata nella dichiarazione del " + m.origine() + " non si usa."));
+                    "Nel " + anno + " ci sono " + Due(base) + " euro di plusvalenze su cui usarla, e ne restano da usare " + Due(residuo)
+                    + " euro. Finché non risulta indicata nella dichiarazione del " + m.origine() + " non si usa."));
         }
 
         //L'eccedenza dell'anno prima: nell'RT45 entra quanto era in colonna 5 del rigo RX21, non quanto era chiesto a rimborso
@@ -167,7 +208,7 @@ public final class Principale_RiportiGuida {
         return new Domanda(Tipo.RIMBORSO, anno, null, p.importo(), rimborsoPrima, "Eccedenza del " + prima,
                 "Il T/RT " + prima + " lascia un'eccedenza di " + Due(p.importo()) + " euro nel rigo " + Principale_Riporti.Nomi(prima).credito()
                 + ". Nel rigo RT45 del " + anno + " entra solo la parte che nel rigo RX21 era in colonna 5, non quella chiesta a rimborso in "
-                + "colonna 4. Se una parte è già stata compensata con il modello F24 il programma non la toglie, perché le istruzioni del rigo RT112 non dicono come indicarla.");
+                + "colonna 4. " + Principale_Riporti.NotaCompensazione(anno));
     }
 
     /**
@@ -230,14 +271,15 @@ public final class Principale_RiportiGuida {
     /**
      * Controlla la parte chiesta a rimborso scritta dall'utente.
      *
+     * @param tipo {@link Tipo#RIMBORSO} o {@link Tipo#RIMBORSO_BOLLO}, per dire il rigo giusto di RX
      * @return il motivo per cui non va bene, {@code null} se va bene
      */
-    public static String ControllaRimborso(BigDecimal credito, BigDecimal rimborso) {
+    public static String ControllaRimborso(Tipo tipo, BigDecimal credito, BigDecimal rimborso) {
         if (rimborso == null) return null;
         if (rimborso.signum() < 0) return "L'importo chiesto a rimborso non può essere negativo.";
         if (rimborso.compareTo(credito) > 0) return "L'importo chiesto a rimborso supera l'eccedenza di " + Due(credito) + " euro.";
         if (rimborso.signum() > 0 && rimborso.compareTo(Principale_Riporti.MINIMO_RIMBORSO) < 0) {
-            return "Il rimborso nel rigo RX21 colonna 4 non può essere inferiore a " + Principale_Riporti.MINIMO_RIMBORSO.toPlainString() + " euro.";
+            return "Il rimborso nel rigo " + tipo.rigoRimborso + " colonna 4 non può essere inferiore a " + Principale_Riporti.MINIMO_RIMBORSO.toPlainString() + " euro.";
         }
         return null;
     }
@@ -266,9 +308,18 @@ public final class Principale_RiportiGuida {
                             m.riportabile(), r.indicata(), r.indicata() ? m.provenienza() : Principale_Riporti.PROVENIENZA_RISPOSTA, m.nota());
                     if (RiportiFiscali.ScriviMinusvalenza(scritta) < 0) ok = false;
                 }
+                case CREDITO_RT45, CREDITO_RW8, COMPENSATO_RW8, CREDITO_RT111, COMPENSATO_RT111, COMPENSATO_RT112, IMPOSTA_RT90, IMPOSTA_RT74 -> {
+                    if (r.rimborso() == null) break;
+                    if (r.rimborso().signum() < 0) {
+                        ok = false;
+                        break;
+                    }
+                    //Tutti i valori dichiarati sono in unità di euro, come la dichiarazione
+                    if (!VersamentiF24.ScriviDichiarato(d.tipo().chiave, d.anno(), r.rimborso().setScale(0, RoundingMode.HALF_UP))) ok = false;
+                }
                 case RIMBORSO, RIMBORSO_BOLLO -> {
                     if (r.rimborso() == null) break;
-                    if (ControllaRimborso(d.credito(), r.rimborso()) != null) {
+                    if (ControllaRimborso(d.tipo(), d.credito(), r.rimborso()) != null) {
                         ok = false;
                         break;
                     }

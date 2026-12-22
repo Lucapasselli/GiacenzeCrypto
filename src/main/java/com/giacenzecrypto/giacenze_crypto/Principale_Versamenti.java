@@ -389,16 +389,19 @@ public final class Principale_Versamenti {
             String nota = "";
             switch (v) {
                 case SALDO_RT -> {
+                    //il 2023 ha altri numeri di rigo: RT39 al posto di RT90
+                    Principale_Riporti.NomiRighi n = Principale_Riporti.Nomi(anno);
                     if (d.rt90() == null) {
                         BigDecimal stima = StimaRT(anno, d.plusvalenzaRT());
                         righe.add(new Riga(v, rif, scadenza, lunga, null, versato, null, Stato.DA_DEFINIRE,
-                                "Scrivi RT90 dalla dichiarazione presentata, oppure calcolalo dalla scheda Riporti." + (stima == null ? ""
+                                "Scrivi " + n.rt90() + " dalla dichiarazione presentata, oppure calcolalo dalla scheda Riporti." + (stima == null ? ""
                                         : " Stima sul P&L archiviato al 26%: " + stima.toPlainString()
-                                        + " euro, prima di minusvalenze degli anni prima (RT43, RT44) e di eccedenza d'imposta (RT45), senza i derivati."), lungo));
+                                        + " euro, prima di minusvalenze degli anni prima (" + n.rt43() + (anno > Principale_Riporti.PRIMO_ANNO_CRIPTO ? ", RT44" : "")
+                                        + ") e di eccedenza d'imposta (" + n.rt45() + "), senza i derivati."), lungo));
                         continue;
                     }
                     dovuto = d.rt90().compareTo(MINIMO_RIGO) < 0 ? BigDecimal.ZERO : d.rt90();
-                    nota = "Importo scritto dall'utente dal rigo RT90.";
+                    nota = "Importo scritto dall'utente dal rigo " + n.rt90() + ".";
                 }
                 case SALDO_FIN -> {
                     //Senza l'RT74 scritto la riga non dà fastidio: chi non ha redditi finanziari non ha niente da versare

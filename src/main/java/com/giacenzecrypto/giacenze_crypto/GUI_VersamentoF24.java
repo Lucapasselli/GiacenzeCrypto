@@ -58,6 +58,10 @@ public class GUI_VersamentoF24 extends JDialog {
     private final java.util.List<Principale_Versamenti.Versamento> Altri = new java.util.ArrayList<>();
     /** L'utente ha scritto lui la maggiorazione: la proposta non la tocca più. */
     private boolean MaggiorazioneAMano;
+    /** La riga che si sta pagando con <i>Ho pagato</i>, {@code null} negli altri casi: propone l'importo per il giorno scritto. */
+    private Principale_Versamenti.Riga DaPagare;
+    /** L'importo proposto per ultimo: finché il campo lo mostra segue la data, poi è una scelta dell'utente. */
+    private String ImportoProposto = "";
 
     /**
      * @param iniziale il versamento da correggere, {@code null} per scriverne uno nuovo
@@ -151,7 +155,10 @@ public class GUI_VersamentoF24 extends JDialog {
             ProponiMaggiorazione();
         });
         QuandoCambia(Importo, this::ProponiMaggiorazione);
-        QuandoCambia(Data, this::ProponiMaggiorazione);
+        QuandoCambia(Data, () -> {
+            ProponiImporto();
+            ProponiMaggiorazione();
+        });
         QuandoCambia(AnnoRiferimento, this::ProponiMaggiorazione);
         QuandoCambia(Maggiorazione, () -> {
             if (!InImpostazione) MaggiorazioneAMano = true;
@@ -169,6 +176,36 @@ public class GUI_VersamentoF24 extends JDialog {
         Icone.AdattaIconeAlTema(this);
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    /**
+     * Il versamento di una riga che resta da pagare, con codice, anno, giorno e importo già scritti: il pulsante <i>Ho pagato</i>.
+     *
+     * @param oggi il giorno della valutazione
+     */
+    static GUI_VersamentoF24 PerRiga(Window owner, int annoScheda, Principale_Versamenti.Riga riga, LocalDate oggi) {
+        GUI_VersamentoF24 d = new GUI_VersamentoF24(owner, annoScheda, null);
+        d.InImpostazione = true;
+        d.Codice.setSelectedItem(riga.voce());
+        d.AnnoRiferimento.setText(String.valueOf(riga.annoRiferimento()));
+        d.Data.setText(Principale_VersamentiVista.DataProposta(riga, oggi).format(FORMATO_DATA));
+        d.DaPagare = riga;
+        d.InImpostazione = false;
+        d.ProponiImporto();
+        d.ProponiMaggiorazione();
+        return d;
+    }
+
+    /** Riscrive l'importo della riga da pagare quando cambia la data, finché l'utente non ne scrive uno suo. */
+    private void ProponiImporto() {
+        if (DaPagare == null || InImpostazione || !Importo.getText().equals(ImportoProposto)) return;
+        if (Codice.getSelectedItem() != DaPagare.voce()) return;
+        try {
+            ImportoProposto = FormatoNumeri.PerCampo(Principale_VersamentiVista.ImportoProposto(DaPagare, LocalDate.parse(Data.getText().trim(), FORMATO_DATA)));
+            Importo.setText(ImportoProposto);
+        } catch (DateTimeParseException e) {
+            //data ancora a metà: resta l'importo di prima
+        }
     }
 
     private String CodiceScelto() {

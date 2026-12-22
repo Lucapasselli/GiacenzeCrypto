@@ -599,12 +599,18 @@ private static final long serialVersionUID = 3L;
                 });
         Dichiarazioni_TabbedPane.insertTab("Le mie dichiarazioni", null, Dichiarazioni_MieDichiarazioni_Pannello, null,
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello) + 1);
-        Dichiarazioni_Versamenti_Pannello = new GUI_Versamenti_Pannello();
+        Dichiarazioni_Versamenti_Pannello = new GUI_Versamenti_Pannello(anno -> {
+            Dichiarazioni_Riporti_Pannello.ImpostaAnno(anno);
+            SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Riporti_Pannello);
+        });
         Dichiarazioni_TabbedPane.insertTab("Versamenti", null, Dichiarazioni_Versamenti_Pannello, null,
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_MieDichiarazioni_Pannello) + 1);
         //Dichiarazioni, scheda "Riporti" (scritta a mano, informativa): le minusvalenze cripto da riportare per quattro anni e il loro uso
         //(18/12/2026). Legge le dichiarazioni archiviate, non scrive nulla nei movimenti né nelle dichiarazioni
-        Dichiarazioni_Riporti_Pannello = new GUI_Riporti_Pannello();
+        Dichiarazioni_Riporti_Pannello = new GUI_Riporti_Pannello(anno -> {
+            Dichiarazioni_Versamenti_Pannello.ImpostaAnno(anno);
+            SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Versamenti_Pannello);
+        });
         Dichiarazioni_TabbedPane.insertTab("Riporti", null, Dichiarazioni_Riporti_Pannello, null,
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Versamenti_Pannello) + 1);
         //Opzioni, scheda "Profili" (scritta a mano): i contribuenti dell'installazione, uno aperto per volta (ProfiliUtente, 06/12/2026)

@@ -6,11 +6,13 @@ title: Versamenti con il modello F24
 # Versamenti con il modello F24
 
 - [A cosa serve](#a-cosa-serve)
+- [Come è fatta la scheda](#scheda)
 - [I cinque righi](#righi)
 - [Da dove vengono gli importi](#importi)
 - [Le soglie sotto cui non si versa](#soglie)
 - [Scadenze](#scadenze)
 - [Scrivere RT90](#rt90)
+- [Le colonne 2 e 3 di RW8](#rw8)
 - [Scrivere i versamenti già fatti](#versamenti)
 - [Come si legge il residuo](#stati)
 - [Preparare il modello F24](#f24)
@@ -22,13 +24,25 @@ title: Versamenti con il modello F24
 
 ## A cosa serve {#a-cosa-serve}
 
-Le imposte sulle cripto-attività di una persona fisica si pagano con il modello F24, con codici tributo propri. La scheda **Versamenti**, dentro *Dichiarazioni*, mostra per un anno d'imposta quali righi servono, quanto risulta dovuto, quanto hai già versato e quanto resta.
+Le imposte sulle cripto-attività di una persona fisica si pagano con il modello F24, con codici tributo propri. La scheda **Versamenti**, dentro *Dichiarazioni*, mostra per ogni anno d'imposta quali righi servono, quanto risulta dovuto, quanto hai già versato e quanto resta, con le scadenze in alto.
 
 È una scheda informativa. Non scrive nulla nelle dichiarazioni archiviate, nei movimenti o nei calcoli. Il pulsante **Prepara l'F24** crea il PDF del modello con i righi da versare, [come spiegato più sotto](#f24).
 
 Per capire prima come funzionano i righi, i crediti, la compensazione e il modello F24, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
-**Che cosa vuol dire un rigo.** Accanto ai campi che citano un rigo della dichiarazione (RT90, RW8 colonna 2 e 3) c'è un'icona *Info*. Passandoci sopra con il mouse compare la spiegazione, e con un clic si apre in una finestra. Nella tabella dei righi basta passare il mouse su una riga per sapere che cosa versa quel codice tributo, e sulle colonne *Anno rif.* e *Rateazione* per sapere come si compilano quei campi. Nel modello che prepara *Prepara l'F24* il riepilogo finisce con una riga per ogni codice, che dice che cosa versa.
+## Come è fatta la scheda {#scheda}
+
+**Le scadenze.** In alto c'è un riquadro per ogni scadenza che ti aspetta: entro quando, che cosa si versa e quanto. Se la scadenza ordinaria è passata da meno di trenta giorni l'importo comprende già la maggiorazione dello 0,40%, e la riga sotto dice quanta è. Quello che è oltre la scadenza sta in un riquadro per anno, senza sanzione e interessi.
+
+**Una sezione per anno**, dal più recente. Chiusa mostra lo stato dell'anno, quanto è dovuto, quanto hai versato e quanto resta, con il pulsante *Prepara l'F24* se c'è qualcosa da versare. Si apre e si chiude con un clic sull'intestazione, e *Apri tutto* e *Chiudi tutto* agiscono su tutte. All'inizio è aperto l'anno più recente in cui resta qualcosa da versare. Aperta, ha tre blocchi:
+
+1. **Da dove vengono gli importi**: i righi da cui parte il conto. Quelli che scrivi tu hanno *Scrivi* o *Modifica*.
+2. **Che cosa si versa con il modello F24**: una riga per ogni codice tributo, con lo stato, l'anno di riferimento, il termine, il dovuto, il versato e quello che resta. Accanto a quelle da versare c'è *Ho pagato*.
+3. **Versamenti già fatti**: quelli che hai scritto, con *Quietanza*, *Modifica* ed *Elimina*.
+
+*Apri Riporti* porta alla scheda che calcola l'imposta, sullo stesso anno. *Come funziona questa scheda*, in alto, riassume tutto questo dentro il programma.
+
+**Che cosa vuol dire un rigo.** Accanto a ogni importo e a ogni riga c'è un'icona *Info*. Passandoci sopra con il mouse compare la spiegazione, e con un clic si apre in una finestra: che cosa contiene il rigo, che cosa versa quel codice tributo e come si compilano l'anno di riferimento e il campo rateazione. Su una finestra stretta i pulsanti di riga mostrano solo l'icona, e la spiegazione compare passandoci sopra. Nel modello che prepara *Prepara l'F24* il riepilogo finisce con una riga per ogni codice, che dice che cosa versa.
 
 ## I cinque righi {#righi}
 
@@ -50,9 +64,9 @@ Gli importi si espongono nella sezione *Erario*, nella colonna degli importi a d
 - **Acconti (1728 e 1729)**: sono il 100% di RW8 colonna 1 dell'anno prima, come per l'imposta del valore degli immobili e delle attività finanziarie all'estero. Le istruzioni ufficiali rinviano per il bollo cripto alle regole dell'Irpef su acconto e saldo. La base dell'acconto per il bollo cripto resta da riscontrare su una fonte ufficiale: la indicano le istruzioni per l'IVAFE e alcune fonti professionali, ma non una norma o una risoluzione dedicate.
 - **Imposta sostitutiva sulle plusvalenze (1715)**: la scrivi tu, copiandola dal rigo RT90 della dichiarazione presentata. Dipende da minusvalenze degli anni prima (RT43 e RT44) e da un'eccedenza d'imposta precedente (RT45): la scheda [Riporti](riporti.html) le tiene e può calcolare RT90, che da lì puoi scrivere qui. Con il modello 730 il rigo RT90 non c'è: l'imposta è quella del prospetto 730-3.
 
-- **Imposta sostitutiva sui redditi finanziari (1100)**: la scrivi tu, copiandola dal rigo RT74. La scheda [Riporti](riporti.html#finanziari) la calcola per il 2024 e il 2025 e il pulsante *Scrivi RT74 in Versamenti* la porta qui. Finché non è scritta la riga conta zero e non compare fra quelle escluse dal modello F24, perché chi non ha redditi finanziari non ha niente da versare.
+- **Imposta sostitutiva sui redditi finanziari (1100)**: la scrivi tu, copiandola dal rigo RT74. La scheda [Riporti](riporti.html#finanziari) la calcola per il 2024 e il 2025 e il pulsante *Scrivi le imposte in Versamenti* la porta qui. Finché non è scritta la riga conta zero e non compare fra quelle escluse dal modello F24, perché chi non ha redditi finanziari non ha niente da versare.
 
-Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altrimenti la più recente archiviata. Sopra la tabella la scheda dice quale ha usato.
+Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altrimenti la più recente archiviata. Accanto a *Bollo dell'anno* la scheda dice quale W/RW ha usato.
 
 ## Le soglie sotto cui non si versa {#soglie}
 
@@ -70,24 +84,24 @@ Chi sceglie di versare entro il 30 luglio applica sul saldo e sul primo acconto 
 
 ## Scrivere RT90 {#rt90}
 
-Scrivi nel campo *RT90 dichiarato* l'importo del rigo RT90 della dichiarazione presentata, in euro interi, e premi **Salva RT90**. Zero è un importo valido e vuol dire che non c'è imposta da versare. Vuoto lo cancella.
+Nel blocco *Da dove vengono gli importi*, accanto a *Imposta sulle plusvalenze*, premi **Scrivi** e inserisci l'importo del rigo RT90 della dichiarazione presentata, in euro interi. Per il 2023 il rigo è RT39. Se l'importo c'è già il pulsante si chiama **Modifica**. Zero è un importo valido e vuol dire che non c'è imposta da versare. Un campo vuoto cancella l'importo scritto.
 
-La scheda [Riporti](riporti.html#rt90) calcola l'RT90 con le minusvalenze e l'eccedenza d'imposta che hai scritto, e il pulsante *Scrivi RT90 in Versamenti* lo porta qui: lo puoi correggere.
+La scheda [Riporti](riporti.html#rt90) calcola l'RT90 con le minusvalenze e l'eccedenza d'imposta che hai scritto, e il pulsante *Scrivi le imposte in Versamenti* lo porta qui: lo puoi correggere.
 
-Finché non lo scrivi la riga del 1715 resta *Da definire*. Solo per il 2025 la nota mostra una stima sul risultato del T/RT archiviato, al 26%, e dice che non comprende le minusvalenze degli anni prima, l'eccedenza d'imposta e i redditi da derivati. Per gli altri anni la stima non c'è, perché nel 2023 e nel 2024 valevano soglie e condizioni diverse.
+Finché non lo scrivi la riga del 1715 resta *Da definire*. Solo per il 2025 la nota sotto la riga mostra una stima sul risultato del T/RT archiviato, al 26%, e dice che non comprende le minusvalenze degli anni prima, l'eccedenza d'imposta e i redditi da derivati. Per gli altri anni la stima non c'è, perché nel 2023 e nel 2024 valevano soglie e condizioni diverse.
 
 ## Le colonne 2 e 3 di RW8 {#rw8}
 
 Il PDF del quadro RW archiviato stampa le colonne 2-6 di RW8 quando il programma le conosce tutte: le colonne 2 e 3 scritte qui (o date come risposta in *Le mie dichiarazioni*) e gli acconti dell'anno tutti scritti come versati, o non dovuti. La colonna 2 vale zero senza scriverla se il W/RW dell'anno prima è completo e non ha lasciato un credito. Altrimenti stampa solo la colonna 1, e una nota dice che cosa manca (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
 
-Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu sopra la tabella, in euro interi, con **Salva RW8** (zero è un valore, un campo vuoto lo cancella):
+Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu nel blocco *Da dove vengono gli importi*, in euro interi (zero è un valore, un campo vuoto lo cancella):
 
-- **Colonna 2**, l'eccedenza della dichiarazione precedente: l'eventuale credito del bollo che risulta dalla dichiarazione dell'anno prima. Si toglie dal saldo.
-- **Colonna 3**, l'eccedenza compensata con il modello F24: quanta eccedenza hai già usato in compensazione. Si aggiunge al saldo, come dicono le istruzioni.
+- **Colonna 2**, l'eccedenza della dichiarazione precedente, che la scheda chiama *Credito del bollo dell'anno prima*: l'eventuale credito del bollo che risulta dalla dichiarazione dell'anno prima. Si toglie dal saldo.
+- **Colonna 3**, l'eccedenza compensata con il modello F24, che la scheda chiama *Parte del credito già usata in F24*: quanta eccedenza hai già usato in compensazione. Si aggiunge al saldo, come dicono le istruzioni. La riga compare quando la colonna 2 è maggiore di zero.
 
-Quello che non scrivi conta zero, e la nota del rigo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione definitiva o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
+Quello che non scrivi conta zero, e l'icona *Info* del saldo del bollo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione definitiva o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
 
-**Usa la proposta** apre una finestra con il credito dell'anno prima e un campo: quanto di quel credito hai chiesto a rimborso nel rigo RX27, colonna 4. La colonna 2 che si scrive è il credito meno quella parte, perché un credito rimborsato non si riporta. Zero vuol dire che non hai chiesto niente, e il campo parte da zero. Il rimborso non può essere negativo, non può superare il credito e, se c'è, non può essere inferiore a 12 euro. Le istruzioni per il credito dell'imposta sostitutiva sulle plusvalenze (RT112) dicono esplicitamente che entra solo la colonna 5 del rigo RX21, mentre quelle di RW8 colonna 2 dicono solo «dichiarazione precedente»: il programma toglie il rimborso per analogia e la finestra lo dice.
+**Usa la proposta** apre una finestra con il credito dell'anno prima e un campo: quanto di quel credito hai chiesto a rimborso nel rigo RX27, colonna 4. La colonna 2 che si scrive è il credito meno quella parte, perché un credito rimborsato non si riporta. Zero vuol dire che non hai chiesto niente, e il campo parte da zero. Quando il credito scritto è già quello proposto, il pulsante diventa **Cambia il rimborso** e apre la stessa finestra. Il rimborso non può essere negativo, non può superare il credito e, se c'è, non può essere inferiore a 12 euro. Le istruzioni per il credito dell'imposta sostitutiva sulle plusvalenze (RT112) dicono esplicitamente che entra solo la colonna 5 del rigo RX21, mentre quelle di RW8 colonna 2 dicono solo «dichiarazione precedente»: il programma toglie il rimborso per analogia e la finestra lo dice.
 
 La parte compensata con il modello F24 non si toglie dalla colonna 2: è quella della colonna 3, che scrivi tu. La compensazione in sé non si prepara, perché il modello F24 della scheda contiene solo versamenti.
 
@@ -97,9 +111,13 @@ Quando archivi un W/RW, e per l'anno la colonna 2 non è ancora scritta, se l'an
 
 ## Scrivere i versamenti già fatti {#versamenti}
 
-Con **Aggiungi un versamento** scrivi un pagamento già fatto: il codice tributo, l'anno di riferimento, la data, l'importo e, se vuoi, una nota e la quietanza. Il codice propone da solo l'anno di riferimento e la data della scadenza.
+**Ho pagato**, accanto a una riga da versare, apre la finestra del versamento con il codice, l'anno di riferimento, il giorno e l'importo già scritti. Il giorno proposto è oggi, oppure la scadenza ordinaria se la riga è oltre il termine. Controllalo, perché da quello dipende la maggiorazione: finché non correggi l'importo, cambiando il giorno l'importo si adegua. Per esempio 798,00 euro versati il 30 giugno restano 798,00, versati il 10 luglio diventano 801,19, di cui 3,19 di maggiorazione.
 
-**Di cui maggiorazione 0,40%.** Se hai versato il saldo o il primo acconto nei trenta giorni dopo la scadenza, una parte della somma è la maggiorazione. È un interesse, non imposta: non riduce il dovuto e non conta fra gli acconti di RW8 colonna 4. Il programma propone l'importo dal codice, dalla data e dalla somma, per esempio 4,00 euro su 1.004,00, e lo puoi correggere. La tabella dei versamenti lo mostra nella colonna *Di cui 0,40%*. In un versamento scritto con una versione di prova precedente il campo è vuoto: con *Modifica* si propone.
+**Aggiungi un versamento** serve per quelli che non corrispondono a una riga da versare, per esempio un acconto versato in due volte. Si scrivono il codice tributo, l'anno di riferimento, la data, l'importo e, se vuoi, una nota e la quietanza. Il codice propone da solo l'anno di riferimento e la data della scadenza.
+
+Se il codice e l'anno di riferimento di un versamento non corrispondono a nessuna riga, per esempio per un anno scritto male, il versamento compare in fondo nella sezione **Versamenti senza una riga**, dove si può correggere o eliminare.
+
+**Di cui maggiorazione 0,40%.** Se hai versato il saldo o il primo acconto nei trenta giorni dopo la scadenza, una parte della somma è la maggiorazione. È un interesse, non imposta: non riduce il dovuto e non conta fra gli acconti di RW8 colonna 4. Il programma propone l'importo dal codice, dalla data e dalla somma, per esempio 4,00 euro su 1.004,00, e lo puoi correggere. L'elenco dei versamenti la mostra accanto all'importo. In un versamento scritto con una versione di prova precedente il campo è vuoto: con *Modifica* si propone.
 
 **La sanzione e gli interessi del ravvedimento non vanno in quel campo**, perché hanno righi e codici loro (8945 e 1945). Nell'importo scrivi solo quello del rigo del tributo.
 
@@ -107,25 +125,40 @@ Gli importi si scrivono all'italiana: `1.234,56`, `1234,56` e `1.234` sono mille
 
 Ogni riga della scheda toglie dal dovuto i versamenti con il suo codice e il suo anno di riferimento, senza la maggiorazione. Gli acconti del bollo versati nell'anno si tolgono anche dal saldo del bollo di quell'anno, come fa RW8 colonna 4.
 
-La quietanza è un file che si conserva tra i documenti, con tutto ciò che ne consegue: sta nei backup così com'è. *Elimina* toglie il versamento ma lascia la quietanza nei documenti, dove si può togliere dalla *Gestione Documentale*.
+La quietanza si apre dal pulsante accanto al versamento. È un file che si conserva tra i documenti, con tutto ciò che ne consegue: sta nei backup così com'è. *Elimina* toglie il versamento ma lascia la quietanza nei documenti, dove si può togliere dalla *Gestione Documentale*.
 
 I versamenti e l'importo RT90 sono dati del profilo aperto e sono inclusi nei backup insieme ai movimenti.
 
 ## Come si legge il residuo {#stati}
 
+Ogni riga del modello F24 ha un'etichetta con il suo stato.
+
 | Stato | Significato |
 |---|---|
 | Da versare | C'è un residuo e la scadenza ordinaria non è passata |
-| Da versare con la maggiorazione dello 0,40% | La scadenza ordinaria è passata ma si è ancora nei trenta giorni di proroga del saldo e del primo acconto |
-| Residuo oltre la scadenza | C'è un residuo e anche l'eventuale proroga è passata. Il ravvedimento si calcola da *Prepara l'F24* |
+| Con lo 0,40% | La scadenza ordinaria è passata ma si è ancora nei trenta giorni di proroga del saldo e del primo acconto |
+| Oltre la scadenza | C'è un residuo e anche l'eventuale proroga è passata. Il ravvedimento si calcola da *Prepara l'F24* |
 | Versato | I versamenti coprono l'importo dovuto |
 | Versato in più | I versamenti superano il dovuto. L'eccedenza non è compensata con nulla |
-| Non dovuto | Nulla da versare per quella riga, la nota dice perché |
-| Da definire | Manca un dato, per esempio il W/RW archiviato o RT90, oppure il residuo è sotto il minimo del rigo |
+| Non dovuto | Nulla da versare per quella riga, l'icona *Info* dice perché |
+| Da definire | Manca un dato, per esempio il W/RW archiviato o RT90, oppure il residuo è sotto il minimo del rigo. La nota sotto la riga dice quale |
+
+La colonna *Resta* non comprende la maggiorazione dello 0,40%, che aggiungono *Ho pagato* e *Prepara l'F24*. Nelle scadenze in alto, invece, è già compresa.
+
+Anche l'anno ha uno stato, nell'intestazione della sezione:
+
+| Stato | Significato |
+|---|---|
+| Oltre la scadenza | Almeno una riga ha un residuo oltre la scadenza |
+| Da versare | Resta qualcosa da versare, niente è oltre la scadenza |
+| Manca un dato | Non resta niente da versare fra quello che la scheda sa calcolare, ma almeno una riga è da definire |
+| Tutto versato | I versamenti coprono tutto il dovuto |
+| Niente da versare | L'anno non ha importi dovuti |
+| Manca la dichiarazione | Non c'è nessuna dichiarazione archiviata e nessun importo scritto |
 
 ## Preparare il modello F24 {#f24}
 
-Il pulsante **Prepara l'F24** crea il PDF del modello F24 ordinario, stampato sopra il modulo ufficiale dell'Agenzia delle entrate. Il modulo è il file `F24_Ordinario.pdf` della cartella *Immagini*, scaricato così com'è dalla pagina «F24, modello e istruzioni» del sito dell'Agenzia. Il programma lo usa solo se è identico all'originale, perché le posizioni dei campi sono misurate su quel file.
+Il pulsante **Prepara l'F24**, nell'intestazione dell'anno, crea il PDF del modello F24 ordinario, stampato sopra il modulo ufficiale dell'Agenzia delle entrate. Il modulo è il file `F24_Ordinario.pdf` della cartella *Immagini*, scaricato così com'è dalla pagina «F24, modello e istruzioni» del sito dell'Agenzia. Il programma lo usa solo se è identico all'originale, perché le posizioni dei campi sono misurate su quel file.
 
 Nel dialogo scegli il **giorno in cui versi**. Il modello dipende da quel giorno:
 

@@ -197,7 +197,7 @@ Per questo la guida non mostra un rigo F24 a credito per il 1715 e il 1100, e pe
 | RT112 | colonna 1 il credito di RX21 colonna 5 dell'anno prima, colonna 3 il residuo dopo RT45. Solo per il 2024, colonna 2 la parte già compensata in F24 | se c'è un credito, anche in un anno in perdita |
 | RT105 | le minusvalenze residue degli anni prima, e nella colonna 5 quelle dell'anno | se c'è una perdita |
 
-Gli anni cambiano i nomi dei righi. Il **2023** sta nella sezione II-B del modulo Redditi PF 2024 e usa RT33 colonna 2, RT34, RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. Il **2024** usa i nomi del 2025. La scheda *Riporti* mostra i nomi dell'anno scelto.
+Gli anni cambiano i nomi dei righi. Il **2023** sta nella sezione II-B del modulo Redditi PF 2024 e usa RT33 colonna 2, RT34, RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. Il **2024** usa i nomi del 2025. La scheda *Riporti* mostra in ogni anno i nomi del suo modulo.
 
 **La soglia dei 2.000 euro.** Per il 2023 e il 2024 si tassa solo la parte di plusvalenza che eccede 2.000 euro, e solo l'eccedenza di una perdita oltre 2.000 euro si riporta. Con una perdita di 2.500 euro si riportano 500 euro. Dal 2025 non c'è soglia. Il testo del modulo 2023 si può leggere in modo diverso, e la guida e il programma seguono la Circolare 30/E (vedi [Riporti](riporti.html#regole)).
 
@@ -524,8 +524,8 @@ Il percorso, con le schede del tab **Dichiarazioni**:
 
 1. **Importa e classifica i movimenti** e imposta le opzioni di calcolo, come sempre.
 2. **Calcola e archivia il W/RW** e il **T/RT** dell'anno. È la fotografia da cui il programma legge i risultati. Se manca qualcosa che il programma non può sapere, in archiviazione compare una finestra con le domande (vedi sotto).
-3. **Scheda Riporti.** Con *Leggi dalle dichiarazioni* il programma aggiunge le perdite che i T/RT archiviati chiudono in perdita. Scegli l'anno, guarda quanto si usa e registra l'uso con *Registra l'uso proposto*. La scheda mostra RT43, RT88, RT89, RT45, RT90 per le cripto e RT52-RT74 per i derivati.
-4. **Scheda Versamenti.** Porta qui RT90 con *Scrivi RT90 in Versamenti* e RT74 con *Scrivi RT74 in Versamenti*. Scrivi le colonne 2 e 3 di RW8 con *Salva RW8*. La scheda mostra una riga per ognuno dei cinque codici (1715, 1100, 1727, 1728, 1729), con il dovuto, il versato e il residuo.
+3. **Scheda Riporti.** Con *Leggi dalle dichiarazioni* il programma aggiunge le perdite che i T/RT archiviati chiudono in perdita. Ogni anno ha la sua sezione: guarda quanto si usa e registra l'uso con *Registra l'uso*. La scheda mostra RT43, RT88, RT89, RT45, RT90 per le cripto e RT52-RT74 per i derivati.
+4. **Scheda Versamenti.** RT90 e RT74 arrivano dalla scheda Riporti con *Scrivi le imposte in Versamenti*. Le colonne 2 e 3 di RW8 si scrivono qui, nella sezione dell'anno. La scheda mostra le scadenze e una riga per ognuno dei cinque codici (1715, 1100, 1727, 1728, 1729), con il dovuto, il versato e il residuo.
 5. **Prepara l'F24** quando il residuo c'è. Scegli il giorno in cui versi e il programma tiene conto di maggiorazione o ravvedimento.
 6. **Dopo il versamento**, scrivilo con *Aggiungi un versamento*, con la quietanza se vuoi. Il residuo si aggiorna.
 7. **L'anno dopo**, la scheda parte da quello che hai scritto: il credito di RW8 diventa la proposta per la colonna 2, l'eccedenza di RT112 diventa la proposta per RT45.
@@ -538,13 +538,13 @@ Il percorso, con le schede del tab **Dichiarazioni**:
 | Imposta del bollo, RW8 colonna 1 | il programma | dal W/RW archiviato |
 | Se una perdita è stata indicata in dichiarazione | tu | *Riporti*, elenco delle minusvalenze, o domanda in archiviazione |
 | Perdite di anni prima del programma | tu | *Riporti*, *Aggiungi una minusvalenza* |
-| RT45, l'eccedenza dell'anno prima | tu o la proposta | *Riporti*, *Salva il credito* e *Proponi RT45* |
-| RT90 | proposta del programma | *Riporti*, *Scrivi RT90 in Versamenti* |
-| RT74 e RT111 | proposta e tu | *Riporti*, campi *RT111* e *Scrivi RT74 in Versamenti* |
+| RT45, l'eccedenza dell'anno prima | tu o la proposta | *Riporti*, la matita accanto al credito o *Usa la proposta* |
+| RT90 | proposta del programma | *Riporti*, *Scrivi le imposte in Versamenti* |
+| RT74 e RT111 | proposta e tu | *Riporti*, la matita accanto al credito per RT111 e *Scrivi le imposte in Versamenti* per RT74 |
 | RW8 colonna 2 | proposta del programma | *Versamenti*, *Usa la proposta* |
-| RW8 colonna 3 | tu | *Versamenti*, *Salva RW8* |
+| RW8 colonna 3 | tu | *Versamenti*, *Parte del credito già usata in F24* |
 | Il rimborso chiesto in RX21 e RX27 colonna 4 | tu | domanda dell'archiviazione, o campo della proposta |
-| I versamenti già fatti | tu | *Versamenti*, *Aggiungi un versamento* |
+| I versamenti già fatti | tu | *Versamenti*, *Ho pagato* o *Aggiungi un versamento* |
 | Le compensazioni già fatte in F24 | tu | RW8 colonna 3, RT111 colonna 2 e, solo per il 2024, RT112 colonna 2 |
 
 ### Le domande dell'archiviazione {#domande}
@@ -563,7 +563,7 @@ Le risposte si scrivono solo se l'archiviazione riesce. *Continua senza salvare*
 |---|---|---|
 | 1, 2 | Riporti | la catena RT57, RT43, RT88, RT89, RT90 |
 | 3 | Riporti | i due gruppi separati, e RT52-RT74 per i derivati |
-| 4 | Riporti | *Proponi RT45* con il campo del rimborso |
+| 4 | Riporti | *Usa la proposta* con il campo del rimborso |
 | 5, 6 | Versamenti | le righe 1727, 1728, 1729, il residuo e la proposta per RW8 colonna 2 |
 | 7 | | fuori dal programma (compensazione) |
 | 8 | Riporti e Versamenti | RT111 e la riga 1100 |

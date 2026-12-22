@@ -177,4 +177,39 @@ public class GUI_Riporto extends JDialog {
         setVisible(true);
         return esito;
     }
+
+    /**
+     * Chiede una minusvalenza e la scrive nel registro: per una nuova chiede conferma se l'anno e il gruppo ci sono già. È la stessa
+     * strada delle schede Riporti e Le mie dichiarazioni.
+     *
+     * @param scheda   il nome della scheda, per il titolo dei messaggi
+     * @param iniziale la minusvalenza da correggere, {@code null} per una nuova
+     * @return {@code true} se è stata scritta
+     */
+    static boolean ChiediEScrivi(Window owner, String scheda, Principale_Riporti.Minusvalenza iniziale) {
+        Risultato r = new GUI_Riporto(owner, iniziale).Mostra();
+        if (r == null) return false;
+        Principale_Riporti.Minusvalenza m;
+        if (iniziale != null) {
+            m = new Principale_Riporti.Minusvalenza(iniziale.id(), iniziale.gruppo(), iniziale.origine(), r.realizzata(), r.riportabile(), r.indicata(),
+                    Principale_Riporti.ProvenienzaDopoModifica(iniziale, r.realizzata(), r.riportabile(), r.indicata()), r.nota());
+        } else {
+            if (RiportiFiscali.LeggiMinusvalenze().stream().anyMatch(x -> x.origine() == r.origine() && x.gruppo() == r.gruppo())) {
+                AppDialog.DialogResult s = AppDialog.builder(owner).windowTitle("Anno già registrato").bodyTitle("Per questo anno c'è già una minusvalenza")
+                        .showTitleInBody(true).theme().type(AppDialog.DialogType.WARNING).message("")
+                        .details("Salvando, la minusvalenza del " + r.origine() + " di questo gruppo viene sostituita e il suo uso registrato resta.")
+                        .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
+                        .action(AppDialog.DialogAction.builder("sostituisci", "Sostituisci").role(AppDialog.ActionRole.PRIMARY).build())
+                        .showDialog();
+                if (s == null || !s.isAction("sostituisci")) return false;
+            }
+            m = new Principale_Riporti.Minusvalenza(0, r.gruppo(), r.origine(), r.realizzata(), r.riportabile(), r.indicata(),
+                    Principale_Riporti.PROVENIENZA_MANUALE, r.nota());
+        }
+        if (RiportiFiscali.ScriviMinusvalenza(m) < 0) {
+            Messaggi.WarningMessage(scheda, "La minusvalenza non si è potuta salvare.", "Riprova dopo aver controllato che il database sia aperto.", owner);
+            return false;
+        }
+        return true;
+    }
 }

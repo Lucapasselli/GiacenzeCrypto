@@ -87,7 +87,7 @@ Con i dati di adesso la sezione mostra i righi dell'anno, ognuno con il nome in 
 | Imposta sulle plusvalenze da versare | RT90 | 1.690,00 euro |
 | Imposta sul valore delle cripto-attività dell'anno (bollo) | RW8 colonna 1 | 300,00 euro |
 
-Sotto ci sono i versamenti con il modello F24 di quell'anno: che cosa si versa, il codice tributo, la scadenza, quanto hai già versato e quanto resta. Quello che resta da versare conta solo i versamenti scritti nella scheda [Versamenti](versamenti.html#versamenti): un versamento già fatto si scrive lì con *Aggiungi un versamento*, e la sezione si aggiorna. La stessa scheda prepara anche il PDF del modello. I pulsanti *Apri Versamenti* e *Apri Riporti* aprono le due schede già sull'anno della sezione.
+Sotto ci sono i versamenti con il modello F24 di quell'anno: che cosa si versa, il codice tributo, la scadenza, quanto hai già versato e quanto resta. Quello che resta da versare conta solo i versamenti scritti nella scheda [Versamenti](versamenti.html#versamenti): un versamento già fatto si scrive lì con *Ho pagato*, e la sezione si aggiorna. La stessa scheda prepara anche il PDF del modello. I pulsanti *Apri Versamenti* e *Apri Riporti* aprono le due schede già sull'anno della sezione.
 
 Un anno chiuso in perdita mostra la perdita dell'anno e la parte che si riporta negli anni dopo, quella che va nel modulo (RT57 colonna 1 e RT105 colonna 5). Per il 2023 e il 2024 è solo la parte oltre i 2.000 euro, come nella stampa del quadro: con una perdita di 5.000 euro si riportano 3.000 euro.
 

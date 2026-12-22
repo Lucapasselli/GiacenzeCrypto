@@ -6,26 +6,38 @@ title: Riporti delle minusvalenze
 # Riporti delle minusvalenze
 
 - [A cosa serve](#a-cosa-serve)
+- [Come è fatta la scheda](#scheda)
 - [Le regole](#regole)
 - [Due gruppi che non si compensano](#gruppi)
 - [Che cosa scrivi tu e che cosa legge il programma](#dati)
 - [Leggere le perdite dalle dichiarazioni](#leggere)
 - [Scrivere una minusvalenza](#scrivere)
-- [L'uso nell'anno scelto](#uso)
+- [Il conto di un anno e l'uso delle minusvalenze](#uso)
 - [I righi RT43, RT88, RT89 e RT90](#rt90)
+- [I redditi finanziari, RT52-RT74](#finanziari)
+- [L'eccedenza d'imposta, RT45](#rt45)
+- [Le domande dell'archiviazione](#guida)
 - [Un esempio con i numeri](#esempio)
 - [Cosa la scheda non fa](#limiti)
 - [Le fonti](#fonti)
 
 ## A cosa serve {#a-cosa-serve}
 
-Quando in un anno le minusvalenze sulle cripto-attività superano le plusvalenze, la perdita si può portare in deduzione dalle plusvalenze degli anni dopo. La scheda **Riporti**, dentro *Dichiarazioni*, tiene l'elenco di queste perdite, dice fino a quando si possono usare e quanto ne resta, e propone quanto usare in un anno.
+Quando in un anno le minusvalenze sulle cripto-attività superano le plusvalenze, la perdita si può portare in deduzione dalle plusvalenze degli anni dopo. La scheda **Riporti**, dentro *Dichiarazioni*, tiene l'elenco di queste perdite, dice fino a quando si possono usare e quanto ne resta, e propone quanto usare in ogni anno.
 
 È una scheda informativa. Non scrive nulla nelle dichiarazioni archiviate, nei movimenti o nei calcoli e non cambia nessun valore dei quadri. La scheda ti dà i numeri dei righi RT43, RT88, RT89 e RT90, e può scrivere l'RT90 nella scheda *Versamenti*. Quando non mancano risposte, il PDF del quadro RT archiviato li stampa sul modulo (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
 
 Per capire prima come funzionano i righi, i crediti e la compensazione, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
-**Che cosa vuol dire un rigo.** Accanto ai campi della scheda (i due risultati, RT45, RT111 colonna 1 e 2) e alle due righe che elencano i righi dell'anno c'è un'icona *Info*. Passandoci sopra con il mouse compare la spiegazione, e con un clic si apre in una finestra. Le righe dei righi spiegano ogni rigo della catena, con i nomi del modulo dell'anno scelto (per il 2023 RT33, RT34, RT36-RT39). Anche la domanda dell'archiviazione su RX21 o RX27 colonna 4 ha la sua icona.
+## Come è fatta la scheda {#scheda}
+
+**Minusvalenze da riportare.** La prima sezione elenca le perdite, una per riga: l'anno, contro quali redditi si usa, quanto se ne riporta, quanto resta e fino a quando. Una barra mostra quanto è già usato, quanto si userebbe nell'anno ancora da registrare e quanto resta per gli anni dopo. Chiusa, la sezione dice quanto resta per le cripto e quanto per i redditi finanziari.
+
+**Una sezione per anno**, dal più recente, con lo stato, le minusvalenze usate e l'imposta da versare. Si apre e si chiude con un clic sull'intestazione, e *Apri tutto* e *Chiudi tutto* agiscono su tutte. Aperta, mostra il conto dell'anno, [spiegato più sotto](#uso). Il pulsante della cosa da fare, *Registra l'uso* o *Aggiungi la perdita*, è nell'intestazione e si usa senza aprire la sezione. *Come funziona questa scheda*, in alto, riassume le regole dentro il programma.
+
+**La matita** accanto a un importo lo corregge. Accanto al credito dell'anno prima scrive un dato che resta, accanto al risultato dell'anno serve solo per provare.
+
+**Che cosa vuol dire un rigo.** Accanto a ogni importo del conto c'è un'icona *Info*. Passandoci sopra con il mouse compare la spiegazione, e con un clic si apre in una finestra, con i nomi del modulo di quell'anno (per il 2023 RT33, RT34, RT36-RT39). L'icona di una minusvalenza dice contro che cosa si usa, da dove viene e quanto ne è stato usato in ogni anno. Anche la domanda dell'archiviazione su RX21 o RX27 colonna 4 ha la sua icona.
 
 ## Le regole {#regole}
 
@@ -49,7 +61,7 @@ Le minusvalenze si dividono in due gruppi, e ogni gruppo si usa solo contro i re
 
 Le minusvalenze cripto fino al 2022 non si usano quindi contro le plusvalenze cripto dal 2023. Le istruzioni del rigo RT57 lo dicono per quelle dal 2023 («non possono essere portate in diminuzione delle plusvalenze indicate nelle altre sezioni»), e il comma 127 della legge di bilancio 2023 manda quelle fino al 2022 al comma 5 dell'articolo 68, che riguarda le lettere da c) a c-quinquies e non la c-sexies. Nel modulo le prime stanno nella sezione V, le altre nella sezione II.
 
-Per questo il risultato di un anno ha due campi nella scheda: il risultato cripto dal 2023 e il risultato dei redditi finanziari. Fino al 2022 il risultato cripto fa parte dei redditi finanziari.
+Per questo la sezione di un anno ha due conti separati, uno per le plusvalenze cripto e uno per i redditi finanziari. Fino al 2022 il risultato cripto fa parte dei redditi finanziari e il conto è uno solo.
 
 ## Che cosa scrivi tu e che cosa legge il programma {#dati}
 
@@ -59,11 +71,11 @@ Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata
 - le perdite di anni in cui non avevi ancora il programma o che ha dichiarato qualcun altro
 - l'importo riportabile, se hai indicato in dichiarazione un valore diverso da quello proposto
 - l'eccedenza d'imposta sostitutiva dell'anno prima, cioè il rigo RT45, che la scheda può proporre dal T/RT dell'anno prima
-- gli altri redditi finanziari oltre ai derivati, scrivendoli nel risultato del gruppo
+- gli altri redditi finanziari oltre ai derivati, che si aggiungono al risultato del gruppo con una [prova](#uso)
 
 ## Leggere le perdite dalle dichiarazioni {#leggere}
 
-Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata *definitiva*, cioè presentata, la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi.
+Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata *definitiva*, cioè presentata, la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi. Prima di scrivere una finestra elenca le perdite trovate. *Aggiungi la perdita*, nell'intestazione di un anno in perdita, fa la stessa cosa.
 
 Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.645,69 euro per sette giorni lavorativi continui. Se la dichiarazione archiviata dice che la soglia non è verificabile, la perdita di quell'anno resta da confermare anche se la dichiarazione è definitiva. Tutte le perdite fino al 2022 portano una nota che ricorda la soglia.
 
@@ -71,17 +83,43 @@ Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.6
 
 Il pulsante **Aggiungi una minusvalenza** chiede il gruppo, l'anno di origine, la perdita netta dell'anno, l'importo riportabile e se è indicata nella dichiarazione di quell'anno. Il pulsante *Proponi* calcola l'importo riportabile dall'anno e dalla perdita. Un anno ha una sola minusvalenza per gruppo: scriverne un'altra per lo stesso anno e gruppo chiede se sostituire la prima, e l'uso già registrato resta.
 
-La tabella mostra per ogni minusvalenza il regime (fino al 2022 o dal 2023), l'ultimo anno utilizzabile, quanto è stato usato, quanto resta e lo stato nell'anno scelto: *Disponibile*, *Esaurita*, *Scaduta*, *Non ancora utilizzabile*, *Non indicata in dichiarazione* o *Niente da riportare*.
+**Modifica** corregge una minusvalenza, per esempio per segnare che è stata indicata, ed **Elimina** la toglie insieme al suo uso.
 
-## L'uso nell'anno scelto {#uso}
+Ogni minusvalenza ha un'etichetta con il suo stato:
 
-Scegli l'anno d'imposta in cui vuoi usare i riporti. I due risultati dell'anno partono dal T/RT archiviato (il totale dei derivati c'è solo se l'anno ne ha) e li puoi cambiare per provare. Per ogni gruppo la scheda calcola:
+| Stato | Significato |
+|---|---|
+| Da usare | Resta una parte che si può usare negli anni dopo |
+| Si usa nel 2025 | La scheda propone di usarla in quell'anno, e l'uso non è ancora registrato |
+| Usata tutta | Non resta niente |
+| Ultimo anno: 2026 | Resta una parte, ma quello è l'ultimo anno in cui si può usare |
+| Scaduta nel 2025 | Sono passati i quattro anni, quello che resta non si usa più |
+| Non indicata | Non è segnata come indicata nella dichiarazione, quindi non si usa |
+| Niente da riportare | L'importo riportabile è zero, per esempio una perdita del 2024 sotto i 2.000 euro |
+
+## Il conto di un anno e l'uso delle minusvalenze {#uso}
+
+Ogni anno ha la sua sezione. Aperta, mostra due conti uno accanto all'altro, uno per le plusvalenze cripto e uno per i redditi finanziari, che non si compensano fra loro. Ogni conto parte dal risultato del T/RT archiviato (il totale dei derivati c'è solo se l'anno ne ha) e scende rigo per rigo: le minusvalenze degli anni prima, su cui si paga l'imposta, l'imposta, il credito dell'anno prima e l'imposta da versare. Per ogni gruppo la scheda calcola:
 
 - la plusvalenza su cui agiscono i riporti: il risultato, o per le cripto del 2023 e del 2024 la parte oltre i 2.000 euro
 - l'uso proposto, minusvalenza per minusvalenza, dalla più vecchia e senza superare quella plusvalenza
-- quanto resta della plusvalenza
 
-Il pulsante **Registra l'uso proposto** scrive come usato quello che la tabella propone, così negli anni dopo la minusvalenza risulta ridotta. Registrare di nuovo lo stesso anno sostituisce l'uso di prima. **Togli l'uso dell'anno** lo cancella.
+**Registra l'uso**, nell'intestazione dell'anno, scrive come usato quello che la scheda propone, così negli anni dopo la minusvalenza risulta ridotta. Conviene cominciare dall'anno più vecchio, e se un anno prima è ancora da registrare la conferma lo dice. **Togli l'uso dell'anno**, che compare dopo averlo registrato, lo cancella.
+
+Lo stato dell'anno dice se c'è qualcosa da fare:
+
+| Stato | Significato |
+|---|---|
+| Uso da registrare | Ci sono minusvalenze da usare in quell'anno, e l'uso non è ancora registrato |
+| Uso da rivedere | L'uso registrato è diverso da quello che la scheda propone con i dati di adesso. Il conto parte da quello registrato |
+| Perdita da aggiungere | Il T/RT archiviato chiude in perdita, e la perdita non è ancora fra le minusvalenze. Il pulsante *Aggiungi la perdita* la aggiunge |
+| In attesa di un anno | La perdita di un anno prima, che quell'anno potrebbe usare, non è ancora fra le minusvalenze |
+| A posto | Non c'è niente da registrare |
+| Manca la dichiarazione | Non c'è un T/RT archiviato per quell'anno |
+
+**Provare con un altro risultato.** La matita accanto a *Risultato dell'anno* cambia il risultato per vedere come cambia il conto, per esempio per aggiungere altri redditi finanziari o per un anno senza T/RT archiviato. È una prova: l'anno prende l'etichetta *Prova*, il risultato non si salva e si perde con *Aggiorna*, con *Togli la prova* o cambiando scheda. L'uso registrato e le imposte scritte partendo da una prova invece restano, e la conferma dice che il conto parte da un risultato scritto a mano.
+
+**Gli anni che non si vedono.** La scheda mostra gli anni con un T/RT archiviato, un uso registrato o un credito scritto. *Mostra un altro anno*, in fondo, aggiunge la sezione di un altro anno.
 
 ## I righi RT43, RT88, RT89 e RT90 {#rt90}
 
@@ -91,16 +129,16 @@ Per le cripto dal 2023, fino al 2025, la scheda calcola la catena dei righi come
 - **RT43**: le minusvalenze cripto usate. Se hai già registrato l'uso dell'anno vale quello, altrimenti la proposta. Non supera RT57
 - **RT88**: RT57 meno RT43
 - **RT89**: il 26% di RT88
-- **RT45**: la parte del credito dell'anno prima che copre l'imposta. Non supera RT89. Tu scrivi il credito **per intero** nel campo *Credito dell'anno prima* e lo salvi con **Salva il credito**, oppure lo proponi con **Proponi RT45** (vedi [l'eccedenza d'imposta](#rt45)): quanto ne entra in RT45 lo calcola la scheda
+- **RT45**: la parte del credito dell'anno prima che copre l'imposta. Non supera RT89. Tu scrivi il credito **per intero** con la matita accanto a *Credito dell'anno prima*, oppure usi la proposta (vedi [l'eccedenza d'imposta](#rt45)): quanto ne entra in RT45 lo calcola la scheda
 - **RT90**: RT89 meno RT45. Se il credito supera RT89 il resto è il credito da riportare in RT112 colonna 3
 
 Il risultato dei righi si rifà come lo stampa il quadro, con corrispettivi e costi arrotondati ciascuno all'euro e poi sottratti, quando il risultato è quello della dichiarazione archiviata.
 
-I righi hanno nomi diversi per il 2023, che sta nella sezione II-B del modulo Redditi PF 2024: RT33 colonna 2, RT34 (le minusvalenze), RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. La scheda usa i nomi dell'anno scelto.
+I righi hanno nomi diversi per il 2023, che sta nella sezione II-B del modulo Redditi PF 2024: RT33 colonna 2, RT34 (le minusvalenze), RT36, RT37, RT38 e RT39 al posto di RT57, RT43, RT88, RT89, RT45 e RT90. La scheda usa i nomi di ogni anno.
 
 Per le plusvalenze cripto del 2023 e del 2024 la Circolare 30/E e le istruzioni del Redditi PF 2025 e 2026 dicono che si tassa la parte oltre i 2.000 euro. Le istruzioni del rigo RT33 del Redditi PF 2024, per il 2023, dicono «non inferiore a 2.000 euro», che si può leggere come tutto o niente. La scheda segue la Circolare.
 
-Il pulsante **Scrivi RT90 in Versamenti** porta l'RT90 nella scheda [Versamenti](versamenti.html), dove lo puoi correggere. Prima chiede conferma e dice se sostituisce un importo già scritto.
+Il pulsante **Scrivi le imposte in Versamenti** porta l'RT90, e l'[RT74](#finanziari) quando è calcolato, nella scheda [Versamenti](versamenti.html), dove li puoi correggere. Prima mostra gli importi e dice se ne sostituisce uno già scritto. Quando sono già scritti uguali, al posto del pulsante la scheda lo dice.
 
 Dal 2026 le aliquote sono due e la scheda non calcola i righi. Fino al 2022 le cripto erano nei redditi finanziari, con un'altra imposta, e la scheda non li calcola.
 
@@ -108,28 +146,28 @@ Dal 2026 le aliquote sono due e la scheda non calcola i righi. Fino al 2022 le c
 
 I derivati sono redditi diversi di natura finanziaria, e la loro imposta sostitutiva del 26% sta nella sezione II-B del quadro RT. Per il 2024 e il 2025, che hanno la stessa numerazione dei righi, la scheda calcola la catena in euro interi con le formule delle istruzioni Redditi PF 2025 e 2026:
 
-- **RT52 colonna 2**: il risultato del gruppo finanziario, se positivo. È il campo *Risultato redditi finanziari*, che parte dai derivati del T/RT archiviato e dove puoi scrivere a mano il totale con gli altri redditi della sezione II-A, per esempio titoli e valute
+- **RT52 colonna 2**: il risultato del gruppo finanziario, se positivo. Parte dai derivati del T/RT archiviato, e con la matita puoi provare il totale con gli altri redditi della sezione II-A, per esempio titoli e valute
 - **RT71 colonna 3**: le minusvalenze del gruppo finanziario usate, compreso quanto sta in RT13. Se hai già registrato l'uso dell'anno vale quello, altrimenti la proposta. Non supera RT52
 - **RT72**: RT52 meno RT71 colonna 3
 - **RT73**: il 26% di RT72
-- **RT15**: l'eccedenza d'imposta dell'anno prima, cioè l'RT111 colonna 1 meno la parte compensata con il modello F24 in colonna 2, fino a concorrenza di RT73. Le due colonne le scrivi tu nei campi *Redditi finanziari, RT111* e le salvi con **Salva RT111**
+- **RT15**: l'eccedenza d'imposta dell'anno prima, cioè l'RT111 colonna 1 meno la parte compensata con il modello F24 in colonna 2, fino a concorrenza di RT73. Le due colonne le scrivi tu con la matita accanto a *Credito dell'anno prima*
 - **RT74**: RT73 meno RT15, l'imposta da versare con il codice tributo 1100
 - **RT111 colonna 3**: il credito residuo, cioè colonna 1 meno colonna 2 meno RT15, da riportare in RX20
 
-Il pulsante **Scrivi RT74 in Versamenti** porta l'RT74 nella scheda [Versamenti](versamenti.html), dove diventa la riga del codice 1100 e il modello F24 la prepara come le altre, con la proroga e il ravvedimento. Prima chiede conferma e dice se sostituisce un importo già scritto.
+Il pulsante **Scrivi le imposte in Versamenti** porta anche l'RT74 nella scheda [Versamenti](versamenti.html), dove diventa la riga del codice 1100 e il modello F24 la prepara come le altre, con la proroga e il ravvedimento.
 
-Non contano RT5 (l'eccedenza usata nella sezione I-B), RT14 (le eccedenze di minusvalenze certificate dagli intermediari) e la rideterminazione del valore: valgono zero e la nota lo dice. La quota del 76,92% sulle minusvalenze non si applica, come spiegato più sotto. La scheda calcola anche per un anno in perdita: i righi sono zero e la perdita va nel registro delle minusvalenze.
+Non contano RT5 (l'eccedenza usata nella sezione I-B), RT14 (le eccedenze di minusvalenze certificate dagli intermediari) e la rideterminazione del valore: valgono zero e l'icona *Info* lo dice. La quota del 76,92% sulle minusvalenze non si applica, come spiegato più sotto. La scheda calcola anche per un anno in perdita: i righi sono zero e la perdita va nel registro delle minusvalenze.
 
 ## L'eccedenza d'imposta, RT45 {#rt45}
 
-L'eccedenza di un anno è la parte del credito che non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45 (e, solo per il 2024, meno la colonna 2). Un anno in perdita non ha imposta da coprire: il credito passa per intero all'anno dopo, e anche lì RT112 si compila. Il pulsante **Proponi RT45** la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e la propone come credito dell'anno scelto. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è una definitiva o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
+L'eccedenza di un anno è la parte del credito che non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45 (e, solo per il 2024, meno la colonna 2). Un anno in perdita non ha imposta da coprire: il credito passa per intero all'anno dopo, e anche lì RT112 si compila. La scheda la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e sotto il credito dell'anno mostra **Usa la proposta** con l'importo. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è una definitiva o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
 
-Nel rigo RT112 colonna 1 dell'anno dopo entra solo quello che nel rigo RX21 era in colonna 5, cioè il credito da usare in compensazione o in diminuzione dell'imposta degli anni dopo. La parte chiesta a rimborso, in colonna 4, non si riporta. Per questo il dialogo chiede quanto era in colonna 4 e toglie quell'importo dalla proposta. Zero vuol dire che non hai chiesto niente. Il rimborso non può essere negativo, non può superare l'eccedenza e, se c'è, non può essere inferiore a 12 euro. La risposta si conserva per l'anno prima e la scheda non la richiede più.
+Nel rigo RT112 colonna 1 dell'anno dopo entra solo quello che nel rigo RX21 era in colonna 5, cioè il credito da usare in compensazione o in diminuzione dell'imposta degli anni dopo. La parte chiesta a rimborso, in colonna 4, non si riporta. Per questo il dialogo chiede quanto era in colonna 4 e toglie quell'importo dalla proposta. Zero vuol dire che non hai chiesto niente. Il rimborso non può essere negativo, non può superare l'eccedenza e, se c'è, non può essere inferiore a 12 euro. La risposta si conserva per l'anno prima e la scheda non la richiede più. Quando il credito scritto è già quello proposto, il pulsante diventa **Cambia il rimborso** e apre la stessa finestra.
 
 Se una parte del credito è già stata compensata con il modello F24, la proposta non la toglie. Come si indica dipende dall'anno:
 
-- **Per il 2024** il rigo RT112 ha la colonna 2, «la parte dell'eccedenza compensata utilizzando il modello F24». La scrivi nel campo accanto al credito, che la scheda mostra solo per quell'anno, e *Salva il credito* la salva insieme al credito. In RT45 entra al massimo la colonna 1 meno la colonna 2.
-- **Per il 2025** la colonna non c'è più. La colonna 5 del rigo RX21 si scrive al lordo degli utilizzi già fatti, e le istruzioni non dicono come indicare la parte compensata. In quel caso l'importo proposto è da riscontrare, e il dialogo e la nota lo dicono.
+- **Per il 2024** il rigo RT112 ha la colonna 2, «la parte dell'eccedenza compensata utilizzando il modello F24». La scrivi nella stessa finestra del credito, che ha quel campo solo per quell'anno. In RT45 entra al massimo la colonna 1 meno la colonna 2.
+- **Per il 2025** la colonna non c'è più. La colonna 5 del rigo RX21 si scrive al lordo degli utilizzi già fatti, e le istruzioni non dicono come indicare la parte compensata. In quel caso l'importo proposto è da riscontrare, e il dialogo e l'icona *Info* lo dicono.
 
 Le fonti non indicano nemmeno un codice tributo per compensare questo credito, come spiega la [guida ai righi e all'F24](guida-righi-crediti-f24.html#compensazione). Non conta nemmeno un versamento in eccedenza rispetto all'RT90, che nelle istruzioni è la colonna 3 di RX21. Se manca il T/RT dell'anno prima, o se quell'anno non è tra quelli con i righi calcolati, la proposta non c'è e il credito lo scrivi tu.
 

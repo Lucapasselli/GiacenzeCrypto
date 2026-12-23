@@ -31,7 +31,43 @@ public final class Principale_Dichiarazioni {
     /** Ultima cartella scelta per esportare una dichiarazione ({@code personale.mv.db}). */
     static final String OPZIONE_CARTELLA_ESPORTA = "Dichiarazioni_CartellaEsporta";
 
+    /**
+     * L'ultimo anno d'imposta di cui {@code Immagini/} contiene i moduli dei quadri T e RT. Dal 2026 il quadro ha due sezioni per
+     * le cripto-attività (33% e 26%): stampare un anno dopo questo sul modulo del 2025 metterebbe tutto nella sezione sbagliata.
+     * Si alza solo insieme ai moduli nuovi, ai loro righi in {@link Stampe} e alle note di compilazione.
+     */
+    public static final int ULTIMO_ANNO_MODULI_RT = 2025;
+
+    /** Perché un anno del quadro T/RT non si può stampare né archiviare: titolo e testo (HTML) dell'avviso. */
+    public record BloccoStampa(String titolo, String testo) {
+    }
+
     private Principale_Dichiarazioni() {
+    }
+
+    /**
+     * Dice se il quadro T/RT di un anno si può stampare e archiviare (PDF ed Excel nascono insieme, quindi vale per tutti e due).
+     *
+     * @param Anno l'anno d'imposta del rigo
+     * @param AnnoInCorso l'anno solare di oggi
+     * @return {@code null} se si può, altrimenti il motivo da mostrare
+     */
+    public static BloccoStampa RT_BloccoStampa(int Anno, int AnnoInCorso) {
+        //L'anno in corso non e' chiuso: il suo rigo si basa sui prezzi di oggi (PrezziIstantanei) e cambia a ogni calcolo, quindi non e'
+        //una dichiarazione che si possa archiviare, ne' stampare (ogni stampa e' archiviata). Decisione dell'utente, 12/12/2026
+        if (Anno == AnnoInCorso) {
+            return new BloccoStampa("Anno in corso", "<b>L'anno " + Anno + " è ancora in corso.</b><br>"
+                    + "Il suo rigo si basa sui prezzi di adesso e cambia a ogni calcolo.<br>"
+                    + "Per questo non si può stampare né archiviare.<br>");
+        }
+        if (Anno > ULTIMO_ANNO_MODULI_RT) {
+            return new BloccoStampa("Modulo non disponibile", "<b>Questa versione del programma non ha il modulo del quadro T/RT per il " + Anno + ".</b><br>"
+                    + "Dal 2026 il quadro divide le cripto-attività in due sezioni, una con l'aliquota del 33% e una con quella del 26%.<br>"
+                    + "Il modulo del " + ULTIMO_ANNO_MODULI_RT + " ne ha una sola, quindi i valori finirebbero nella sezione sbagliata.<br>"
+                    + "Per questo l'anno non si può stampare né archiviare.<br>"
+                    + "I valori calcolati restano nella tabella.<br>");
+        }
+        return null;
     }
 
     /**

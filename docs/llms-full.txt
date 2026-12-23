@@ -1103,6 +1103,11 @@ dell'anno in corso **non si può stampare né archiviare** e non viene confronta
 **Non calcolare l'anno corrente** lo esclude dal calcolo e evita di scaricare i prezzi di tutte le monete in giacenza, che è la
 parte più lenta dell'elaborazione.
 
+**Gli anni dal 2026.** Dal 2026 il quadro T/RT divide le cripto-attività in due sezioni, una con l'aliquota del 33% e una con quella
+del 26%. Il programma ha i moduli fino all'anno d'imposta 2025, che hanno una sezione sola. Per questo il rigo del 2026
+**non si può stampare né archiviare** neanche ad anno finito, finché una versione del programma non avrà il modulo nuovo.
+I valori calcolati restano nella tabella.
+
 **Tabella 2** — selezionando una riga della Tabella 1 compare la composizione dei wallet token per token
 per l'anno selezionato (e, se è attivo il calcolo per gruppo wallet, gruppo per gruppo). Anche qui si
 vedono plusvalenze e minusvalenze, realizzate e latenti, e le rimanenze di fine anno. Nella colonna
@@ -3205,7 +3210,8 @@ come PDF ed Excel. Nel dettaglio della dichiarazione una riga le riassume e un d
 cartella.
 
 Il rigo dell'anno in corso del quadro T/RT non si può stampare né archiviare: i suoi valori seguono i prezzi di adesso e cambiano
-a ogni calcolo, quindi non sono una dichiarazione che si possa conservare. Il quadro W/RW non ha questo limite.
+a ogni calcolo, quindi non sono una dichiarazione che si possa conservare. Lo stesso vale per il T/RT degli anni dal 2026, finché
+il programma non avrà il modulo con le due aliquote. Il quadro W/RW non ha questi limiti.
 
 Una nuova stampa identica all'ultima archiviata per lo stesso anno propone di aprire quella invece di
 crearne una copia. Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza
@@ -3302,39 +3308,76 @@ dei movimenti.
 ## Panoramica delle opzioni
 
 La classificazione dei depositi e dei prelievi si trova nella sezione **Analisi Crypto –
-Classificazione Depositi/Prelievi**. Una volta entrati nella funzione ci si troverà davanti a una
-schermata di questo tipo:
+Classificazione Depositi/Prelievi**. A sinistra c'è l'elenco dei movimenti, a destra i dati e le azioni
+del movimento selezionato:
 
-![Elenco dei movimenti da classificare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/classificazioni-movimenti/01.png)
+![Elenco dei movimenti da classificare e scheda del movimento selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/classificazioni-movimenti/01.png)
 
-In tabella vengono mostrati tutti i movimenti di deposito e prelievo ancora da classificare; per vederli
-tutti è sufficiente spuntare l'opzione in basso *Mostra movimenti già classificati*.
+### L'elenco
 
-Nella parte bassa si trovano i seguenti tasti funzione:
+L'elenco mostra i depositi e i prelievi ancora da classificare. In alto ci sono i filtri:
 
-- **Vedi Documentazione** — apre questa documentazione.
-- **Assegnazione Automatica** — il programma cerca in autonomia gli scambi relativi a wallet di
-  proprietà e li associa; assicurarsi di aver prima censito tutti i wallet. Sistema anche i
-  [token di debito di AAVE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#token-di-debito-aave).
-- **Crea Movimento Opposto su altro wallet** — utile quando si vogliono inserire i movimenti
-  manualmente.
+- **Wallet** e **Token** — mostrano solo i movimenti di un wallet, di un gruppo wallet o di un token.
+- **Tutti / Depositi / Prelievi** — mostra un verso solo. Il numero dice quante righe ha ognuno.
+- **Anche i già classificati** — aggiunge i movimenti che hanno già una classificazione, per rivederla o
+  cambiarla.
+- **Anche i FIAT** — aggiunge i depositi e i prelievi in euro e nelle altre valute. Senza classificazione
+  sono già completi, si classificano solo per collegare un giroconto o la restituzione di un prestito.
+
+Sotto i filtri una barra dice quanti movimenti sono già classificati e quanti ne restano, con il loro valore
+in euro. Conta i depositi e i prelievi cripto del wallet e del token scelti, senza i FIAT.
+
+L'ultima colonna dice a che punto è ogni movimento:
+
+- **Da classificare** — manca la classificazione.
+- **Controparte probabile** — manca la classificazione, ma nell'archivio c'è un movimento opposto della
+  stessa moneta, su un altro wallet, con quantità simile e a meno di 24 ore di distanza, anch'esso da
+  classificare. È solo un'indicazione, con lo stesso criterio con cui la finestra di classificazione
+  evidenzia il movimento da abbinare: finché non lo classifichi il movimento conta come non classificato.
+- la classificazione scelta, in verde, se il movimento ne ha già una.
+
+Nella colonna *Valore* la scritta *senza prezzo* indica un movimento per cui il programma non ha trovato un
+prezzo. Con il tasto destro sull'intestazione di una colonna si filtrano i suoi valori. Il pulsante
+**Colonne** in alto a destra aggiunge all'elenco il gruppo wallet, il dettaglio DeFi, la controparte e le
+note, e cambia l'ordine delle colonne.
+
+### Il movimento selezionato
+
+Selezionando una riga la parte destra mostra quantità, valore, data, wallet, gruppo, controparte e note. Sotto
+ci sono le possibili controparti, con la distanza in tempo e in valore, oppure i movimenti già collegati se il
+movimento è classificato. Con il tasto destro su uno di questi si apre il menu dei movimenti, con il doppio
+clic il suo dettaglio.
+
+- **Classifica movimento** — apre la [finestra di classificazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#finestra-di-classificazione). Se il
+  movimento ha già una classificazione il pulsante si chiama **Cambia classificazione**.
+- **Crea mov. opposto** — crea il movimento opposto su un altro wallet, utile quando si vogliono inserire i
+  movimenti manualmente.
 - **Dettaglio DeFi** — in caso di transazione in DeFi apre l'explorer corrispondente per analizzare la
   transazione più nel dettaglio (funziona solo per le blockchain supportate).
 - **Identifica come SCAM** — marca il token del movimento selezionato come token spazzatura, così da
-  escluderlo dai calcoli e dai prospetti; funziona anche su più righe selezionate insieme. La stessa
+  escluderlo dai calcoli e dai prospetti. Funziona anche su più righe selezionate insieme. La stessa
   marcatura, con le stesse regole, è anche nel menu del tasto destro sulle tabelle dei movimenti
   (*Altre modifiche – Identifica il token come SCAM*): agisce sui depositi e prelievi cripto selezionati e
   non considera gli altri movimenti.
-- **Identificazione SCAM automatica** — verifica tramite GoPlusLabs i token che ne hanno i requisiti
-  (solo depositi/prelievi non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli
-  risultati sospetti.
-- **Duplica movimento** — crea una copia del movimento selezionato, utile quando una sola riga
-  importata rappresenta in realtà due operazioni.
-- **Classifica Movimento** — serve per la classificazione manuale del movimento selezionato.
+- **Duplica** — crea una copia del movimento selezionato, utile quando una sola riga importata rappresenta
+  in realtà due operazioni.
+
+Con Ctrl o Maiusc si selezionano più righe insieme. La parte destra mostra allora quanti depositi e quanti
+prelievi sono, il valore totale e il loro elenco, e il pulsante li classifica tutti in una volta.
+
+### Le azioni su tutto l'elenco
+
+- **Assegnazione automatica** — il programma cerca in autonomia gli scambi relativi a wallet di
+  proprietà e li associa. Assicurarsi di aver prima censito tutti i wallet. Sistema anche i
+  [token di debito di AAVE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#token-di-debito-aave). Vale anche per i movimenti nascosti dal selettore
+  Tutti / Depositi / Prelievi. Se hai selezionato più righe chiede se limitarsi a quelle.
+- **Cerca SCAM** — verifica tramite GoPlusLabs i token che ne hanno i requisiti (solo depositi e prelievi
+  non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli risultati sospetti.
+- **Guida** — apre questa documentazione.
 
 ## La finestra di classificazione
 
-Il tasto **Classifica Movimento** apre la finestra di classificazione, la stessa che si apre dalla voce *Classifica movimento* del tasto destro sulle tabelle dei movimenti. Si legge dall'alto in basso.
+Il pulsante **Classifica movimento** apre la finestra di classificazione, la stessa che si apre dalla voce *Classifica movimento* del tasto destro sulle tabelle dei movimenti. Si legge dall'alto in basso.
 
 ![La finestra di classificazione con la scheda informativa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/classificazioni-movimenti/12.png)
 
@@ -7551,8 +7594,7 @@ o minuscolo, e il programma lo salva in maiuscolo.
 
 Se il profilo aperto ha nome e cognome, o il codice fiscale, i dati compaiono anche nelle dichiarazioni che si
 generano da quel momento:
-- nella copertina dei PDF dei quadri W, RW e del prospetto DSU, e nel piede di ogni pagina di quei PDF
-- nella prima pagina del PDF dei quadri T e RT
+- nella copertina dei PDF dei quadri W, RW, T, RT e del prospetto DSU, e nel piede di ogni pagina di quei PDF
 - nel titolo del foglio di riepilogo degli Excel dei quadri W/RW e T/RT, e in un foglio *Contribuente* dell'Excel della DSU
 - nella scheda della dichiarazione archiviata, che li ricorda come erano al momento della stampa
 
@@ -7809,6 +7851,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichi
 - [Le sezioni degli anni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#riquadri)
 - [Prima di cominciare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#prima)
 - [Le domande](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#domande)
+- [Modificare le risposte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#modifica)
 - [Che cosa risulta](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#risultato)
 - [Quando una risposta cambia gli anni dopo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#cascata)
 - [Il riepilogo per la compilazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#riepilogo)
@@ -7821,7 +7864,7 @@ La scheda **Le mie dichiarazioni**, dentro *Dichiarazioni*, raccoglie in una sez
 
 È pensata per chi non conosce i righi della dichiarazione. Il programma chiede solo i dati che non può sapere da solo e che cambiano un numero, con domande in parole semplici. Il nome del rigo resta scritto accanto a ogni domanda e a ogni risultato, per chi lo deve ricopiare sul modulo, con l'icona *Info* che spiega che cosa contiene.
 
-La scheda non ha regole proprie. Le domande sono quelle che il programma fa già quando archivi una dichiarazione, e i calcoli sono quelli delle schede [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html) e [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e lì si possono correggere.
+La scheda non ha regole proprie. Le domande sono quelle che il programma fa già quando archivi una dichiarazione, e i calcoli sono quelli delle schede [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html) e [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e si possono [modificare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#modifica) da qui o da lì.
 
 Per capire come funzionano i righi, i crediti e il modello F24, con esempi, c'è la [Guida ai righi, ai crediti e al modello F24](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/guida-righi-crediti-f24.html).
 
@@ -7845,13 +7888,13 @@ Nell'intestazione c'è lo stato:
 
 Gli anni vanno dal più vecchio al più recente, perché ogni dichiarazione parte da quella prima: un credito, una perdita da riportare, gli acconti del bollo.
 
-Quando ci sono delle domande, nell'intestazione c'è anche il pulsante **Rispondi**, che si usa senza aprire la sezione. Aperta, la sezione elenca che cosa manca, che cosa risulta e i versamenti con il modello F24. I pulsanti *Apri Versamenti* e *Apri Riporti* portano alle due schede con tutti i dettagli.
+Quando ci sono delle domande, nell'intestazione c'è anche il pulsante **Rispondi**, che si usa senza aprire la sezione. Aperta, la sezione elenca che cosa manca, che cosa risulta, i versamenti con il modello F24 e le risposte che hai già dato, con il pulsante [Modifica le risposte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#modifica). I pulsanti *Apri Versamenti* e *Apri Riporti* portano alle due schede con tutti i dettagli.
 
 ## Prima di cominciare
 
 La sezione *Prima di cominciare* riguarda le minusvalenze di anni che il programma non conosce, per esempio di quando non lo usavi ancora. Il programma conosce solo le perdite delle dichiarazioni che hai archiviato qui: le altre, se non le scrivi, non le usa.
 
-Con *Aggiungi una minusvalenza* si scrive l'anno, il gruppo, la perdita e la parte da riportare, come nella scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#scrivere). La sezione elenca quelle già scritte a mano, e chiusa ne dice il numero.
+Con *Aggiungi una minusvalenza* si scrive l'anno, il gruppo, la perdita e la parte da riportare, come nella scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#scrivere). La sezione elenca quelle già scritte a mano, ognuna con il pulsante *Modifica*, e chiusa ne dice il numero.
 
 I crediti avanzati da una dichiarazione che il programma non ha si chiedono invece nella sezione del primo anno, con le domande qui sotto.
 
@@ -7876,6 +7919,20 @@ Le domande possibili:
 | L'imposta sui redditi finanziari è questa? | le domande sopra hanno una risposta | RT74 |
 
 Le ultime due arrivano per ultime perché l'imposta dipende dalle altre risposte, e non si chiedono quando l'imposta è zero. Il campo si apre con l'importo calcolato: se nella dichiarazione presentata hai scritto un altro importo, lo correggi lì. Dopo le risposte il programma propone anche di registrare l'uso delle minusvalenze degli anni prima, così gli anni dopo sanno quanto ne resta.
+
+## Modificare le risposte
+
+In fondo alla sezione di un anno, *Le risposte che hai dato* elenca quelle scritte fin qui con il loro valore, comprese quelle date archiviando una dichiarazione o scritte nelle schede *Riporti* e *Versamenti*. Il pulsante **Modifica le risposte** le riapre tutte nella stessa finestra delle domande, con i valori di adesso:
+
+- cambia quelle che vuoi e premi *Salva le risposte*. Le altre restano come sono
+- un campo vuoto, o *Togli la risposta, lo decido dopo*, cancella la risposta, e la domanda torna fra quelle da completare
+- la parte di un credito già usata con il modello F24 non può superare il credito. Se porti un credito a zero, si toglie anche quella parte
+
+Dopo una modifica il programma chiede solo quello che è cambiato. Se l'uso delle minusvalenze che avevi registrato non è più quello che risulta, propone di aggiornarlo. Se l'imposta calcolata è diversa da quella che avevi confermato, la chiede di nuovo, con il valore nuovo già scritto.
+
+**Una risposta può non coincidere più** con quello che risulta, per esempio perché hai modificato l'anno prima. La sezione lo scrive sotto le risposte, con i due importi. Per esempio, con numeri inventati: nel 2025 hai scritto un credito di 400 euro dal 2024, poi correggi il 2024 e il credito diventa di 200 euro. Il programma non cambia da solo quello che hai scritto: la sezione del 2025 dice che il credito scritto è di 400 euro e che adesso ne risultano 200, e con *Modifica le risposte* lo aggiorni. La stessa frase compare anche quando hai scritto apposta un importo diverso da quello calcolato, perché nella dichiarazione presentata c'era quello, e in quel caso non c'è niente da fare.
+
+Una modifica non cambia le dichiarazioni archiviate. I righi compilati si aggiornano archiviando di nuovo il quadro, oppure con il [riepilogo per la compilazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#riepilogo).
 
 ## Che cosa risulta
 
@@ -7936,7 +7993,7 @@ Quando archivi una dichiarazione, il PDF del quadro RT e quello del quadro RW st
 
 Se nella cartella *Immagini* manca il modulo del quadro RX, la pagina lo dice e porta i valori come testo.
 
-Valgono anche le risposte date nella finestra dell'archiviazione stessa, prima che si scrivano. Una casella a zero resta vuota. Una nota nelle pagine delle note del PDF dice quali righi sono stampati e da dove vengono, oppure perché non lo sono. La colonna 3 di RX non si stampa mai (vedi sopra). Il quadro T e il quadro W del modello 730 restano come prima.
+Valgono anche le risposte date nella finestra dell'archiviazione stessa, prima che si scrivano. Una casella a zero resta vuota. Una nota nelle pagine delle note del PDF dice quali righi sono stampati e da dove vengono, oppure perché non lo sono. La colonna 3 di RX non si stampa mai (vedi sopra). Nei PDF del quadro T e del quadro W, quelli del modello 730, questi righi non si stampano.
 
 I valori stampati non entrano fra i totali archiviati: archiviare di nuovo con le stesse risposte non fa risultare diversa una dichiarazione. Se aggiungi una risposta dopo aver archiviato, puoi archiviare una nuova copia, che ha i righi nuovi nel PDF, oppure allegare il riepilogo.
 
@@ -8408,7 +8465,7 @@ Nel 2025 la plusvalenza cripto è 2.400 euro. La perdita del 2022 **non** si usa
 ## Cosa la scheda non fa
 
 - Non scrive sul modulo della dichiarazione che presenti, né i residui di RT105. Il PDF del quadro RT archiviato stampa RT43, RT88, RT89, RT45, RT90 e RT112 solo quando non mancano risposte (vedi [I righi nei PDF dei quadri](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#pdf)).
-- Per il 2023 e il 2024 il PDF stampa il risultato delle cripto (RT33 e RT94 colonna 5 nel 2023, RT105 colonna 5 nel 2024) solo per la parte oltre i 2.000 euro, con la stessa regola della scheda, e lascia vuoti i righi di un anno sotto soglia. Per il 2023 il testo del modulo si può leggere come tutto o niente, e il programma segue la Circolare 30/E. La nota in coda al PDF lo dice, e la riga «Plusvalenze Cripto-Attività» sopra il modulo riporta il risultato senza la soglia.
+- Per il 2023 e il 2024 il PDF stampa il risultato delle cripto (RT33 e RT94 colonna 5 nel 2023, RT105 colonna 5 nel 2024) solo per la parte oltre i 2.000 euro, con la stessa regola della scheda, e lascia vuoti i righi di un anno sotto soglia. Per il 2023 il testo del modulo si può leggere come tutto o niente, e il programma segue la Circolare 30/E. La nota in coda al PDF lo dice, e per il 2024 la riga «Plusvalenze Cripto-Attività» sotto il modulo riporta il risultato senza la soglia.
 - Per i redditi finanziari calcola RT52, RT71, RT72, RT73, RT15, RT74 e il credito di RT111 solo per il 2024 e il 2025. Non conta RT5, RT14 né la rideterminazione del valore. Il rigo RT13 non lo calcola: tiene le minusvalenze del gruppo e propone quanto usare. Le istruzioni 2026 del rigo RT13 parlano di una quota del 76,92 per cento per le minusvalenze di RT102, mentre quelle del 2025 la riferiscono alle perdite del vecchio regime, realizzate fino al 30 giugno 2014: la scheda usa le minusvalenze per intero.
 - Non calcola i righi dell'imposta dal 2026, per le due aliquote.
 - Non conosce le minusvalenze certificate dagli intermediari, che vanno in un altro rigo.

@@ -150,8 +150,7 @@ o minuscolo, e il programma lo salva in maiuscolo.
 
 Se il profilo aperto ha nome e cognome, o il codice fiscale, i dati compaiono anche nelle dichiarazioni che si
 generano da quel momento:
-- nella copertina dei PDF dei quadri W, RW e del prospetto DSU, e nel piede di ogni pagina di quei PDF
-- nella prima pagina del PDF dei quadri T e RT
+- nella copertina dei PDF dei quadri W, RW, T, RT e del prospetto DSU, e nel piede di ogni pagina di quei PDF
 - nel titolo del foglio di riepilogo degli Excel dei quadri W/RW e T/RT, e in un foglio *Contribuente* dell'Excel della DSU
 - nella scheda della dichiarazione archiviata, che li ricorda come erano al momento della stampa
 

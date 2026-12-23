@@ -496,8 +496,8 @@ private static final long serialVersionUID = 3L;
         //visibili hanno la stessa moneta (8, 11): con un filtro su un token la somma e' utile, altrimenti sarebbe BTC piu' EUR
         TransazioniCryptoTabella.putClientProperty("ColonneSenzaSomma", java.util.Set.of(23, 29));
         TransazioniCryptoTabella.putClientProperty("QtaPerToken", java.util.Map.of(10, 8, 13, 11));
-        //Colonne della tabella depositi/prelievi: l'ID esce dalla vista e "Gruppo Wallet" (ultima del modello, 10) va
-        //accanto a "Exchange / Wallet". Si sposta solo la vista, cosi' gli indici di modello letti da Tabelle e dai
+        //Colonne della tabella depositi/prelievi: l'ID esce dalla vista, gruppo, dettaglio DeFi, controparte e note stanno nella
+        //scheda di destra (Principale_DepositiPrelievi_Maschera). Si sposta solo la vista, cosi' gli indici di modello letti da Tabelle e dai
         //gestori restano quelli di prima. La scelta salvata dell'utente si sovrappone in AggiornaSpunte()
         Tabelle.Tabelle_InizializzaHeader(DepositiPrelievi_Tabella);
         LayoutColonneMovimenti.applica(DepositiPrelievi_Tabella, null, LayoutColonneMovimenti.PROFILO_DEPOSITI_PRELIEVI);
@@ -769,6 +769,7 @@ private static final long serialVersionUID = 3L;
         this.RT_Label_Definitiva.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         this.GiacenzeaData_Label_Aggiornare.setVisible(false);
         GiacenzeaData_CostruisciMaschera();
+        DepositiPrelievi_CostruisciMaschera();
         //Gruppo, wallet e sotto-wallet si influenzano a vicenda (la regola e i listener sono in SelettoriWallet,
         //la stessa classe della finestra Filtri dei movimenti). Ogni cambio lascia la tabella com'era e lo segnala.
         GiacenzeaData_Selettori = new SelettoriWallet(GiacenzeaData_Gruppo_ComboBox, GiacenzeaData_Wallet_ComboBox,
@@ -2301,7 +2302,7 @@ private static final long serialVersionUID = 3L;
 
             },
             new String [] {
-                "ID_Transazione", "Data e Ora", "Exchange / Wallet", "Tipo Transazione", "Moneta", "<html><center>Qta</html>", "Dettaglio Trasferimento", "<html><center>Prezzo</html>", "Dett. Defi/CSV", "Controparte", "Gruppo Wallet", "Note"
+                "ID_Transazione", "Data e Ora", "Exchange / Wallet", "Tipo", "Moneta", "Quantità", "Classificazione", "Valore", "Dett. Defi/CSV", "Controparte", "Gruppo Wallet", "Note"
             }
         ) {
             boolean[] canEdit = new boolean [] {
@@ -2378,9 +2379,9 @@ private static final long serialVersionUID = 3L;
         });
 
         DepositiPrelievi_CheckBox_movimentiClassificati.setText("Mostra movimenti già classificati");
-        DepositiPrelievi_CheckBox_movimentiClassificati.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                DepositiPrelievi_CheckBox_movimentiClassificatiMouseReleased(evt);
+        DepositiPrelievi_CheckBox_movimentiClassificati.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                DepositiPrelievi_CheckBox_movimentiClassificatiActionPerformed(evt);
             }
         });
 
@@ -2628,9 +2629,9 @@ private static final long serialVersionUID = 3L;
         jLabel21.setText("Movimenti Correlati :");
 
         DepositiPrelievi_CheckBox_mostraFIAT.setText("Mostra depositi/prelievi FIAT");
-        DepositiPrelievi_CheckBox_mostraFIAT.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                DepositiPrelievi_CheckBox_mostraFIATMouseReleased(evt);
+        DepositiPrelievi_CheckBox_mostraFIAT.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                DepositiPrelievi_CheckBox_mostraFIATActionPerformed(evt);
             }
         });
 
@@ -7525,7 +7526,8 @@ private void SettaIcone(){
                 List<String> saldiNegativi = Funzioni.ControllaSaldiNegativi(movimenti);
                 Map<String, String[]> situazioneImport = SituazioneImport_Calcola(movimenti);
                 List<String> daCategorizzare = new ArrayList<>();
-                List<String[]> righeDP = DepositiPrelievi_Calcola(movimenti, parDP, daCategorizzare);
+                Principale_DepositiPrelievi_Vista.Conteggi conteggiDP = new Principale_DepositiPrelievi_Vista.Conteggi();
+                List<String[]> righeDP = DepositiPrelievi_Calcola(movimenti, parDP, daCategorizzare, conteggiDP);
                 MovimentiCollegati.Esito collegati = MovimentiCollegati.Controlla(movimenti);
                 int prestitiSenzaAbbinamento = Prestiti.SenzaPrestito(movimenti).size();
 
@@ -7540,7 +7542,7 @@ private void SettaIcone(){
                 SwingUtilities.invokeLater(() -> {
                     if (versioneTabelleSecondarie.get() != versioneCorrente) return;
                     SaldiNegativi_Applica(saldiNegativi);
-                    DepositiPrelievi_Applica(righeDP, daCategorizzare);
+                    DepositiPrelievi_Applica(righeDP, daCategorizzare, conteggiDP);
                     SituazioneImport_Applica(situazioneImport);
                     //Il conteggio arriva solo adesso: il pulsante degli errori va riscritto qui,
                     //perché il ciclo di caricamento della tabella movimenti è già finito da un pezzo.
@@ -8037,14 +8039,13 @@ private void SettaIcone(){
         }
         //Idem per la tabella dei depositi/prelievi da classificare
         try {
-            LayoutColonneMovimenti layoutDepPrel = LayoutColonneMovimenti.fromJson(
+            LayoutColonneMovimenti layoutDepPrel = LayoutColonneMovimenti.DepositiPrelieviSalvato(
                     DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_DEPOSITI_PRELIEVI),
-                    LayoutColonneMovimenti.PROFILO_DEPOSITI_PRELIEVI);
+                    DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_DEPOSITI_PRELIEVI_PRECEDENTE));
             if (layoutDepPrel != null) {
                 LayoutColonneMovimenti.applica(DepositiPrelievi_Tabella, layoutDepPrel,
                         LayoutColonneMovimenti.PROFILO_DEPOSITI_PRELIEVI);
-                DepositiPrelievi_Tabella.getTableHeader().setPreferredSize(new Dimension(
-                        DepositiPrelievi_Tabella.getColumnModel().getTotalColumnWidth(), 64));
+                DepositiPrelievi_Maschera.AdattaScorrimento();
             }
         } catch (Exception eLayoutDepPrel) {
             System.out.println("AggiornaSpunte: layout colonne depositi/prelievi non applicato : " + eLayoutDepPrel.getMessage());
@@ -10250,9 +10251,10 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
             Importazioni.ConvertiScambiLPinDepositiPrelievi();
         }
         List<String> daCategorizzare = new ArrayList<>();
+        Principale_DepositiPrelievi_Vista.Conteggi conteggi = new Principale_DepositiPrelievi_Vista.Conteggi();
         List<String[]> righe = DepositiPrelievi_Calcola(
-                MappaCryptoWallet.values(), DepositiPrelievi_LeggiParametri(), daCategorizzare);
-        DepositiPrelievi_Applica(righe, daCategorizzare);
+                MappaCryptoWallet.values(), DepositiPrelievi_LeggiParametri(), daCategorizzare, conteggi);
+        DepositiPrelievi_Applica(righe, daCategorizzare, conteggi);
     }
 
     /**
@@ -10263,23 +10265,29 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
      * @param movimenti movimenti da esaminare
      * @param par valori correnti dei filtri della scheda
      * @param daCategorizzareOut lista, riempita dal metodo, degli ID non ancora categorizzati
+     * @param conteggi riempito dal metodo: classificati e da classificare con gli stessi filtri di wallet e token, anche quando i già
+     *                 classificati non sono in elenco
      * @return le righe della tabella, nell'ordine in cui vanno inserite
      */
     private static List<String[]> DepositiPrelievi_Calcola(java.util.Collection<String[]> movimenti,
-            ParametriDepositiPrelievi par, List<String> daCategorizzareOut) {
+            ParametriDepositiPrelievi par, List<String> daCategorizzareOut, Principale_DepositiPrelievi_Vista.Conteggi conteggi) {
         List<String[]> righeTabella = new ArrayList<>();
         Map<String, String[]> MappaAlias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
         for (String[] v : movimenti) {
             String TipoMovimento = v[0].split("_")[4].trim();
             if (Funzioni.isDepositoPrelievoClassificabile(null, v,par.mostraFIAT)) {
 
-                if (v[18].trim().equalsIgnoreCase("") || par.movimentiClassificati) {
+                //Un movimento già classificato e fuori dall'elenco entra solo nel conteggio. Senza wallet non si può filtrare
+                boolean soloConteggio = !v[18].trim().equalsIgnoreCase("") && !par.movimentiClassificati;
+                if (!soloConteggio || (v[3] != null && !v[3].isEmpty())) {
                 //Filtro Wallet
                     String gwallet = DatabaseH2.Pers_GruppoWallet_Leggi(v[3],true);
 
                     if (par.walletVoluto.equalsIgnoreCase("Tutti") || v[3].equalsIgnoreCase(par.walletVoluto) || gwallet.equalsIgnoreCase(par.gruppoWalletVoluto)) {
                         //Filtro Token
                         if (par.tokenVoluto.equalsIgnoreCase("Tutti") || v[8].equals(par.tokenVoluto) || v[11].equals(par.tokenVoluto)) {
+                            conteggi.Aggiungi(v);
+                            if (soloConteggio) continue;
 
                             String riga[] = new String[12];
                             riga[0] = v[0];
@@ -10334,18 +10342,21 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
      *
      * @param righe righe prodotte da {@link #DepositiPrelievi_Calcola}
      * @param daCategorizzare ID non ancora categorizzati, da pubblicare nella variabile statica
+     * @param conteggi quanti movimenti sono classificati e quanti no, per la riga di avanzamento
      */
-    private void DepositiPrelievi_Applica(List<String[]> righe, List<String> daCategorizzare) {
+    private void DepositiPrelievi_Applica(List<String[]> righe, List<String> daCategorizzare,
+            Principale_DepositiPrelievi_Vista.Conteggi conteggi) {
         DepositiPrelieviDaCategorizzare = daCategorizzare;
+        DepositiPrelievi_Maschera.InizioCaricamento();
         DefaultTableModel ModelloTabellaDepositiPrelievi = (DefaultTableModel) this.DepositiPrelievi_Tabella.getModel();
         Tabelle.Funzioni_PulisciTabella(ModelloTabellaDepositiPrelievi);
-        DefaultTableModel ModelloTabella = (DefaultTableModel) DepositiPrelievi_TabellaCorrelati.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModelloTabella);
         Tabelle.ColoraRigheTabellaCrypto(DepositiPrelievi_Tabella);
         Tabelle.Tabelle_FiltroColonne(DepositiPrelievi_Tabella,null,popup);
         for (String[] riga : righe) {
             ModelloTabellaDepositiPrelievi.addRow(riga);
         }
+        DepositiPrelievi_Maschera.FineCaricamento(conteggi);
+        DepositiPrelievi_CercaControparti(righe);
         
        
      //Questa cosa poi è da estendere alle altre tabelle, da vedere come fare nel modo più indolore possibile       
@@ -10814,8 +10825,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
             //Se il movimento cercato è FIAT e la tabella non lo mostra, la classificazione automatica
             //non lo vede: lavora solo sui movimenti attualmente caricati in tabella, non sull'intero archivio
             String suggerimento = DepositiPrelievi_CheckBox_mostraFIAT.isSelected() ? "" :
-                    " Se cercavi un abbinamento tra movimenti FIAT, controlla che sia spuntata la casella"
-                    + " \"Mostra depositi/prelievi FIAT\": senza, quei movimenti non sono in tabella.";
+                    " Se cercavi un abbinamento tra movimenti FIAT, controlla che sia attivo"
+                    + " \"Anche i FIAT\": senza, quei movimenti non sono in tabella.";
             Messaggi.InfoMessage("Nessuna coppia trovata", "Non sono state trovare nuove coppie di transazioni da abbinare automaticamente."+suggerimento, this);
         }
         if (!esito.problemi.isEmpty()) {
@@ -14622,9 +14633,7 @@ if (result.isAction("delete-all")) {
                     new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date()));
             String NotaDerivati = Derivati.TestoAvvisoQuadro(AnnoDiCompetenza);
             if (!NotaDerivati.isEmpty()) {
-                stampa.NuovaPagina();
-                stampa.ContestoPagina("Avviso derivati - anno "+AnnoDiCompetenza, false);
-                if (stampa.VesteGraficaAttiva()) stampa.AggiungiTitoloSezione("Movimenti su derivati", quadroScelto+" - anno d'imposta "+AnnoDiCompetenza);
+                stampa.NuovaPaginaTesto("Avviso derivati - anno "+AnnoDiCompetenza, "Movimenti su derivati", (stampaW ? "Quadro W" : "Quadro RW")+" - anno d'imposta "+AnnoDiCompetenza);
                 stampa.AggiungiHtml(NotaDerivati);
             }
             stampa.NuovaPagina();
@@ -14688,18 +14697,12 @@ if (result.isAction("delete-all")) {
 
             
             
-                    stampa.NuovaPagina();
-                    stampa.ContestoPagina("Note relative al rigo W8 - anno "+AnnoDiCompetenza, false);
-                    if (stampa.VesteGraficaAttiva()) stampa.AggiungiTitoloSezione("Note relative al rigo W8", "Quadro W - anno d'imposta "+AnnoDiCompetenza);
-                    else stampa.AggiungiTestoCentrato("NOTE RELATIVE AL RIGO W8 \n\n", Font.BOLD, 12);
+                    stampa.NuovaPaginaTesto("Note relative al rigo W8 - anno "+AnnoDiCompetenza, "Note relative al rigo W8", "Quadro W - anno d'imposta "+AnnoDiCompetenza);
 
                                         testo = NoteCompilazione.Testo(NoteCompilazione.W8, AnnoDiCompetenza);
                     stampa.AggiungiHtml(testo); 
                     
-                    stampa.NuovaPagina();
-                    stampa.ContestoPagina("Note di compilazione - anno "+AnnoDiCompetenza, false);
-                    if (stampa.VesteGraficaAttiva()) stampa.AggiungiTitoloSezione("Note di compilazione", "Quadro W - anno d'imposta "+AnnoDiCompetenza);
-                    else stampa.AggiungiTestoCentrato("NOTE DI COMPILAZIONE QUADRO W\n\n", Font.BOLD, 12);
+                    stampa.NuovaPaginaTesto("Note di compilazione - anno "+AnnoDiCompetenza, "Note di compilazione", "Quadro W - anno d'imposta "+AnnoDiCompetenza);
                     testo = NoteCompilazione.Testo(NoteCompilazione.W, AnnoDiCompetenza);
                     stampa.AggiungiHtml(testo);
           } // fine if (stampaW) : blocco Quadro W (punto 5)
@@ -14828,18 +14831,13 @@ if (result.isAction("delete-all")) {
                     
                     //STAMPO LE NOTE DI COMPILAZIONE DEL QUADRO RW
                     
-                    stampa.NuovaPagina();
-                    stampa.ContestoPagina("Note relative al rigo RW8 - anno "+AnnoDiCompetenza, false);
-                    if (stampa.VesteGraficaAttiva()) stampa.AggiungiTitoloSezione("Note relative al rigo RW8", "Quadro RW - anno d'imposta "+AnnoDiCompetenza);
-                    else stampa.AggiungiTestoCentrato("NOTE RELATIVE AL RIGO RW8 \n\n", Font.BOLD, 12);
+                    stampa.NuovaPaginaTesto("Note relative al rigo RW8 - anno "+AnnoDiCompetenza, "Note relative al rigo RW8", "Quadro RW - anno d'imposta "+AnnoDiCompetenza);
                                         
                                         testo = NoteCompilazione.Testo(NoteCompilazione.RW8, AnnoDiCompetenza);
                     stampa.AggiungiHtml(testo);                     
                     if (RW_RighiStampa != null && RW_RighiStampa.anno() == anno) stampa.AggiungiHtml(Principale_RighiStampa.NoteHtml(RW_RighiStampa.note()));
                     
-                    stampa.NuovaPagina();
-                    
-                    stampa.AggiungiTestoCentrato("NOTE DI COMPILAZIONE QUADRO RW\n\n", Font.BOLD, 12);
+                    stampa.NuovaPaginaTesto("Note di compilazione - anno "+AnnoDiCompetenza, "Note di compilazione", "Quadro RW - anno d'imposta "+AnnoDiCompetenza);
                  // String testo;
                     testo = NoteCompilazione.Testo(NoteCompilazione.RW, AnnoDiCompetenza);
                     stampa.AggiungiHtml(testo);
@@ -14851,9 +14849,7 @@ if (result.isAction("delete-all")) {
                     }
           } // fine if (!stampaW) : blocco Quadro RW (punto 5)
 
-                    stampa.NuovaPagina();
-
-                    stampa.AggiungiTestoCentrato("OPZIONI SCELTE PER IL CALCOLO DEL QUADRO W/RW\n\n", Font.BOLD, 12);
+                    stampa.NuovaPaginaTesto("Opzioni di calcolo - anno "+AnnoDiCompetenza, "Opzioni scelte per il calcolo", "Quadro W/RW - anno d'imposta "+AnnoDiCompetenza);
 
                     if (RW_Opzioni_RilevanteSoloValoriIniFin.isSelected()) {
                         //Con questa opzione non effettuo nessun calcolo inserisco semplicemente i valori iniziali e finali dei vari wallet e 365 come gg di detenzione
@@ -15067,14 +15063,9 @@ if (result.isAction("delete-all")) {
      */
     private void RW_StampaParteDerivati(Stampe stampa, String AnnoDiCompetenza, boolean stampaW) {
         if (Mappa_RW_Derivati == null || Mappa_RW_Derivati.isEmpty()) return;
-        stampa.NuovaPagina();
         String quadro = stampaW ? "W" : "RW";
-        if (stampa.VesteGraficaAttiva()) {
-            stampa.ContestoPagina("Quadro " + quadro + " - contratti derivati (codice 9) - anno " + AnnoDiCompetenza, false);
-            stampa.DistanziatoreTestata();
-        } else {
-            stampa.AggiungiTestoCentrato("QUADRO " + quadro + " - CONTRATTI DERIVATI (CODICE 9) - ANNO " + AnnoDiCompetenza, Font.BOLD, 12);
-        }
+        stampa.NuovaPaginaTesto("Quadro " + quadro + " - contratti derivati (codice 9) - anno " + AnnoDiCompetenza, "Contratti derivati (codice 9)",
+                "Quadro " + quadro + " - anno d'imposta " + AnnoDiCompetenza);
         StringBuilder h = new StringBuilder("<html><font size=\"2\" face=\"Courier New,Courier, mono\" >");
         h.append("<b>Calcolo dei derivati in versione bozza</b> : può cambiare con le prossime versioni del programma.<br><br>");
         h.append(Calcoli_RW_Derivati.TestoNota(ContoDerivati.Attivo(), Calcoli_RW_Derivati.PeriodoUnico())).append("<br><br>");
@@ -15297,10 +15288,7 @@ if (result.isAction("delete-all")) {
         } // fine if (!stampaW)
 
         // ---------- Nota di compilazione FIAT ----------
-        stampa.NuovaPagina();
-        stampa.ContestoPagina("Note di compilazione - liquidità (FIAT) - anno " + AnnoDiCompetenza, false);
-        if (stampa.VesteGraficaAttiva()) stampa.AggiungiTitoloSezione("Note di compilazione", "Liquidità (FIAT) - anno d'imposta " + AnnoDiCompetenza);
-        else stampa.AggiungiTestoCentrato("NOTE DI COMPILAZIONE - LIQUIDITA' (FIAT)\n\n", Font.BOLD, 12);
+        stampa.NuovaPaginaTesto("Note di compilazione - liquidità (FIAT) - anno " + AnnoDiCompetenza, "Note di compilazione", "Liquidità (FIAT) - anno d'imposta " + AnnoDiCompetenza);
         stampa.AggiungiHtml(NoteCompilazione.Testo(NoteCompilazione.FIAT, AnnoDiCompetenza));
         if (!lookupFalliti.isEmpty()) {
             stampa.AggiungiHtml(NoteCompilazione.Testo(NoteCompilazione.FIAT_LOOKUP_FALLITI, AnnoDiCompetenza,
@@ -17884,10 +17872,10 @@ if (erroreScelto != null) {
         // TODO add your handling code here:
     }//GEN-LAST:event_DepositiPrelieviComponentShown
 
-    private void DepositiPrelievi_CheckBox_mostraFIATMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_DepositiPrelievi_CheckBox_mostraFIATMouseReleased
+    private void DepositiPrelievi_CheckBox_mostraFIATActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DepositiPrelievi_CheckBox_mostraFIATActionPerformed
         // TODO add your handling code here:
         DepositiPrelievi_Caricatabella();
-    }//GEN-LAST:event_DepositiPrelievi_CheckBox_mostraFIATMouseReleased
+    }//GEN-LAST:event_DepositiPrelievi_CheckBox_mostraFIATActionPerformed
 
     private void DepositiPrelievi_TabellaCorrelatiMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_DepositiPrelievi_TabellaCorrelatiMouseReleased
         // TODO add your handling code here:
@@ -17971,11 +17959,10 @@ if (erroreScelto != null) {
                 return;
             }
             if(Funzioni.DuplicaMovimento(IDTransazione)){
-                //Aggiorno la tabella e mi riposiziono sulla riga prima di confermare: il messaggio dato
-                //per primo annunciava l'operazione conclusa con il ricalcolo ancora da fare
+                //Aggiorno la tabella prima di confermare: il messaggio dato per primo annunciava l'operazione conclusa con il
+                //ricalcolo ancora da fare. La riga scelta la ritrova la maschera dall'ID: con un filtro o un ordinamento attivo
+                //l'indice del modello usato come riga a video ne sceglieva un'altra
                 Funzioni_AggiornaTutto();
-                //Mi riposiziono sulla riga
-                Tabelle.Funzioni_PosizionaTabellasuRiga(DepositiPrelievi_Tabella, rigaselezionata,false);
                 Messaggi.SuccessMessage("Operazione conclusa","Movimento duplicato correttamente",this);
             }
             else{
@@ -18746,10 +18733,10 @@ if (erroreScelto != null) {
         }
     }//GEN-LAST:event_DepositiPrelievi_Bottone_DettaglioDefiActionPerformed
 
-    private void DepositiPrelievi_CheckBox_movimentiClassificatiMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_DepositiPrelievi_CheckBox_movimentiClassificatiMouseReleased
+    private void DepositiPrelievi_CheckBox_movimentiClassificatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DepositiPrelievi_CheckBox_movimentiClassificatiActionPerformed
         // TODO add your handling code here:
         DepositiPrelievi_Caricatabella();
-    }//GEN-LAST:event_DepositiPrelievi_CheckBox_movimentiClassificatiMouseReleased
+    }//GEN-LAST:event_DepositiPrelievi_CheckBox_movimentiClassificatiActionPerformed
 
     private void DepositiPrelievi_Bottone_AssegnazioneManualeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DepositiPrelievi_Bottone_AssegnazioneManualeActionPerformed
         // TODO add your handling code here:
@@ -18814,15 +18801,14 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_DepositiPrelievi_Bottone_AssegnazioneAutomaticaActionPerformed
 
     private void DepositiPrelievi_TabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DepositiPrelievi_TabellaKeyReleased
-        // TODO add your handling code here:
-        DepositiPrelievi_CompilaTabellaCorrelati();
+        //La scheda di destra segue la selezione da sola, con l'ascoltatore di Principale_DepositiPrelievi_Maschera
     }//GEN-LAST:event_DepositiPrelievi_TabellaKeyReleased
 
     private void DepositiPrelievi_TabellaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_DepositiPrelievi_TabellaMouseReleased
         // TODO add your handling code here:
         //Funzione che apre il popupmenu se premuto il tasto destro
+        //La scheda di destra segue la selezione da sola, con l'ascoltatore di Principale_DepositiPrelievi_Maschera
         Funzioni_RichiamaPopUpdaTabella(DepositiPrelievi_Tabella,evt,0);
-        DepositiPrelievi_CompilaTabellaCorrelati();
         //Funzioni.PopUpMenu(this, evt, PopupMenu,null);
     }//GEN-LAST:event_DepositiPrelievi_TabellaMouseReleased
 
@@ -18912,9 +18898,7 @@ if (erroreScelto != null) {
             LayoutColonneMovimenti.applica(DepositiPrelievi_Tabella, risultato, profilo);
             DatabaseH2.Pers_Opzioni_Scrivi(profilo.opzione, risultato.toJson());
         }
-        DepositiPrelievi_Tabella.getTableHeader().setPreferredSize(new Dimension(
-                DepositiPrelievi_Tabella.getColumnModel().getTotalColumnWidth(), 64));
-        DepositiPrelievi_Tabella.getTableHeader().revalidate();
+        DepositiPrelievi_Maschera.AdattaScorrimento();
         DepositiPrelievi_Tabella.getTableHeader().repaint();
         DepositiPrelievi_Tabella.revalidate();
         DepositiPrelievi_Tabella.repaint();
@@ -19227,54 +19211,11 @@ if (erroreScelto != null) {
         //Funzione che apre il popupmenu se premuto il tasto destro
     }//GEN-LAST:event_TransazioniCryptoTabellaMouseReleased
 
+    /** Rilegge la scheda di destra (movimento scelto, controparti o movimenti collegati, pulsanti): vedi {@link Principale_DepositiPrelievi_Maschera}. */
     private void DepositiPrelievi_CompilaTabellaCorrelati(){
-        if (DepositiPrelievi_Tabella.getSelectedRow()>=0){
-            //Cancello Contenuto Tabella Dettagli
-           // String ID=DepositiPrelievi_Tabella.get
-            DefaultTableModel ModelloTabella = (DefaultTableModel) DepositiPrelievi_TabellaCorrelati.getModel();
-            Tabelle.Funzioni_PulisciTabella(ModelloTabella);
-            int Verde[]=new int[]{11,13};
-            int Rosso[]=new int[]{8,10};
-            Tabelle.ColoraTabellaSempliceVerdeRosso(DepositiPrelievi_TabellaCorrelati,Verde,Rosso);
-            int viewRow = DepositiPrelievi_Tabella.getSelectedRow();
-            int modelRow = DepositiPrelievi_Tabella.convertRowIndexToModel(viewRow);
-            String ID = DepositiPrelievi_Tabella.getModel().getValueAt(modelRow, 0).toString();
-            //Prima di proseguire con il resto abilito o diabilito i pulsanti a seconda del tipo di movimento
-            //I movimenti fiat non hanno dettaglio DeFi né stato SCAM, ma si possono classificare come
-            //giroconto tra wallet (unica opzione che GUI_ClassificazioneMovimento offre loro)
-             boolean crypto = Funzioni.isDepositoPrelievoClassificabile(ID, null,false);
-             DepositiPrelievi_Bottone_DettaglioDefi.setEnabled(crypto);
-             DepositiPrelievi_Bottone_Scam.setEnabled(crypto);
-             DepositiPrelievi_Bottone_AssegnazioneManuale.setEnabled(Funzioni.isDepositoPrelievoClassificabile(ID, null,true));
-            
-            
-            
-            //String ID=DepositiPrelievi_Tabella.getModel().getValueAt(DepositiPrelievi_Tabella.getSelectedRow(), 0).toString();
-            //System.out.println(ID);
-            String IDCorrelati[]=Principale.MappaCryptoWallet.get(ID)[20].split(",");
-            List<String> lista;
-            boolean hasValidContent = Arrays.stream(IDCorrelati)
-                                        .anyMatch(s -> s != null && !s.isBlank());
-            if (IDCorrelati.length == 0 || !hasValidContent) {
-                lista = new ArrayList<>();
-            } else {
-                lista = new ArrayList<>(Arrays.asList(IDCorrelati));
-            }
-            lista.add(ID);
-            Collections.sort(lista);
-            for(String id:lista){
-                //Un [20] puo' citare un movimento non piu' in mappa (e' il caso che il pulsante Errori segnala come
-                //"movimenti collegati incoerenti"): lo si salta, la tabella mostra gli altri
-                String[] orig = MappaCryptoWallet.get(id);
-                if (orig == null) continue;
-                //Copia: la riga e' il movimento vero e la data al secondo e' solo per la vista
-                String[] r = orig.clone();
-                r[1] = FunzioniDate.DataOraAlSecondo(r);
-                ModelloTabella.addRow(r);
-            }
-        }
+        DepositiPrelievi_Maschera.AggiornaScheda();
     }
-    
+
     /**
      * Genera e archivia la dichiarazione T/RT dell'anno selezionato in {@code RT_Tabella_Principale}:
      * {@code Quadro_T_<anno>.pdf}, {@code Quadro_RT_<anno>.pdf} e {@code Dettaglio_RT_<anno>.xlsx}, tutti
@@ -19319,12 +19260,10 @@ if (erroreScelto != null) {
                 return;
         }
         String AnnoS = m.getValueAt(RT_Tabella_Principale.convertRowIndexToModel(rigoVista), 0).toString();
-        //L'anno in corso non e' chiuso: il suo rigo si basa sui prezzi di oggi (PrezziIstantanei) e cambia a ogni calcolo, quindi non e'
-        //una dichiarazione che si possa archiviare, ne' stampare (ogni stampa e' archiviata). Decisione dell'utente, 12/12/2026
-        if (AnnoS.trim().equals(String.valueOf(Year.now().getValue()))) {
-            Messaggi.WarningMessage("Anno in corso", "<b>L'anno " + AnnoS + " è ancora in corso.</b><br>"
-                    + "Il suo rigo si basa sui prezzi di adesso e cambia a ogni calcolo.<br>"
-                    + "Per questo non si può stampare né archiviare.<br>", this);
+        //L'anno in corso, e gli anni di cui manca il modulo (dal 2026 il quadro ha due sezioni per le cripto), non si stampano né si archiviano
+        Principale_Dichiarazioni.BloccoStampa blocco = Principale_Dichiarazioni.RT_BloccoStampa(Integer.parseInt(AnnoS.trim()), Year.now().getValue());
+        if (blocco != null) {
+            Messaggi.WarningMessage(blocco.titolo(), blocco.testo(), this);
             return;
         }
         //Calcolo non piu' allineato a movimenti e opzioni (o mai completato): si rifa', e il rigo si ritrova
@@ -19636,8 +19575,9 @@ if (erroreScelto != null) {
     }
 
     /**
-     * Scrive il PDF del quadro T ({@code QuadroT}) o RT di un anno: note di compilazione, modulo compilato e
-     * opzioni scelte per il calcolo. Nessun dialogo: li fa prima {@link #RT_GeneraDichiarazione}.
+     * Scrive il PDF del quadro T ({@code QuadroT}) o RT di un anno, con la veste e l'ordine del W/RW ({@link #RW_ScriviPdf}): copertina,
+     * avviso sui derivati, modulo compilato, note di compilazione, quadro RX, opzioni scelte per il calcolo. Nessun dialogo: li fa prima
+     * {@link #RT_GeneraDichiarazione}.
      *
      * @throws IOException se il PDF non risulta scritto o la stampa si interrompe
      */
@@ -19670,41 +19610,70 @@ if (erroreScelto != null) {
             if (!QuadroT && RT_RighiStampa != null && RT_RighiStampa.anno() == Anno) stampa.ImpostaRighiRT(RT_RighiStampa);
             String AnnoDiCompetenza=String.valueOf(Anno);
             String quadro = QuadroT ? "T" : "RT";
-            String piede="Stampa generata da "+VarStatiche.Titolo+VarStatiche.RiferimentoStampe()+"                        REPORT x QUADRO "+quadro+" Anno "+AnnoDiCompetenza;
-            stampa.Piede(piede);
+            String nomeQuadro = "Quadro " + quadro, sottotitolo = nomeQuadro + " - anno d'imposta " + AnnoDiCompetenza;
+            stampa.AttivaVesteGrafica("QUADRO " + quadro, AnnoDiCompetenza);
             stampa.ApriDocumento();
-            stampa.AggiungiTestoCentrato("QUADRO "+quadro+" PER CRIPTO-ATTIVITA' ANNO "+AnnoDiCompetenza+"\n\n",Font.BOLD,12);
-            String rigaContribuente = ProfiliUtente.Aperto().dati().riga();
-            if (!rigaContribuente.isEmpty()) stampa.AggiungiTestoCentrato(rigaContribuente+"\n\n",Font.NORMAL,10);
-            if (!AvvisoDerivatiT.isEmpty()) stampa.AggiungiHtml(AvvisoDerivatiT);
+            stampa.AggiungiCopertina(nomeQuadro, "Cripto-attività", AnnoDiCompetenza,
+                    new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date()));
+            if (!AvvisoDerivatiT.isEmpty()) {
+                stampa.NuovaPaginaTesto("Avviso derivati - anno " + AnnoDiCompetenza, "Movimenti su derivati", sottotitolo);
+                stampa.AggiungiHtml(AvvisoDerivatiT);
+            }
 
             String immagineT=VarStatiche.getPathImmagini()+"QuadroT_2024.jpg";
             String PdfT2025=VarStatiche.getPathImmagini()+"QuadroT_2025.pdf";
             String PdfRT2025=VarStatiche.getPathImmagini()+"QuadroRT_2025.pdf";
             String PdfRT2025p2=VarStatiche.getPathImmagini()+"QuadroRT_2025_2.pdf";
             String testo;
+            String contestoModulo = nomeQuadro + " - cripto-attività - anno " + AnnoDiCompetenza;
+          //Niente DistanziatoreTestata sui moduli: quelli a immagine riempiono la pagina, con 28 punti in più scivolerebbero e i valori
+          //finirebbero fuori dal foglio. Sopra il loro inchiostro la testata ci sta già
           if (QuadroT) {
-                    stampa.AggiungiTestoCentrato("NOTE DI COMPILAZIONE QUADRO T\n\n", Font.BOLD, 12);
-                    //Quale testo vale per quest'anno lo decide il file delle note, non un if qui : la
-                    //variante "T.2025" copre il 2025 e gli anni dopo, la chiave nuda gli anni prima.
-                    testo = NoteCompilazione.Testo(NoteCompilazione.T, AnnoDiCompetenza);
-                    stampa.AggiungiHtml(testo);
-                    if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
-
-                    //Stampa Quadro T. La sezione II (T11, redditi da derivati) sta nella pagina prima della sezione V, e il
-                    //quadro T esiste dal 730/2025 (anno 2024)
-            if (Anno >= 2024 && DerivatiAnno.presente()) {
+            //Stampa Quadro T. La sezione II (T11, redditi da derivati) sta nella pagina prima della sezione V, e il
+            //quadro T esiste dal 730/2025 (anno 2024)
+            boolean conSezioneII = Anno >= 2024 && DerivatiAnno.presente();
+            if (conSezioneII) {
                 stampa.NuovaPagina();
+                stampa.ContestoPagina(contestoModulo + " - Foglio 1", true);
                 stampa.AggiungiTSezioneII(VarStatiche.getPathImmagini() + (Anno < 2025 ? "QuadroT_2024_1.pdf" : "QuadroT_2025_1.pdf"), DerivatiAnno, "");
             }
             stampa.NuovaPagina();
+            stampa.ContestoPagina(contestoModulo + (conSezioneII ? " - Foglio 2" : ""), true);
             if (Anno<2025){
                 stampa.AggiungiT(immagineT, Vendite, Costo, Errore,AnnoDiCompetenza);
             }else{
                 stampa.AggiungiT2025(PdfT2025, Vendite, Costo, Errore,AnnoDiCompetenza);
             }
+
+            stampa.NuovaPaginaTesto("Note di compilazione - anno " + AnnoDiCompetenza, "Note di compilazione", sottotitolo);
+            //Quale testo vale per quest'anno lo decide il file delle note, non un if qui : la
+            //variante "T.2025" copre il 2025 e gli anni dopo, la chiave nuda gli anni prima.
+            testo = NoteCompilazione.Testo(NoteCompilazione.T, AnnoDiCompetenza);
+            stampa.AggiungiHtml(testo);
+            if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
           } else {
-            stampa.AggiungiTestoCentrato("NOTE DI COMPILAZIONE QUADRO RT\n\n", Font.BOLD, 12);
+            boolean duePagine = Anno >= 2024;
+            stampa.NuovaPagina();
+            stampa.ContestoPagina(contestoModulo + (duePagine ? " - Foglio 1" : ""), true);
+            String immagineRT=VarStatiche.getPathImmagini()+"QuadroRT_2024.jpg";
+            if (Anno<2023){
+                //Modello di quegli anni non disponibile: si stampa su quello del 2024 (il programma avvisa già che vigevano
+                //regole diverse), i redditi da derivati solo nelle note, con i righi di allora
+                stampa.AggiungiRT(immagineRT, Vendite, Costo, Errore,AnnoDiCompetenza);
+            }else if (Anno==2023){
+                stampa.AggiungiRT2023(VarStatiche.getPathImmagini()+"QuadroRT_2023.pdf", Vendite, Costo, Errore, AnnoDiCompetenza, DerivatiAnno);
+            }else if (Anno==2024){
+                stampa.AggiungiRT(immagineRT, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
+            }else{
+                stampa.AggiungiRT2025(PdfRT2025, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
+            }
+            if (duePagine) {
+                stampa.NuovaPagina();
+                stampa.ContestoPagina(contestoModulo + " - Foglio 2", true);
+                stampa.AggiungiRT2025p2(Anno==2024 ? VarStatiche.getPathImmagini()+"QuadroRT_2024_2.pdf" : PdfRT2025p2, Vendite, Costo, Errore, AnnoDiCompetenza, DerivatiAnno);
+            }
+
+            stampa.NuovaPaginaTesto("Note di compilazione - anno " + AnnoDiCompetenza, "Note di compilazione", sottotitolo);
             testo = NoteCompilazione.Testo(NoteCompilazione.RT, AnnoDiCompetenza);
             stampa.AggiungiHtml(testo);
             String NotaSoglia = Principale_Riporti.NotaSogliaPdf(Anno);
@@ -19712,28 +19681,12 @@ if (erroreScelto != null) {
             if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
             if (RT_RighiStampa != null && RT_RighiStampa.anno() == Anno) stampa.AggiungiHtml(Principale_RighiStampa.NoteHtml(RT_RighiStampa.note()));
 
-                    stampa.NuovaPagina();
-                    String immagineRT=VarStatiche.getPathImmagini()+"QuadroRT_2024.jpg";
-                    if (Anno<2023){
-                        //Modello di quegli anni non disponibile: si stampa su quello del 2024 (il programma avvisa già che vigevano
-                        //regole diverse), i redditi da derivati solo nelle note, con i righi di allora
-                        stampa.AggiungiRT(immagineRT, Vendite, Costo, Errore,AnnoDiCompetenza);
-                    }else if (Anno==2023){
-                        stampa.AggiungiRT2023(VarStatiche.getPathImmagini()+"QuadroRT_2023.pdf", Vendite, Costo, Errore, AnnoDiCompetenza, DerivatiAnno);
-                    }else if (Anno==2024){
-                        stampa.AggiungiRT(immagineRT, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
-                        stampa.NuovaPagina();
-                        stampa.AggiungiRT2025p2(VarStatiche.getPathImmagini()+"QuadroRT_2024_2.pdf", Vendite, Costo, Errore, AnnoDiCompetenza, DerivatiAnno);
-                    }else{
-                        stampa.AggiungiRT2025(PdfRT2025, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
-                        stampa.NuovaPagina();
-                        stampa.AggiungiRT2025p2(PdfRT2025p2, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
-                    }
-                    //I righi RX20 e RX21 del quadro RX, sul modulo dell'anno (21/12/2026)
-                    if (RT_RxStampa != null && RT_RxStampa.anno() == Anno && RT_RxStampa.Presente() && Principale_RighiStampa.ModuloRx(Anno) != null) {
-                        stampa.NuovaPagina();
-                        stampa.AggiungiRX(VarStatiche.getPathImmagini() + Principale_RighiStampa.ModuloRx(Anno), RT_RxStampa, RT_RxStampa.note());
-                    }
+            //I righi RX20 e RX21 del quadro RX, sul modulo dell'anno (21/12/2026)
+            if (RT_RxStampa != null && RT_RxStampa.anno() == Anno && RT_RxStampa.Presente() && Principale_RighiStampa.ModuloRx(Anno) != null) {
+                stampa.NuovaPagina();
+                stampa.ContestoPagina("Quadro RX - anno " + AnnoDiCompetenza, false);
+                stampa.AggiungiRX(VarStatiche.getPathImmagini() + Principale_RighiStampa.ModuloRx(Anno), RT_RxStampa, RT_RxStampa.note());
+            }
           }
                     
                     //Adesso creo un booleano che mi dica se per quest'anno posso considerare il cashback alla stregua di quello fiat
@@ -19745,8 +19698,7 @@ if (erroreScelto != null) {
                     //Questo sotto è il booleano finale
                     boolean CashbackComeFiat=CashbackComeFiatselezionato&datacashabackComeFiatOK;
                     
-                    stampa.NuovaPagina();
-                    stampa.AggiungiTestoCentrato("OPZIONI SCELTE PER IL CALCOLO DEL QUADRO T/RT\n\n", Font.BOLD, 12);
+                    stampa.NuovaPaginaTesto("Opzioni di calcolo - anno " + AnnoDiCompetenza, "Opzioni scelte per il calcolo", "Quadro T/RT - anno d'imposta " + AnnoDiCompetenza);
                     testo="<html><font size=\"2\" face=\"Courier New,Courier, mono\" >";
                             if(Opzioni_GruppoWallet_CheckBox_PlusXWallet.isSelected()){
                                     testo = testo + """
@@ -21452,6 +21404,69 @@ try {
 
      /** Le tre combo di "Giacenze a data" e la loro regola (vedi {@link SelettoriWallet}). */
      private SelettoriWallet GiacenzeaData_Selettori;
+    /** La disposizione della scheda Classificazione Depositi/Prelievi (22/12/2026): vedi {@link Principale_DepositiPrelievi_Maschera}. */
+    private Principale_DepositiPrelievi_Maschera DepositiPrelievi_Maschera;
+
+    /**
+     * Ricostruisce la disposizione della scheda con gli stessi componenti creati da {@code initComponents()} e i loro gestori. Ogni
+     * componente della scheda va elencato qui, altrimenti non compare ({@code Principale_DepositiPrelievi_MascheraTest}).
+     */
+    private void DepositiPrelievi_CostruisciMaschera() {
+        Principale_DepositiPrelievi_Maschera.Componenti c = new Principale_DepositiPrelievi_Maschera.Componenti();
+        c.pannello = DepositiPrelievi;
+        c.scrollElenco = jScrollPane2;
+        c.elenco = DepositiPrelievi_Tabella;
+        c.correlatiLabel = jLabel21;
+        c.correlati = DepositiPrelievi_TabellaCorrelati;
+        c.walletLabel = DepositiPrelievi_Label_FiltroWallet;
+        c.walletCombo = DepositiPrelievi_ComboBox_FiltroWallet;
+        c.tokenLabel = DepositiPrelievi_Label_FiltroToken;
+        c.tokenCombo = DepositiPrelievi_ComboBox_FiltroToken;
+        c.classificati = DepositiPrelievi_CheckBox_movimentiClassificati;
+        c.fiat = DepositiPrelievi_CheckBox_mostraFIAT;
+        c.assegnazioneAutomatica = DepositiPrelievi_Bottone_AssegnazioneAutomatica;
+        c.classifica = DepositiPrelievi_Bottone_AssegnazioneManuale;
+        c.creaOpposto = DepositiPrelievi_Bottone_CreaMovOpposto;
+        c.dettaglioDefi = DepositiPrelievi_Bottone_DettaglioDefi;
+        c.scam = DepositiPrelievi_Bottone_Scam;
+        c.duplica = DepositiPrelievi_Bottone_Duplica;
+        c.scamAuto = DepositiPrelievi_Bottone_ScamAuto;
+        c.colonne = DepositiPrelievi_Bottone_Colonne;
+        c.guida = DepositiPrelievi_Bottone_Documentazione;
+        DepositiPrelievi_Maschera = Principale_DepositiPrelievi_Maschera.Ricostruisci(c);
+    }
+
+    /** Come {@link #versioneTabelleSecondarie}: una ricerca delle controparti superata da un caricamento più recente si scarta. */
+    private static final java.util.concurrent.atomic.AtomicInteger DepositiPrelievi_VersioneControparti = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * Cerca fuori dal thread grafico le controparti probabili dei movimenti in elenco ancora da classificare e le passa alla maschera.
+     * È solo un'indicazione a video ({@link Principale_DepositiPrelievi_Vista#Controparti}). Da chiamare sul thread grafico.
+     */
+    private void DepositiPrelievi_CercaControparti(List<String[]> righe) {
+        final int versione = DepositiPrelievi_VersioneControparti.incrementAndGet();
+        final List<String[]> movimenti = new ArrayList<>(MappaCryptoWallet.values());
+        final List<String[]> daClassificare = new ArrayList<>();
+        for (String[] riga : righe) {
+            String[] v = riga[6].isBlank() ? MappaCryptoWallet.get(riga[0]) : null;
+            if (v != null) daClassificare.add(v);
+        }
+        final BigDecimal escursione = GUI_ClassificazioneMovimento.EscursionePercentuale();
+        new Thread(() -> {
+            try {
+                Map<String, List<String>> trovate = Principale_DepositiPrelievi_Vista.Controparti(movimenti, daClassificare, escursione,
+                        () -> DepositiPrelievi_VersioneControparti.get() != versione);
+                if (trovate == null) return;
+                SwingUtilities.invokeLater(() -> {
+                    if (DepositiPrelievi_VersioneControparti.get() == versione) DepositiPrelievi_Maschera.ImpostaControparti(trovate);
+                });
+            } catch (RuntimeException e) {
+                //l'indicazione manca, il resto della scheda lavora lo stesso
+                LoggerGC.ScriviErrore(e);
+            }
+        }, "ContropartiProbabili").start();
+    }
+
     /** La disposizione della scheda Giacenze a data e i suoi riquadri di riepilogo (16/12/2026): vedi {@link Principale_GiacenzeaData_Maschera}. */
     private Principale_GiacenzeaData_Maschera GiacenzeaData_Maschera;
 

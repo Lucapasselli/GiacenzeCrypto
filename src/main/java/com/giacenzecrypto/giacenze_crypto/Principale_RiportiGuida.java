@@ -93,7 +93,7 @@ public final class Principale_RiportiGuida {
      * Una domanda. Per {@link Tipo#PERDITA} e {@link Tipo#CONFERMA} serve {@code minus}, per {@link Tipo#RIMBORSO} serve {@code credito}
      * (l'eccedenza dell'anno prima) e {@code rimborsoNoto} (quello già detto, {@code null} se non c'è). Per le domande
      * {@linkplain Tipo#Importo() importo} {@code rimborsoNoto} è il valore con cui il campo si apre (la proposta del programma,
-     * {@code null} se non ce n'è una) e {@code credito} non serve.
+     * {@code null} se non ce n'è una) e {@code credito} serve solo per quelle sulla parte già usata con il modello F24, che non lo può superare.
      */
     public record Domanda(Tipo tipo, int anno, Principale_Riporti.Minusvalenza minus, BigDecimal credito, BigDecimal rimborsoNoto,
             String titolo, String testo) {
@@ -333,6 +333,91 @@ public final class Principale_RiportiGuida {
     }
 
     /**
+     * La risposta già data su una minusvalenza: indicata, non indicata oppure, per una letta dalla dichiarazione e non ancora confermata,
+     * nessuna.
+     *
+     * @return {@code null} se l'utente non ha ancora risposto
+     */
+    static Boolean RispostaNota(Principale_Riporti.Minusvalenza m) {
+        if (m.indicata()) return Boolean.TRUE;
+        return Principale_Riporti.PROVENIENZA_DICHIARAZIONE.equals(m.provenienza()) ? null : Boolean.FALSE;
+    }
+
+    /**
+     * Controlla che la parte di un credito già usata con il modello F24 non superi il credito. Se nello stesso elenco c'è anche la risposta
+     * sul credito vale quella, altrimenti il credito scritto nella domanda.
+     *
+     * @return il motivo per cui le risposte non vanno d'accordo, {@code null} se vanno bene
+     */
+    public static String ControllaInsieme(List<Risposta> risposte) {
+        for (Risposta r : risposte) {
+            Tipo t = r.domanda().tipo();
+            if (r.rimborso() == null || (t != Tipo.COMPENSATO_RT112 && t != Tipo.COMPENSATO_RT111 && t != Tipo.COMPENSATO_RW8)) continue;
+            BigDecimal credito = r.domanda().credito();
+            for (Risposta x : risposte) {
+                if (CompensatoDi(x.domanda().tipo()) != t) continue;
+                credito = x.rimborso() == null ? null : x.domanda().tipo().Rimborso() ? Rt45Da(x.domanda().credito(), x.rimborso()) : x.rimborso();
+            }
+            if (credito != null && r.rimborso().compareTo(credito) > 0) {
+                return "La parte già usata con il modello F24 (" + SpiegazioniRighi.Nome(t.rigo, r.domanda().anno()) + ") supera il credito dell'anno prima, che è di "
+                        + Due(credito) + " euro.";
+            }
+        }
+        return null;
+    }
+
+    /** @return la domanda sulla parte già compensata del credito che questa domanda scrive, {@code null} se non ne scrive uno */
+    private static Tipo CompensatoDi(Tipo t) {
+        return switch (t) {
+            case RIMBORSO, CREDITO_RT45 -> Tipo.COMPENSATO_RT112;
+            case RIMBORSO_BOLLO, CREDITO_RW8 -> Tipo.COMPENSATO_RW8;
+            case CREDITO_RT111 -> Tipo.COMPENSATO_RT111;
+            default -> null;
+        };
+    }
+
+    /**
+     * Scrive le risposte corrette dall'utente, partendo da quelle che aveva già dato: a differenza di {@link #Applica} una risposta vuota
+     * toglie quella di prima, e la domanda si rifà. Una risposta su una minusvalenza rimasta com'era non si riscrive. Un credito tolto o
+     * portato a zero toglie anche la parte già usata con il modello F24, che senza credito non ha più senso.
+     *
+     * @return {@code false} se qualcosa non si è potuto scrivere (il resto è stato scritto)
+     */
+    public static boolean Correggi(List<Risposta> risposte) {
+        boolean ok = true;
+        List<Risposta> date = new ArrayList<>();
+        for (Risposta r : risposte) {
+            Domanda d = r.domanda();
+            if (d.minus() != null) {
+                Principale_Riporti.Minusvalenza m = d.minus();
+                if (java.util.Objects.equals(r.indicata(), RispostaNota(m))) continue;
+                boolean si = Boolean.TRUE.equals(r.indicata());
+                //«No» è una risposta dell'utente, le altre due riportano la minusvalenza com'è nella dichiarazione: indicata o da confermare
+                String provenienza = r.indicata() != null && !si ? Principale_Riporti.PROVENIENZA_RISPOSTA : Principale_Riporti.PROVENIENZA_DICHIARAZIONE;
+                if (RiportiFiscali.ScriviMinusvalenza(new Principale_Riporti.Minusvalenza(m.id(), m.gruppo(), m.origine(), m.realizzata(),
+                        m.riportabile(), si, provenienza, m.nota())) < 0) ok = false;
+            } else if (r.rimborso() != null) {
+                date.add(r);
+            } else if (d.tipo().Rimborso()) {
+                boolean bollo = d.tipo() == Tipo.RIMBORSO_BOLLO;
+                if (!VersamentiF24.ScriviDichiarato(bollo ? VersamentiF24.CHIAVE_RX27_COL4 : VersamentiF24.CHIAVE_RX21_COL4, d.anno() - 1, null)) ok = false;
+                if (!VersamentiF24.ScriviDichiarato(bollo ? VersamentiF24.CHIAVE_RW8_COL2 : VersamentiF24.CHIAVE_RT45, d.anno(), null)) ok = false;
+            } else if (!VersamentiF24.ScriviDichiarato(d.tipo().chiave, d.anno(), null)) {
+                ok = false;
+            }
+        }
+        if (!Applica(date)) ok = false;
+        for (Risposta r : risposte) {
+            Tipo compensato = CompensatoDi(r.domanda().tipo());
+            if (compensato == null) continue;
+            BigDecimal credito = r.rimborso() == null ? BigDecimal.ZERO
+                    : r.domanda().tipo().Rimborso() ? Rt45Da(r.domanda().credito(), r.rimborso()) : r.rimborso();
+            if (credito.signum() == 0 && !VersamentiF24.ScriviDichiarato(compensato.chiave, r.domanda().anno(), null)) ok = false;
+        }
+        return ok;
+    }
+
+    /**
      * L'uso delle minusvalenze che la scheda propone per l'anno della bozza, quando per quell'anno non ne è registrato nessuno: serve a
      * non lasciare i residui sbagliati negli anni dopo. Si calcola dopo le risposte, perché una minusvalenza appena indicata cambia l'uso.
      *
@@ -340,7 +425,19 @@ public final class Principale_RiportiGuida {
      */
     public static List<Principale_Riporti.Utilizzo> UsoProposto(int anno, Dichiarazioni.Dichiarazione bozza, List<Dichiarazioni.Dichiarazione> archivio,
             List<Principale_Riporti.Minusvalenza> minus, List<Principale_Riporti.Utilizzo> utilizzi) {
-        if (AnnoDi(bozza) != anno || utilizzi.stream().anyMatch(u -> u.anno() == anno)) return List.of();
+        if (utilizzi.stream().anyMatch(u -> u.anno() == anno)) return List.of();
+        return UsoRicalcolato(anno, bozza, minus, utilizzi);
+    }
+
+    /**
+     * L'uso delle minusvalenze dell'anno della bozza calcolato da capo, senza guardare quello già registrato per lo stesso anno: serve a
+     * capire se, dopo una risposta corretta, quello registrato vale ancora.
+     *
+     * @return gli utilizzi (id zero), vuoto se non c'è niente da usare
+     */
+    public static List<Principale_Riporti.Utilizzo> UsoRicalcolato(int anno, Dichiarazioni.Dichiarazione bozza,
+            List<Principale_Riporti.Minusvalenza> minus, List<Principale_Riporti.Utilizzo> utilizzi) {
+        if (AnnoDi(bozza) != anno) return List.of();
         BigDecimal cripto = Principale_Versamenti.Numero(bozza.Totali.get(Principale_Dichiarazioni.TOT_RT_PLUS));
         BigDecimal derivati = Principale_Versamenti.Numero(bozza.Totali.get(Principale_Dichiarazioni.TOT_RT_DER_RISULTATO));
         BigDecimal nettoCripto = Principale_Riporti.GruppoDelRisultatoCripto(anno) == Principale_Riporti.Gruppo.CRIPTO ? cripto : null;
@@ -399,8 +496,8 @@ public final class Principale_RiportiGuida {
         }
     }
 
-    /** I due decimali, per i testi. */
+    /** L'importo per i testi, in formato italiano come lo mostrano le schede. */
     static String Due(BigDecimal b) {
-        return b.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        return Principale_MieDichiarazioni.Due(b);
     }
 }

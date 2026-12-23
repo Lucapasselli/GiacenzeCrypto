@@ -3727,8 +3727,54 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
     record EvidenziatiAbbinamento(Set<String> valoriVicini, Set<String> probabili) { }
 
     /** Quantità della gamba che interessa di un movimento: quella uscita per un prelievo, quella entrata per un deposito. */
-    private static String QtaGamba(String[] v) {
+    static String QtaGamba(String[] v) {
         return isPrelievo(v[0]) ? v[10] : v[13];
+    }
+
+    /** Moneta della gamba che interessa di un movimento: quella uscita per un prelievo, quella entrata per un deposito. */
+    static String MonetaGamba(String[] v) {
+        return (isPrelievo(v[0]) ? v[8] : v[11]).trim();
+    }
+
+    /** Escursione massima di quantità che la finestra propone finché l'utente non ne sceglie un'altra. */
+    private static final BigDecimal ESCURSIONE_PREDEFINITA = new BigDecimal("30");
+
+    /** L'escursione massima di quantità (in percentuale) con cui la finestra cerca i candidati: quella salvata, altrimenti la predefinita. */
+    static BigDecimal EscursionePercentuale() {
+        String Salvata = DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_ESCURSIONE_PERCENTUALE);
+        //i valori offerti dalla combo, da 0 a 100 a passi di 10: un altro valore lascia il predefinito, come RipristinaSelezione
+        return Salvata != null && Salvata.trim().matches("0|[1-9]0|100") ? new BigDecimal(Salvata.trim()) : ESCURSIONE_PREDEFINITA;
+    }
+
+    /**
+     * Vero se {@code v} può essere l'altra metà di un trasferimento fra wallet propri per {@code attuale}: è l'unica copia della
+     * regola, usata dalla finestra di classificazione e dalla controparte probabile della scheda dei depositi e prelievi.
+     * <ul>
+     * <li>stessa moneta, verso opposto, cripto con cripto e FIAT con FIAT, mai una riga creata da una classificazione ({@code AU});</li>
+     * <li>quantità: chi riceve può avere fino a {@code escursioneMassima} per cento in meno (le commissioni), in più solo lo 0,1%;</li>
+     * <li>meno di 24 ore prima o dopo;</li>
+     * <li>exchange e wallet diversi.</li>
+     * </ul>
+     */
+    static boolean CandidatoTrasferimento(String[] attuale, String[] v, BigDecimal escursioneMassima) {
+        if (v[22] == null || v[22].equalsIgnoreCase("AU")) return false;
+        boolean Prelievo = isPrelievo(attuale[0]);
+        boolean Fiat = isFiat(attuale[0]);
+        String TipoRichiesto = Prelievo ? (Fiat ? "DF" : "DC") : (Fiat ? "PF" : "PC");
+        if (!v[0].split("_")[4].trim().equalsIgnoreCase(TipoRichiesto)) return false;
+        if (!MonetaGamba(attuale).equals(MonetaGamba(v))) return false;
+        if ((v[3] + v[4]).equals(attuale[3] + attuale[4])) return false;
+        BigDecimal Cento = new BigDecimal(100);
+        BigDecimal EscursioneContraria = new BigDecimal(0.1);
+        BigDecimal QtaAttuale = new BigDecimal(QtaGamba(attuale)).stripTrailingZeros();
+        BigDecimal Meno = Prelievo ? escursioneMassima : EscursioneContraria;
+        BigDecimal Piu = Prelievo ? EscursioneContraria : escursioneMassima;
+        BigDecimal QtaMin = QtaAttuale.subtract(QtaAttuale.multiply(Meno).divide(Cento)).abs();
+        BigDecimal QtaMax = QtaAttuale.add(QtaAttuale.multiply(Piu).divide(Cento)).abs();
+        BigDecimal Qta = new BigDecimal(QtaGamba(v)).abs();
+        if (Qta.compareTo(QtaMax) > 0 || Qta.compareTo(QtaMin) < 0) return false;
+        long Distanza = FunzioniDate.ConvertiDatainLongMinuto(v[1]) - FunzioniDate.ConvertiDatainLongMinuto(attuale[1]);
+        return Math.abs(Distanza) < FINESTRA_TRASFERIMENTO_MS;
     }
 
     /**
@@ -3840,11 +3886,8 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
         String attuale[] = MappaCryptoWallet.get(ID);
         long DataOraAttuale = FunzioniDate.ConvertiDatainLongMinuto(attuale[1]);
         String TipoMovimentoAttuale = attuale[0].split("_")[4].trim();
-        String WalletAttuale=attuale[3]+attuale[4];
-        String TipoMovimentoRichiesto;
         Set<String> SetMovimentiRichiesti;
         String MonetaAttuale;
-        BigDecimal QtaAttuale;
         long Giorni=Long.parseLong(ComboBox_EscursioneMassimaGiorni.getSelectedItem().toString())*86400000;
         String Escursione=ComboBox_EscursioneMassimaPercentuale.getSelectedItem().toString();
         BigDecimal escursioneMassima = new BigDecimal(Escursione);
@@ -3852,97 +3895,24 @@ public static String RiportaTransazioniASituazioneIniziale(String IDPartiConvolt
        
        //1 - TRASMERIMENTI TRA WALLET
         if (ComboBox_TipoMovimento.getSelectedItem()!=null&&ComboBox_TipoMovimento.getSelectedItem().toString().contains("TRASFERIMENTO TRA WALLET")) {
-            //Permetto di classificare movimenti in cui il deposito è più alto del prelievo solo se la differenza è inferiore allo 0,1%
-            BigDecimal EscursioneContraria=new BigDecimal(0.1);
-            BigDecimal QtaAttualeMax;
-            BigDecimal QtaAttualeMin;
-            //Un giroconto FIAT si abbina a un FIAT (PF<->DF), uno crypto a un crypto (PC<->DC)
-            boolean Fiat = isFiat(attuale[0]);
-            if (isPrelievo(attuale[0])) {
-                MonetaAttuale = attuale[8].trim();
-                QtaAttuale = new BigDecimal(attuale[10]).stripTrailingZeros();
-                TipoMovimentoRichiesto = Fiat ? "DF" : "DC";
-                QtaAttualeMin = QtaAttuale.subtract(QtaAttuale.multiply(escursioneMassima).divide(new BigDecimal(100))).abs();
-                QtaAttualeMax = QtaAttuale.add(QtaAttuale.multiply(EscursioneContraria).divide(new BigDecimal(100))).abs();
-            } else {
-                MonetaAttuale = attuale[11].trim();
-                QtaAttuale = new BigDecimal(attuale[13]).stripTrailingZeros();
-                TipoMovimentoRichiesto = Fiat ? "PF" : "PC";
-                QtaAttualeMin = QtaAttuale.subtract(QtaAttuale.multiply(EscursioneContraria).divide(new BigDecimal(100))).abs();
-                QtaAttualeMax = QtaAttuale.add(QtaAttuale.multiply(escursioneMassima).divide(new BigDecimal(100))).abs();
-            }
-            
-          //  BigDecimal QtaAttualeMax = QtaAttuale.add(QtaAttuale.multiply(escursioneMassima).divide(new BigDecimal(100))).abs();
-          //  BigDecimal QtaAttualeMin = QtaAttuale.subtract(QtaAttuale.multiply(escursioneMassima).divide(new BigDecimal(100))).abs();
-
-            // a questo punto in tabella metto le righe che soddisfano le seguenti condizioni
-            //1 - La moneta deve essere la stessa
-            //2 - Il movimento deve essere opposto
-            //3 - Qta deve essere compreso tra qtaMax e QtaMin che sono un 5%
-            //4 - il movimento deve essere fatto nel giro di max 24 ore dopo quello analizzata e massimo 24 ore prima
-            //5 - La qta uscita non deve essere mai inferiore alla qta ricevuta
-            //6 - Exchange+Wallet non deve essere lo stesso (DA FARE!!!!!!!!!!!!!!!!)
-            
+            //Le condizioni (moneta, verso, quantità, 24 ore, wallet diverso) stanno in CandidatoTrasferimento, la stessa regola con cui
+            //la scheda dei depositi e prelievi segnala la controparte probabile
             List<String[]> RigheCandidati = new ArrayList<>();
             List<String[]> MovimentiCandidati = new ArrayList<>();
             for (String[] v : MappaCryptoWallet.values()) {
-                String TipoMovimento = v[0].split("_")[4].trim();
-                if (v[22]!=null&&!v[22].equalsIgnoreCase("AU")&&TipoMovimento.equalsIgnoreCase(TipoMovimentoRichiesto)) {
-                    String WalletRiferimento=v[3]+v[4];
-                    BigDecimal Qta;
-                    BigDecimal QtanoABS;
-                    //BigDecimal DiffPrec;
-                    String Moneta;
-                    long DataOra = FunzioniDate.ConvertiDatainLongMinuto(v[1]);
-                    long DataMinima=DataOraAttuale- 86400000;
-                    long DataMassima=DataOraAttuale+ 86400000;
-                    if (TipoMovimento.equalsIgnoreCase("DC")||TipoMovimento.equalsIgnoreCase("DF"))
-                    {
-                        Qta = new BigDecimal(v[13]).abs();
-                        QtanoABS = new BigDecimal(v[13]);
-                       /* if (Funzioni.isBigDecimalNonZero(v[13])){
-                            DiffPrec = QtaAttuale.divide(new BigDecimal(v[13]),10,RoundingMode.HALF_UP).subtract(BigDecimal.ONE).abs();
-                        }else DiffPrec = null;*/
-                        Moneta = v[11].trim();
-
-                    } else// if (TipoMovimento.equalsIgnoreCase("PC"))
-                    {                       
-                        Qta = new BigDecimal(v[10]).abs();
-                        QtanoABS = new BigDecimal(v[10]);
-                       /* if (Funzioni.isBigDecimalNonZero(v[10])){
-                            DiffPrec = QtaAttuale.divide(new BigDecimal(v[10]),10,RoundingMode.HALF_UP).subtract(BigDecimal.ONE).abs();
-                        }
-                        else DiffPrec = null;*/
-                        Moneta = v[8].trim();
-                    }
-
-                    if (Qta != null &&/* DiffPrec != null && */Moneta != null
-                            && MonetaAttuale.equals(Moneta)
-                            && Qta.compareTo(QtaAttualeMax) <= 0 && Qta.compareTo(QtaAttualeMin) >= 0
-                            && DataOra < (DataMassima)
-                            && DataOra > (DataMinima)
-                            && !WalletRiferimento.equals(WalletAttuale)
-                           // && DiffPrec.compareTo(new BigDecimal(1)) <= 0
-                            ) 
-                    {
-                        String riga[] = new String[9];
-                        riga[0] = v[0];
-                        riga[1] = FunzioniDate.DataOraAlSecondo(v);
-                        riga[2] = v[3];
-                        riga[3] = v[5];
-                        riga[4] = Moneta;
-                        riga[5] = QtanoABS.stripTrailingZeros().toPlainString();
-                        riga[6] = v[18];
-                        riga[7] = v[15];
-                        riga[8] = AliasGruppoWallet(v[3], MappaAlias);
-                        
-                        RigheCandidati.add(riga);
-                        MovimentiCandidati.add(v);
-
-                    }
-
-                    //   ModelloTabellaDepositiPrelievi.addRow(riga); 
-                }
+                if (!CandidatoTrasferimento(attuale, v, escursioneMassima)) continue;
+                String riga[] = new String[9];
+                riga[0] = v[0];
+                riga[1] = FunzioniDate.DataOraAlSecondo(v);
+                riga[2] = v[3];
+                riga[3] = v[5];
+                riga[4] = MonetaGamba(v);
+                riga[5] = new BigDecimal(QtaGamba(v)).stripTrailingZeros().toPlainString();
+                riga[6] = v[18];
+                riga[7] = v[15];
+                riga[8] = AliasGruppoWallet(v[3], MappaAlias);
+                RigheCandidati.add(riga);
+                MovimentiCandidati.add(v);
             }
             //Data e valore dicono quali candidati sono i più probabili, vedi ValutaCandidati
             MostraCandidati(ModelloTabellaDepositiPrelievi, RigheCandidati, MovimentiCandidati, attuale, true, FINESTRA_TRASFERIMENTO_MS);

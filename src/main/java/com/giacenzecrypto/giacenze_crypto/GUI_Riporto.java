@@ -51,6 +51,7 @@ public class GUI_Riporto extends JDialog {
         int riga = 0;
         Gruppo.setRenderer((lista, v, i, sel, fuoco) -> {
             JLabel l = new JLabel(v == null ? "" : v.testo);
+            l.setFont(lista.getFont());
             l.setOpaque(true);
             l.setBorder(BorderFactory.createEmptyBorder(1, 4, 1, 4));
             l.setBackground(sel ? lista.getSelectionBackground() : lista.getBackground());
@@ -99,6 +100,7 @@ public class GUI_Riporto extends JDialog {
         Conferma.addActionListener(e -> Conferma());
         getRootPane().setDefaultButton(Conferma);
         Icone.AdattaIconeAlTema(this);
+        MascheraUI.CaratteriDaDialogo(getContentPane());
         pack();
         setLocationRelativeTo(owner);
     }

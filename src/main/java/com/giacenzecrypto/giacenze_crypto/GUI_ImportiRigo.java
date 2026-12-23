@@ -41,6 +41,8 @@ final class GUI_ImportiRigo extends JDialog {
 
     private final List<Campo> campi;
     private final List<JTextField> testi = new ArrayList<>();
+    private final List<javax.swing.JTextArea> descrizioni = new ArrayList<>();
+    private static final int LARGHEZZA = 680;
     private final Function<BigDecimal[], String> controllo;
     private BigDecimal[] esito;
 
@@ -88,15 +90,20 @@ final class GUI_ImportiRigo extends JDialog {
         Salva.addActionListener(e -> Conferma());
         getRootPane().setDefaultButton(Salva);
         Icone.AdattaIconeAlTema(this);
+        MascheraUI.CaratteriDaDialogo(getContentPane());
+        //l'altezza di un testo che va a capo si misura con il carattere giusto e la larghezza data, altrimenti la finestra nasce troppo bassa
+        for (javax.swing.JTextArea x : descrizioni) {
+            x.setSize(new Dimension(LARGHEZZA, Short.MAX_VALUE));
+            x.setPreferredSize(new Dimension(LARGHEZZA, x.getPreferredSize().height));
+        }
         pack();
         setLocationRelativeTo(owner);
     }
 
-    /** Un testo che va a capo a una larghezza fissa: l'altezza si misura dopo, altrimenti la finestra nasce troppo bassa. */
-    private static javax.swing.JTextArea Testo(String testo) {
+    /** Un testo che va a capo: l'altezza si misura prima di aprire la finestra. */
+    private javax.swing.JTextArea Testo(String testo) {
         javax.swing.JTextArea t = GUI_Dashboard.TestoACapo(testo);
-        t.setSize(new Dimension(560, Short.MAX_VALUE));
-        t.setPreferredSize(new Dimension(560, t.getPreferredSize().height));
+        descrizioni.add(t);
         return t;
     }
 

@@ -38,39 +38,76 @@ dei movimenti.
 ## Panoramica delle opzioni {#panoramica-delle-opzioni}
 
 La classificazione dei depositi e dei prelievi si trova nella sezione **Analisi Crypto –
-Classificazione Depositi/Prelievi**. Una volta entrati nella funzione ci si troverà davanti a una
-schermata di questo tipo:
+Classificazione Depositi/Prelievi**. A sinistra c'è l'elenco dei movimenti, a destra i dati e le azioni
+del movimento selezionato:
 
-![Elenco dei movimenti da classificare](immagini/classificazioni-movimenti/01.png)
+![Elenco dei movimenti da classificare e scheda del movimento selezionato](immagini/classificazioni-movimenti/01.png)
 
-In tabella vengono mostrati tutti i movimenti di deposito e prelievo ancora da classificare; per vederli
-tutti è sufficiente spuntare l'opzione in basso *Mostra movimenti già classificati*.
+### L'elenco {#elenco}
 
-Nella parte bassa si trovano i seguenti tasti funzione:
+L'elenco mostra i depositi e i prelievi ancora da classificare. In alto ci sono i filtri:
 
-- **Vedi Documentazione** — apre questa documentazione.
-- **Assegnazione Automatica** — il programma cerca in autonomia gli scambi relativi a wallet di
-  proprietà e li associa; assicurarsi di aver prima censito tutti i wallet. Sistema anche i
-  [token di debito di AAVE](#token-di-debito-aave).
-- **Crea Movimento Opposto su altro wallet** — utile quando si vogliono inserire i movimenti
-  manualmente.
+- **Wallet** e **Token** — mostrano solo i movimenti di un wallet, di un gruppo wallet o di un token.
+- **Tutti / Depositi / Prelievi** — mostra un verso solo. Il numero dice quante righe ha ognuno.
+- **Anche i già classificati** — aggiunge i movimenti che hanno già una classificazione, per rivederla o
+  cambiarla.
+- **Anche i FIAT** — aggiunge i depositi e i prelievi in euro e nelle altre valute. Senza classificazione
+  sono già completi, si classificano solo per collegare un giroconto o la restituzione di un prestito.
+
+Sotto i filtri una barra dice quanti movimenti sono già classificati e quanti ne restano, con il loro valore
+in euro. Conta i depositi e i prelievi cripto del wallet e del token scelti, senza i FIAT.
+
+L'ultima colonna dice a che punto è ogni movimento:
+
+- **Da classificare** — manca la classificazione.
+- **Controparte probabile** — manca la classificazione, ma nell'archivio c'è un movimento opposto della
+  stessa moneta, su un altro wallet, con quantità simile e a meno di 24 ore di distanza, anch'esso da
+  classificare. È solo un'indicazione, con lo stesso criterio con cui la finestra di classificazione
+  evidenzia il movimento da abbinare: finché non lo classifichi il movimento conta come non classificato.
+- la classificazione scelta, in verde, se il movimento ne ha già una.
+
+Nella colonna *Valore* la scritta *senza prezzo* indica un movimento per cui il programma non ha trovato un
+prezzo. Con il tasto destro sull'intestazione di una colonna si filtrano i suoi valori. Il pulsante
+**Colonne** in alto a destra aggiunge all'elenco il gruppo wallet, il dettaglio DeFi, la controparte e le
+note, e cambia l'ordine delle colonne.
+
+### Il movimento selezionato {#movimento-selezionato}
+
+Selezionando una riga la parte destra mostra quantità, valore, data, wallet, gruppo, controparte e note. Sotto
+ci sono le possibili controparti, con la distanza in tempo e in valore, oppure i movimenti già collegati se il
+movimento è classificato. Con il tasto destro su uno di questi si apre il menu dei movimenti, con il doppio
+clic il suo dettaglio.
+
+- **Classifica movimento** — apre la [finestra di classificazione](#finestra-di-classificazione). Se il
+  movimento ha già una classificazione il pulsante si chiama **Cambia classificazione**.
+- **Crea mov. opposto** — crea il movimento opposto su un altro wallet, utile quando si vogliono inserire i
+  movimenti manualmente.
 - **Dettaglio DeFi** — in caso di transazione in DeFi apre l'explorer corrispondente per analizzare la
   transazione più nel dettaglio (funziona solo per le blockchain supportate).
 - **Identifica come SCAM** — marca il token del movimento selezionato come token spazzatura, così da
-  escluderlo dai calcoli e dai prospetti; funziona anche su più righe selezionate insieme. La stessa
+  escluderlo dai calcoli e dai prospetti. Funziona anche su più righe selezionate insieme. La stessa
   marcatura, con le stesse regole, è anche nel menu del tasto destro sulle tabelle dei movimenti
   (*Altre modifiche – Identifica il token come SCAM*): agisce sui depositi e prelievi cripto selezionati e
   non considera gli altri movimenti.
-- **Identificazione SCAM automatica** — verifica tramite GoPlusLabs i token che ne hanno i requisiti
-  (solo depositi/prelievi non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli
-  risultati sospetti.
-- **Duplica movimento** — crea una copia del movimento selezionato, utile quando una sola riga
-  importata rappresenta in realtà due operazioni.
-- **Classifica Movimento** — serve per la classificazione manuale del movimento selezionato.
+- **Duplica** — crea una copia del movimento selezionato, utile quando una sola riga importata rappresenta
+  in realtà due operazioni.
+
+Con Ctrl o Maiusc si selezionano più righe insieme. La parte destra mostra allora quanti depositi e quanti
+prelievi sono, il valore totale e il loro elenco, e il pulsante li classifica tutti in una volta.
+
+### Le azioni su tutto l'elenco {#azioni-elenco}
+
+- **Assegnazione automatica** — il programma cerca in autonomia gli scambi relativi a wallet di
+  proprietà e li associa. Assicurarsi di aver prima censito tutti i wallet. Sistema anche i
+  [token di debito di AAVE](#token-di-debito-aave). Vale anche per i movimenti nascosti dal selettore
+  Tutti / Depositi / Prelievi. Se hai selezionato più righe chiede se limitarsi a quelle.
+- **Cerca SCAM** — verifica tramite GoPlusLabs i token che ne hanno i requisiti (solo depositi e prelievi
+  non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli risultati sospetti.
+- **Guida** — apre questa documentazione.
 
 ## La finestra di classificazione {#finestra-di-classificazione}
 
-Il tasto **Classifica Movimento** apre la finestra di classificazione, la stessa che si apre dalla voce *Classifica movimento* del tasto destro sulle tabelle dei movimenti. Si legge dall'alto in basso.
+Il pulsante **Classifica movimento** apre la finestra di classificazione, la stessa che si apre dalla voce *Classifica movimento* del tasto destro sulle tabelle dei movimenti. Si legge dall'alto in basso.
 
 ![La finestra di classificazione con la scheda informativa](immagini/classificazioni-movimenti/12.png)
 

@@ -215,6 +215,62 @@ class NoteCompilazioneTest {
         assertFalse(avviso.contains("non e' riportato in questo report"), "l'avviso nuovo non deve dire che il risultato manca");
     }
 
+    /** Il pezzo di nota di un rigo: dalla sua voce in grassetto a quella del rigo dopo. */
+    private static String Voce(String nota, String rigo) {
+        int i = nota.indexOf("<b>" + rigo + "</b>");
+        assertTrue(i >= 0, "manca la voce " + rigo);
+        Matcher m = Pattern.compile("<b>(R?T\\d+|SEZIONE|Versamento)").matcher(nota);
+        return nota.substring(i, m.find(i + 3) ? m.start() : nota.length());
+    }
+
+    /**
+     * Lo stesso file lo leggono le versioni che compilano i righi con le risposte e quelle gia' installate, che non lo fanno: una nota
+     * non puo' dire ne' che il rigo non e' gestito ne' che il programma lo compila sempre (23/12/2026).
+     */
+    @Test
+    void iRighiCompilatiConLeRisposteNonRisultanoNonGestiti() throws Exception {
+        for (String anno : new String[]{"2024", "2025"}) {
+            String rt = NoteCompilazione.Testo(NoteCompilazione.RT, anno), t = NoteCompilazione.Testo(NoteCompilazione.T, anno);
+            for (String rigo : new String[]{"RT43", "RT45"}) {
+                assertTrue(Voce(rt, rigo).contains("COMPILATO DAL PROGRAMMA SE HA I DATI"), anno + " " + rigo);
+                assertFalse(Voce(rt, rigo).contains("NON GESTITO"), anno + " " + rigo);
+                //Il quadro T non riceve questi righi in nessuna versione
+                assertTrue(Voce(t, rigo.substring(1)).contains("DA SCRIVERE A MANO"), anno + " " + rigo.substring(1));
+            }
+            assertTrue(rt.contains("RT43, RT45, RT88, RT89, RT90 e RT112") && rt.contains("Se è vuota"), "RT " + anno);
+            //RT44 resta fuori dal programma, e chi lo compila deve rifare l'imposta
+            assertTrue(rt.contains("RT44 sez. 1") && rt.contains("RT88, RT89 e RT90 calcolati dal programma vanno rifatti"), "RT " + anno);
+        }
+        String rt2025 = NoteCompilazione.Testo(NoteCompilazione.RT, "2025");
+        for (String rigo : new String[]{"RT88", "RT89", "RT90", "RT112"}) {
+            assertFalse(Voce(rt2025, rigo).contains("NON GESTITO"), rigo);
+        }
+        assertTrue(Voce(rt2025, "RT105").contains("COLONNA 5 LA COMPILA IL PROGRAMMA"));
+        //Due punti in cui le istruzioni del Redditi PF 2026 sono meno complete di quelle del 730/2026 e della legge
+        assertTrue(Voce(rt2025, "RT42 colonna 3").contains("indicano il 1° gennaio 2023"));
+        assertTrue(Voce(rt2025, "RT43").contains("citano invece RT105"));
+        for (String chiave : new String[]{NoteCompilazione.RW8, NoteCompilazione.W8}) {
+            for (String anno : new String[]{"2023", "2024", "2025"}) {
+                assertFalse(NoteCompilazione.Testo(chiave, anno).contains("non ha una sezione"), chiave + " " + anno);
+            }
+        }
+    }
+
+    /** Le istruzioni del 730 (parte I, imposte sostitutive dei quadri M, T e W): il debito si paga con l'F24, il sostituto non lo trattiene. */
+    @Test
+    void leNoteDel730DiconoCheLeImposteSiPaganoConLF24() throws Exception {
+        for (String anno : new String[]{"2024", "2025"}) {
+            for (String chiave : new String[]{NoteCompilazione.T, NoteCompilazione.W8}) {
+                String t = NoteCompilazione.Testo(chiave, anno).replaceAll("\\s+", " ");
+                assertTrue(t.contains("il CAF o il professionista trasmette il modello F24"), chiave + " " + anno);
+                assertFalse(t.contains("viene normalmente trattenuta"), chiave + " " + anno);
+            }
+        }
+        //Nel 730/2026 le cessioni del 2025 stanno nelle colonne 3 e 4 di T41, dove le stampa Stampe.AggiungiT2025
+        assertTrue(Voce(NoteCompilazione.Testo(NoteCompilazione.T, "2025"), "T41").contains("Col.3"));
+        assertTrue(Voce(NoteCompilazione.Testo(NoteCompilazione.T, "2024"), "T41").contains("Col.1"));
+    }
+
     @Test
     void unaChiaveInesistenteProduceUnAvvisoVisibileNonUnaNotaVuota() {
         //Una nota che sparisce in silenzio da un documento fiscale e' peggio di una che dichiara di

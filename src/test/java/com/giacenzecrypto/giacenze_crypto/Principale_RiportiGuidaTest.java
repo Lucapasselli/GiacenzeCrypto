@@ -96,7 +96,7 @@ class Principale_RiportiGuidaTest {
         assertEquals(2025, dom.minus().origine());
         assertEquals(CR, dom.minus().gruppo());
         assertEquals(0, d("1000").compareTo(dom.minus().riportabile()));
-        assertTrue(dom.testo().contains("1000.00") && dom.testo().contains("2029"), dom.testo());
+        assertTrue(dom.testo().contains("1.000,00") && dom.testo().contains("2029"), dom.testo());
         assertFalse(dom.minus().indicata(), "una bozza non è una dichiarazione presentata");
     }
 
@@ -105,7 +105,7 @@ class Principale_RiportiGuidaTest {
         //Circolare 30/E: 2500 di perdita, 2000 di soglia, 500 riportabili
         Principale_RiportiGuida.Domanda dom = esamina(2023, rt("2023", "-2500", false, "2024-06-01 10:00:00")).domande().get(0);
         assertEquals(0, d("500").compareTo(dom.minus().riportabile()));
-        assertTrue(dom.testo().contains("500.00"), dom.testo());
+        assertTrue(dom.testo().contains("500,00"), dom.testo());
     }
 
     @Test
@@ -125,7 +125,7 @@ class Principale_RiportiGuidaTest {
         Principale_RiportiGuida.Esito e = esamina(2025, rt("2025", "1500", false, "x"), List.of(), minus, List.of(), null, null, null);
         assertEquals(1, e.domande().size());
         assertEquals(Principale_RiportiGuida.Tipo.CONFERMA, e.domande().get(0).tipo());
-        assertTrue(e.domande().get(0).testo().contains("1500.00") && e.domande().get(0).testo().contains("1000.00"), e.domande().get(0).testo());
+        assertTrue(e.domande().get(0).testo().contains("1.500,00") && e.domande().get(0).testo().contains("1.000,00"), e.domande().get(0).testo());
         //con un anno in perdita non c'è niente su cui usarla
         assertTrue(esamina(2025, rt("2025", "-100", false, "x"), List.of(), List.of(daArchivio(CR, 2023, "3000", "1000", false)),
                 List.of(), null, null, null).domande().stream().noneMatch(x -> x.tipo() == Principale_RiportiGuida.Tipo.CONFERMA));
@@ -164,7 +164,7 @@ class Principale_RiportiGuidaTest {
         assertEquals(Principale_RiportiGuida.Tipo.RIMBORSO, dom.tipo());
         assertEquals(0, d("140").compareTo(dom.credito()));
         assertNull(dom.rimborsoNoto());
-        assertTrue(dom.testo().contains("140.00") && dom.testo().contains("RT112 col. 3") && dom.testo().contains("RX21"), dom.testo());
+        assertTrue(dom.testo().contains("140,00") && dom.testo().contains("RT112 col. 3") && dom.testo().contains("RX21"), dom.testo());
         assertTrue(dom.testo().contains("modello F24"), "dice che la compensazione non si toglie");
     }
 
@@ -243,7 +243,7 @@ class Principale_RiportiGuidaTest {
         assertEquals(0, d("60").compareTo(dom.credito()));
         assertEquals("RX27", dom.tipo().rigoRimborso);
         assertEquals("RW8 colonna 2", dom.tipo().rigoRiporto);
-        assertTrue(dom.testo().contains("60.00") && dom.testo().contains("RX27 colonna 4") && dom.testo().contains("modello F24"), dom.testo());
+        assertTrue(dom.testo().contains("60,00") && dom.testo().contains("RX27 colonna 4") && dom.testo().contains("modello F24"), dom.testo());
         assertTrue(dom.tipo().Rimborso());
         assertFalse(Principale_RiportiGuida.Tipo.PERDITA.Rimborso());
     }
@@ -491,5 +491,71 @@ class Principale_RiportiGuidaTest {
         assertEquals(VersamentiF24.CHIAVE_RT90, Principale_RiportiGuida.Tipo.IMPOSTA_RT90.chiave);
         assertFalse(Principale_RiportiGuida.Tipo.RIMBORSO.Importo());
         assertFalse(Principale_RiportiGuida.Tipo.PERDITA.Importo());
+    }
+
+    // ------------------------------------------------------------------------------------------ correggere una risposta
+
+    private static Principale_RiportiGuida.Domanda perdita(Principale_Riporti.Minusvalenza m) {
+        return new Principale_RiportiGuida.Domanda(Principale_RiportiGuida.Tipo.PERDITA, m.origine(), m, null, null, "t", "testo");
+    }
+
+    private static Principale_RiportiGuida.Domanda importo(Principale_RiportiGuida.Tipo t, int anno, BigDecimal credito) {
+        return new Principale_RiportiGuida.Domanda(t, anno, null, credito, null, "t", "testo");
+    }
+
+    private static Principale_RiportiGuida.Risposta scritto(Principale_RiportiGuida.Domanda q, String valore) {
+        return new Principale_RiportiGuida.Risposta(q, null, valore == null ? null : d(valore));
+    }
+
+    @Test
+    void correggereUnaPerditaPassaDaNoASiEAlContrarioESiPuoTogliere() {
+        int id = RiportiFiscali.ScriviMinusvalenza(minus(CR, 2024, "5000", "3000", false, Principale_Riporti.PROVENIENZA_RISPOSTA));
+        assertEquals(Boolean.FALSE, Principale_RiportiGuida.RispostaNota(letta(2024, CR)));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(new Principale_RiportiGuida.Risposta(perdita(letta(2024, CR)), Boolean.TRUE, null))));
+        assertTrue(letta(2024, CR).indicata());
+        assertEquals(Principale_Riporti.PROVENIENZA_DICHIARAZIONE, letta(2024, CR).provenienza(), "un sì torna com'è nella dichiarazione");
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(new Principale_RiportiGuida.Risposta(perdita(letta(2024, CR)), Boolean.FALSE, null))));
+        assertEquals(Boolean.FALSE, Principale_RiportiGuida.RispostaNota(letta(2024, CR)));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(new Principale_RiportiGuida.Risposta(perdita(letta(2024, CR)), null, null))));
+        assertNull(Principale_RiportiGuida.RispostaNota(letta(2024, CR)), "tolta: la domanda si rifà");
+        assertEquals(id, letta(2024, CR).id(), "stessa riga, gli utilizzi restano");
+        assertEquals(1, RiportiFiscali.LeggiMinusvalenze().size());
+    }
+
+    @Test
+    void correggereUnImportoLoRiscriveEUnCampoVuotoLoToglie() {
+        Principale_RiportiGuida.Domanda q = importo(Principale_RiportiGuida.Tipo.IMPOSTA_RT90, 2025, null);
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(scritto(q, "1690"))));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(scritto(q, "1600"))));
+        assertEquals(0, d("1600").compareTo(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT90, 2025)));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(scritto(q, null))));
+        assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT90, 2025));
+    }
+
+    @Test
+    void togliereUnRimborsoToglieAncheIlCreditoRiportatoELaParteGiaUsata() {
+        Principale_RiportiGuida.Domanda q = new Principale_RiportiGuida.Domanda(Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO, 2025, null, d("60"), d("40"), "t", "testo");
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(scritto(q, "20"))));
+        assertEquals(0, d("40").compareTo(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL2, 2025)));
+        assertTrue(VersamentiF24.ScriviDichiarato(VersamentiF24.CHIAVE_RW8_COL3, 2025, d("10")));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(scritto(q, null))));
+        assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RX27_COL4, 2024));
+        assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL2, 2025));
+        assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL3, 2025), "senza credito non c'è una parte già usata");
+    }
+
+    @Test
+    void laParteGiaUsataNonSuperaIlCredito() {
+        Principale_RiportiGuida.Domanda credito = importo(Principale_RiportiGuida.Tipo.CREDITO_RT45, 2024, null);
+        Principale_RiportiGuida.Domanda usato = importo(Principale_RiportiGuida.Tipo.COMPENSATO_RT112, 2024, d("400"));
+        assertNull(Principale_RiportiGuida.ControllaInsieme(List.of(scritto(usato, "400"))));
+        assertNotNull(Principale_RiportiGuida.ControllaInsieme(List.of(scritto(usato, "401"))), "da sola vale il credito della domanda");
+        //corretti insieme vale il credito appena scritto
+        assertNotNull(Principale_RiportiGuida.ControllaInsieme(List.of(scritto(credito, "100"), scritto(usato, "150"))));
+        assertNull(Principale_RiportiGuida.ControllaInsieme(List.of(scritto(credito, "500"), scritto(usato, "450"))));
+        assertNull(Principale_RiportiGuida.ControllaInsieme(List.of(scritto(credito, null), scritto(usato, null))));
+        //lo stesso per un credito ricavato dal rimborso: 400 meno 300 chiesti a rimborso
+        Principale_RiportiGuida.Domanda rimborso = new Principale_RiportiGuida.Domanda(Principale_RiportiGuida.Tipo.RIMBORSO, 2024, null, d("400"), null, "t", "testo");
+        assertNotNull(Principale_RiportiGuida.ControllaInsieme(List.of(scritto(rimborso, "300"), scritto(usato, "150"))));
     }
 }

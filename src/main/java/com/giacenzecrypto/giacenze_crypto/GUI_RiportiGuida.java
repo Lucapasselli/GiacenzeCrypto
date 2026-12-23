@@ -34,8 +34,14 @@ public class GUI_RiportiGuida extends JDialog {
     static final String RIMANDA = "Lo decido dopo";
     static final String SI = "Sì, è indicata nella dichiarazione";
     static final String NO = "No, non è indicata";
+    /** Nella correzione: la risposta di prima si cancella e la domanda si rifà. */
+    static final String TOGLI = "Togli la risposta, lo decido dopo";
+    /** La larghezza dei testi: la finestra si può allargare e i testi la seguono. */
+    private static final int LARGHEZZA = 720;
 
     private final List<Principale_RiportiGuida.Domanda> domande;
+    /** Si correggono risposte già date: i campi si aprono con quelle, e un campo vuoto le toglie. */
+    private final boolean correzione;
     private final List<JComboBox<String>> Scelte = new ArrayList<>();
     private final List<JTextField> Importi = new ArrayList<>();
     private List<Principale_RiportiGuida.Risposta> risposte;
@@ -44,39 +50,48 @@ public class GUI_RiportiGuida extends JDialog {
      * @param titolo il titolo della finestra
      * @param introduzione quello che dice il dialogo prima delle domande
      * @param azioneSalva il testo del pulsante che scrive le risposte
+     * @param correzione {@code true} se le domande hanno già una risposta e si sta correggendo
      */
-    public GUI_RiportiGuida(Window owner, String titolo, String introduzione, List<Principale_RiportiGuida.Domanda> domande, String azioneSalva) {
+    public GUI_RiportiGuida(Window owner, String titolo, String introduzione, List<Principale_RiportiGuida.Domanda> domande, String azioneSalva,
+            boolean correzione) {
         super(owner, titolo, ModalityType.APPLICATION_MODAL);
         this.domande = domande;
+        this.correzione = correzione;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        JPanel corpo = new JPanel(new GridBagLayout());
-        corpo.setBorder(BorderFactory.createEmptyBorder(10, 12, 6, 12));
+        JPanel corpo = new Corpo();
+        corpo.setBorder(BorderFactory.createEmptyBorder(14, 16, 8, 16));
         int riga = 0;
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0;
         g.weightx = 1;
         g.fill = GridBagConstraints.HORIZONTAL;
-        g.insets = new Insets(2, 0, 8, 0);
+        g.insets = new Insets(2, 0, 10, 0);
         g.gridy = riga++;
         corpo.add(Testo(introduzione), g);
         for (int i = 0; i < domande.size(); i++) {
             g.gridy = riga++;
             corpo.add(Riquadro(i, domande.get(i)), g);
         }
+        //lo spazio in più di una finestra allungata sta sotto, non fra le domande
+        g.gridy = riga;
+        g.weighty = 1;
+        corpo.add(javax.swing.Box.createGlue(), g);
 
         JButton Salva = new JButton(azioneSalva);
         Icone.Imposta(Salva, "Salva");
-        Salva.setToolTipText("Scrive le risposte date qui nei riporti, quelle rimandate non si scrivono");
-        JButton Continua = new JButton("Continua senza salvare");
+        Salva.setToolTipText(correzione ? "Scrive le risposte come sono qui, quelle lasciate vuote si tolgono"
+                : "Scrive le risposte date qui nei riporti, quelle rimandate non si scrivono");
+        JButton Continua = new JButton(correzione ? "Annulla" : "Continua senza salvare");
         Icone.Imposta(Continua, "Annulla");
-        Continua.setToolTipText("Non scrive niente: le stesse domande si ripropongono alla prossima archiviazione");
+        Continua.setToolTipText(correzione ? "Lascia le risposte com'erano" : "Non scrive niente: le stesse domande si ripropongono alla prossima archiviazione");
         JPanel azioni = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
         azioni.add(Continua);
         azioni.add(Salva);
         getContentPane().setLayout(new BorderLayout());
         JScrollPane scorri = new JScrollPane(corpo);
         scorri.setBorder(null);
+        scorri.getVerticalScrollBar().setUnitIncrement(16);
         getContentPane().add(scorri, BorderLayout.CENTER);
         getContentPane().add(azioni, BorderLayout.SOUTH);
 
@@ -84,37 +99,76 @@ public class GUI_RiportiGuida extends JDialog {
         Salva.addActionListener(e -> Conferma());
         getRootPane().setDefaultButton(Salva);
         Icone.AdattaIconeAlTema(this);
+        MascheraUI.CaratteriDaDialogo(getContentPane());
+        //un testo che va a capo sa quanto è alto solo dopo che ha una larghezza
+        for (JTextArea t : Testi) t.setSize(new Dimension(LARGHEZZA, Short.MAX_VALUE));
         pack();
         Dimension d = getPreferredSize();
-        setSize(Math.max(d.width, 640), Math.min(d.height + 8, 640));
+        java.awt.Rectangle schermo = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(LARGHEZZA + 80, schermo.width - 40), Math.min(d.height + 8, Math.min(800, schermo.height - 80)));
         setLocationRelativeTo(owner);
     }
 
-    private static JTextArea Testo(String testo) {
-        JTextArea t = new JTextArea(testo);
-        t.setEditable(false);
-        t.setFocusable(false);
-        t.setLineWrap(true);
-        t.setWrapStyleWord(true);
-        t.setOpaque(false);
-        t.setBorder(null);
-        t.setColumns(60);
+    private final List<JTextArea> Testi = new ArrayList<>();
+
+    /** Un testo che va a capo: ogni frase su una riga sua, come nelle altre finestre. */
+    private JTextArea Testo(String testo) {
+        JTextArea t = GUI_Dashboard.TestoACapo(testo.replaceAll("([.?]) (?=[A-ZÈÀ])", "$1\n"));
+        Testi.add(t);
         return t;
+    }
+
+    /** Le domande dentro lo scorrimento: larghe quanto la finestra, così i testi vanno a capo invece di uscire a destra. */
+    private static final class Corpo extends JPanel implements javax.swing.Scrollable {
+
+        private static final long serialVersionUID = 1L;
+
+        Corpo() {
+            super(new GridBagLayout());
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle r, int orientamento, int direzione) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle r, int orientamento, int direzione) {
+            return Math.max(16, r.height - 32);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getParent().getHeight() > getPreferredSize().height;
+        }
     }
 
     private JPanel Riquadro(int indice, Principale_RiportiGuida.Domanda d) {
         JPanel p = new JPanel(new GridBagLayout());
-        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createTitledBorder(d.titolo()),
-                BorderFactory.createEmptyBorder(2, 6, 6, 6)));
+        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(MascheraUI.ColoreBordo()),
+                BorderFactory.createEmptyBorder(8, 12, 10, 12)));
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0;
         g.gridy = 0;
         g.gridwidth = 2;
         g.weightx = 1;
         g.fill = GridBagConstraints.HORIZONTAL;
-        g.insets = new Insets(2, 0, 6, 0);
-        p.add(Testo(d.testo()), g);
+        g.insets = new Insets(0, 0, 4, 0);
+        p.add(SezioniUI.Grassetto(d.titolo(), 0f), g);
         g.gridy = 1;
+        g.insets = new Insets(2, 0, 8, 0);
+        p.add(Testo(d.testo()), g);
+        g.gridy = 2;
         g.gridwidth = 1;
         g.weightx = 0;
         g.fill = GridBagConstraints.NONE;
@@ -126,7 +180,7 @@ public class GUI_RiportiGuida extends JDialog {
             JTextField importo = new JTextField(9);
             if (d.rimborsoNoto() != null) importo.setText(FormatoNumeri.PerCampo(d.rimborsoNoto()));
             String spiegazione = SpiegazioniRighi.Testo(d.tipo().rigo, d.anno());
-            importo.setToolTipText(SpiegazioniRighi.Html("Importo in euro, zero se non c'è.\nVuoto se lo decidi dopo.\n" + spiegazione));
+            importo.setToolTipText(SpiegazioniRighi.Html("Importo in euro, zero se non c'è.\n" + Vuoto() + ".\n" + spiegazione));
             Importi.add(importo);
             JPanel etichetta = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
             etichetta.add(new JLabel(SpiegazioniRighi.Nome(d.tipo().rigo, d.anno()) + ", in euro:"));
@@ -143,7 +197,7 @@ public class GUI_RiportiGuida extends JDialog {
             //l'anno della domanda è quello che riceve il riporto: il quadro RX è della dichiarazione dell'anno prima
             String spiegazione = SpiegazioniRighi.Testo(rigo, d.anno() - 1);
             importo.setToolTipText(SpiegazioniRighi.Html("Quanto hai chiesto a rimborso nel rigo " + d.tipo().rigoRimborso + " colonna 4, in euro."
-                    + "\nZero se non hai chiesto niente, vuoto se lo decidi dopo.\n" + spiegazione));
+                    + "\nZero se non hai chiesto niente.\n" + Vuoto() + ".\n" + spiegazione));
             if (d.rimborsoNoto() != null) importo.setText(FormatoNumeri.PerCampo(d.rimborsoNoto()));
             Importi.add(importo);
             JPanel etichetta = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
@@ -157,7 +211,7 @@ public class GUI_RiportiGuida extends JDialog {
             JLabel risultato = new JLabel(" ");
             risultato.setFont(risultato.getFont().deriveFont(Font.BOLD));
             g.gridx = 0;
-            g.gridy = 2;
+            g.gridy = 3;
             g.gridwidth = 2;
             p.add(risultato, g);
             DocumentListener l = new DocumentListener() {
@@ -179,12 +233,12 @@ public class GUI_RiportiGuida extends JDialog {
                 private void Aggiorna() {
                     BigDecimal r = Leggi(importo.getText());
                     if (importo.getText().isBlank()) {
-                        risultato.setText(d.tipo().rigoRiporto + " " + d.anno() + ": non si scrive");
+                        risultato.setText(d.tipo().rigoRiporto + " " + d.anno() + (correzione ? ": la risposta si toglie" : ": non si scrive"));
                     } else if (r == null) {
                         risultato.setText("L'importo non è valido");
                     } else {
                         String errore = Principale_RiportiGuida.ControllaRimborso(d.tipo(), d.credito(), r);
-                        risultato.setText(errore != null ? errore : d.tipo().rigoRiporto + " " + d.anno() + ": " + Principale_RiportiGuida.Rt45Da(d.credito(), r).toPlainString() + " euro");
+                        risultato.setText(errore != null ? errore : d.tipo().rigoRiporto + " " + d.anno() + ": " + Principale_RiportiGuida.Due(Principale_RiportiGuida.Rt45Da(d.credito(), r)) + " euro");
                     }
                 }
             };
@@ -192,7 +246,11 @@ public class GUI_RiportiGuida extends JDialog {
             l.changedUpdate(null);
         } else {
             Importi.add(null);
-            JComboBox<String> scelta = new JComboBox<>(new String[]{RIMANDA, SI, NO});
+            JComboBox<String> scelta = new JComboBox<>(correzione ? new String[]{SI, NO, TOGLI} : new String[]{RIMANDA, SI, NO});
+            if (correzione) {
+                Boolean nota = Principale_RiportiGuida.RispostaNota(d.minus());
+                scelta.setSelectedItem(nota == null ? TOGLI : nota ? SI : NO);
+            }
             Scelte.add(scelta);
             p.add(new JLabel("Risposta:"), g);
             g.gridx = 1;
@@ -201,6 +259,11 @@ public class GUI_RiportiGuida extends JDialog {
             p.add(scelta, g);
         }
         return p;
+    }
+
+    /** Che cosa vuol dire un campo lasciato vuoto. */
+    private String Vuoto() {
+        return correzione ? "Vuoto toglie la risposta" : "Vuoto se lo decidi dopo";
     }
 
     /** @return l'importo scritto in formato italiano, {@code null} se non è un numero o è negativo */
@@ -221,7 +284,7 @@ public class GUI_RiportiGuida extends JDialog {
                 BigDecimal r = Leggi(testo);
                 if (r == null) {
                     Messaggi.WarningMessage("Riporti", "L'importo di " + SpiegazioniRighi.Nome(d.tipo().rigo, d.anno()) + " non è valido.",
-                            "Scrivi un importo uguale o maggiore di zero, per esempio 1.234,56, oppure lascia il campo vuoto se lo decidi dopo.", this);
+                            "Scrivi un importo uguale o maggiore di zero, per esempio 1.234,56.\n" + Vuoto() + ".", this);
                     return;
                 }
                 out.add(new Principale_RiportiGuida.Risposta(d, null, r));
@@ -244,6 +307,11 @@ public class GUI_RiportiGuida extends JDialog {
                 out.add(new Principale_RiportiGuida.Risposta(d, indicata, null));
             }
         }
+        String errore = Principale_RiportiGuida.ControllaInsieme(out);
+        if (errore != null) {
+            Messaggi.WarningMessage("Riporti", errore, this);
+            return;
+        }
         risposte = out;
         dispose();
     }
@@ -260,7 +328,20 @@ public class GUI_RiportiGuida extends JDialog {
      */
     public static List<Principale_RiportiGuida.Risposta> Chiedi(Window owner, String titolo, String introduzione,
             List<Principale_RiportiGuida.Domanda> domande, String azioneSalva) {
-        GUI_RiportiGuida d = new GUI_RiportiGuida(owner, titolo, introduzione, domande, azioneSalva);
+        GUI_RiportiGuida d = new GUI_RiportiGuida(owner, titolo, introduzione, domande, azioneSalva, false);
+        d.setVisible(true);
+        return d.Risposte();
+    }
+
+    /**
+     * Mostra le risposte già date perché si possano correggere: vanno scritte con {@link Principale_RiportiGuida#Correggi}, dove una
+     * risposta vuota toglie quella di prima.
+     *
+     * @return le risposte come sono adesso, {@code null} se si è annullato
+     */
+    public static List<Principale_RiportiGuida.Risposta> Modifica(Window owner, String titolo, String introduzione,
+            List<Principale_RiportiGuida.Domanda> domande, String azioneSalva) {
+        GUI_RiportiGuida d = new GUI_RiportiGuida(owner, titolo, introduzione, domande, azioneSalva, true);
         d.setVisible(true);
         return d.Risposte();
     }

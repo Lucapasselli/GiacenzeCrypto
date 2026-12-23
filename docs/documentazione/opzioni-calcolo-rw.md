@@ -1161,7 +1161,8 @@ come PDF ed Excel. Nel dettaglio della dichiarazione una riga le riassume e un d
 cartella.
 
 Il rigo dell'anno in corso del quadro T/RT non si può stampare né archiviare: i suoi valori seguono i prezzi di adesso e cambiano
-a ogni calcolo, quindi non sono una dichiarazione che si possa conservare. Il quadro W/RW non ha questo limite.
+a ogni calcolo, quindi non sono una dichiarazione che si possa conservare. Lo stesso vale per il T/RT degli anni dal 2026, finché
+il programma non avrà il modulo con le due aliquote. Il quadro W/RW non ha questi limiti.
 
 Una nuova stampa identica all'ultima archiviata per lo stesso anno propone di aprire quella invece di
 crearne una copia. Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza

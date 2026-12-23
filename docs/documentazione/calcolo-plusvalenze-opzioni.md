@@ -1099,6 +1099,11 @@ dell'anno in corso **non si può stampare né archiviare** e non viene confronta
 **Non calcolare l'anno corrente** lo esclude dal calcolo e evita di scaricare i prezzi di tutte le monete in giacenza, che è la
 parte più lenta dell'elaborazione.
 
+**Gli anni dal 2026.** Dal 2026 il quadro T/RT divide le cripto-attività in due sezioni, una con l'aliquota del 33% e una con quella
+del 26%. Il programma ha i moduli fino all'anno d'imposta 2025, che hanno una sezione sola. Per questo il rigo del 2026
+**non si può stampare né archiviare** neanche ad anno finito, finché una versione del programma non avrà il modulo nuovo.
+I valori calcolati restano nella tabella.
+
 **Tabella 2** — selezionando una riga della Tabella 1 compare la composizione dei wallet token per token
 per l'anno selezionato (e, se è attivo il calcolo per gruppo wallet, gruppo per gruppo). Anche qui si
 vedono plusvalenze e minusvalenze, realizzate e latenti, e le rimanenze di fine anno. Nella colonna

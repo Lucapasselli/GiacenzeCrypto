@@ -9,6 +9,7 @@ title: Le mie dichiarazioni
 - [Le sezioni degli anni](#riquadri)
 - [Prima di cominciare](#prima)
 - [Le domande](#domande)
+- [Modificare le risposte](#modifica)
 - [Che cosa risulta](#risultato)
 - [Quando una risposta cambia gli anni dopo](#cascata)
 - [Il riepilogo per la compilazione](#riepilogo)
@@ -21,7 +22,7 @@ La scheda **Le mie dichiarazioni**, dentro *Dichiarazioni*, raccoglie in una sez
 
 È pensata per chi non conosce i righi della dichiarazione. Il programma chiede solo i dati che non può sapere da solo e che cambiano un numero, con domande in parole semplici. Il nome del rigo resta scritto accanto a ogni domanda e a ogni risultato, per chi lo deve ricopiare sul modulo, con l'icona *Info* che spiega che cosa contiene.
 
-La scheda non ha regole proprie. Le domande sono quelle che il programma fa già quando archivi una dichiarazione, e i calcoli sono quelli delle schede [Riporti](riporti.html) e [Versamenti](versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e lì si possono correggere.
+La scheda non ha regole proprie. Le domande sono quelle che il programma fa già quando archivi una dichiarazione, e i calcoli sono quelli delle schede [Riporti](riporti.html) e [Versamenti](versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e si possono [modificare](#modifica) da qui o da lì.
 
 Per capire come funzionano i righi, i crediti e il modello F24, con esempi, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
@@ -45,13 +46,13 @@ Nell'intestazione c'è lo stato:
 
 Gli anni vanno dal più vecchio al più recente, perché ogni dichiarazione parte da quella prima: un credito, una perdita da riportare, gli acconti del bollo.
 
-Quando ci sono delle domande, nell'intestazione c'è anche il pulsante **Rispondi**, che si usa senza aprire la sezione. Aperta, la sezione elenca che cosa manca, che cosa risulta e i versamenti con il modello F24. I pulsanti *Apri Versamenti* e *Apri Riporti* portano alle due schede con tutti i dettagli.
+Quando ci sono delle domande, nell'intestazione c'è anche il pulsante **Rispondi**, che si usa senza aprire la sezione. Aperta, la sezione elenca che cosa manca, che cosa risulta, i versamenti con il modello F24 e le risposte che hai già dato, con il pulsante [Modifica le risposte](#modifica). I pulsanti *Apri Versamenti* e *Apri Riporti* portano alle due schede con tutti i dettagli.
 
 ## Prima di cominciare {#prima}
 
 La sezione *Prima di cominciare* riguarda le minusvalenze di anni che il programma non conosce, per esempio di quando non lo usavi ancora. Il programma conosce solo le perdite delle dichiarazioni che hai archiviato qui: le altre, se non le scrivi, non le usa.
 
-Con *Aggiungi una minusvalenza* si scrive l'anno, il gruppo, la perdita e la parte da riportare, come nella scheda [Riporti](riporti.html#scrivere). La sezione elenca quelle già scritte a mano, e chiusa ne dice il numero.
+Con *Aggiungi una minusvalenza* si scrive l'anno, il gruppo, la perdita e la parte da riportare, come nella scheda [Riporti](riporti.html#scrivere). La sezione elenca quelle già scritte a mano, ognuna con il pulsante *Modifica*, e chiusa ne dice il numero.
 
 I crediti avanzati da una dichiarazione che il programma non ha si chiedono invece nella sezione del primo anno, con le domande qui sotto.
 
@@ -76,6 +77,20 @@ Le domande possibili:
 | L'imposta sui redditi finanziari è questa? | le domande sopra hanno una risposta | RT74 |
 
 Le ultime due arrivano per ultime perché l'imposta dipende dalle altre risposte, e non si chiedono quando l'imposta è zero. Il campo si apre con l'importo calcolato: se nella dichiarazione presentata hai scritto un altro importo, lo correggi lì. Dopo le risposte il programma propone anche di registrare l'uso delle minusvalenze degli anni prima, così gli anni dopo sanno quanto ne resta.
+
+## Modificare le risposte {#modifica}
+
+In fondo alla sezione di un anno, *Le risposte che hai dato* elenca quelle scritte fin qui con il loro valore, comprese quelle date archiviando una dichiarazione o scritte nelle schede *Riporti* e *Versamenti*. Il pulsante **Modifica le risposte** le riapre tutte nella stessa finestra delle domande, con i valori di adesso:
+
+- cambia quelle che vuoi e premi *Salva le risposte*. Le altre restano come sono
+- un campo vuoto, o *Togli la risposta, lo decido dopo*, cancella la risposta, e la domanda torna fra quelle da completare
+- la parte di un credito già usata con il modello F24 non può superare il credito. Se porti un credito a zero, si toglie anche quella parte
+
+Dopo una modifica il programma chiede solo quello che è cambiato. Se l'uso delle minusvalenze che avevi registrato non è più quello che risulta, propone di aggiornarlo. Se l'imposta calcolata è diversa da quella che avevi confermato, la chiede di nuovo, con il valore nuovo già scritto.
+
+**Una risposta può non coincidere più** con quello che risulta, per esempio perché hai modificato l'anno prima. La sezione lo scrive sotto le risposte, con i due importi. Per esempio, con numeri inventati: nel 2025 hai scritto un credito di 400 euro dal 2024, poi correggi il 2024 e il credito diventa di 200 euro. Il programma non cambia da solo quello che hai scritto: la sezione del 2025 dice che il credito scritto è di 400 euro e che adesso ne risultano 200, e con *Modifica le risposte* lo aggiorni. La stessa frase compare anche quando hai scritto apposta un importo diverso da quello calcolato, perché nella dichiarazione presentata c'era quello, e in quel caso non c'è niente da fare.
+
+Una modifica non cambia le dichiarazioni archiviate. I righi compilati si aggiornano archiviando di nuovo il quadro, oppure con il [riepilogo per la compilazione](#riepilogo).
 
 ## Che cosa risulta {#risultato}
 
@@ -136,7 +151,7 @@ Quando archivi una dichiarazione, il PDF del quadro RT e quello del quadro RW st
 
 Se nella cartella *Immagini* manca il modulo del quadro RX, la pagina lo dice e porta i valori come testo.
 
-Valgono anche le risposte date nella finestra dell'archiviazione stessa, prima che si scrivano. Una casella a zero resta vuota. Una nota nelle pagine delle note del PDF dice quali righi sono stampati e da dove vengono, oppure perché non lo sono. La colonna 3 di RX non si stampa mai (vedi sopra). Il quadro T e il quadro W del modello 730 restano come prima.
+Valgono anche le risposte date nella finestra dell'archiviazione stessa, prima che si scrivano. Una casella a zero resta vuota. Una nota nelle pagine delle note del PDF dice quali righi sono stampati e da dove vengono, oppure perché non lo sono. La colonna 3 di RX non si stampa mai (vedi sopra). Nei PDF del quadro T e del quadro W, quelli del modello 730, questi righi non si stampano.
 
 I valori stampati non entrano fra i totali archiviati: archiviare di nuovo con le stesse risposte non fa risultare diversa una dichiarazione. Se aggiungi una risposta dopo aver archiviato, puoi archiviare una nuova copia, che ha i righi nuovi nel PDF, oppure allegare il riepilogo.
 

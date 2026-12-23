@@ -25,6 +25,7 @@ class Principale_MieDichiarazioniTest {
     private final List<Dichiarazioni.Dichiarazione> archivio = new ArrayList<>();
     private final List<Principale_Riporti.Minusvalenza> minus = new ArrayList<>();
     private final Map<String, BigDecimal> dichiarati = new HashMap<>();
+    private List<Principale_Riporti.Utilizzo> utilizzi = List.of();
     private final List<Principale_Versamenti.Versamento> versamenti = new ArrayList<>();
 
     private static BigDecimal d(String s) {
@@ -54,7 +55,7 @@ class Principale_MieDichiarazioniTest {
     }
 
     private Principale_MieDichiarazioni.Dati dati() {
-        return new Principale_MieDichiarazioni.Dati(archivio, minus, List.of(), (k, a) -> dichiarati.get(k + "|" + a), versamenti, OGGI);
+        return new Principale_MieDichiarazioni.Dati(archivio, minus, utilizzi, (k, a) -> dichiarati.get(k + "|" + a), versamenti, OGGI);
     }
 
     private Principale_MieDichiarazioni.Riquadro riquadro(int anno) {
@@ -280,5 +281,158 @@ class Principale_MieDichiarazioniTest {
         //7.000 oltre la soglia per il 26% = 1.820, meno i 250 euro di credito che restano
         assertTrue(riquadro(2024).risultato().stream().anyMatch(x -> "1715".equals(x.codice()) && x.importo().compareTo(new java.math.BigDecimal("1570")) == 0),
                 riquadro(2024).risultato().toString());
+    }
+
+    // ------------------------------------------------------------------------------------------ correggere le risposte già date
+
+    private static Principale_RiportiGuida.Domanda data(Principale_MieDichiarazioni.Riquadro r, Principale_RiportiGuida.Tipo t) {
+        return r.date().domande().stream().filter(q -> q.tipo() == t).findFirst().orElse(null);
+    }
+
+    private static Principale_Riporti.Minusvalenza perdita2024(boolean indicata, String provenienza) {
+        return new Principale_Riporti.Minusvalenza(7, Principale_Riporti.Gruppo.CRIPTO, 2024, d("5000"), d("3000"), indicata, provenienza, "");
+    }
+
+    @Test
+    void leRisposteDateSiRitrovanoConIlLoroValore() {
+        rt(2024, "9000");
+        rw(2024, "20");
+        assertTrue(riquadro(2024).date().domande().isEmpty(), "senza risposte non c'è niente da correggere");
+        assertFalse(riquadro(2024).date().Correggibili());
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "400");
+        dichiara(VersamentiF24.CHIAVE_RT112_COL2, 2024, "150");
+        dichiara(VersamentiF24.CHIAVE_RT90, 2024, "1570");
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2024, "0");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2024);
+        assertTrue(r.date().Correggibili());
+        assertEquals(List.of(Principale_RiportiGuida.Tipo.CREDITO_RT45, Principale_RiportiGuida.Tipo.COMPENSATO_RT112, Principale_RiportiGuida.Tipo.CREDITO_RW8,
+                Principale_RiportiGuida.Tipo.IMPOSTA_RT90), r.date().domande().stream().map(Principale_RiportiGuida.Domanda::tipo).toList());
+        assertEquals(0, d("400").compareTo(data(r, Principale_RiportiGuida.Tipo.CREDITO_RT45).rimborsoNoto()));
+        assertEquals(0, d("400").compareTo(data(r, Principale_RiportiGuida.Tipo.COMPENSATO_RT112).credito()), "il credito che non può superare");
+        assertEquals(0, d("0").compareTo(data(r, Principale_RiportiGuida.Tipo.CREDITO_RW8).rimborsoNoto()), "zero è una risposta");
+        assertTrue(r.date().diverse().isEmpty(), r.date().diverse().toString());
+        //quello che non ha ancora una risposta resta fra le domande, non fra le risposte
+        for (Principale_RiportiGuida.Domanda q : r.domande()) assertEquals(null, data(r, q.tipo()));
+    }
+
+    @Test
+    void unaPerditaRispostaSiCorreggeNelSuoAnnoUnaScrittaAManoNo() {
+        rt(2024, "-5000");
+        rt(2025, "9000");
+        minus.add(perdita2024(false, Principale_Riporti.PROVENIENZA_DICHIARAZIONE));
+        assertEquals(null, data(riquadro(2024), PERDITA), "da confermare: è ancora una domanda");
+        minus.set(0, perdita2024(false, Principale_Riporti.PROVENIENZA_RISPOSTA));
+        assertEquals(7, data(riquadro(2024), PERDITA).minus().id());
+        assertEquals(Boolean.FALSE, Principale_RiportiGuida.RispostaNota(data(riquadro(2024), PERDITA).minus()));
+        assertEquals(null, data(riquadro(2025), PERDITA));
+        assertEquals(null, data(riquadro(2025), Principale_RiportiGuida.Tipo.CONFERMA), "si corregge una volta sola, nel suo anno");
+        minus.set(0, perdita2024(true, Principale_Riporti.PROVENIENZA_MANUALE));
+        assertEquals(null, data(riquadro(2024), PERDITA), "scritta a mano: sta in Prima di cominciare");
+        //di un anno che la scheda non mostra: nella prima sezione
+        minus.set(0, new Principale_Riporti.Minusvalenza(8, Principale_Riporti.Gruppo.FINANZIARIO, 2022, d("900"), d("900"), true,
+                Principale_Riporti.PROVENIENZA_DICHIARAZIONE, ""));
+        assertNotNull(data(riquadro(2024), Principale_RiportiGuida.Tipo.CONFERMA));
+        assertEquals(null, data(riquadro(2025), Principale_RiportiGuida.Tipo.CONFERMA));
+    }
+
+    @Test
+    void ilRimborsoSiCorreggeFincheIlCreditoCoincide() {
+        rt(2024, "1000");
+        rt(2025, "6500");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "400");
+        dichiara(VersamentiF24.CHIAVE_RX21_COL4, 2024, "40");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "360");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        Principale_RiportiGuida.Domanda q = data(r, Principale_RiportiGuida.Tipo.RIMBORSO);
+        assertEquals(0, d("40").compareTo(q.rimborsoNoto()));
+        assertEquals(0, d("400").compareTo(q.credito()));
+        assertTrue(r.date().diverse().isEmpty());
+        //il credito del 2024 corretto a 200: nel 2025 restano scritti 360, e si corregge l'importo partendo da quello scritto
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "200");
+        r = riquadro(2025);
+        assertEquals(null, data(r, Principale_RiportiGuida.Tipo.RIMBORSO));
+        q = data(r, Principale_RiportiGuida.Tipo.CREDITO_RT45);
+        assertEquals(0, d("360").compareTo(q.rimborsoNoto()), "salvare senza toccarlo non lo cambia");
+        assertTrue(q.testo().contains("Da riportare risultano 160,00 euro"), q.testo());
+        assertEquals(1, r.date().diverse().size());
+        //nessun credito nel 2024: quello scritto resta da rivedere, uno zero no
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "0");
+        assertTrue(riquadro(2025).date().diverse().get(0).endsWith("risulta zero."), riquadro(2025).date().diverse().toString());
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "0");
+        assertTrue(riquadro(2025).date().diverse().isEmpty());
+        assertEquals(null, data(riquadro(2025), Principale_RiportiGuida.Tipo.CREDITO_RT45));
+    }
+
+    @Test
+    void unaCorrezioneDiUnAnnoPrimaSegnaGliAnniConUnaRispostaCheNonCoincidePiu() {
+        rt(2024, "1000");
+        rt(2025, "6500");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "400");
+        dichiara(VersamentiF24.CHIAVE_RX21_COL4, 2024, "0");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "400");
+        List<Principale_MieDichiarazioni.Riquadro> prima = Principale_MieDichiarazioni.Esamina(dati());
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "100");
+        //i righi del 2025 partono dal credito scritto e non cambiano, ma quel credito non è più quello del 2024
+        assertEquals(List.of(2025), Principale_MieDichiarazioni.Cambiati(prima, Principale_MieDichiarazioni.Esamina(dati()), 2024));
+    }
+
+    @Test
+    void lUsoRegistratoSiConfrontaConQuelloCheRisulta() {
+        rt(2024, "-5000");
+        rt(2025, "9000");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "0");
+        minus.add(perdita2024(true, Principale_Riporti.PROVENIENZA_DICHIARAZIONE));
+        assertEquals(null, riquadro(2025).date().usoNuovo(), "niente di registrato: si propone, non si corregge");
+        utilizzi = List.of(new Principale_Riporti.Utilizzo(1, 7, 2025, d("3000.00"), ""));
+        assertEquals(null, riquadro(2025).date().usoNuovo(), "3.000 registrati, 3.000 che risultano");
+        assertEquals(0, d("3000").compareTo(riquadro(2025).date().usoRegistrato()));
+        //la perdita non era indicata: non si usa, e quello registrato va tolto
+        minus.set(0, perdita2024(false, Principale_Riporti.PROVENIENZA_RISPOSTA));
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        assertNotNull(r.date().usoNuovo());
+        assertTrue(r.date().usoNuovo().isEmpty());
+        assertTrue(r.date().Correggibili());
+        assertEquals(1, r.date().diverse().size());
+    }
+
+    @Test
+    void dopoUnaCorrezioneSiRichiedeLImpostaSoloSeECambiata() {
+        rt(2025, "6500");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "0");
+        dichiara(VersamentiF24.CHIAVE_RT90, 2025, "1690");
+        Principale_MieDichiarazioni.Riquadro prima = riquadro(2025);
+        Principale_RiportiGuida.Domanda credito = data(prima, Principale_RiportiGuida.Tipo.CREDITO_RT45), imposta = data(prima, Principale_RiportiGuida.Tipo.IMPOSTA_RT90);
+        List<Principale_RiportiGuida.Risposta> risposte = List.of(new Principale_RiportiGuida.Risposta(credito, null, d("100")),
+                new Principale_RiportiGuida.Risposta(imposta, null, d("1690")));
+        assertTrue(Principale_MieDichiarazioni.DaChiedereDopo(prima, prima, risposte).isEmpty(), "niente di cambiato, niente da chiedere");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "100");
+        Principale_MieDichiarazioni.Riquadro dopo = riquadro(2025);
+        List<Principale_RiportiGuida.Domanda> nuove = Principale_MieDichiarazioni.DaChiedereDopo(prima, dopo, risposte);
+        assertEquals(1, nuove.size());
+        assertEquals(0, d("1590").compareTo(nuove.get(0).rimborsoNoto()), "si apre con l'imposta che risulta adesso");
+        //l'utente ha riscritto l'imposta nella stessa finestra: vale la sua
+        dichiara(VersamentiF24.CHIAVE_RT90, 2025, "1600");
+        assertTrue(Principale_MieDichiarazioni.DaChiedereDopo(prima, riquadro(2025), List.of(risposte.get(0),
+                new Principale_RiportiGuida.Risposta(imposta, null, d("1600")))).isEmpty());
+        assertEquals(1, riquadro(2025).date().diverse().size(), "ma la sezione dice che è diversa da quella calcolata");
+        //una risposta tolta apposta non si richiede subito, resta nella sezione
+        dichiarati.remove(VersamentiF24.CHIAVE_RT45 + "|2025");
+        assertTrue(Principale_MieDichiarazioni.DaChiedereDopo(prima, riquadro(2025), List.of(new Principale_RiportiGuida.Risposta(credito, null, null)))
+                .stream().noneMatch(q -> q.tipo() == Principale_RiportiGuida.Tipo.CREDITO_RT45));
+        assertTrue(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.CREDITO_RT45));
+    }
+
+    @Test
+    void iTestiDelleRisposteNonHannoPuntoEVirgola() {
+        rt(2024, "1000");
+        rt(2025, "6500");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2024, "100");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "400");
+        dichiara(VersamentiF24.CHIAVE_RT90, 2025, "1");
+        for (Principale_MieDichiarazioni.Riquadro r : Principale_MieDichiarazioni.Esamina(dati())) {
+            for (String t : r.date().diverse()) assertFalse(t.contains(";"), t);
+            for (Principale_RiportiGuida.Domanda q : r.date().domande()) assertFalse(q.testo().contains(";"), q.testo());
+        }
+        assertEquals(2, riquadro(2025).date().diverse().size());
     }
 }

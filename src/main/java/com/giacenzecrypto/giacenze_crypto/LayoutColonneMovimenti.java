@@ -156,31 +156,56 @@ public final class LayoutColonneMovimenti {
         return List.copyOf(l);
     }
 
-    /** Chiave in {@code personale.mv.db} del layout della tabella dei depositi/prelievi da classificare. */
-    public static final String OPZIONE_DEPOSITI_PRELIEVI = "DepositiPrelievi_LayoutColonne";
+    /** Chiave in {@code personale.mv.db} del layout della tabella dei depositi/prelievi da classificare, dalla scheda del 22/12/2026. */
+    public static final String OPZIONE_DEPOSITI_PRELIEVI = "DepositiPrelievi_LayoutColonne_Scheda";
+
+    /**
+     * La chiave di prima, quando l'elenco era a tutta larghezza con undici colonne. Ogni chiusura del programma salva il layout, quindi
+     * ce l'ha anche chi non ha mai scelto le colonne: si legge ancora, con {@link #DepositiPrelieviSalvato}, e non si scrive più.
+     */
+    static final String OPZIONE_DEPOSITI_PRELIEVI_PRECEDENTE = "DepositiPrelievi_LayoutColonne";
+
+    /** L'ordine predefinito di quella tabella: chi lo ha salvato non ha scelto niente. */
+    private static final List<Integer> DEPOSITI_PRELIEVI_ORDINE_PRECEDENTE = List.of(1, 2, 10, 3, 4, 5, 6, 7, 8, 9, 11);
 
     /**
      * La tabella della scheda Depositi/Prelievi. Il model ha 12 colonne: la 0 (ID) è interna, letta da selezione e
-     * popup; Data, Tipo Transazione, Moneta e Qta sono fisse (le ultime tre sono quelle che {@code Tabelle} colora
-     * per direzione). "Gruppo Wallet" (10) sta in vista accanto a "Exchange / Wallet" pur essendo in coda al model,
-     * "Note" (11, {@code v[21]}) è l'ultima.
+     * popup; Data, Tipo, Moneta e Quantità sono fisse. Dettaglio DeFi (8), Controparte (9), Gruppo Wallet (10) e Note (11) non
+     * sono nel predefinito perché la scheda del movimento scelto le mostra già ({@link Principale_DepositiPrelievi_Maschera}):
+     * chi le vuole anche in elenco le aggiunge da <i>Colonne</i>. I minimi fanno stare date, valori e classificazione interi su
+     * una finestra larga 1366.
      */
     public static final Profilo PROFILO_DEPOSITI_PRELIEVI = new Profilo(OPZIONE_DEPOSITI_PRELIEVI,
             List.of(0), List.of(1, 3, 4, 5),
-            List.of(1, 2, 10, 3, 4, 5, 6, 7, 8, 9, 11), 11,
+            List.of(1, 2, 3, 4, 5, 7, 6), 11,
             cm -> {
-                preferita(cm, 1, 140);   // Data e Ora (yyyy-MM-dd HH:mm:ss)
-                preferita(cm, 2, 300);   // Exchange / Wallet
-                preferita(cm, 3, 160);   // Tipo Transazione
-                preferita(cm, 4, 70);    // Moneta
-                preferita(cm, 5, 110);   // Qta
-                preferita(cm, 6, 160);   // Dettaglio Trasferimento
-                preferita(cm, 7, 80);    // Prezzo
-                preferita(cm, 8, 160);   // Dett. Defi/CSV
-                preferita(cm, 9, 160);   // Controparte
-                preferita(cm, 10, 140);  // Gruppo Wallet
-                preferita(cm, 11, 200);  // Note
+                preferita(cm, 1, 150, 134);  // Data e Ora
+                preferita(cm, 2, 135, 90);   // Exchange / Wallet
+                preferita(cm, 3, 90, 68);    // Tipo
+                preferita(cm, 4, 110, 50);   // Moneta
+                preferita(cm, 5, 100, 68);   // Quantità
+                preferita(cm, 6, 170, 150);  // Classificazione
+                preferita(cm, 7, 110, 110);  // Valore
+                preferita(cm, 8, 130, 60);   // Dett. Defi/CSV
+                preferita(cm, 9, 130, 60);   // Controparte
+                preferita(cm, 10, 120, 60);  // Gruppo Wallet
+                preferita(cm, 11, 160, 60);  // Note
             });
+
+    /**
+     * Il layout salvato della tabella dei depositi/prelievi, {@code null} per il predefinito. Un layout salvato prima della scheda nuova
+     * vale solo se l'utente aveva scelto le colonne, e senza le larghezze, che erano quelle di un elenco largo il doppio.
+     *
+     * @param nuovo il valore di {@link #OPZIONE_DEPOSITI_PRELIEVI}
+     * @param precedente il valore di {@link #OPZIONE_DEPOSITI_PRELIEVI_PRECEDENTE}
+     */
+    static LayoutColonneMovimenti DepositiPrelieviSalvato(String nuovo, String precedente) {
+        LayoutColonneMovimenti l = fromJson(nuovo, PROFILO_DEPOSITI_PRELIEVI);
+        if (l != null) return l;
+        l = fromJson(precedente, PROFILO_DEPOSITI_PRELIEVI);
+        if (l == null || l.ordine.equals(DEPOSITI_PRELIEVI_ORDINE_PRECEDENTE)) return null;
+        return new LayoutColonneMovimenti(PROFILO_DEPOSITI_PRELIEVI, l.ordine, Map.of());
+    }
 
     private final Profilo profilo;
     private final List<Integer> ordine;
@@ -416,6 +441,14 @@ public final class LayoutColonneMovimenti {
         preferita(cm, inizio + 44, 100);   // PnL Derivati in Euro
         preferita(cm, inizio + 45, 110);   // PnL Crypto e Derivati
         preferita(cm, inizio + 46, 100);   // Corrispettivo fiscale
+    }
+
+    /** Larghezza preferita e minima: sotto il minimo la colonna taglierebbe un dato che va letto intero. */
+    private static void preferita(TableColumnModel cm, int modelIndex, int pref, int min) {
+        preferita(cm, modelIndex, pref);
+        if (modelIndex >= 0 && modelIndex < cm.getColumnCount() && cm.getColumn(modelIndex).getModelIndex() == modelIndex) {
+            cm.getColumn(modelIndex).setMinWidth(min);
+        }
     }
 
     private static void preferita(TableColumnModel cm, int modelIndex, int pref) {

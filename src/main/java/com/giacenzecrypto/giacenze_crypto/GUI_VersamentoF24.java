@@ -76,6 +76,7 @@ public class GUI_VersamentoF24 extends JDialog {
 
         Codice.setRenderer((lista, v, i, sel, fuoco) -> {
             JLabel l = new JLabel(v == null ? "" : v.codice + " · " + v.nome);
+            l.setFont(lista.getFont());
             l.setOpaque(true);
             l.setBorder(BorderFactory.createEmptyBorder(1, 4, 1, 4));
             l.setBackground(sel ? lista.getSelectionBackground() : lista.getBackground());
@@ -174,6 +175,7 @@ public class GUI_VersamentoF24 extends JDialog {
         Conferma.addActionListener(e -> Conferma());
         getRootPane().setDefaultButton(Conferma);
         Icone.AdattaIconeAlTema(this);
+        MascheraUI.CaratteriDaDialogo(getContentPane());
         pack();
         setLocationRelativeTo(owner);
     }

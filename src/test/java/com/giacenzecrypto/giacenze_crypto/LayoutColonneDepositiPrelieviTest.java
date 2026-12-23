@@ -31,10 +31,40 @@ class LayoutColonneDepositiPrelieviTest {
     }
 
     @Test
-    void ilDefaultMetteIlGruppoAccantoAlWalletLeNoteInFondoENascondeLID() {
+    void ilDefaultHaSetteColonne_leAltreStannoNellaSchedaDelMovimento() {
         JTable t = tabella();
         LayoutColonneMovimenti.applica(t, null, PROFILO);
-        assertEquals(List.of(1, 2, 10, 3, 4, 5, 6, 7, 8, 9, 11), modelliInVista(t));
+        assertEquals(List.of(1, 2, 3, 4, 5, 7, 6), modelliInVista(t));
+    }
+
+    private static String salvato(List<Integer> ordine) {
+        return new LayoutColonneMovimenti(PROFILO, ordine, Map.of(1, 260, 4, 180)).toJson();
+    }
+
+    @Test
+    void layoutDiPrima_seEraIlPredefinitoSiUsaQuelloNuovo() {
+        assertNull(LayoutColonneMovimenti.DepositiPrelieviSalvato(null, null));
+        assertNull(LayoutColonneMovimenti.DepositiPrelieviSalvato(null, salvato(List.of(1, 2, 10, 3, 4, 5, 6, 7, 8, 9, 11))),
+                "il layout si salva a ogni chiusura: il vecchio predefinito non è una scelta dell'utente");
+    }
+
+    @Test
+    void layoutDiPrima_seSceltoDallUtenteRestaSenzaLeLarghezze() {
+        LayoutColonneMovimenti l = LayoutColonneMovimenti.DepositiPrelieviSalvato(null, salvato(List.of(1, 3, 4, 5, 11)));
+        assertNotNull(l);
+        assertEquals(List.of(1, 3, 4, 5, 11), l.ordine());
+        JTable t = tabella(), predefinita = tabella();
+        LayoutColonneMovimenti.applica(t, l, PROFILO);
+        LayoutColonneMovimenti.applica(predefinita, null, PROFILO);
+        assertEquals(predefinita.getColumnModel().getColumn(0).getPreferredWidth(), t.getColumnModel().getColumn(0).getPreferredWidth(),
+                "la larghezza salvata per l'elenco a tutta pagina non vale più");
+    }
+
+    @Test
+    void layoutNuovo_vinceSuQuelloDiPrima() {
+        LayoutColonneMovimenti l = LayoutColonneMovimenti.DepositiPrelieviSalvato(salvato(List.of(1, 3, 4, 5)), salvato(List.of(1, 3, 4, 5, 11)));
+        assertNotNull(l);
+        assertEquals(List.of(1, 3, 4, 5), l.ordine());
     }
 
     @Test

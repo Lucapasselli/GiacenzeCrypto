@@ -44,6 +44,33 @@ final class MascheraUI {
         return c != null ? c : Color.DARK_GRAY;
     }
 
+    /**
+     * La grandezza del testo nei dialoghi di {@link AppDialog}: i dettagli sono HTML a 12px, e in Swing un px di un testo HTML vale 1,3
+     * punti, quindi si leggono come un carattere da 16. Un'etichetta normale è da 12 o 13.
+     */
+    static final float CORPO_DIALOGO = 16f;
+
+    /**
+     * Porta i testi di una finestra di dialogo costruita a codice alla grandezza di quelli di {@link AppDialog}: tutto cresce della stessa
+     * quantità, così titoli e note restano in proporzione, e i pulsanti prendono il loro carattere. Va chiamato a finestra costruita e
+     * prima di {@code pack()}. Se il carattere del programma è già più grande ({@code --fontSize}) non cambia niente.
+     */
+    static void CaratteriDaDialogo(java.awt.Component radice) {
+        Font etichetta = UIManager.getFont("Label.font");
+        float inPiu = CORPO_DIALOGO - (etichetta == null ? 12f : etichetta.getSize2D());
+        if (inPiu > 0) Ingrandisci(radice, inPiu);
+    }
+
+    private static void Ingrandisci(java.awt.Component c, float inPiu) {
+        //senza un carattere suo prende quello del contenitore, che è già cresciuto
+        if (c.isFontSet() && c.getFont() != null) {
+            Font f = c.getFont();
+            c.setFont(c instanceof javax.swing.JButton ? f.deriveFont(Font.BOLD, Math.max(13f, f.getSize2D())) : f.deriveFont(f.getSize2D() + inPiu));
+        }
+        if (c instanceof javax.swing.JComboBox<?>) return;
+        if (c instanceof java.awt.Container k) for (java.awt.Component figlio : k.getComponents()) Ingrandisci(figlio, inPiu);
+    }
+
     /** Un'etichetta piccola, per le intestazioni dei campi. */
     static JLabel EtichettaPiccola(String testo) {
         JLabel l = new JLabel(testo);

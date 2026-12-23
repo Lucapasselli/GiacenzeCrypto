@@ -114,7 +114,7 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         corpo.Intera(SezioniUI.Sottotitolo("Da sapere"), 12, 0, 2);
         corpo.Punto("•", "Ogni dichiarazione parte da quella prima: un credito avanzato, una perdita da riportare, gli acconti del bollo.\nPer questo gli anni si completano dal più vecchio, e una risposta può cambiare i numeri degli anni dopo, che lo dicono nell'intestazione.");
         corpo.Punto("•", "Una risposta data non si chiede più, zero compreso.\nUn campo vuoto o Lo decido dopo non scrive niente, e la domanda resta.");
-        corpo.Punto("•", "Le risposte si correggono nelle schede Riporti e Versamenti, che usano gli stessi dati.");
+        corpo.Punto("•", "Una risposta data si cambia con Modifica le risposte, nella sezione dell'anno.\nLe schede Riporti e Versamenti usano gli stessi dati, e una correzione fatta lì vale anche qui.");
         corpo.Punto("•", "Quello che resta da versare conta solo i versamenti scritti nella scheda Versamenti.");
         corpo.Punto("•", "La scheda copre gli anni dal " + Principale_Versamenti.ANNO_MINIMO + " al " + Principale_Versamenti.ANNO_MASSIMO + ".\nNon scrive nulla nelle dichiarazioni archiviate né nei movimenti.");
         corpo.Punto("•", "Il programma non dà consulenza fiscale.\nPrima di un versamento conviene riscontrare gli importi con un professionista.\nIl manuale completo si apre con Guida, in alto.");
@@ -132,14 +132,17 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
                 + "\nI crediti avanzati da una dichiarazione che il programma non ha si chiedono nella sezione del primo anno.");
         if (!amano.isEmpty()) {
             sb.append("\nQuelle scritte a mano:");
-            for (Principale_Riporti.Minusvalenza m : amano) {
-                sb.append("\n- ").append(m.origine()).append(", ").append(m.gruppo().testo.toLowerCase()).append(": ")
-                        .append(SezioniUI.Euro(m.riportabile())).append(" euro da riportare").append(m.indicata() ? "." : ", non indicata in dichiarazione.");
-            }
         }
         JTextArea t = GUI_Dashboard.TestoACapo(sb.toString());
         t.setAlignmentX(Component.LEFT_ALIGNMENT);
         corpo.add(t);
+        for (Principale_Riporti.Minusvalenza m : amano) {
+            JPanel riga = SezioniUI.Fila(FlowLayout.LEFT, 8, new JLabel(m.origine() + ", " + m.gruppo().testo.toLowerCase() + ": "
+                    + SezioniUI.Euro(m.riportabile()) + " euro da riportare" + (m.indicata() ? "" : ", non indicata in dichiarazione")),
+                    SezioniUI.Leggero("Modifica", "Modifica", "Corregge la minusvalenza del " + m.origine(), () -> ModificaMinusvalenza(m)));
+            riga.setAlignmentX(Component.LEFT_ALIGNMENT);
+            corpo.add(riga);
+        }
         JPanel azioni = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 6));
         azioni.setOpaque(false);
         azioni.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -271,8 +274,15 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
             }
         }
 
+        RisposteDate(corpo, g, r);
+
         JPanel azioni = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         azioni.setOpaque(false);
+        if (r.date().Correggibili()) {
+            JButton Modifica = SezioniUI.Bottone("Modifica le risposte", "Modifica", "Riapre le risposte già date per questa dichiarazione, con i valori di adesso");
+            Modifica.addActionListener(e -> ModificaRisposte(r));
+            azioni.add(Modifica);
+        }
         if (r.stato() != Principale_MieDichiarazioni.Stato.MANCA_DICHIARAZIONE) {
             JButton RiepilogoPdf = SezioniUI.Bottone("Riepilogo per la compilazione", "PDF",
                     "Prepara un PDF con i righi che il programma conosce per questa dichiarazione, per il modello Redditi PF o per il 730, e propone di allegarlo all'archivio");
@@ -293,8 +303,46 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         return Sezione(String.valueOf(r.anno()), sinistra, destra, corpo, apertaDiPartenza);
     }
 
-    /** Una riga del risultato: che cosa è, il rigo del modulo, l'importo e l'icona della spiegazione. */
+    /** Le risposte già date per l'anno, con il valore di adesso, e quelle che non coincidono più con i dati. */
+    private static void RisposteDate(JPanel corpo, GridBagConstraints g, Principale_MieDichiarazioni.Riquadro r) {
+        Principale_MieDichiarazioni.RisposteDate date = r.date();
+        if (date.domande().isEmpty() && date.usoRegistrato().signum() == 0) return;
+        g.gridy++;
+        g.gridx = 0;
+        g.gridwidth = 4;
+        g.insets = new Insets(10, 0, 2, 0);
+        corpo.add(SezioniUI.Sottotitolo("Le risposte che hai dato"), g);
+        g.insets = new Insets(1, 0, 1, 0);
+        for (Principale_RiportiGuida.Domanda q : date.domande()) {
+            g.gridy++;
+            Principale_RiportiGuida.Tipo t = q.tipo();
+            if (q.minus() != null) {
+                RigaRisultato(corpo, g, q.titolo(), "", q.minus().indicata() ? "indicata" : "non indicata", null);
+            } else if (t.Rimborso()) {
+                RigaRisultato(corpo, g, q.titolo() + ", chiesto a rimborso", t.rigoRimborso + " colonna 4", SezioniUI.Euro(q.rimborsoNoto()) + " €",
+                        SpiegazioniRighi.Testo(t == Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO ? SpiegazioniRighi.Voce.RX27_COL4 : SpiegazioniRighi.Voce.RX21_COL4, r.anno() - 1));
+            } else {
+                RigaRisultato(corpo, g, q.titolo(), SpiegazioniRighi.Nome(t.rigo, r.anno()), SezioniUI.Euro(q.rimborsoNoto()) + " €", SpiegazioniRighi.Testo(t.rigo, r.anno()));
+            }
+        }
+        if (date.usoRegistrato().signum() > 0) {
+            g.gridy++;
+            RigaRisultato(corpo, g, "Minusvalenze degli anni prima, uso registrato", "", SezioniUI.Euro(date.usoRegistrato()) + " €", null);
+        }
+        if (!date.diverse().isEmpty()) {
+            g.gridy++;
+            g.insets = new Insets(6, 0, 2, 0);
+            corpo.add(GUI_Dashboard.TestoACapo("Queste non coincidono con quello che risulta con i dati di adesso:\n- " + String.join("\n- ", date.diverse())
+                    + "\nSi possono aggiornare con Modifica le risposte, oppure lasciare così se nella dichiarazione presentata c'è scritto quello."), g);
+        }
+    }
+
     private static void RigaRisultato(JPanel corpo, GridBagConstraints g, String nome, String rigo, BigDecimal importo, String spiegazione) {
+        RigaRisultato(corpo, g, nome, rigo, importo == null ? "" : SezioniUI.Euro(importo) + " €", spiegazione);
+    }
+
+    /** Una riga del risultato: che cosa è, il rigo del modulo, il valore e l'icona della spiegazione. */
+    private static void RigaRisultato(JPanel corpo, GridBagConstraints g, String nome, String rigo, String valore, String spiegazione) {
         GridBagConstraints c = (GridBagConstraints) g.clone();
         c.gridwidth = 1;
         c.gridx = 0;
@@ -308,7 +356,7 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         corpo.add(r, c);
         c.gridx = 2;
         c.anchor = GridBagConstraints.EAST;
-        corpo.add(new JLabel(importo == null ? "" : SezioniUI.Euro(importo) + " €"), c);
+        corpo.add(new JLabel(valore), c);
         c.gridx = 3;
         c.anchor = GridBagConstraints.WEST;
         c.weightx = 1;
@@ -327,26 +375,75 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
     private void Rispondi(Principale_MieDichiarazioni.Riquadro r) {
         int anno = r.anno();
         List<Principale_MieDichiarazioni.Riquadro> prima = Ultimi;
+        ChiediInDueGiri(anno, r.domande());
+        Principale_MieDichiarazioni.Riquadro dopo = Rileggi(anno);
+        if (dopo != null && !dopo.usoProposto().isEmpty()) {
+            RegistraUso(dopo);
+            //un uso tornato da registrare dopo una correzione: l'imposta scritta prima può non essere più quella che risulta
+            dopo = Rileggi(anno);
+            if (dopo != null) ChiediInDueGiri(anno, Principale_MieDichiarazioni.ImposteDaAggiornare(dopo));
+        }
+        RicaricaDopo(anno, prima);
+    }
+
+    /**
+     * Riapre le risposte già date con i loro valori e scrive quelle corrette. Dopo chiede quello che la correzione ha cambiato: l'uso delle
+     * minusvalenze, se quello registrato non vale più, le domande nate adesso e l'imposta, se quella calcolata è diversa da quella scritta.
+     */
+    private void ModificaRisposte(Principale_MieDichiarazioni.Riquadro r) {
+        int anno = r.anno();
+        List<Principale_MieDichiarazioni.Riquadro> prima = Ultimi;
+        List<Principale_RiportiGuida.Risposta> risposte = List.of();
+        if (!r.date().domande().isEmpty()) {
+            risposte = GUI_RiportiGuida.Modifica(Proprietario(), "Dichiarazione " + anno,
+                    "Le risposte date per la dichiarazione del " + anno + ", con i valori di adesso."
+                    + "\nUn campo vuoto toglie la risposta, e la domanda torna nella sezione."
+                    + "\nLe dichiarazioni archiviate non cambiano.",
+                    r.date().domande(), "Salva le risposte");
+            if (risposte == null) return;
+            if (!Principale_RiportiGuida.Correggi(risposte)) RispostaNonScritta();
+        }
+        Principale_MieDichiarazioni.Riquadro dopo = Rileggi(anno);
+        //prima l'uso: l'imposta che si chiede dopo dipende da quante minusvalenze sono usate
+        if (dopo != null && dopo.date().usoNuovo() != null) {
+            AggiornaUso(dopo);
+            dopo = Rileggi(anno);
+        }
+        if (dopo != null) ChiediInDueGiri(anno, Principale_MieDichiarazioni.DaChiedereDopo(r, dopo, risposte));
+        dopo = Rileggi(anno);
+        if (dopo != null && !dopo.usoProposto().isEmpty() && r.usoProposto().isEmpty()) RegistraUso(dopo);
+        RicaricaDopo(anno, prima);
+    }
+
+    /** Chiede le domande e scrive le risposte, poi una volta sola quelle che ne sono nate. */
+    private void ChiediInDueGiri(int anno, List<Principale_RiportiGuida.Domanda> domande) {
         Set<Principale_RiportiGuida.Tipo> chiesti = new HashSet<>();
-        List<Principale_RiportiGuida.Domanda> domande = r.domande();
+        //quelle rimaste senza risposta prima di cominciare non sono nate dalle risposte
+        Principale_MieDichiarazioni.Riquadro prima = Rileggi(anno);
+        if (prima != null) for (Principale_RiportiGuida.Domanda q : prima.domande()) chiesti.add(q.tipo());
         for (int giro = 0; giro < 2 && !domande.isEmpty(); giro++) {
             List<Principale_RiportiGuida.Risposta> risposte = GUI_RiportiGuida.Chiedi(Proprietario(), "Dichiarazione " + anno,
                     "I dati che mancano per la dichiarazione del " + anno + "."
                     + "\nUn campo vuoto o «Lo decido dopo» non scrive niente: la domanda resta nella sezione."
-                    + "\nLe risposte si possono correggere nelle schede Riporti e Versamenti, e non cambiano le dichiarazioni archiviate.",
+                    + "\nLe risposte si possono cambiare dopo con Modifica le risposte, e non cambiano le dichiarazioni archiviate.",
                     domande, "Salva le risposte");
             if (risposte == null) break;
-            if (!Principale_RiportiGuida.Applica(risposte)) {
-                Messaggi.WarningMessage("Le mie dichiarazioni", "Una risposta non si è potuta scrivere.",
-                        "Il resto è stato scritto. Controlla l'importo oppure riprova dopo aver controllato che il database sia aperto.", Proprietario());
-            }
+            if (!Principale_RiportiGuida.Applica(risposte)) RispostaNonScritta();
             for (Principale_RiportiGuida.Domanda q : domande) chiesti.add(q.tipo());
             //le domande nate dalle risposte (l'imposta da confermare): quelle già viste e rimandate restano nel riquadro
             Principale_MieDichiarazioni.Riquadro dopo = Rileggi(anno);
             domande = dopo == null ? List.of() : dopo.domande().stream().filter(q -> !chiesti.contains(q.tipo())).toList();
         }
-        Principale_MieDichiarazioni.Riquadro dopo = Rileggi(anno);
-        if (dopo != null && !dopo.usoProposto().isEmpty()) RegistraUso(dopo);
+    }
+
+    private void RispostaNonScritta() {
+        Messaggi.WarningMessage("Le mie dichiarazioni", "Una risposta non si è potuta scrivere.",
+                "Il resto è stato scritto. Controlla l'importo oppure riprova dopo aver controllato che il database sia aperto.", Proprietario());
+    }
+
+    /** Ridisegna lasciando la sezione com'è e segna gli anni dopo che le risposte hanno cambiato. */
+    private void RicaricaDopo(int anno, List<Principale_MieDichiarazioni.Riquadro> prima) {
+        TieniComE(String.valueOf(anno));
         //l'avviso vale per l'ultima risposta: quello di una risposta di prima si toglie prima di ridisegnare
         CambiatiDa.clear();
         Ricarica();
@@ -436,6 +533,31 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         if (!RiportiFiscali.SostituisciUtilizzi(r.anno(), r.usoProposto())) {
             Messaggi.WarningMessage("Le mie dichiarazioni", "L'uso non si è potuto registrare.", "Riprova dopo aver controllato che il database sia aperto.", Proprietario());
         }
+    }
+
+    /** L'uso registrato delle minusvalenze non è più quello che risulta: propone di sostituirlo. */
+    private void AggiornaUso(Principale_MieDichiarazioni.Riquadro r) {
+        BigDecimal adesso = Principale_RiportiGuida.Totale(r.date().usoNuovo());
+        AppDialog.DialogResult s = AppDialog.builder(Proprietario()).windowTitle("Uso delle minusvalenze").bodyTitle("Uso delle minusvalenze nel " + r.anno())
+                .showTitleInBody(true).theme().type(AppDialog.DialogType.INFO).message("")
+                .details("Nel " + r.anno() + " sono registrati " + SezioniUI.Euro(r.date().usoRegistrato()) + " euro di minusvalenze di anni prima."
+                        + "<br>Con i dati di adesso " + (adesso.signum() == 0 ? "non se ne usa nessuna." : "se ne usano " + SezioniUI.Euro(adesso) + " euro.")
+                        + "<br>Aggiornandolo, il nuovo uso sostituisce quello registrato, e cambia quello che resta negli anni dopo."
+                        + "<br>Lasciandolo, i conti dell'anno continuano a partire da quello registrato.")
+                .action(AppDialog.DialogAction.builder("no", "Lascia quello registrato").role(AppDialog.ActionRole.SECONDARY).build())
+                .action(AppDialog.DialogAction.builder("si", "Aggiorna l'uso").role(AppDialog.ActionRole.PRIMARY).build())
+                .showDialog();
+        if (s == null || !s.isAction("si")) return;
+        if (!RiportiFiscali.SostituisciUtilizzi(r.anno(), r.date().usoNuovo())) {
+            Messaggi.WarningMessage("Le mie dichiarazioni", "L'uso non si è potuto aggiornare.", "Quello di prima è rimasto. Riprova dopo aver controllato che il database sia aperto.", Proprietario());
+        }
+    }
+
+    /** Corregge una minusvalenza scritta a mano, come «Modifica» della scheda Riporti. */
+    private void ModificaMinusvalenza(Principale_Riporti.Minusvalenza m) {
+        GUI_Riporto.ChiediEScrivi(Proprietario(), "Le mie dichiarazioni", m);
+        TieniComE("prima");
+        Ricarica();
     }
 
     /** Scrive la perdita di un anno che il programma non conosce, come «Aggiungi una minusvalenza» della scheda Riporti. */

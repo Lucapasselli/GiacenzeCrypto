@@ -231,7 +231,8 @@ public final class Principale_Riporti {
                 + "<b>Soglia dei 2.000 euro, anno " + anno + "</b><br>"
                 + "Nei righi " + righi + " il programma stampa solo la parte oltre i 2.000 euro." + modulo
                 + " Un anno sotto i 2.000 euro lascia quei righi vuoti.<br>"
-                + "La riga «Plusvalenze Cripto-Attività» sopra il modulo riporta invece il risultato senza la soglia.<br><br>"
+                //nel modulo del 2023 la riga non c'è
+                + (anno == PRIMO_ANNO_CRIPTO ? "" : "La riga «Plusvalenze Cripto-Attività» sotto il modulo riporta invece il risultato senza la soglia.<br>") + "<br>"
                 + "</font></html>";
     }
 

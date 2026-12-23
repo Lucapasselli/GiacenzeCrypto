@@ -53,7 +53,7 @@ public class Stampe {
       //  VESTE GRAFICA (copertina, testata, piede, filigrana) - opzionale
       //
       //  Si attiva con AttivaVesteGrafica() PRIMA di ApriDocumento() : chi non la chiama
-      //  (stampe RT e le due di Principale) ottiene esattamente il PDF di prima.
+      //  (le due stampe Crypto.com di Principale) ottiene esattamente il PDF di prima.
       //
       //  REGOLA DA NON VIOLARE : tutto quello che sta qui sotto si disegna sul canvas
       //  (PdfContentByte), mai nel flusso del documento. La pagina del Quadro W porta 5
@@ -75,6 +75,8 @@ public class Stampe {
       static final Color GRIGIO_TENUE = new Color(0x99, 0x99, 0x99);
       static final Color GRIGIO_FILO  = new Color(0xDD, 0xDD, 0xDD);
       static final Color FASCIA_MARGINE = new Color(0xEC, 0xEC, 0xD2);
+      /** Segnalazioni di errore sui moduli. */
+      static final Color ROSSO_ERRORE = new Color(0xB0, 0x30, 0x10);
 
       /** Facce del font dell'applicazione, caricate dal jar alla prima stampa che le usa. */
       static BaseFont bfRegular, bfBold;
@@ -85,8 +87,8 @@ public class Stampe {
        * azzerata nel costruttore: la classe tiene il documento in campi statici, quindi un campo
        * d'istanza qui darebbe una coppia disallineata — un secondo {@code Stampe} rimpiazzerebbe
        * {@code writer} lasciando la cornice del primo a puntare a quello vecchio. Azzerarla nel
-       * costruttore e' cio' che impedisce l'errore opposto, cioe' che una stampa senza veste (RT,
-       * o le due di {@code Principale}) erediti la cornice di una stampa RW precedente.
+       * costruttore e' cio' che impedisce l'errore opposto, cioe' che una stampa senza veste (le due
+       * Crypto.com di {@code Principale}) erediti la cornice di una stampa precedente.
        */
       static CorniceReport cornice = null;
       
@@ -155,9 +157,33 @@ public class Stampe {
         }
     }
     
-    /** Forza l'inizio di una nuova pagina nel documento PDF. */
+    /**
+     * Forza l'inizio di una nuova pagina nel documento PDF. Con la veste grafica la pagina riprende i margini della veste, che
+     * {@link #NuovaPaginaTesto} cambia: i valori sui moduli si posizionano dai margini, e con quelli di una nota finirebbero altrove.
+     */
     public void NuovaPagina(){
+        if (cornice != null) doc.setMargins(cornice.Margini[0], cornice.Margini[1], cornice.Margini[2], cornice.Margini[3]);
         doc.newPage();
+    }
+
+    /**
+     * Apre una pagina di testo di un report (note, opzioni) con il suo titolo. I margini lasciano libere testata e piede: il testo che
+     * continua sulla pagina dopo non ci finisce sotto. Valgono fino alla prossima {@link #NuovaPagina()}.
+     *
+     * @param Contesto testo a destra nella testata, vedi {@link #ContestoPagina}
+     * @param Titolo titolo della sezione
+     * @param Sottotitolo riga piccola sotto il titolo
+     */
+    public void NuovaPaginaTesto(String Contesto, String Titolo, String Sottotitolo) {
+        if (cornice == null) {
+            NuovaPagina();
+            AggiungiTestoCentrato(Titolo.toUpperCase() + "\n\n", Font.BOLD, 12);
+            return;
+        }
+        doc.setMargins(46, 36, 62, 54);
+        doc.newPage();
+        ContestoPagina(Contesto, false);
+        TitoloSezione(Titolo, Sottotitolo);
     }
 
     /** @param piendino testo del piè di pagina, mostrato allineato a destra su ogni pagina */
@@ -714,26 +740,7 @@ public class Stampe {
              //Valore dei Costi relativi alle Vendite
              setPara(writer.getDirectContent(), new Phrase(Costo,font), 415+doc.leftMargin(), psosizioneVeriticale+645);
              
-             font = new Font(Font.HELVETICA, 10, Font.BOLD);
-             String MessPlus="Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze;
-             setPara(writer.getDirectContent(), new Phrase(MessPlus,font), doc.leftMargin(), psosizioneVeriticale+120);
-             
-             font = new Font(Font.HELVETICA, 8, Font.NORMAL);
-             PdfContentByte canvas = writer.getDirectContent();
-            float x = doc.leftMargin();
-            float y = psosizioneVeriticale + 100;
-            // Imposta un'area di testo (rettangolo) dove disegnare il contenuto
-            ColumnText ct = new ColumnText(canvas);
-            ct.setText(new Phrase(Segnalazioni, font));
-            ct.setSimpleColumn(
-                x,           // left
-                y - 50,      // bottom
-                x + 500,     // right
-                y            // top
-                );
-            //Interlinea stretta: fino a quattro righe di segnalazioni (errori, derivati, anno senza quadro T)
-            ct.setLeading(9.5f);
-            ct.go();
+             NotaDelModulo("Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze, psosizioneVeriticale+120, Segnalazioni, psosizioneVeriticale+100, 50);
              
              
 
@@ -806,24 +813,7 @@ public class Stampe {
              //Valore dei Costi relativi alle Vendite
              setPara(writer.getDirectContent(), new Phrase(Costo,font), 376+doc.leftMargin(), psosizioneVeriticale+630);
              
-             font = new Font(Font.HELVETICA, 10, Font.BOLD);
-             String MessPlus="Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze;
-             setPara(writer.getDirectContent(), new Phrase(MessPlus,font), doc.leftMargin(), psosizioneVeriticale+120);
-             
-             font = new Font(Font.HELVETICA, 8, Font.NORMAL);
-             PdfContentByte canvas = writer.getDirectContent();
-            float x = doc.leftMargin();
-            float y = psosizioneVeriticale + 100;
-            // Imposta un'area di testo (rettangolo) dove disegnare il contenuto
-            ColumnText ct = new ColumnText(canvas);
-            ct.setText(new Phrase(Segnalazioni, font));
-            ct.setSimpleColumn(
-                x,           // left
-                y - 50,      // bottom
-                x + 500,     // right
-                y            // top
-                );
-            ct.go();
+             NotaDelModulo("Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze, psosizioneVeriticale+120, Segnalazioni, psosizioneVeriticale+100, 50);
              
              
 
@@ -895,24 +885,7 @@ public class Stampe {
                  ScriviAllineatoADestra(righi.rt15(), xVirgola, psosizioneVeriticale + k * (841.89f - 264.0f) - 0.5f);
              }
              
-             font = new Font(Font.HELVETICA, 10, Font.BOLD);
-             String MessPlus="Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze;
-             setPara(writer.getDirectContent(), new Phrase(MessPlus,font), doc.leftMargin(), psosizioneVeriticale+120);
-             
-             font = new Font(Font.HELVETICA, 8, Font.NORMAL);
-             PdfContentByte canvas = writer.getDirectContent();
-            float x = doc.leftMargin();
-            float y = psosizioneVeriticale + 100;
-            // Imposta un'area di testo (rettangolo) dove disegnare il contenuto
-            ColumnText ct = new ColumnText(canvas);
-            ct.setText(new Phrase(Segnalazioni, font));
-            ct.setSimpleColumn(
-                x,           // left
-                y - 50,      // bottom
-                x + 500,     // right
-                y            // top
-                );
-            ct.go();
+             NotaDelModulo("Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze, psosizioneVeriticale+120, Segnalazioni, psosizioneVeriticale+100, 50);
              
              
              
@@ -1017,24 +990,7 @@ public class Stampe {
                 ScriviSuModulo(righi.rt15(), 549.2f, 264.0f);
             }
 
-            font = new Font(Font.HELVETICA, 10, Font.BOLD);
-            String MessPlus ="NB : Ricordarsi di compilare i campi non completati dal programma seguendo le istruzioni di compilazione";
-            setPara(writer.getDirectContent(), new Phrase(MessPlus, font), doc.leftMargin(), psosizioneVeriticale + 100);
-
-            font = new Font(Font.HELVETICA, 8, Font.NORMAL);
-            PdfContentByte canvas = writer.getDirectContent();
-            float x = doc.leftMargin();
-            float y = psosizioneVeriticale + 100;
-            // Imposta un'area di testo (rettangolo) dove disegnare il contenuto
-            ColumnText ct = new ColumnText(canvas);
-            ct.setText(new Phrase(Segnalazioni, font));
-            ct.setSimpleColumn(
-                    x, // left
-                    y - 50, // bottom
-                    x + 500, // right
-                    y // top
-            );
-            ct.go();
+            NotaDelModulo(NB_CAMPI, psosizioneVeriticale + 100, Segnalazioni, psosizioneVeriticale + 98, 48);
 
         } catch (BadElementException | IOException ex) {
             Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
@@ -1144,28 +1100,7 @@ public class Stampe {
                 ScriviSuModulo(righi.rt111c3(), 549.2f, 311.5f);
             }
 
-            font = new Font(Font.HELVETICA, 10, Font.BOLD);
-            String MessPlus = "NB : Ricordarsi di compilare i campi non completati dal programma seguendo le istruzioni di compilazione";
-            setPara(writer.getDirectContent(), new Phrase(MessPlus, font), doc.leftMargin(), psosizioneVeriticale + 100);
-            
-          /*  font = new Font(Font.HELVETICA, 10, Font.BOLD);
-            String MessPlus = "Plusvalenze Cripto-Attività anno " + Anno + " : € " + Plusvalenze;
-            setPara(writer.getDirectContent(), new Phrase(MessPlus, font), doc.leftMargin(), psosizioneVeriticale + 100);*/
-
-            font = new Font(Font.HELVETICA, 8, Font.NORMAL);
-            PdfContentByte canvas = writer.getDirectContent();
-            float x = doc.leftMargin();
-            float y = psosizioneVeriticale + 100;
-            // Imposta un'area di testo (rettangolo) dove disegnare il contenuto
-            ColumnText ct = new ColumnText(canvas);
-            ct.setText(new Phrase(Segnalazioni, font));
-            ct.setSimpleColumn(
-                    x, // left
-                    y - 50, // bottom
-                    x + 500, // right
-                    y // top
-            );
-            ct.go();
+            NotaDelModulo(NB_CAMPI, psosizioneVeriticale + 100, Segnalazioni, psosizioneVeriticale + 98, 48);
 
         } catch (BadElementException | IOException ex) {
             Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
@@ -1211,7 +1146,7 @@ public class Stampe {
      */
     public void AttivaVesteProspetto(String Quadro, String Anno) {
         AttivaVesteGrafica(Quadro, Anno);
-        doc.setMargins(58, 44, 62, 58);
+        MarginiVeste(58, 44, 62, 58);
     }
 
     /**
@@ -1226,7 +1161,13 @@ public class Stampe {
         CaricaFont();
         cornice = new CorniceReport(Marcatore, "");
         writer.setPageEvent(cornice);
-        doc.setMargins(58, 44, 62, 58);
+        MarginiVeste(58, 44, 62, 58);
+    }
+
+    /** Imposta i margini della veste attiva, che ogni {@link #NuovaPagina()} riprende. */
+    private void MarginiVeste(float Sinistro, float Destro, float Alto, float Basso) {
+        cornice.Margini = new float[]{Sinistro, Destro, Alto, Basso};
+        doc.setMargins(Sinistro, Destro, Alto, Basso);
     }
 
     /**
@@ -1286,9 +1227,15 @@ public class Stampe {
                     136, H - 98, Element.ALIGN_LEFT, 0.5f);
             Linea(cb, 70, H - 140, W - 70, H - 140, VERDE, 0.8f);
 
-            Testo(cb, "REPORT PER LA COMPILAZIONE", bfRegular, 9.5f, VERDE_SCURO, 70, H - 330, Element.ALIGN_LEFT, 3f);
-            Testo(cb, Quadro, bfBold, 40, NERO, 70, H - 382, Element.ALIGN_LEFT, 0f);
-            Testo(cb, Sottotitolo, bfRegular, 24, GRIGIO_TESTO, 70, H - 416, Element.ALIGN_LEFT, 0f);
+            //Un titolo lungo va su due righe che crescono verso l'alto, dove la pagina è bianca: la seconda resta al posto di sempre
+            float utile = W - 140;
+            List<String> titolo = SuRighe(Quadro, bfBold, 40, utile);
+            float alto = 46 * (titolo.size() - 1);
+            Testo(cb, "REPORT PER LA COMPILAZIONE", bfRegular, 9.5f, VERDE_SCURO, 70, H - 330 + alto, Element.ALIGN_LEFT, 3f);
+            for (int i = 0; i < titolo.size(); i++) {
+                Testo(cb, titolo.get(i), bfBold, 40, NERO, 70, H - 382 + alto - 46 * i, Element.ALIGN_LEFT, 0f);
+            }
+            Testo(cb, Sottotitolo, bfRegular, CorpoPerLarghezza(Sottotitolo, bfRegular, 24, 12, utile), GRIGIO_TESTO, 70, H - 416, Element.ALIGN_LEFT, 0f);
             Linea(cb, 70, H - 446, 240, H - 446, VERDE, 2.5f);
             Testo(cb, EtichettaAnno + " " + Anno, bfRegular, 13, NERO, 70, H - 478, Element.ALIGN_LEFT, 0.5f);
 
@@ -1299,7 +1246,7 @@ public class Stampe {
             float y = 250 + 26 * ((conIntestatario ? 1 : 0) + (conCodiceFiscale ? 1 : 0));
             Linea(cb, 70, y + 22, W - 70, y + 22, GRIGIO_FILO, 0.6f);
             float yRiga = y;
-            RigaDato(cb, "Documento", "Report " + Quadro + " - " + Sottotitolo, 70, yRiga, W - 70);
+            RigaDato(cb, "Documento", (Quadro.startsWith("Quadro") ? "Report " : "") + Quadro + " - " + Sottotitolo, 70, yRiga, W - 70);
             yRiga -= 26;
             if (conIntestatario) {
                 RigaDato(cb, "Contribuente", contribuente.intestatario(), 70, yRiga, W - 70);
@@ -1420,12 +1367,17 @@ public class Stampe {
                     ScriviSuModulo(Righi.rx27()[c], x[c], y27);
                 }
             }
-            //le spiegazioni sotto la sezione I, nella parte del modulo che non riguarda le cripto
+            //Le spiegazioni appena sotto il rigo RX27, l'ultimo del modulo. Quello del 2023 ha altri righi e arriva in fondo alla
+            //pagina: lì vanno nella striscia bianca sopra il logo
             StringBuilder testo = new StringBuilder();
             for (String n : Note) testo.append(n).append('\n');
+            boolean veste = cornice != null;
+            float x0 = veste ? 46 : doc.leftMargin(), alto = del2023 ? doc.getPageSize().getHeight() - 45 : 194;
+            float corpo = del2023 ? 7f : 8f;
             ColumnText ct = new ColumnText(writer.getDirectContent());
-            ct.setText(new Phrase(testo.toString(), new Font(Font.HELVETICA, 7, Font.NORMAL)));
-            ct.setSimpleColumn(doc.leftMargin(), doc.bottomMargin(), doc.getPageSize().getWidth() - doc.rightMargin(), doc.bottomMargin() + 60);
+            ct.setText(new Phrase(testo.toString(), veste ? new Font(bfRegular, corpo, Font.NORMAL, GRIGIO_TESTO) : new Font(Font.HELVETICA, 7, Font.NORMAL)));
+            ct.setSimpleColumn(x0, alto - (del2023 ? 43 : 120), doc.getPageSize().getWidth() - doc.rightMargin(), alto);
+            ct.setLeading(del2023 ? 9f : 11f);
             ct.go();
         } catch (IOException | RuntimeException ex) {
             Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
@@ -1474,25 +1426,50 @@ public class Stampe {
         setPara(writer.getDirectContent(), new Phrase(testo, new Font(Font.HELVETICA, 8, Font.NORMAL)), x + doc.leftMargin(), y);
     }
 
-    /** Il riquadro delle segnalazioni e la nota «compilare i campi non completati», alla quota {@code y}. */
-    private void ScriviSegnalazioni(String Segnalazioni, float y) {
-        ScriviSegnalazioni(Segnalazioni, y, 50);
-    }
+    private static final String NB_CAMPI = "NB : Ricordarsi di compilare i campi non completati dal programma seguendo le istruzioni di compilazione";
 
-    /** Come {@link #ScriviSegnalazioni(String, float)}, con l'altezza del riquadro delle segnalazioni. */
-    private void ScriviSegnalazioni(String Segnalazioni, float y, float Altezza) {
-        setPara(writer.getDirectContent(), new Phrase("NB : Ricordarsi di compilare i campi non completati dal programma seguendo le istruzioni di compilazione",
-                new Font(Font.HELVETICA, 10, Font.BOLD)), doc.leftMargin(), y);
-        ColumnText ct = new ColumnText(writer.getDirectContent());
-        ct.setText(new Phrase(Segnalazioni == null ? "" : Segnalazioni, new Font(Font.HELVETICA, 8, Font.NORMAL)));
-        ct.setSimpleColumn(doc.leftMargin(), y - Altezza, doc.leftMargin() + 500, y - 2);
-        //Interlinea stretta: nelle strisce sopra i moduli c'e' poco spazio e ColumnText scarta in silenzio le righe che non entrano
+    /**
+     * La riga in grassetto e le segnalazioni che accompagnano un modulo T o RT, nella parte bianca della pagina. Con la veste grafica
+     * escono nel font del report, con le segnalazioni in rosso come nei righi del quadro RW.
+     *
+     * @param yTitolo la linea di base della riga in grassetto
+     * @param Segnalazioni il testo sotto, anche vuoto
+     * @param yTesto il bordo alto del riquadro delle segnalazioni
+     * @param Altezza l'altezza del riquadro
+     */
+    private void NotaDelModulo(String Titolo, float yTitolo, String Segnalazioni, float yTesto, float Altezza) {
+        PdfContentByte cb = writer.getDirectContent();
+        //Con la veste si allinea al filo della testata
+        float x = cornice == null ? doc.leftMargin() : 46, larghezza = doc.getPageSize().getWidth() - doc.rightMargin() - x;
+        Font testo;
+        if (cornice == null) {
+            setPara(cb, new Phrase(Titolo, new Font(Font.HELVETICA, 10, Font.BOLD)), x, yTitolo);
+            testo = new Font(Font.HELVETICA, 8, Font.NORMAL);
+        } else {
+            Testo(cb, Titolo, bfBold, CorpoPerLarghezza(Titolo, bfBold, 10f, 7f, larghezza), NERO, x, yTitolo, Element.ALIGN_LEFT, 0f);
+            testo = new Font(bfRegular, 7.5f, Font.NORMAL, ROSSO_ERRORE);
+        }
+        ColumnText ct = new ColumnText(cb);
+        ct.setText(new Phrase(Segnalazioni == null ? "" : Segnalazioni, testo));
+        ct.setSimpleColumn(x, yTesto - Altezza, x + larghezza, yTesto);
+        //Interlinea stretta: ColumnText scarta in silenzio le righe che non entrano, e possono essere quattro
         ct.setLeading(9.5f);
         try {
             ct.go();
         } catch (DocumentException ex) {
             Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
         }
+    }
+
+    /**
+     * La nota «compilare i campi non completati» e le segnalazioni sui moduli che arrivano in fondo alla pagina: vanno in alto, nella
+     * striscia bianca sopra il modulo. Con la veste grafica la striscia comincia sotto il filo della testata, e la nota si abbassa.
+     */
+    private void NotaSopraIlModulo(String Segnalazioni, float y) {
+        //Senza segnalazioni c'è spazio per staccarla dal filo, con le segnalazioni devono starci tre righe prima del logo del modulo
+        float stacco = Segnalazioni == null || Segnalazioni.isBlank() ? 62f : 57f;
+        float quota = cornice == null ? y : Math.min(y, doc.getPageSize().getHeight() - stacco);
+        NotaDelModulo(NB_CAMPI, quota, Segnalazioni, quota - 2, 46);
     }
 
     /** @return l'anno scritto in {@code testo}, {@code predefinito} se non è un numero */
@@ -1538,7 +1515,7 @@ public class Stampe {
                 ScriviSuModulo(righi.rt90(), 549.8f, 479.7f);
             }
             //Il modulo di quell'anno arriva fino in fondo alla pagina: nota e segnalazioni nella striscia bianca sopra il logo
-            ScriviSegnalazioni(Segnalazioni, y0 + 740, 48);
+            NotaSopraIlModulo(Segnalazioni, y0 + 740);
         } catch (IOException | RuntimeException ex) {
             Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -1556,7 +1533,7 @@ public class Stampe {
                 ScriviValore(Derivati.colonna2(), 443, y0 + 503.5f);
             }
             //Anche questa pagina arriva in fondo: nota in alto, sopra il riquadro del codice fiscale
-            ScriviSegnalazioni(Segnalazioni, y0 + 735, 40);
+            NotaSopraIlModulo(Segnalazioni, y0 + 735);
         } catch (IOException | RuntimeException ex) {
             Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -1572,6 +1549,10 @@ public class Stampe {
     public void AggiungiTitoloSezione(String Titolo, String Sottotitolo) {
         if (cornice == null) return;
         DistanziatoreTestata();
+        TitoloSezione(Titolo, Sottotitolo);
+    }
+
+    private void TitoloSezione(String Titolo, String Sottotitolo) {
         Paragraph par = new Paragraph();
         par.add(new Chunk(Titolo, new Font(bfBold, 15, Font.NORMAL, NERO)));
         par.add(Chunk.NEWLINE);
@@ -1671,19 +1652,9 @@ public class Stampe {
     private static final float LARG_COLONNA_RW_2025 = 97f;
     private static final float LARG_COLONNA_RW_IMMAGINE = 109f;
 
-    /**
-     * Scrive {@code s} nella colonna larga {@code larghezza} andando a capo sugli spazi, e spezzando
-     * a meta' parola solo le parole che da sole non ci starebbero (un indirizzo, un nome senza spazi).
-     * Disegnando sul canvas non esiste il ritorno a capo automatico: senza questo il testo prosegue
-     * dritto oltre la colonna e va a finire sopra il modulo.
-     *
-     * @param maxRighe oltre questo numero di righe il testo viene troncato con dei puntini, cosi' una
-     *                 nota molto lunga non invade il rigo successivo
-     * @return la y dell'ultima riga scritta
-     */
-    private static float TestoAvvolto(PdfContentByte cb, String s, BaseFont bf, float size, Color c,
-            float x, float y, float larghezza, float interlinea, int maxRighe) {
-        java.util.List<String> righe = new ArrayList<>();
+    /** @return {@code s} diviso in righe larghe al massimo {@code larghezza}: si va a capo sugli spazi, si spezzano solo le parole più larghe */
+    static List<String> SuRighe(String s, BaseFont bf, float size, float larghezza) {
+        List<String> righe = new ArrayList<>();
         StringBuilder riga = new StringBuilder();
         for (String parola : s.trim().split("\\s+")) {
             if (parola.isEmpty()) continue;
@@ -1708,7 +1679,29 @@ public class Stampe {
             riga.append(parola);
         }
         if (riga.length() > 0) righe.add(riga.toString());
+        return righe;
+    }
 
+    /** @return il corpo più grande, fra {@code minimo} e {@code massimo} a passi di mezzo punto, con cui {@code s} sta in {@code larghezza} */
+    static float CorpoPerLarghezza(String s, BaseFont bf, float massimo, float minimo, float larghezza) {
+        float corpo = massimo;
+        while (corpo > minimo && bf.getWidthPoint(s, corpo) > larghezza) corpo -= 0.5f;
+        return Math.max(corpo, minimo);
+    }
+
+    /**
+     * Scrive {@code s} nella colonna larga {@code larghezza} andando a capo sugli spazi, e spezzando
+     * a meta' parola solo le parole che da sole non ci starebbero (un indirizzo, un nome senza spazi).
+     * Disegnando sul canvas non esiste il ritorno a capo automatico: senza questo il testo prosegue
+     * dritto oltre la colonna e va a finire sopra il modulo.
+     *
+     * @param maxRighe oltre questo numero di righe il testo viene troncato con dei puntini, cosi' una
+     *                 nota molto lunga non invade il rigo successivo
+     * @return la y dell'ultima riga scritta
+     */
+    private static float TestoAvvolto(PdfContentByte cb, String s, BaseFont bf, float size, Color c,
+            float x, float y, float larghezza, float interlinea, int maxRighe) {
+        List<String> righe = SuRighe(s, bf, size, larghezza);
         float yr = y;
         for (int i = 0; i < righe.size(); i++) {
             String t = righe.get(i);
@@ -1758,7 +1751,7 @@ public class Stampe {
      * fiscalita' privilegiata, conto sotto soglia): il rosso va solo alle prime.
      */
     private static Color ColoreNota(String nota) {
-        return nota != null && nota.startsWith("Errori") ? new Color(0xB0, 0x30, 0x10) : GRIGIO_TESTO;
+        return nota != null && nota.startsWith("Errori") ? ROSSO_ERRORE : GRIGIO_TESTO;
     }
 
     /**
@@ -1859,7 +1852,7 @@ public class Stampe {
 
     static void RigaDato(PdfContentByte cb, String etichetta, String valore, float x, float y, float xFine) {
         Testo(cb, etichetta.toUpperCase(), bfRegular, 7, GRIGIO_TENUE, x, y, Element.ALIGN_LEFT, 1.5f);
-        Testo(cb, valore, bfRegular, 9.5f, NERO, x + 130, y, Element.ALIGN_LEFT, 0f);
+        TestoTroncato(cb, valore, bfRegular, CorpoPerLarghezza(valore, bfRegular, 9.5f, 7.5f, xFine - x - 130), NERO, x + 130, y, xFine);
         Linea(cb, x, y - 8, xFine, y - 8, GRIGIO_FILO, 0.6f);
     }
 
@@ -1876,6 +1869,8 @@ public class Stampe {
         String Contribuente = "";
         boolean ModuloATuttaPagina = false;
         int PaginaCopertina = 0;
+        /** Margini delle pagine (sinistro, destro, alto, basso): quelli predefiniti del documento, su cui sono misurati i moduli. */
+        float[] Margini = {36, 36, 36, 36};
 
         CorniceReport(String Quadro, String Anno) {
             this.Quadro = Quadro;

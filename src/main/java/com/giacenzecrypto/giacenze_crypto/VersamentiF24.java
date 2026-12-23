@@ -31,6 +31,12 @@ public final class VersamentiF24 {
     /** RW8 colonna 2 (eccedenza della dichiarazione precedente) e colonna 3 (eccedenza compensata con il modello F24), scritte dall'utente. */
     public static final String CHIAVE_RW8_COL2 = "RW8_COL2", CHIAVE_RW8_COL3 = "RW8_COL3";
     /**
+     * L'utente ha detto che gli acconti del bollo scritti in questa scheda per l'anno (1728 e 1729) sono tutti quelli versati, anche nessuno:
+     * RW8 colonna 4 è la loro somma. Il valore è sempre 1, l'assenza vuol dire che la risposta non è stata data. Un acconto scritto dopo
+     * entra comunque nella somma.
+     */
+    public static final String CHIAVE_RW8_ACCONTI = "RW8_ACCONTI";
+    /**
      * Quanto del credito d'imposta di un anno è stato chiesto a rimborso nel rigo RX21 colonna 4 della dichiarazione di quell'anno. Non si
      * riporta nell'RT112 colonna 1 dell'anno dopo, che accoglie solo la colonna 5. Zero è una risposta («niente a rimborso»), l'assenza
      * del valore vuol dire che non è stata data.
@@ -52,6 +58,12 @@ public final class VersamentiF24 {
      * F24. La colonna c'è solo nel modulo dell'anno d'imposta 2024 ({@link Principale_Riporti#HaRt112Colonna2}).
      */
     public static final String CHIAVE_RT112_COL2 = "RT112_COL2";
+
+    /**
+     * Il modello che l'utente presenta per l'anno: 1 il 730, 2 i Redditi PF. Decide solo quali PDF mostrare
+     * ({@link Principale_DichiarazioneAnno#Modello}), nessun calcolo lo legge.
+     */
+    public static final String CHIAVE_MODELLO = "MODELLO";
 
     static void CreaTabelle(Connection c) throws SQLException {
         try (Statement st = c.createStatement()) {

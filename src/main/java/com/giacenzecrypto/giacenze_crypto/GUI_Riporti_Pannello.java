@@ -94,6 +94,7 @@ public class GUI_Riporti_Pannello extends PannelloASezioni {
     @Override
     protected void Costruisci() {
         Letti = Principale_MieDichiarazioni.Leggi(Oggi());
+        Principale_DichiarazioneAnno.AggiornaPdf(Letti);
         Set<Integer> chiesti = new TreeSet<>(Chiesti);
         chiesti.addAll(Prove.keySet());
         Ultimi = Principale_RiportiVista.Leggi(Principale_RiportiVista.Anni(Letti, chiesti), Letti, Prove);
@@ -147,7 +148,7 @@ public class GUI_Riporti_Pannello extends PannelloASezioni {
         c.Punto("•", "L'imposta sui redditi finanziari si calcola per il 2024 e il 2025.\nNon conta RT5, RT14 né la rideterminazione del valore.");
         c.Punto("•", "Le istruzioni 2026 del rigo RT13 parlano di una quota del 76,92 per cento per le minusvalenze di RT102, mentre quelle 2025 la riferiscono alle perdite del vecchio regime: la scheda usa le minusvalenze per intero.");
         c.Punto("•", "Non sono considerate le minusvalenze certificate dagli intermediari e gli altri redditi finanziari, che puoi scrivere a mano nel risultato del gruppo.");
-        c.Punto("•", "La scheda non scrive nulla nelle dichiarazioni né nei movimenti.\nIl programma non dà consulenza fiscale, e il manuale completo si apre con Guida, in alto.");
+        c.Punto("•", "La scheda non cambia i movimenti né le dichiarazioni già presentate. I PDF di quelle in preparazione seguono quello che scrivi qui.\nIl programma non dà consulenza fiscale, e il manuale completo si apre con Guida, in alto.");
         return Sezione("descrizione", SezioniUI.Titolo("Come funziona questa scheda", "Come si riporta una perdita, quali redditi si compensano fra loro e per quanti anni"), null, c, false);
     }
 

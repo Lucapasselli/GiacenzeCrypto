@@ -1105,7 +1105,7 @@ public class AppDialog extends JDialog {
         if (k.contains("invia") || k.contains("send")) return "Invia";
         if (k.contains("cerca") || k.contains("verifica")) return "Cerca";
         if (k.contains("apri") || k.contains("open") || k.contains("video") || k.contains("mostra")) return "ApriLink";
-        if (k.contains("rinomina") || k.contains("rename") || k.contains("rettifica")) return "Modifica";
+        if (k.contains("rinomina") || k.contains("rename") || k.contains("rettifica") || k.contains("correggi")) return "Modifica";
         if (k.contains("aggiungi") || k.contains("add-") || k.contains("nuova")) return "Nuovo";
         if (k.contains("zero") || k.contains("cost0")) return "PrezzoZero";
         if (k.contains("dopo") || k.contains("later") || k.contains("non ora") || k.contains("più tardi") || i.equals("mai")) return "TraslaOrario";

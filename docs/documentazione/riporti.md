@@ -16,7 +16,7 @@ title: Riporti delle minusvalenze
 - [I righi RT43, RT88, RT89 e RT90](#rt90)
 - [I redditi finanziari, RT52-RT74](#finanziari)
 - [L'eccedenza d'imposta, RT45](#rt45)
-- [Le domande dell'archiviazione](#guida)
+- [Le domande sui riporti](#guida)
 - [Un esempio con i numeri](#esempio)
 - [Cosa la scheda non fa](#limiti)
 - [Le fonti](#fonti)
@@ -25,7 +25,7 @@ title: Riporti delle minusvalenze
 
 Quando in un anno le minusvalenze sulle cripto-attività superano le plusvalenze, la perdita si può portare in deduzione dalle plusvalenze degli anni dopo. La scheda **Riporti**, dentro *Dichiarazioni*, tiene l'elenco di queste perdite, dice fino a quando si possono usare e quanto ne resta, e propone quanto usare in ogni anno.
 
-È una scheda informativa. Non scrive nulla nelle dichiarazioni archiviate, nei movimenti o nei calcoli e non cambia nessun valore dei quadri. La scheda ti dà i numeri dei righi RT43, RT88, RT89 e RT90, e può scrivere l'RT90 nella scheda *Versamenti*. Quando non mancano risposte, il PDF del quadro RT archiviato li stampa sul modulo (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
+È una scheda informativa. Non cambia i movimenti, i calcoli e i valori dei quadri, né le dichiarazioni già presentate. I PDF di una dichiarazione in preparazione [seguono quello che scrivi qui](le-mie-dichiarazioni.html#archiviare). La scheda ti dà i numeri dei righi RT43, RT88, RT89 e RT90, e può scrivere l'RT90 nella scheda *Versamenti*. Quando non mancano risposte, il PDF del quadro RT li stampa sul modulo (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
 
 Per capire prima come funzionano i righi, i crediti e la compensazione, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
@@ -173,19 +173,24 @@ Le fonti non indicano nemmeno un codice tributo per compensare questo credito, c
 
 L'eccedenza dei redditi finanziari è un'altra: sta nei righi RT111, RT15 e RX20 (vedi [i redditi finanziari](#finanziari)).
 
-## Le domande dell'archiviazione {#guida}
+## Le domande sui riporti {#guida}
 
-Quando archivi un T/RT il programma controlla se gli mancano dei dati sui riporti che non può avere e che cambiano un numero della scheda. Se manca qualcosa mostra una finestra con una domanda per riquadro, e non mostra niente se non manca niente. Le domande sono tre:
+Quando prepari la dichiarazione in [Le mie dichiarazioni](le-mie-dichiarazioni.html#domande) il programma controlla se gli mancano dei dati che non può avere e che servono ai righi del quadro. Se manca qualcosa mostra una finestra con una domanda per riquadro, e non mostra niente se non manca niente. Le domande sui riporti sono:
 
 - **La perdita dell'anno.** Se il T/RT chiude in perdita e quell'anno non è ancora nel registro, chiede se la perdita sarà indicata nella dichiarazione. Da quello dipende se si riporta. Le risposte sono *Sì, è indicata*, *No, non è indicata* e *Lo decido dopo*.
 - **Una minusvalenza di un anno prima ancora da confermare.** Si chiede solo se quest'anno ci sono plusvalenze su cui usarla e se non è stata già indicata o rifiutata. Finché non risulta indicata non si usa.
 - **L'eccedenza dell'anno prima.** Si chiede quando l'RT45 dell'anno non è scritto e il T/RT dell'anno prima lascia un'eccedenza. La domanda è la parte chiesta a rimborso nel rigo RX21 colonna 4, e sotto il campo la finestra mostra l'RT45 che ne risulta. Con il campo vuoto non si scrive niente.
+- **Un credito che viene da una dichiarazione che il programma non ha.** Si chiede quando manca il T/RT dell'anno prima, dal 2024. Se non c'era un credito si scrive zero.
+- **La parte già usata con il modello F24.** Si chiede dopo aver scritto un credito, solo per il 2024.
+- **Il credito sui redditi finanziari** e quanto ne è già stato usato, se l'anno ha redditi finanziari, nel 2024 e nel 2025.
 
-Il pulsante *Salva e archivia* scrive le risposte date, mentre *Continua senza salvare* non scrive niente e le stesse domande si ripropongono alla prossima archiviazione. Le risposte si scrivono solo dopo che l'archiviazione è riuscita. Una risposta *No* resta nel registro come risposta dell'utente e non si richiede più. Una risposta *Lo decido dopo* non scrive niente.
+Se alla fine manca ancora qualcosa, i PDF escono con la scritta *INCOMPLETA* e l'[elenco di quello che manca](le-mie-dichiarazioni.html#archiviare).
 
-Ad archiviazione finita, se per quell'anno c'è un uso di minusvalenze da registrare e non ne è già registrato uno, un secondo dialogo mostra l'importo. Registrarlo toglie quella parte da quello che resta da usare negli anni dopo. Non registrarlo lascia i residui com'erano. L'uso si calcola dopo le risposte, perché una minusvalenza appena indicata lo cambia.
+Il pulsante *Salva le risposte* scrive le risposte date e i PDF si aggiornano, mentre *Continua senza salvare* non scrive niente e le domande restano nella sezione dell'anno. Una risposta *No* resta nel registro come risposta dell'utente e non si richiede più. Una risposta *Lo decido dopo* non scrive niente.
 
-La guida non scrive mai nei totali, nelle opzioni o nell'elenco dei file della dichiarazione archiviata. Resta quindi invariato il confronto con una dichiarazione definitiva già archiviata. Non chiede cose che nel quadro RT non hanno un posto dove entrare, come l'RT44, la rideterminazione del valore, gli altri redditi finanziari o gli importi compensati in F24. Quelle si scrivono a mano nella scheda, dove servono.
+Dopo le risposte, se per quell'anno c'è un uso di minusvalenze da registrare e non ne è già registrato uno, un secondo dialogo mostra l'importo. Registrarlo toglie quella parte da quello che resta da usare negli anni dopo. Non registrarlo lascia i residui com'erano. L'uso si calcola dopo le risposte, perché una minusvalenza appena indicata lo cambia.
+
+Le risposte non entrano nei totali e nelle opzioni della dichiarazione. Resta quindi invariato il confronto con una dichiarazione già presentata. Il programma non chiede quello che non mette nei righi, come l'RT44, la rideterminazione del valore o gli altri redditi finanziari. Quelle si scrivono a mano nella scheda, dove servono.
 
 ## Un esempio con i numeri {#esempio}
 
@@ -197,7 +202,7 @@ Nel 2025 la plusvalenza cripto è 2.400 euro. La perdita del 2022 **non** si usa
 
 ## Cosa la scheda non fa {#limiti}
 
-- Non scrive sul modulo della dichiarazione che presenti, né i residui di RT105. Il PDF del quadro RT archiviato stampa RT43, RT88, RT89, RT45, RT90 e RT112 solo quando non mancano risposte (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
+- Non scrive sul modulo della dichiarazione che presenti, né i residui di RT105. Il PDF del quadro RT stampa RT43, RT88, RT89, RT45, RT90 e RT112 solo quando non mancano risposte (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
 - Per il 2023 e il 2024 il PDF stampa il risultato delle cripto (RT33 e RT94 colonna 5 nel 2023, RT105 colonna 5 nel 2024) solo per la parte oltre i 2.000 euro, con la stessa regola della scheda, e lascia vuoti i righi di un anno sotto soglia. Per il 2023 il testo del modulo si può leggere come tutto o niente, e il programma segue la Circolare 30/E. La nota in coda al PDF lo dice, e per il 2024 la riga «Plusvalenze Cripto-Attività» sotto il modulo riporta il risultato senza la soglia.
 - Per i redditi finanziari calcola RT52, RT71, RT72, RT73, RT15, RT74 e il credito di RT111 solo per il 2024 e il 2025. Non conta RT5, RT14 né la rideterminazione del valore. Il rigo RT13 non lo calcola: tiene le minusvalenze del gruppo e propone quanto usare. Le istruzioni 2026 del rigo RT13 parlano di una quota del 76,92 per cento per le minusvalenze di RT102, mentre quelle del 2025 la riferiscono alle perdite del vecchio regime, realizzate fino al 30 giugno 2014: la scheda usa le minusvalenze per intero.
 - Non calcola i righi dell'imposta dal 2026, per le due aliquote.

@@ -17,6 +17,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -154,6 +155,25 @@ public final class Dichiarazioni {
         public String DocumentiInclusi = "";
         /** {@code true} se sono stati inclusi anche i giustificativi di spesa dell'anno ({@link #CartellaGiustificativi}). */
         public boolean GiustificativiInclusi = false;
+        /**
+         * Impronta dei righi che i PDF compilano con le risposte dell'utente ({@link Principale_RighiStampa#ImprontaRT}), vuota nei
+         * manifest scritti prima e nell'ISEE. Solo un digest, senza importi, e fuori da {@link #Impronta()}: i valori dichiarati non cambiano,
+         * ma una ristampa con altre risposte ha dei PDF diversi.
+         */
+        public String ImprontaRighi = "";
+        /**
+         * La {@linkplain FotografiaQuadri fotografia} del quadro T/RT o W/RW in JSON, vuota nei manifest scritti prima e nell'ISEE. Chi ce l'ha
+         * e non è definitiva è <b>in preparazione</b> ({@link Principale_DichiarazioneAnno#InPreparazione}): i suoi PDF seguono le risposte.
+         * Toglierla la blocca per sempre com'è. Fuori da {@link #Impronta()}.
+         */
+        public String Fotografia = "";
+        /** Quando i PDF sono stati riscritti con altre risposte ({@code yyyy-MM-dd HH:mm:ss}), vuoto se sono quelli della generazione. */
+        public String Aggiornata = "";
+        /**
+         * Impronta dei movimenti e delle opzioni da cui è nato il calcolo ({@link Principale_DichiarazioneAnno#ImprontaDati}), vuota se non
+         * rilevata: dice che il quadro è da ricalcolare senza ricalcolarlo. Solo un digest, fuori da {@link #Impronta()}.
+         */
+        public String ImprontaDati = "";
         /** Movimenti dell'anno senza documento di origine al momento della generazione, {@code -1} se non rilevato. */
         public int MovimentiSenzaDocumento = -1;
 
@@ -229,6 +249,11 @@ public final class Dichiarazioni {
         return f;
     }
 
+    /** @return data e ora di adesso come nei manifest, {@code yyyy-MM-dd HH:mm:ss} */
+    static String Adesso() {
+        return LocalDateTime.now().format(FMT_LEGGIBILE);
+    }
+
     /** Cancella una cartella temporanea e quello che contiene. Non fa nulla su {@code null}. */
     public static void Scarta(File Temporanea) {
         if (Temporanea != null) {
@@ -289,6 +314,9 @@ public final class Dichiarazioni {
             }
             for (String rel : Bozza.Documenti.keySet()) {
                 new File(dest, rel).setReadOnly();
+            }
+            for (String nome : Bozza.Allegati.keySet()) {
+                new File(dest, nome).setReadOnly();
             }
             return Bozza;
         } catch (IOException | RuntimeException e) {
@@ -401,6 +429,8 @@ public final class Dichiarazioni {
                         && !altra.Id().equals(D.Id())) {
                     altra.Definitiva = false;
                     altra.DefinitivaDal = "";
+                    //Era quella presentata: non torna in preparazione, i suoi PDF devono restare quelli di allora
+                    altra.Fotografia = "";
                     Riscrivi(altra);
                 }
             }
@@ -435,16 +465,7 @@ public final class Dichiarazioni {
      * @throws IOException se la copia o il manifest non si scrivono
      */
     public static String AggiungiAllegato(Dichiarazione D, File Sorgente) throws IOException {
-        String base = PREFISSO_ALLEGATO + Sorgente.getName().replace(";", " ");
-        String nome = base;
-        int n = 2;
-        while (new File(D.Cartella, nome).exists()) {
-            int punto = base.lastIndexOf('.');
-            nome = punto > PREFISSO_ALLEGATO.length()
-                    ? base.substring(0, punto) + " (" + n + ")" + base.substring(punto)
-                    : base + " (" + n + ")";
-            n++;
-        }
+        String nome = NomeLibero(D.Cartella, PREFISSO_ALLEGATO + Sorgente.getName().replace(";", " "));
         File dest = new File(D.Cartella, nome);
         Files.copy(Sorgente.toPath(), dest.toPath());
         try {
@@ -457,6 +478,103 @@ public final class Dichiarazioni {
         }
         dest.setReadOnly();
         return nome;
+    }
+
+    /** @return {@code Base} se nella cartella non c'è, altrimenti lo stesso nome con "(2)", "(3)"... prima dell'estensione */
+    private static String NomeLibero(File Cartella, String Base) {
+        String nome = Base;
+        int punto = Base.lastIndexOf('.');
+        for (int n = 2; new File(Cartella, nome).exists(); n++) {
+            nome = punto > PREFISSO_ALLEGATO.length()
+                    ? Base.substring(0, punto) + " (" + n + ")" + Base.substring(punto)
+                    : Base + " (" + n + ")";
+        }
+        return nome;
+    }
+
+    /**
+     * Copia in una cartella temporanea gli allegati di una dichiarazione che sta per essere sostituita. Le dichiarazioni sostituite possono
+     * essere due (dopo il ripristino di un backup, o se su Windows quella di prima non si è potuta cancellare): lo stesso file non si
+     * copia due volte, e due file diversi con lo stesso nome restano tutti e due, il secondo con un numero nel nome.
+     *
+     * @param Copiati nome → SHA-256 degli allegati già nella cartella temporanea: vi si aggiungono quelli copiati adesso
+     * @throws IOException se una copia non riesce: la dichiarazione di prima non va cancellata
+     */
+    static void CopiaAllegati(Dichiarazione D, File Temporanea, Map<String, String> Copiati) throws IOException {
+        Set<String> diPrima = Set.copyOf(Copiati.values());
+        for (String nome : D.Allegati.keySet()) {
+            File da = new File(D.Cartella, nome);
+            if (!da.isFile() || diPrima.contains(Sha256(da))) {
+                continue;
+            }
+            String libero = NomeLibero(Temporanea, nome);
+            File a = new File(Temporanea, libero);
+            Files.copy(da.toPath(), a.toPath());
+            Copiati.put(libero, Sha256(a));
+        }
+    }
+
+    /**
+     * Sostituisce alcuni file della dichiarazione con quelli appena scritti in una cartella temporanea, e riscrive il manifest: o tutti o
+     * nessuno. I file di prima si spostano da parte e non si sovrascrivono, perché su Windows un file aperto in un altro programma non si
+     * sposta: in quel caso tornano tutti al loro posto e la dichiarazione resta com'era.
+     *
+     * @param Temporanea cartella di {@link #NuovaCartellaTemporanea()} con i file nuovi; alla fine viene cancellata
+     * @param Prima di riscrivere il manifest: i campi da aggiornare insieme ai file
+     * @throws IOException se un file non si può sostituire
+     */
+    static void SostituisciFile(Dichiarazione D, File Temporanea, List<String> Nomi, Runnable Prima) throws IOException {
+        File daParte = new File(Temporanea, "prima");
+        List<String> spostati = new ArrayList<>(), messi = new ArrayList<>();
+        Map<String, String> sha = new LinkedHashMap<>(D.File);
+        try {
+            if (!daParte.mkdirs()) {
+                throw new IOException("Impossibile creare la cartella " + daParte);
+            }
+            for (String nome : Nomi) {
+                File nuovo = new File(Temporanea, nome);
+                if (!nuovo.isFile() || nuovo.length() == 0) {
+                    throw new IOException("File " + nome + " non generato");
+                }
+                sha.put(nome, Sha256(nuovo));
+            }
+            for (String nome : Nomi) {
+                File vecchio = new File(D.Cartella, nome);
+                if (!vecchio.exists()) {
+                    continue;
+                }
+                Sposta(vecchio, new File(daParte, nome));
+                spostati.add(nome);
+            }
+            for (String nome : Nomi) {
+                Sposta(new File(Temporanea, nome), new File(D.Cartella, nome));
+                messi.add(nome);
+            }
+            Map<String, String> shaDiPrima = new LinkedHashMap<>(D.File);
+            D.File.clear();
+            D.File.putAll(sha);
+            try {
+                Prima.run();
+                Riscrivi(D);
+            } catch (IOException | RuntimeException e) {
+                D.File.clear();
+                D.File.putAll(shaDiPrima);
+                throw e;
+            }
+            for (String nome : Nomi) {
+                new File(D.Cartella, nome).setReadOnly();
+            }
+        } catch (IOException | RuntimeException e) {
+            for (String nome : messi) {
+                Files.deleteIfExists(new File(D.Cartella, nome).toPath());
+            }
+            for (String nome : spostati) {
+                Sposta(new File(daParte, nome), new File(D.Cartella, nome));
+            }
+            throw e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+        } finally {
+            Scarta(Temporanea);
+        }
     }
 
     /** Toglie un allegato: lo cancella dalla cartella e dal manifest. */
@@ -590,13 +708,26 @@ public final class Dichiarazioni {
         }
     }
 
-    /** Cancella la cartella della dichiarazione e tutto il suo contenuto. */
+    /**
+     * Cancella la cartella della dichiarazione e tutto il suo contenuto, oppure niente. La cartella prima cambia nome: su Windows non si può
+     * finché un suo file è aperto in un altro programma, e così la dichiarazione resta intera e visibile, invece di perdere il manifest e
+     * lasciare una cartella che il programma non vede più.
+     *
+     * @return {@code false} se non si può cancellare: la dichiarazione è ancora tutta lì
+     */
     public static boolean Elimina(Dichiarazione D) {
-        if (D == null || D.Cartella == null) {
+        if (D == null || D.Cartella == null || !D.Cartella.isDirectory()) {
             return false;
         }
-        CancellaRicorsivo(D.Cartella);
-        return !D.Cartella.exists();
+        File via = new File(D.Cartella.getParentFile(), PREFISSO_TEMPORANEA + D.Cartella.getName());
+        try {
+            Sposta(D.Cartella, via);
+        } catch (IOException e) {
+            System.out.println("Dichiarazioni : impossibile cancellare " + D.Id() + " : " + e.getClass().getSimpleName());
+            return false;
+        }
+        CancellaRicorsivo(via);
+        return true;
     }
 
     /** Esito della verifica di un file della dichiarazione. */
@@ -1086,6 +1217,7 @@ public final class Dichiarazioni {
             if (d.Definitiva && vincente.get(d.Fam.Sigla + "|" + d.Anno) != d) {
                 d.Definitiva = false;
                 d.DefinitivaDal = "";
+                d.Fotografia = "";
                 try {
                     Riscrivi(d);
                 } catch (IOException e) {
@@ -1169,6 +1301,10 @@ public final class Dichiarazioni {
         o.put("documentiInclusi", D.DocumentiInclusi);
         //Solo se presente: un manifest senza la chiave resta quello di sempre
         if (D.GiustificativiInclusi) o.put("giustificativiInclusi", true);
+        if (!D.ImprontaRighi.isEmpty()) o.put("improntaRighi", D.ImprontaRighi);
+        if (!D.ImprontaDati.isEmpty()) o.put("improntaDati", D.ImprontaDati);
+        if (!D.Aggiornata.isEmpty()) o.put("aggiornata", D.Aggiornata);
+        if (!D.Fotografia.isEmpty()) o.put("fotografia", new JSONObject(D.Fotografia));
         o.put("movimentiSenzaDocumento", D.MovimentiSenzaDocumento);
         return o;
     }
@@ -1203,6 +1339,11 @@ public final class Dichiarazioni {
         LeggiCoppie(o.optJSONArray("documenti"), d.Documenti);
         d.DocumentiInclusi = o.optString("documentiInclusi");
         d.GiustificativiInclusi = o.optBoolean("giustificativiInclusi", false);
+        d.ImprontaRighi = o.optString("improntaRighi");
+        d.ImprontaDati = o.optString("improntaDati");
+        d.Aggiornata = o.optString("aggiornata");
+        JSONObject foto = o.optJSONObject("fotografia");
+        d.Fotografia = foto == null ? "" : foto.toString();
         d.MovimentiSenzaDocumento = o.optInt("movimentiSenzaDocumento", -1);
         return d;
     }
@@ -1269,7 +1410,7 @@ public final class Dichiarazioni {
         return h;
     }
 
-    private static String Sha256(byte[] dati) {
+    static String Sha256(byte[] dati) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(dati));
         } catch (NoSuchAlgorithmException e) {

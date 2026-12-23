@@ -55,6 +55,7 @@ public class GUI_Versamenti_Pannello extends PannelloASezioni {
     @Override
     protected void Costruisci() {
         Principale_MieDichiarazioni.Dati dati = Principale_MieDichiarazioni.Leggi(Oggi());
+        Principale_DichiarazioneAnno.AggiornaPdf(dati);
         Ultimi = Principale_VersamentiVista.Leggi(dati);
         Aggiungi(Descrizione());
         List<Principale_VersamentiVista.Scadenza> scadenze = Principale_VersamentiVista.Scadenze(Ultimi, Oggi());
@@ -108,7 +109,7 @@ public class GUI_Versamenti_Pannello extends PannelloASezioni {
         c.Intera(SezioniUI.Sottotitolo("Da sapere"), 12, 0, 2);
         c.Punto("•", "La maggiorazione dello 0,40% compresa in un versamento non conta come imposta versata.");
         c.Punto("•", "Non sono considerati le compensazioni nel modello F24, il metodo previsionale, le rate, il prospetto 730-3 del modello 730 e l'IVAFE.");
-        c.Punto("•", "La scheda copre gli anni dal " + Principale_Versamenti.ANNO_MINIMO + " al " + Principale_Versamenti.ANNO_MASSIMO + ".\nNon scrive nulla nelle dichiarazioni archiviate né nei movimenti.");
+        c.Punto("•", "La scheda copre gli anni dal " + Principale_Versamenti.ANNO_MINIMO + " al " + Principale_Versamenti.ANNO_MASSIMO + ".\nNon cambia i movimenti né le dichiarazioni già presentate. I PDF di quelle in preparazione seguono quello che scrivi qui.");
         c.Punto("•", "Il programma non dà consulenza fiscale.\nPrima di un versamento conviene riscontrare gli importi con un professionista.\nIl manuale completo si apre con Guida, in alto.");
         return Sezione("descrizione", SezioniUI.Titolo("Come funziona questa scheda", "Da dove vengono gli importi, che cosa vogliono dire gli stati e come si scrive un versamento"), null, c, false);
     }

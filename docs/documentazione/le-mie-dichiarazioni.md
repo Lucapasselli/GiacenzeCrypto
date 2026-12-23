@@ -6,6 +6,7 @@ title: Le mie dichiarazioni
 # Le mie dichiarazioni
 
 - [A cosa serve](#a-cosa-serve)
+- [I cinque passi](#passi)
 - [Le sezioni degli anni](#riquadri)
 - [Prima di cominciare](#prima)
 - [Le domande](#domande)
@@ -14,43 +15,71 @@ title: Le mie dichiarazioni
 - [Quando una risposta cambia gli anni dopo](#cascata)
 - [Il riepilogo per la compilazione](#riepilogo)
 - [I righi nei PDF dei quadri](#pdf)
+- [I PDF seguono le risposte](#archiviare)
+- [Dopo averla presentata](#presentata)
 - [Cosa la scheda non fa](#limiti)
 
 ## A cosa serve {#a-cosa-serve}
 
-La scheda **Le mie dichiarazioni**, dentro *Dichiarazioni*, raccoglie in una sezione per anno tutto quello che serve per una dichiarazione: che cosa manca, che cosa risulta con i dati di adesso e che cosa resta da versare.
+La scheda **Le mie dichiarazioni**, dentro *Dichiarazioni*, è il posto da cui si prepara la dichiarazione delle cripto-attività, dal calcolo ai PDF da consegnare. Ha una sezione per ogni anno, che dice sempre qual è la prossima cosa da fare.
 
 È pensata per chi non conosce i righi della dichiarazione. Il programma chiede solo i dati che non può sapere da solo e che cambiano un numero, con domande in parole semplici. Il nome del rigo resta scritto accanto a ogni domanda e a ogni risultato, per chi lo deve ricopiare sul modulo, con l'icona *Info* che spiega che cosa contiene.
 
-La scheda non ha regole proprie. Le domande sono quelle che il programma fa già quando archivi una dichiarazione, e i calcoli sono quelli delle schede [Riporti](riporti.html) e [Versamenti](versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e si possono [modificare](#modifica) da qui o da lì.
+Le schede *RT & Analisi P&L* e *RW/W* servono a guardare i numeri in dettaglio e a correggere gli errori. Da lì il pulsante **Vai alla dichiarazione** riporta qui, sull'anno che stavi guardando.
+
+La scheda non ha regole proprie: i calcoli dei crediti e dei versamenti sono quelli delle schede [Riporti](riporti.html) e [Versamenti](versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e si possono [modificare](#modifica) da qui o da lì.
 
 Per capire come funzionano i righi, i crediti e il modello F24, con esempi, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
+## I cinque passi {#passi}
+
+La sezione di un anno ha cinque passi, ognuno con il suo stato e i suoi pulsanti. Il pulsante a destra dell'intestazione fa sempre la prossima cosa da fare, anche a sezione chiusa.
+
+| Passo | Che cosa succede |
+|---|---|
+| **1. Modello** | dici se presenti il 730 o i Redditi Persone fisiche. I PDF si preparano sempre per tutti e due: la scelta dice quali mostrarti, e si può cambiare |
+| **2. Movimenti e quadri** | il programma calcola insieme il T/RT e il W/RW dai movimenti |
+| **3. Dati da completare** | il programma chiede quello che non può sapere, vedi [Le domande](#domande) |
+| **4. Documenti** | i PDF dei quadri per il modello scelto, gli Excel con i dettagli, i report e il [riepilogo per la compilazione](#riepilogo) |
+| **5. Presentazione** | dopo averla inviata la segni come [presentata](#presentata) |
+
+**Prepara la dichiarazione** fa tutto di seguito:
+
+1. chiede il modello, se non l'hai ancora scelto, e quali documenti di origine copiare insieme alla dichiarazione
+2. calcola il T/RT e il W/RW dell'anno. Può volerci qualche minuto
+3. se trova degli errori li elenca in una finestra sola, per esempio dei movimenti senza prezzo. *Vai a correggere* porta alla scheda dove si correggono, *Prepara lo stesso* prosegue
+4. scrive i PDF, gli Excel e i report
+5. chiede i dati che mancano, e riscrive i PDF con le tue risposte.
+
+La dichiarazione resta **in preparazione** finché non la segni come presentata. Ce n'è una sola per anno: se la prepari di nuovo prende il posto di quella di prima, con la stessa nota e gli stessi allegati. I file stanno nell'*Archivio dichiarazioni*. Se il ripristino di un backup ne riporta una seconda, vale la più recente, e la preparazione dopo le riunisce: restano le note e gli allegati di tutte e due.
+
+**Se dopo il calcolo cambiano i movimenti**, un prezzo scritto a mano, i gruppi wallet o un'opzione di calcolo, la sezione lo dice e il pulsante diventa *Aggiorna la dichiarazione*. Una nota o un documento collegato a un movimento non contano, e nemmeno i movimenti degli anni dopo.
+
 ## Le sezioni degli anni {#riquadri}
 
-C'è una sezione per ogni anno d'imposta dal primo all'ultimo con una dichiarazione archiviata, fra il 2023 e il 2025, con la più recente in cima.
+C'è una sezione per ogni anno già chiuso, dal primo movimento all'anno scorso, con la più recente in cima. I numeri dei righi e i versamenti ci sono dal 2023 al 2025. Gli anni prima sono insieme nella sezione *Anni prima del 2023*, in fondo: per quelli il programma prepara solo i quadri, perché valevano regole diverse. Dal 1° gennaio 2027 compare anche la sezione *Anni dopo il 2025*, in cima: del 2026 si prepara solo il W/RW, finché il programma non avrà i moduli nuovi del T/RT.
 
-Ogni sezione si apre e si chiude con un clic sulla sua intestazione. Chiusa resta una riga sola, con l'anno, lo stato e i numeri principali: l'imposta sulle plusvalenze (o la perdita da riportare), il bollo e quanto resta da versare. Così, anche dopo molti anni, le dichiarazioni stanno tutte a vista senza scorrere la pagina. Aperta mostra tutto il resto. All'apertura della scheda è aperta solo la sezione su cui c'è da fare qualcosa adesso, e finché il programma resta aperto ricorda quelle che apri o chiudi tu. *Apri tutto* e *Chiudi tutto* le aprono o le chiudono insieme. Anche *Prima di cominciare* e la descrizione della scheda sono sezioni che si aprono a richiesta. La descrizione, *Come funziona questa scheda*, riassume questa pagina: come si legge una sezione, gli stati con i loro colori, i passi per completare una dichiarazione e quello che conviene sapere.
-
-Una dichiarazione si archivia con la stampa del quadro, dalla scheda *RT & Analisi P&L* per il T/RT e dalla scheda *RW/W* per il W/RW. Un anno in mezzo senza dichiarazione ha una sezione che lo dice.
+L'anno in corso non ha una sezione, perché i suoi numeri cambiano a ogni calcolo. Il T/RT si può comunque calcolare nella scheda *RT & Analisi P&L*. Il W/RW no, perché si valorizza ai prezzi del 31 dicembre: nella scheda *RW/W* l'anno compare dal 1° gennaio di quello dopo.
 
 Nell'intestazione c'è lo stato:
 
 | Stato | Che cosa vuol dire |
 |---|---|
-| **Completa** | non manca niente e non resta niente da versare |
-| **Da versare** | le risposte ci sono, resta da versare l'importo indicato |
-| **Da completare** | manca una dichiarazione archiviata oppure mancano delle risposte |
+| **Da preparare** | il T/RT e il W/RW dell'anno non sono ancora stati calcolati qui |
+| **Da completare** | mancano delle risposte, oppure uno dei due quadri, e l'intestazione dice quale |
 | **In attesa** | va prima completato un anno precedente, da cui questo dipende |
-| **Manca la dichiarazione archiviata** | per quell'anno non c'è né il T/RT né il W/RW |
+| **Da aggiornare** | dopo il calcolo sono cambiati dei movimenti o delle opzioni |
+| **Da versare** | le risposte ci sono, resta da versare l'importo indicato |
+| **Da presentare** | non manca niente, resta da inviarla e segnarla come presentata |
+| **Presentata** | è segnata come presentata e non resta niente da versare |
 
-Gli anni vanno dal più vecchio al più recente, perché ogni dichiarazione parte da quella prima: un credito, una perdita da riportare, gli acconti del bollo.
+Conviene completare gli anni dal più vecchio al più recente, perché ogni dichiarazione parte da quella prima: un credito, una perdita da riportare, gli acconti del bollo.
 
-Quando ci sono delle domande, nell'intestazione c'è anche il pulsante **Rispondi**, che si usa senza aprire la sezione. Aperta, la sezione elenca che cosa manca, che cosa risulta, i versamenti con il modello F24 e le risposte che hai già dato, con il pulsante [Modifica le risposte](#modifica). I pulsanti *Apri Versamenti* e *Apri Riporti* portano alle due schede con tutti i dettagli.
+Aperta, la sezione mostra i cinque passi, che cosa risulta, i versamenti con il modello F24 e le risposte che hai già dato, con il pulsante [Modifica le risposte](#modifica). I pulsanti *Apri Versamenti* e *Apri Riporti* portano alle due schede con tutti i dettagli.
 
 ## Prima di cominciare {#prima}
 
-La sezione *Prima di cominciare* riguarda le minusvalenze di anni che il programma non conosce, per esempio di quando non lo usavi ancora. Il programma conosce solo le perdite delle dichiarazioni che hai archiviato qui: le altre, se non le scrivi, non le usa.
+La sezione *Prima di cominciare* riguarda le minusvalenze di anni che il programma non conosce, per esempio di quando non lo usavi ancora. Il programma conosce solo le perdite delle dichiarazioni preparate qui: le altre, se non le scrivi, non le usa.
 
 Con *Aggiungi una minusvalenza* si scrive l'anno, il gruppo, la perdita e la parte da riportare, come nella scheda [Riporti](riporti.html#scrivere). La sezione elenca quelle già scritte a mano, ognuna con il pulsante *Modifica*, e chiusa ne dice il numero.
 
@@ -58,7 +87,7 @@ I crediti avanzati da una dichiarazione che il programma non ha si chiedono inve
 
 ## Le domande {#domande}
 
-Il pulsante **Rispondi** apre la stessa finestra delle domande dell'archiviazione, con le domande che mancano per quell'anno. Un campo vuoto o *Lo decido dopo* non scrive niente, e la domanda resta nella sezione. Una risposta data, zero compreso, non si chiede più.
+Le domande compaiono subito dopo aver preparato la dichiarazione. Quelle rimaste senza risposta si riaprono con il pulsante **Rispondi**. Un campo vuoto o *Lo decido dopo* non scrive niente, e la domanda resta nella sezione. Una risposta data, zero compreso, non si chiede più.
 
 Le domande possibili:
 
@@ -72,15 +101,18 @@ Le domande possibili:
 | Del credito del bollo dell'anno prima, quanto hai chiesto a rimborso? | l'anno prima ha lasciato un credito del bollo | RX27 colonna 4 dell'anno prima e RW8 colonna 2 |
 | Ti era avanzato un credito del bollo? | il programma non ha il W/RW dell'anno prima, dal 2024 | RW8 colonna 2 |
 | Del credito del bollo, quanto hai già usato con il modello F24? | c'è un credito del bollo | RW8 colonna 3 |
+| Hai versato altri acconti del bollo per l'anno? | l'anno è finito, il W/RW è stato preparato e nella scheda *Versamenti* gli acconti (1728 e 1729) non risultano tutti versati, dal 2024 | RW8 colonna 4 |
 | Ti era avanzato un credito sui redditi finanziari, e quanto ne hai già usato? | l'anno ha redditi finanziari, per esempio derivati, nel 2024 o nel 2025 | RT111 colonne 1 e 2 |
 | L'imposta sulle plusvalenze è questa? | le domande sopra hanno una risposta | RT90 |
 | L'imposta sui redditi finanziari è questa? | le domande sopra hanno una risposta | RT74 |
+
+**La domanda sugli acconti del bollo** serve a chi non li ha versati, o ne ha versato solo uno. La risposta è *Non li ho versati*, oppure *Non ne ho versati altri* se nella scheda *Versamenti* ce n'è già qualcuno: RW8 colonna 4 conta solo quelli scritti lì, e senza versamenti la casella resta vuota. Se invece gli acconti li hai versati, non rispondere qui: scrivili nella scheda [Versamenti](versamenti.html#versamenti) con *Ho pagato*, e la domanda sparisce da sola. La risposta riguarda solo RW8: nella scheda *Versamenti* gli acconti non versati restano da versare, e gli anni dopo non aspettano questa risposta.
 
 Le ultime due arrivano per ultime perché l'imposta dipende dalle altre risposte, e non si chiedono quando l'imposta è zero. Il campo si apre con l'importo calcolato: se nella dichiarazione presentata hai scritto un altro importo, lo correggi lì. Dopo le risposte il programma propone anche di registrare l'uso delle minusvalenze degli anni prima, così gli anni dopo sanno quanto ne resta.
 
 ## Modificare le risposte {#modifica}
 
-In fondo alla sezione di un anno, *Le risposte che hai dato* elenca quelle scritte fin qui con il loro valore, comprese quelle date archiviando una dichiarazione o scritte nelle schede *Riporti* e *Versamenti*. Il pulsante **Modifica le risposte** le riapre tutte nella stessa finestra delle domande, con i valori di adesso:
+In fondo alla sezione di un anno, *Le risposte che hai dato* elenca quelle scritte fin qui con il loro valore, comprese quelle scritte nelle schede *Riporti* e *Versamenti*. Il pulsante **Modifica le risposte** le riapre tutte nella stessa finestra delle domande, con i valori di adesso:
 
 - cambia quelle che vuoi e premi *Salva le risposte*. Le altre restano come sono
 - un campo vuoto, o *Togli la risposta, lo decido dopo*, cancella la risposta, e la domanda torna fra quelle da completare
@@ -90,7 +122,7 @@ Dopo una modifica il programma chiede solo quello che è cambiato. Se l'uso dell
 
 **Una risposta può non coincidere più** con quello che risulta, per esempio perché hai modificato l'anno prima. La sezione lo scrive sotto le risposte, con i due importi. Per esempio, con numeri inventati: nel 2025 hai scritto un credito di 400 euro dal 2024, poi correggi il 2024 e il credito diventa di 200 euro. Il programma non cambia da solo quello che hai scritto: la sezione del 2025 dice che il credito scritto è di 400 euro e che adesso ne risultano 200, e con *Modifica le risposte* lo aggiorni. La stessa frase compare anche quando hai scritto apposta un importo diverso da quello calcolato, perché nella dichiarazione presentata c'era quello, e in quel caso non c'è niente da fare.
 
-Una modifica non cambia le dichiarazioni archiviate. I righi compilati si aggiornano archiviando di nuovo il quadro, oppure con il [riepilogo per la compilazione](#riepilogo).
+Se la dichiarazione è in preparazione i suoi PDF [si riscrivono da soli](#archiviare). Se è già presentata restano com'erano.
 
 ## Che cosa risulta {#risultato}
 
@@ -116,7 +148,7 @@ Per lo stesso motivo, finché un anno ha domande da cui dipendono i numeri degli
 
 ## Il riepilogo per la compilazione {#riepilogo}
 
-Nella sezione di un anno, il pulsante **Riepilogo per la compilazione** chiede per quale modello lo vuoi, *Redditi Persone fisiche* o *730*, e prepara un PDF con i righi che il programma conosce per quella dichiarazione, da ricopiare sul modulo. Per il modello Redditi Persone fisiche contiene:
+Nella sezione di un anno, il pulsante **Riepilogo per la compilazione** prepara un PDF con i righi che il programma conosce per quella dichiarazione, da ricopiare sul modulo. Usa il modello scelto nel primo passo. Per il modello Redditi Persone fisiche contiene:
 
 - **quadro RT**: corrispettivi, costi, risultato e la catena dell'imposta (RT43, RT88, RT89, RT45, RT90, RT112), e i redditi finanziari se ci sono. In un anno in perdita resta RT112, se c'è un credito dell'anno prima
 - **quadro RW, rigo RW8**: le sei colonne
@@ -136,29 +168,64 @@ Per il **modello 730** contiene invece i righi che scrivi tu nei quadri T e W, p
 
 Il 730 non ha il quadro RX. Per il 2023 il 730 non aveva il quadro T: il riepilogo mostra i righi del quadro RT del Redditi PF, che le istruzioni dicono di presentare insieme al 730, e il rigo W8 di quell'anno ha solo la colonna 7.
 
-Il riepilogo si apre subito. Poi il programma propone di **allegarlo** alle dichiarazioni archiviate dello stesso anno, T/RT e W/RW: le dichiarazioni restano come sono, il riepilogo si aggiunge come allegato con la data di oggi nel nome e si vede nell'*Archivio dichiarazioni*. Così, quando aggiungi una risposta dopo aver archiviato, la dichiarazione archiviata non cambia e il riepilogo nuovo la accompagna.
+Il riepilogo si apre subito e ha i dati di adesso. Se la dichiarazione è già presentata, il programma propone anche di **allegarlo**: la dichiarazione resta com'è, il riepilogo si aggiunge come allegato con la data di oggi nel nome e si vede nell'*Archivio dichiarazioni*.
 
 ## I righi nei PDF dei quadri {#pdf}
 
-Quando archivi una dichiarazione, il PDF del quadro RT e quello del quadro RW stampano sul modulo anche i righi che dipendono dalle tue risposte, se il programma li conosce tutti:
+I PDF dei quadri stampano sul modulo anche i righi che dipendono dalle tue risposte, se il programma li conosce tutti.
 
 | Quadro | Righi | Quando si stampano |
 |---|---|---|
 | RT | RT43, RT88, RT89, RT45, RT90, RT112 (per il 2023 RT34, RT36, RT37, RT38 e RT39) | quando per quell'anno, e per quelli prima da cui dipende, non mancano risposte. In un anno in perdita solo RT112, se c'è un credito |
 | RT | RT71-RT74, RT15, RT111 (redditi finanziari, 2024 e 2025) | come sopra, con il credito dell'anno prima scritto |
-| RW | RW8 colonne 2-6 (per il 2023 solo la colonna 5, uguale alla 1) | quando le colonne 2 e 3 si conoscono e gli acconti dell'anno risultano versati o non dovuti. La colonna 2 vale zero da sola se l'anno prima è completo e non ha lasciato un credito |
+| RW | RW8 colonne 2-6 (per il 2023 solo la colonna 5, uguale alla 1) | quando le colonne 2 e 3 si conoscono e gli acconti dell'anno risultano versati o non dovuti, oppure hai risposto che non ne hai versati altri. La colonna 2 vale zero da sola se l'anno prima è completo e non ha lasciato un credito |
+| T | T43, T45 e T112 colonna 1, per il 2024 anche la colonna 2 | come per il quadro RT, dal 2024 |
+| T | T15 e T111 (redditi finanziari, 2024 e 2025) | come sopra, con il credito dell'anno prima scritto |
+| W | W8 colonne 2, 3 e 4, nella pagina *Rigo W8* | come per il quadro RW, dal 2024. Il rigo W8 del 2023 ha solo la colonna 7, che si scrive a mano |
 | RX | RX20 e RX21 nel PDF del RT, RX27 nel PDF del RW | quando c'è almeno un valore: colonne 1 e 2, la 4 se il rimborso chiesto è scritto, la 5 se si può ricavare |
 
-Se nella cartella *Immagini* manca il modulo del quadro RX, la pagina lo dice e porta i valori come testo.
+Se nella cartella *Immagini* manca il modulo del quadro RX o del rigo W8, la pagina lo dice e porta i valori come testo.
 
-Valgono anche le risposte date nella finestra dell'archiviazione stessa, prima che si scrivano. Una casella a zero resta vuota. Una nota nelle pagine delle note del PDF dice quali righi sono stampati e da dove vengono, oppure perché non lo sono. La colonna 3 di RX non si stampa mai (vedi sopra). Nei PDF del quadro T e del quadro W, quelli del modello 730, questi righi non si stampano.
+Una casella a zero resta vuota. Una nota nelle pagine delle note del PDF dice quali righi sono stampati e da dove vengono, oppure perché non lo sono. La colonna 3 di RX non si stampa mai (vedi sopra). Nei quadri T e W i righi dell'imposta non ci sono, perché con il modello 730 l'imposta la calcola il prospetto 730-3.
 
-I valori stampati non entrano fra i totali archiviati: archiviare di nuovo con le stesse risposte non fa risultare diversa una dichiarazione. Se aggiungi una risposta dopo aver archiviato, puoi archiviare una nuova copia, che ha i righi nuovi nel PDF, oppure allegare il riepilogo.
+## I PDF seguono le risposte {#archiviare}
+
+**Finché una dichiarazione è in preparazione**, i suoi PDF hanno sempre le risposte di adesso. Se cambi una risposta, qui o nelle schede *Riporti* e *Versamenti*, il programma li riscrive da solo, senza ricalcolare i quadri. Succede quando apri una di queste schede o l'*Archivio dichiarazioni*, e il passo *Documenti* dice quando sono stati riscritti.
+
+Per esempio, con numeri inventati: il 10 maggio prepari la dichiarazione del 2025, con un'imposta di 1.690 euro e un credito di 400 euro dal 2024. Il PDF dice 1.290 euro da versare. Il 20 maggio ti accorgi che il credito era di 200 euro e correggi la risposta. Il PDF adesso dice 1.490 euro, e quello con 1.290 non c'è più.
+
+**Se manca qualcosa** i PDF hanno la scritta rossa **INCOMPLETA**:
+
+- sulla copertina, con l'elenco di quello che manca
+- in testa a ogni pagina e in trasparenza dietro il modulo
+
+I righi che dipendono da quei dati restano vuoti. La scritta compare quando manca una di queste cose:
+
+| Che cosa manca | Dove si completa |
+|---|---|
+| Una risposta sull'anno, o su un anno prima da cui dipende | in questa scheda, con *Rispondi* |
+| Gli acconti del bollo dell'anno (codici 1728 e 1729) | nella scheda *Versamenti* con *Ho pagato*, o in questa scheda rispondendo che non li hai versati |
+| Il W/RW dell'anno prima, che dice quanti acconti erano dovuti | preparando la dichiarazione di quell'anno, anche se il quadro è vuoto, oppure rispondendo alla domanda sugli acconti |
+| La correzione di movimenti senza prezzo o non classificati | nei movimenti, poi si preme *Aggiorna la dichiarazione* |
+
+**Se un PDF è aperto in un altro programma**, su Windows non si può sostituire. La sezione lo dice: chiudilo e premi *Aggiorna* in alto. Anche *Segna come presentata* riprova a riscriverlo, e se non ci riesce lo dice prima di proseguire, perché dopo quel segno i PDF restano come sono.
+
+**Le dichiarazioni archiviate con una versione precedente del programma** non si riscrivono, perché non hanno i dati che servono. Restano nell'archivio come sono. Con *Ricalcola*, nel secondo passo, se ne prepara una nuova accanto.
+
+I valori stampati con le risposte non entrano fra i totali della dichiarazione: cambiarli non la fa risultare diversa da quella presentata.
+
+## Dopo averla presentata {#presentata}
+
+Quando hai inviato la dichiarazione premi **Segna come presentata**. Il segno vale per il T/RT e il W/RW insieme, e il programma crea anche un backup dei dati di quel momento. Da lì i suoi PDF non cambiano più, qualunque risposta o movimento cambi dopo. Nell'*Archivio dichiarazioni* risulta *definitiva*.
+
+**Per correggerla** usa *Prepara una nuova versione*. Quella presentata resta com'è, e la sezione continua a mostrare i suoi numeri finché non segni come presentata la nuova. Se poi cambiano dei movimenti o manca un dato, il quinto passo dice che la nuova versione è da ricalcolare o incompleta.
+
+*Togli il segno di presentata* serve solo se l'hai segnata per errore: la dichiarazione torna in preparazione, e i suoi PDF si riscrivono con le risposte di adesso.
 
 ## Cosa la scheda non fa {#limiti}
 
-- Non compila il modulo della dichiarazione e non cambia le dichiarazioni archiviate.
-- Non calcola il 2026 e gli anni dopo, che hanno due aliquote.
+- Non invia la dichiarazione e non cambia quelle già presentate.
+- Non calcola i righi del 2026 e degli anni dopo, che hanno due aliquote, e non prepara il T/RT di quegli anni finché non ci sono i moduli nuovi.
 - Non chiede quello che non cambia un numero del programma.
 - Ha gli stessi limiti delle schede [Riporti](riporti.html#limiti) e [Versamenti](versamenti.html#limiti), perché ne usa le regole.
 

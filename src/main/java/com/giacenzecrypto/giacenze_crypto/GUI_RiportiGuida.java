@@ -24,7 +24,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /**
- * Il dialogo con cui si archivia un T/RT e si chiedono i dati dei riporti che il programma non può avere
+ * Il dialogo che chiede i dati dei crediti e dei riporti che il programma non può avere, dalla scheda Le mie dichiarazioni
  * ({@link Principale_RiportiGuida}), costruito a codice. Una domanda per riquadro: una scelta per le minusvalenze, un importo per la parte
  * dell'eccedenza chiesta a rimborso. Non blocca niente: «Continua senza salvare» lascia tutto com'era.
  */
@@ -84,7 +84,7 @@ public class GUI_RiportiGuida extends JDialog {
                 : "Scrive le risposte date qui nei riporti, quelle rimandate non si scrivono");
         JButton Continua = new JButton(correzione ? "Annulla" : "Continua senza salvare");
         Icone.Imposta(Continua, "Annulla");
-        Continua.setToolTipText(correzione ? "Lascia le risposte com'erano" : "Non scrive niente: le stesse domande si ripropongono alla prossima archiviazione");
+        Continua.setToolTipText(correzione ? "Lascia le risposte com'erano" : "Non scrive niente: le stesse domande restano nella scheda Le mie dichiarazioni");
         JPanel azioni = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
         azioni.add(Continua);
         azioni.add(Salva);
@@ -246,8 +246,10 @@ public class GUI_RiportiGuida extends JDialog {
             l.changedUpdate(null);
         } else {
             Importi.add(null);
-            JComboBox<String> scelta = new JComboBox<>(correzione ? new String[]{SI, NO, TOGLI} : new String[]{RIMANDA, SI, NO});
-            if (correzione) {
+            boolean acconti = d.tipo() == Principale_RiportiGuida.Tipo.ACCONTI_BOLLO;
+            JComboBox<String> scelta = new JComboBox<>(acconti ? (correzione ? new String[]{SceltaAcconti(d), TOGLI} : new String[]{RIMANDA, SceltaAcconti(d)})
+                    : correzione ? new String[]{SI, NO, TOGLI} : new String[]{RIMANDA, SI, NO});
+            if (correzione && !acconti) {
                 Boolean nota = Principale_RiportiGuida.RispostaNota(d.minus());
                 scelta.setSelectedItem(nota == null ? TOGLI : nota ? SI : NO);
             }
@@ -259,6 +261,11 @@ public class GUI_RiportiGuida extends JDialog {
             p.add(scelta, g);
         }
         return p;
+    }
+
+    /** La risposta che chiude la domanda sugli acconti del bollo: dipende da quanti ne sono già scritti in Versamenti. */
+    static String SceltaAcconti(Principale_RiportiGuida.Domanda d) {
+        return d.credito() != null && d.credito().signum() > 0 ? "Non ne ho versati altri" : "Non li ho versati";
     }
 
     /** Che cosa vuol dire un campo lasciato vuoto. */
@@ -303,7 +310,7 @@ public class GUI_RiportiGuida extends JDialog {
                 out.add(new Principale_RiportiGuida.Risposta(d, null, r));
             } else {
                 Object s = Scelte.get(i).getSelectedItem();
-                Boolean indicata = SI.equals(s) ? Boolean.TRUE : NO.equals(s) ? Boolean.FALSE : null;
+                Boolean indicata = SI.equals(s) || (d.tipo() == Principale_RiportiGuida.Tipo.ACCONTI_BOLLO && SceltaAcconti(d).equals(s)) ? Boolean.TRUE : NO.equals(s) ? Boolean.FALSE : null;
                 out.add(new Principale_RiportiGuida.Risposta(d, indicata, null));
             }
         }

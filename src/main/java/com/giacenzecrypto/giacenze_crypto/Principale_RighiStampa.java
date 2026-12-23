@@ -105,9 +105,183 @@ public final class Principale_RighiStampa {
     /** Quelle da cui dipendono i redditi finanziari. */
     private static final Set<Principale_RiportiGuida.Tipo> DOMANDE_FIN = Set.of(Principale_RiportiGuida.Tipo.CREDITO_RT111,
             Principale_RiportiGuida.Tipo.COMPENSATO_RT111);
-    /** Quelle da cui dipende il rigo RW8. */
-    private static final Set<Principale_RiportiGuida.Tipo> DOMANDE_RW = Set.of(Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO,
+    /** Quelle sul credito del bollo, da cui dipendono le colonne 2 e 3 del rigo RW8 e quindi anche le altre. */
+    private static final Set<Principale_RiportiGuida.Tipo> DOMANDE_CREDITO_RW = Set.of(Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO,
             Principale_RiportiGuida.Tipo.CREDITO_RW8, Principale_RiportiGuida.Tipo.COMPENSATO_RW8);
+    /** Tutte quelle da cui dipende il rigo RW8: gli acconti lasciano comunque compilate le colonne 2 e 3. */
+    private static final Set<Principale_RiportiGuida.Tipo> DOMANDE_RW = Set.of(Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO,
+            Principale_RiportiGuida.Tipo.CREDITO_RW8, Principale_RiportiGuida.Tipo.COMPENSATO_RW8, Principale_RiportiGuida.Tipo.ACCONTI_BOLLO);
+
+    /**
+     * Le domande da cui dipendono i righi di un quadro, fra quelle che la scheda Le mie dichiarazioni mostra per l'anno. L'imposta da confermare non c'è, perché riguarda la dichiarazione già presentata.
+     */
+    static boolean RiguardaIlQuadro(Dichiarazioni.Famiglia fam, Principale_RiportiGuida.Tipo tipo) {
+        return fam == Dichiarazioni.Famiglia.RW ? DOMANDE_RW.contains(tipo) : fam == Dichiarazioni.Famiglia.RT && (DOMANDE_RT.contains(tipo) || DOMANDE_FIN.contains(tipo));
+    }
+
+    /**
+     * Che cosa manca al quadro T/RT dell'anno perché i suoi righi siano tutti compilati, una frase breve per voce: è l'elenco che la
+     * stampa mette sotto la scritta INCOMPLETA.
+     *
+     * @return vuoto se non manca niente, o se il programma non compila i righi di quell'anno
+     */
+    public static List<String> MancaRT(int anno, Principale_MieDichiarazioni.Dati d) {
+        List<String> out = new ArrayList<>();
+        Principale_MieDichiarazioni.Riquadro r = Principale_Versamenti.AnnoSupportato(anno) ? Riquadro(anno, d) : null;
+        if (r == null || Principale_Versamenti.Scegli(d.elenco(), Dichiarazioni.Famiglia.RT, anno) == null) return out;
+        if (r.attesa() != null) out.add(DaRispondere(r.attesa(), anno));
+        out.addAll(Risposte(r, Dichiarazioni.Famiglia.RT));
+        BigDecimal derivati = Principale_Riporti.DerivatiArchiviati(d.elenco(), anno);
+        if ((derivati == null || derivati.signum() == 0) && Principale_RedditiFinanziari.AnnoCalcolabile(anno)
+                && Positivo(d.Valore(VersamentiF24.CHIAVE_RT111_COL1, anno)) != null && d.Valore(VersamentiF24.CHIAVE_RT111_COL2, anno) == null) {
+            out.add("Quanto del credito sui redditi finanziari è già stato usato con il modello F24, nella scheda Riporti.");
+        }
+        return out;
+    }
+
+    /** Come {@link #MancaRT} per il rigo W8/RW8 del quadro W/RW. */
+    public static List<String> MancaRW(int anno, Principale_MieDichiarazioni.Dati d, Rw8 rw) {
+        List<String> out = new ArrayList<>();
+        if (rw == null || rw.conosciute() == 0 || rw.completo()) return out;
+        Principale_MieDichiarazioni.Riquadro r = Riquadro(anno, d);
+        if (r != null) out.addAll(Risposte(r, Dichiarazioni.Famiglia.RW));
+        if (!out.isEmpty()) return out;
+        if (!rw.Nota(2)) {
+            //Il credito viene dall'anno prima, e quello a sua volta da prima: la causa è la prima domanda sul bollo che si trova risalendo
+            for (int a = anno - 1; a > Principale_Versamenti.ANNO_MINIMO; a--) {
+                Principale_MieDichiarazioni.Riquadro prima = Riquadro(a, d);
+                if (prima != null && Chiede(prima, DOMANDE_RW)) {
+                    out.add(DaRispondere(a, anno));
+                    return out;
+                }
+                //un anno con il suo credito già scritto non dipende da quelli prima, solo dai suoi acconti
+                if (d.Valore(VersamentiF24.CHIAVE_RW8_COL2, a) != null) break;
+            }
+            out.add("Gli acconti del bollo versati per il " + (anno - 1) + ", oppure il credito dell'anno prima riportato nel " + anno
+                    + " (zero se non c'era), nella scheda Versamenti.");
+        } else if (Principale_Versamenti.LeggiDati(anno - 1, null, d.elenco()).rw8Colonna1() == null) {
+            out.add("Il W/RW del " + (anno - 1) + ", da preparare anche se è vuoto: dice quanti acconti del bollo erano dovuti per il " + anno + ".");
+        } else {
+            //ad anno finito c'è la domanda sugli acconti, che chi non li ha versati chiude con una risposta: qui l'anno è ancora in corso
+            out.add("Gli acconti del bollo del " + anno + " (codici 1728 e 1729), che nella scheda Versamenti non risultano tutti versati."
+                    + " Se non li versi, lo puoi dire dal 1° gennaio " + (anno + 1) + " nella scheda Le mie dichiarazioni.");
+        }
+        return out;
+    }
+
+    private static String DaRispondere(int attesa, int anno) {
+        return "Le risposte del " + attesa + " nella scheda Le mie dichiarazioni, da cui dipende il " + anno + ".";
+    }
+
+    private static List<String> Risposte(Principale_MieDichiarazioni.Riquadro r, Dichiarazioni.Famiglia fam) {
+        List<String> out = new ArrayList<>();
+        for (Principale_RiportiGuida.Domanda q : r.domande()) if (RiguardaIlQuadro(fam, q.tipo())) out.add("Una risposta: " + q.titolo() + ".");
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------------ con i righi del 730
+    /**
+     * Le note di {@link #CalcolaRT} con i nomi dei righi del quadro T: il 730 non ha i righi dell'imposta, che si riscontrano nel 730-3.
+     * Fino al 2023 il quadro T non esiste e le note restano quelle del quadro RT.
+     */
+    static List<String> NoteT(Rt rt) {
+        if (rt.anno() <= Principale_Riporti.PRIMO_ANNO_CRIPTO) return rt.note();
+        Principale_Riporti.NomiRighi n = Principale_Riporti.Nomi(rt.anno());
+        String catena = "I righi " + n.rt43() + ", " + n.rt88() + ", " + n.rt89() + ", " + n.rt45() + " e " + n.rt90();
+        List<String> out = new ArrayList<>();
+        for (String x : rt.note()) {
+            boolean conImposta = x.startsWith(catena + " sono compilati") || x.startsWith("I righi RT71-RT74, RT15 e RT111 dei redditi finanziari sono compilati");
+            out.add(x.replace(catena, "I righi T43, T45 e T112")
+                    .replace("I righi RT71-RT74, RT15 e RT111 dei redditi finanziari", "I righi T15 e T111 dei redditi finanziari")
+                    .replace("resta in RT112 colonna 3 e passa in RX21 colonna 2", "si indica in T112 colonna 1")
+                    .replace("resta in colonna 3 e passa in RX20 colonna 2", "si indica in colonna 1")
+                    .replace("le colonne 2 e 3 non sono compilate", "la colonna 2 non è compilata")
+                    .replace("RT111", "T111") + (conImposta ? " L'imposta la calcola il prospetto 730-3." : ""));
+        }
+        return out;
+    }
+
+    /** Le note di {@link #CalcolaRw8} con il rigo W8 del 730, che ha solo le colonne 2, 3 e 4. Vuoto fino al 2023, che non le aveva. */
+    static List<String> NoteW8(Rw8 rw) {
+        if (rw == null || rw.anno() <= Principale_Versamenti.ANNO_MINIMO) return List.of();
+        List<String> out = new ArrayList<>();
+        for (String x : rw.note()) {
+            int formula = x.indexOf(", colonne 5 e 6 dalla formula");
+            if (formula > 0) x = x.substring(0, formula) + ". Le caselle vuote sono a zero.";
+            out.add(x.replace("RW8", "W8").replace("le colonne 2-6 non sono compilate", "le colonne 2, 3 e 4 non sono compilate")
+                    .replace("le colonne 4, 5 e 6 non sono compilate", "la colonna 4 non è compilata"));
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------------ l'impronta dei righi stampati
+    /** Il valore di {@link Dichiarazioni.Dichiarazione#ImprontaRighi} quando le risposte non compilano niente e non manca niente. */
+    static final String NESSUN_RIGO = "0-0";
+
+    /**
+     * Un'impronta di quello che le risposte hanno scritto nei PDF di una dichiarazione: due stampe con gli stessi valori ma con risposte
+     * diverse hanno la stessa {@link Dichiarazioni.Dichiarazione#Impronta()} e questa diversa. Non contiene gli importi. La parte dopo il
+     * trattino è quella del quadro RX, che cambia anche con dati che arrivano dopo la presentazione (il rimborso chiesto si dice
+     * archiviando l'anno dopo).
+     *
+     * @param righi i valori dei righi, {@code null} per una casella vuota
+     * @param manca quello che manca ({@link #MancaRT}, {@link #MancaRW})
+     */
+    private static String Impronta(BigDecimal[] righi, List<String> manca, Rx rx) {
+        List<BigDecimal> diRx = new ArrayList<>();
+        if (rx != null) for (BigDecimal[] r : new BigDecimal[][]{rx.rx20(), rx.rx21(), rx.rx27()}) diRx.addAll(java.util.Arrays.asList(r));
+        return Sommario(java.util.Arrays.asList(righi), manca) + "-" + Sommario(diRx, List.of());
+    }
+
+    /** @return {@code "0"} se non c'è nessun valore e non manca niente, altrimenti il digest */
+    private static String Sommario(List<BigDecimal> valori, List<String> manca) {
+        if (manca.isEmpty() && valori.stream().allMatch(java.util.Objects::isNull)) return "0";
+        StringBuilder sb = new StringBuilder();
+        for (BigDecimal v : valori) sb.append(v == null ? "" : v.stripTrailingZeros().toPlainString()).append('|');
+        for (String m : manca) sb.append(m).append('|');
+        return Dichiarazioni.Sha256(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    static String ImprontaRT(Rt rt, List<String> manca, Rx rx) {
+        return Impronta(new BigDecimal[]{rt.rt43(), rt.rt88(), rt.rt89(), rt.rt45(), rt.rt90(), rt.rt112c1(), rt.rt112c2(), rt.rt112c3(), rt.rt71(),
+            rt.rt72(), rt.rt73(), rt.rt15(), rt.rt74(), rt.rt111c1(), rt.rt111c2(), rt.rt111c3()}, manca, rx);
+    }
+
+    /** La colonna 1 di RW8 non conta: è un totale della dichiarazione e sta già nella sua impronta. */
+    static String ImprontaRW(Rw8 rw, List<String> manca, Rx rx) {
+        BigDecimal[] righi = new BigDecimal[5];
+        for (int c = 2; c <= 6; c++) righi[c - 2] = rw.Colonna(c);
+        return Impronta(righi, manca, rx);
+    }
+
+    /**
+     * I quadri archiviati dell'anno i cui PDF non hanno i righi che le risposte di adesso compilerebbero, perché le risposte sono arrivate
+     * o cambiate dopo. Vale la dichiarazione scelta per l'anno, cioè quella presentata se c'è. Il quadro RX non conta (vedi {@link #Impronta}). Un quadro archiviato da una versione che non
+     * scriveva l'impronta dei righi non c'è: non si può sapere.
+     */
+    public static List<Dichiarazioni.Famiglia> PdfNonAggiornati(int anno, Principale_MieDichiarazioni.Dati d) {
+        List<Dichiarazioni.Famiglia> out = new ArrayList<>();
+        for (Dichiarazioni.Famiglia fam : new Dichiarazioni.Famiglia[]{Dichiarazioni.Famiglia.RT, Dichiarazioni.Famiglia.RW}) {
+            Dichiarazioni.Dichiarazione scelta = Principale_Versamenti.Scegli(d.elenco(), fam, anno);
+            if (scelta == null || scelta.ImprontaRighi.isEmpty()) continue;
+            String adesso;
+            if (fam == Dichiarazioni.Famiglia.RT) {
+                adesso = ImprontaRT(CalcolaRT(anno, d), MancaRT(anno, d), null);
+            } else {
+                Rw8 rw = CalcolaRw8(anno, d);
+                adesso = ImprontaRW(rw, MancaRW(anno, d, rw), null);
+            }
+            //si guarda solo quella scelta, che è quella che la scheda apre: una nuova versione accanto non la rende aggiornata
+            if (!SoloRighi(scelta.ImprontaRighi).equals(SoloRighi(adesso))) out.add(fam);
+        }
+        return out;
+    }
+
+    /** L'impronta senza la parte del quadro RX. */
+    private static String SoloRighi(String impronta) {
+        int t = impronta.indexOf('-');
+        return t < 0 ? impronta : impronta.substring(0, t);
+    }
 
     private static Principale_MieDichiarazioni.Riquadro Riquadro(int anno, Principale_MieDichiarazioni.Dati d) {
         for (Principale_MieDichiarazioni.Riquadro r : Principale_MieDichiarazioni.Esamina(d)) {
@@ -128,8 +302,7 @@ public final class Principale_RighiStampa {
     /**
      * I righi del quadro RT dell'anno.
      *
-     * @param d i dati con la dichiarazione che si sta archiviando e le risposte appena date
-     *          ({@link Principale_MieDichiarazioni#ConBozzaERisposte})
+     * @param d i dati con la dichiarazione che si stampa al posto di quella che la scheda usa ({@link Principale_MieDichiarazioni#ConBozza})
      */
     public static Rt CalcolaRT(int anno, Principale_MieDichiarazioni.Dati d) {
         List<String> note = new ArrayList<>();
@@ -221,11 +394,13 @@ public final class Principale_RighiStampa {
     }
 
     /**
-     * I due acconti del bollo di un anno (1728 e 1729) risultano tutti versati o non dovuti?
+     * I due acconti del bollo di un anno (1728 e 1729) risultano tutti versati o non dovuti, oppure l'utente ha detto che quelli scritti in
+     * Versamenti sono tutti ({@link VersamentiF24#CHIAVE_RW8_ACCONTI})? In quel caso non serve sapere quanti ne erano dovuti.
      *
      * @return {@code null} se sì, altrimenti il motivo per cui le colonne 4-6 di RW8 non si compilano
      */
     static String AccontiNonNoti(int anno, Principale_MieDichiarazioni.Dati d) {
+        if (d.Valore(VersamentiF24.CHIAVE_RW8_ACCONTI, anno) != null) return null;
         Principale_Versamenti.Dati prima = Principale_Versamenti.LeggiDati(anno - 1, d.Valore(VersamentiF24.CHIAVE_RT90, anno - 1), d.elenco());
         if (prima.rw8Colonna1() == null) {
             return "Rigo RW8: le colonne 4, 5 e 6 non sono compilate perché manca il W/RW del " + (anno - 1)
@@ -257,7 +432,7 @@ public final class Principale_RighiStampa {
         }
         Principale_MieDichiarazioni.Riquadro r = Riquadro(anno, d);
         BigDecimal col2 = d.Valore(VersamentiF24.CHIAVE_RW8_COL2, anno), col3 = d.Valore(VersamentiF24.CHIAVE_RW8_COL3, anno);
-        boolean chiede = r == null || Chiede(r, DOMANDE_RW);
+        boolean chiede = r == null || Chiede(r, DOMANDE_CREDITO_RW);
         if (!chiede && col2 == null) {
             //Nessuna domanda e nessuna colonna 2 scritta: o l'anno prima non ha lasciato un credito, e la colonna 2 è zero, o il programma
             //non lo sa, perché dell'anno prima gli manca qualcosa. Lo decide il rigo RW8 di quell'anno
@@ -288,7 +463,8 @@ public final class Principale_RighiStampa {
         BigDecimal risultato = Principale_Versamenti.Rw8Risultato(dati.ConColonneRw8(col2, k3), acconti);
         if (risultato.signum() > 0) c[5] = Positivo(risultato);
         else if (risultato.signum() < 0) c[6] = Positivo(risultato.negate());
-        note.add("Rigo RW8: colonne 2 e 3 dalle risposte date nel programma, colonna 4 dagli acconti scritti nella scheda Versamenti, colonne 5 e 6 dalla formula delle istruzioni (colonna 1 meno colonna 2 più colonna 3 meno colonna 4).");
+        note.add("Rigo RW8: colonne 2 e 3 dalle risposte date nel programma, colonna 4 " + (acconti.signum() == 0 && d.Valore(VersamentiF24.CHIAVE_RW8_ACCONTI, anno) != null
+                ? "vuota perché hai indicato di non aver versato acconti" : "dagli acconti scritti nella scheda Versamenti") + ", colonne 5 e 6 dalla formula delle istruzioni (colonna 1 meno colonna 2 più colonna 3 meno colonna 4).");
         return new Rw8(anno, c, note, 6);
     }
 

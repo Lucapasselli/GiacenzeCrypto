@@ -241,7 +241,7 @@ public final class Principale_RiepilogoCompilazione {
             out.add(Riga("T11 col. 2", "Redditi da derivati, costi e differenziali negativi", derivati.colonna2(), true));
         }
         if (rt != null && rt.finanziari()) {
-            if (anno >= 2025) out.add(Riga("T15", "Credito dell'anno prima usato", rt.rt15(), true));
+            out.add(Riga("T15", "Credito dell'anno prima usato", rt.rt15(), true));
             out.add(Riga("T111 col. 1", "Credito dell'anno prima", rt.rt111c1(), true));
             out.add(Riga("T111 col. 2", "Parte già usata in F24", rt.rt111c2(), true));
         }
@@ -349,7 +349,7 @@ public final class Principale_RiepilogoCompilazione {
 
         List<String> note = new ArrayList<>();
         if (riquadro != null) {
-            for (String m : riquadro.mancanze()) note.add(m.replace("\n", " "));
+            for (Principale_MieDichiarazioni.Mancanza m : riquadro.mancanze()) note.add(m.testo().replace("\n", " "));
             for (Principale_RiportiGuida.Domanda q : riquadro.domande()) note.add("Manca una risposta: " + q.titolo() + ". Si dà con Rispondi nella scheda Le mie dichiarazioni.");
             if (riquadro.attesa() != null) note.add("Prima va completata la dichiarazione del " + riquadro.attesa() + ", da cui questa dipende.");
         }
@@ -446,32 +446,13 @@ public final class Principale_RiepilogoCompilazione {
         }
         List<String> note = new ArrayList<>();
         if (riquadro != null) {
-            for (String m : riquadro.mancanze()) note.add(m.replace("\n", " "));
+            for (Principale_MieDichiarazioni.Mancanza m : riquadro.mancanze()) note.add(m.testo().replace("\n", " "));
             for (Principale_RiportiGuida.Domanda q : riquadro.domande()) note.add("Manca una risposta: " + q.titolo() + ". Si dà con Rispondi nella scheda Le mie dichiarazioni.");
             if (riquadro.attesa() != null) note.add("Prima va completata la dichiarazione del " + riquadro.attesa() + ", da cui questa dipende.");
         }
-        //le note dei righi parlano dei righi del Redditi PF: per il 730 si dicono con i righi T e W8
-        Principale_Riporti.NomiRighi nomi = Principale_Riporti.Nomi(anno);
-        String catenaPf = "I righi " + nomi.rt43() + ", " + nomi.rt88() + ", " + nomi.rt89() + ", " + nomi.rt45() + " e " + nomi.rt90();
-        for (String x : rt.note()) {
-            if (anno > Principale_Riporti.PRIMO_ANNO_CRIPTO) {
-                x = x.replace(catenaPf, "I righi T43 e T45 e l'imposta da riscontrare nel 730-3")
-                        .replace("I righi RT71-RT74, RT15 e RT111 dei redditi finanziari", "I righi T15 e T111 e l'imposta sui redditi finanziari da riscontrare nel 730-3");
-            }
-            note.add(x);
-        }
-        if (rw.Colonna(1) != null && anno > Principale_Versamenti.ANNO_MINIMO) {
-            if (!rw.Nota(2)) {
-                note.add("Rigo W8: le colonne 2, 3 e 4 non sono compilate perché mancano le risposte sul credito del bollo dell'anno prima, nella scheda Le mie dichiarazioni.");
-            } else if (!rw.Nota(4)) {
-                boolean senzaAnnoPrima = Principale_Versamenti.LeggiDati(anno - 1, d.Valore(VersamentiF24.CHIAVE_RT90, anno - 1), d.elenco()).rw8Colonna1() == null;
-                note.add(senzaAnnoPrima
-                        ? "Rigo W8: la colonna 4 non è compilata perché manca il W/RW del " + (anno - 1) + " archiviato, quindi il programma non sa quanti acconti del " + anno + " erano dovuti."
-                        : "Rigo W8: la colonna 4 non è compilata perché nella scheda Versamenti gli acconti del " + anno + " (codici 1728 e 1729) non risultano tutti scritti come versati.");
-            } else {
-                note.add("Rigo W8: colonne 2 e 3 dalle risposte date nel programma, colonna 4 dagli acconti scritti nella scheda Versamenti.");
-            }
-        }
+        //le note dei righi parlano dei righi del Redditi PF: per il 730 si dicono con i righi T e W8, come nei PDF dei quadri
+        note.addAll(Principale_RighiStampa.NoteT(rt));
+        note.addAll(Principale_RighiStampa.NoteW8(rw));
         if (!note.isEmpty()) {
             stampa.AggiungiParagrafoReport("Note", true, 11f);
             for (String n : note) stampa.AggiungiParagrafoReport(n, false, 8f);

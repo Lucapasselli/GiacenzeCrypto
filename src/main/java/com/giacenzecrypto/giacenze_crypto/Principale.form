@@ -4772,9 +4772,7 @@
                               <EmptySpace max="32767" attributes="0"/>
                               <Component id="RW_Bottone_Documentazione" min="-2" max="-2" attributes="0"/>
                               <EmptySpace max="-2" attributes="0"/>
-                              <Component id="RW_Bottone_Stampa" min="-2" pref="184" max="-2" attributes="0"/>
-                              <EmptySpace max="-2" attributes="0"/>
-                              <Component id="jButton2" min="-2" max="-2" attributes="0"/>
+                              <Component id="RW_Bottone_Dichiarazione" min="-2" max="-2" attributes="0"/>
                           </Group>
                       </Group>
                     </DimensionLayout>
@@ -4798,8 +4796,7 @@
                                   <Component id="jLabel7" min="-2" max="-2" attributes="0"/>
                                   <Component id="RW_Label_Definitiva" min="-2" max="-2" attributes="0"/>
                                   <Group type="103" groupAlignment="3" attributes="0">
-                                      <Component id="jButton2" alignment="3" min="-2" max="-2" attributes="0"/>
-                                      <Component id="RW_Bottone_Stampa" alignment="3" min="-2" max="-2" attributes="0"/>
+                                      <Component id="RW_Bottone_Dichiarazione" alignment="3" min="-2" max="-2" attributes="0"/>
                                       <Component id="RW_Bottone_Documentazione" alignment="3" min="-2" max="-2" attributes="0"/>
                                   </Group>
                               </Group>
@@ -5327,28 +5324,16 @@
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RW_Bottone_DocumentazioneActionPerformed"/>
                       </Events>
                     </Component>
-                    <Component class="javax.swing.JButton" name="RW_Bottone_Stampa">
+                    <Component class="javax.swing.JButton" name="RW_Bottone_Dichiarazione">
                       <Properties>
                         <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                          <Image iconType="3" name="/Images/24_PDF.png"/>
+                          <Image iconType="3" name="/Images/24_Documento.png"/>
                         </Property>
-                        <Property name="text" type="java.lang.String" value="Stampa Report PDF"/>
-                        <Property name="toolTipText" type="java.lang.String" value="Genera e archivia insieme i PDF dei quadri W e RW e l&apos;Excel di dettaglio, poi apre il quadro scelto (W o RW)"/>
+                        <Property name="text" type="java.lang.String" value="Vai alla dichiarazione"/>
+                        <Property name="toolTipText" type="java.lang.String" value="Porta alla scheda Le mie dichiarazioni, sull&apos;anno scelto: il T/RT e il W/RW si preparano insieme lì, con PDF, Excel e report"/>
                       </Properties>
                       <Events>
-                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RW_Bottone_StampaActionPerformed"/>
-                      </Events>
-                    </Component>
-                    <Component class="javax.swing.JButton" name="jButton2">
-                      <Properties>
-                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                          <Image iconType="3" name="/Images/24_Tabella.png"/>
-                        </Property>
-                        <Property name="text" type="java.lang.String" value="Crea Excel con i Dettagli"/>
-                        <Property name="toolTipText" type="java.lang.String" value="Genera e archivia insieme l&apos;Excel di dettaglio e i PDF dei quadri W e RW, poi apre l&apos;Excel"/>
-                      </Properties>
-                      <Events>
-                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButton2ActionPerformed"/>
+                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RW_Bottone_DichiarazioneActionPerformed"/>
                       </Events>
                     </Component>
                     <Component class="javax.swing.JLabel" name="RW_Label_SegnalaRicalcolo">
@@ -5399,11 +5384,7 @@
                                   <Group type="102" alignment="0" attributes="0">
                                       <Group type="103" groupAlignment="0" max="-2" attributes="0">
                                           <Component id="RT_Bottone_Documentazione" max="32767" attributes="0"/>
-                                          <Group type="102" attributes="0">
-                                              <Component id="RT_Bottone_Stampa" max="32767" attributes="0"/>
-                                              <EmptySpace max="-2" attributes="0"/>
-                                              <Component id="RT_Bottone_Excel" min="-2" max="-2" attributes="0"/>
-                                          </Group>
+                                          <Component id="RT_Bottone_Dichiarazione" max="32767" attributes="0"/>
                                       </Group>
                                       <EmptySpace max="32767" attributes="0"/>
                                       <Group type="103" groupAlignment="0" attributes="0">
@@ -5435,8 +5416,7 @@
                               </Group>
                               <EmptySpace max="-2" attributes="0"/>
                               <Group type="103" groupAlignment="1" attributes="0">
-                                  <Component id="RT_Bottone_Stampa" min="-2" pref="29" max="-2" attributes="0"/>
-                                  <Component id="RT_Bottone_Excel" min="-2" pref="29" max="-2" attributes="0"/>
+                                  <Component id="RT_Bottone_Dichiarazione" min="-2" pref="29" max="-2" attributes="0"/>
                                   <Component id="RT_Label_Definitiva" min="-2" max="-2" attributes="0"/>
                                   <Component id="RT_Bottone_CorreggiErrori" min="-2" max="-2" attributes="0"/>
                                   <Component id="RT_CheckBox_EscludiAnnoCorrente" min="-2" max="-2" attributes="0"/>
@@ -6183,28 +6163,16 @@
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RT_Bottone_DocumentazioneActionPerformed"/>
                       </Events>
                     </Component>
-                    <Component class="javax.swing.JButton" name="RT_Bottone_Stampa">
+                    <Component class="javax.swing.JButton" name="RT_Bottone_Dichiarazione">
                       <Properties>
                         <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                          <Image iconType="3" name="/Images/24_PDF.png"/>
+                          <Image iconType="3" name="/Images/24_Documento.png"/>
                         </Property>
-                        <Property name="text" type="java.lang.String" value="Stampa Report PDF (periodo selezionato)"/>
-                        <Property name="toolTipText" type="java.lang.String" value="Genera e archivia insieme i PDF dei quadri T e RT e l&apos;Excel di dettaglio dell&apos;anno selezionato, poi apre il quadro scelto (T o RT)"/>
+                        <Property name="text" type="java.lang.String" value="Vai alla dichiarazione"/>
+                        <Property name="toolTipText" type="java.lang.String" value="Porta alla scheda Le mie dichiarazioni, sull&apos;anno del rigo selezionato: il T/RT e il W/RW si preparano insieme lì, con PDF, Excel e report"/>
                       </Properties>
                       <Events>
-                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RT_Bottone_StampaActionPerformed"/>
-                      </Events>
-                    </Component>
-                    <Component class="javax.swing.JButton" name="RT_Bottone_Excel">
-                      <Properties>
-                        <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                          <Image iconType="3" name="/Images/24_Tabella.png"/>
-                        </Property>
-                        <Property name="text" type="java.lang.String" value="Crea Excel con i Dettagli"/>
-                        <Property name="toolTipText" type="java.lang.String" value="Genera e archivia insieme l&apos;Excel di dettaglio e i PDF dei quadri T e RT dell&apos;anno selezionato, poi apre l&apos;Excel"/>
-                      </Properties>
-                      <Events>
-                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RT_Bottone_ExcelActionPerformed"/>
+                        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="RT_Bottone_DichiarazioneActionPerformed"/>
                       </Events>
                     </Component>
                     <Component class="javax.swing.JButton" name="RT_Bottone_CorreggiErrori">

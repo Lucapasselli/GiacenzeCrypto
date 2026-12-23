@@ -289,14 +289,16 @@ class Principale_RiportiGuidaTest {
     }
 
     @Test
-    void laGuidaDelWrwSenzaArchivioNonHaDomande() {
-        //nell'archivio di prova non ci sono W/RW: non c'è credito da chiedere
-        Dichiarazioni.Dichiarazione rw = rt("2025", "0", false, "x");
-        rw.Fam = Dichiarazioni.Famiglia.RW;
-        assertTrue(Principale_RiportiGuida.EsaminaRw(rw).Vuoto());
-        //e un T/RT non è un W/RW
-        assertTrue(Principale_RiportiGuida.EsaminaRw(rt("2025", "0", false, "x")).Vuoto());
-        assertTrue(Principale_RiportiGuida.EsaminaRw(null).Vuoto());
+    void laPerditaDiUnAnnoPrimaDel2023SiChiedeFuoriDalleSezioni() {
+        Principale_MieDichiarazioni.Dati dati = new Principale_MieDichiarazioni.Dati(List.of(), List.of(), List.of(), (k, a) -> null, List.of(),
+                java.time.LocalDate.of(2026, 12, 23));
+        assertEquals(List.of(Principale_RiportiGuida.Tipo.PERDITA),
+                tipi(Principale_RiportiGuida.DomandeAnnoVecchio(dati, rt("2022", "-1000", false, "2023-05-01 10:00:00"))));
+        assertTrue(Principale_RiportiGuida.DomandeAnnoVecchio(dati, rt("2022", "1000", false, "2023-05-01 10:00:00")).isEmpty());
+    }
+
+    private static List<Principale_RiportiGuida.Tipo> tipi(List<Principale_RiportiGuida.Domanda> domande) {
+        return domande.stream().map(Principale_RiportiGuida.Domanda::tipo).toList();
     }
 
     // ------------------------------------------------------------------------------------------ la bozza è quella dell'anno
@@ -542,6 +544,19 @@ class Principale_RiportiGuidaTest {
         assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RX27_COL4, 2024));
         assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL2, 2025));
         assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL3, 2025), "senza credito non c'è una parte già usata");
+    }
+
+    @Test
+    void laRispostaSugliAccontiSiScriveESiToglie() {
+        Principale_RiportiGuida.Domanda q = new Principale_RiportiGuida.Domanda(Principale_RiportiGuida.Tipo.ACCONTI_BOLLO, 2025, null, BigDecimal.ZERO, null, "t", "testo");
+        assertTrue(Principale_RiportiGuida.Applica(List.of(new Principale_RiportiGuida.Risposta(q, null, null))));
+        assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_ACCONTI, 2025), "rimandata: non si scrive");
+        assertTrue(Principale_RiportiGuida.Applica(List.of(new Principale_RiportiGuida.Risposta(q, Boolean.TRUE, null))));
+        assertNotNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_ACCONTI, 2025));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(new Principale_RiportiGuida.Risposta(q, Boolean.TRUE, null))));
+        assertNotNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_ACCONTI, 2025));
+        assertTrue(Principale_RiportiGuida.Correggi(List.of(new Principale_RiportiGuida.Risposta(q, null, null))));
+        assertNull(VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_ACCONTI, 2025), "tolta: la domanda si rifà");
     }
 
     @Test

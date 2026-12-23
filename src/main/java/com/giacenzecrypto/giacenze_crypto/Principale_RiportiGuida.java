@@ -11,12 +11,13 @@ import java.util.List;
  *
  * <p>Si chiede solo quello che manca e che serve:
  * <ul>
- * <li>la perdita dell'anno che si archivia, se sarà indicata in dichiarazione (da quello dipende se si riporta);</li>
+ * <li>la perdita dell'anno, se sarà indicata in dichiarazione (da quello dipende se si riporta);</li>
  * <li>una minusvalenza di un anno prima che avrebbe plusvalenze su cui usarla ma non è ancora segnata come indicata;</li>
  * <li>la parte dell'eccedenza dell'anno prima chiesta a rimborso nel rigo RX21 colonna 4, quando l'RT45 non è stato scritto.</li>
  * </ul>
- * Non si chiede niente che non cambi un valore (RT44, RT42, gli altri redditi finanziari, gli importi compensati in F24: il quadro RT non
- * ha dove usarli). Una risposta data non si richiede più. La guida scrive solo nelle tabelle dei riporti e nei valori dichiarati, mai nei
+ * A queste {@link Principale_MieDichiarazioni} aggiunge il credito che viene da una dichiarazione che il programma non ha e la parte già usata con
+ * il modello F24. Non si chiede niente che non cambi un valore (RT44, RT42, gli altri redditi finanziari). Una risposta data non si
+ * richiede più. La guida scrive solo nelle tabelle dei riporti e nei valori dichiarati, mai nei
  * totali, nelle opzioni o nel manifest della dichiarazione, che restano quelli della tabella.
  */
 public final class Principale_RiportiGuida {
@@ -47,6 +48,11 @@ public final class Principale_RiportiGuida {
         COMPENSATO_RT111(VersamentiF24.CHIAVE_RT111_COL2, SpiegazioniRighi.Voce.RT111_COL2),
         /** La parte del credito sulle plusvalenze già usata con il modello F24 (RT112 colonna 2, solo per il 2024). */
         COMPENSATO_RT112(VersamentiF24.CHIAVE_RT112_COL2, SpiegazioniRighi.Voce.RT112_COL2),
+        /**
+         * Gli acconti del bollo scritti in Versamenti sono tutti quelli versati (RW8 colonna 4)? Risponde {@code indicata}, e
+         * {@code credito} è la somma già scritta. Non è una domanda «importo»: gli acconti si scrivono uno per uno in Versamenti.
+         */
+        ACCONTI_BOLLO((String) null, (String) null),
         /** L'imposta sulle plusvalenze della dichiarazione (RT90), con la proposta calcolata. */
         IMPOSTA_RT90(VersamentiF24.CHIAVE_RT90, SpiegazioniRighi.Voce.RT90),
         /** L'imposta sui redditi finanziari della dichiarazione (RT74), con la proposta calcolata. */
@@ -108,7 +114,7 @@ public final class Principale_RiportiGuida {
     }
 
     /**
-     * La risposta a una domanda: {@code indicata} per perdita e conferma ({@code null} = deciderà dopo, non si scrive niente),
+     * La risposta a una domanda: {@code indicata} per perdita, conferma e acconti del bollo ({@code null} = deciderà dopo, non si scrive niente),
      * {@code rimborso} per l'eccedenza ({@code null} = non risponde).
      */
     public record Risposta(Domanda domanda, Boolean indicata, BigDecimal rimborso) {
@@ -123,16 +129,6 @@ public final class Principale_RiportiGuida {
             out.add(d);
         }
         return out;
-    }
-
-    /** Le domande per la bozza che sta per essere archiviata, con i dati dell'utente letti dal database. */
-    public static Esito Esamina(Dichiarazioni.Dichiarazione bozza) {
-        int anno = AnnoDi(bozza);
-        if (anno < 0) return new Esito(anno, List.of());
-        return Esamina(anno, bozza, Dichiarazioni.Elenco(), RiportiFiscali.LeggiMinusvalenze(), RiportiFiscali.LeggiUtilizzi(),
-                VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT45, anno),
-                VersamentiF24.LeggiEccedenzaRt45(anno - 1),
-                VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RX21_COL4, anno - 1));
     }
 
     private static int AnnoDi(Dichiarazioni.Dichiarazione bozza) {
@@ -229,45 +225,6 @@ public final class Principale_RiportiGuida {
                 + "con il modello F24 è quella della colonna 3 e non si toglie qui.");
     }
 
-    /** Le domande per il W/RW che si sta per archiviare, con i dati dell'utente letti dal database. */
-    public static Esito EsaminaRw(Dichiarazioni.Dichiarazione bozza) {
-        int anno;
-        try {
-            anno = bozza == null || bozza.Fam != Dichiarazioni.Famiglia.RW ? -1 : Integer.parseInt(bozza.Anno.trim());
-        } catch (NumberFormatException e) {
-            anno = -1;
-        }
-        List<Domanda> domande = new ArrayList<>();
-        if (anno < 0) return new Esito(anno, domande);
-        Domanda d = DomandaRimborsoBollo(anno, VersamentiF24.Leggi(),
-                Principale_Versamenti.LeggiDati(anno - 1, VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RT90, anno - 1)),
-                VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RW8_COL2, anno), VersamentiF24.LeggiDichiarato(VersamentiF24.CHIAVE_RX27_COL4, anno - 1));
-        if (d != null) domande.add(d);
-        return new Esito(anno, domande);
-    }
-
-    /**
-     * Le domande sul bollo prima di archiviare un W/RW: se non c'è niente da chiedere non mostra niente.
-     *
-     * @return le risposte da scrivere dopo l'archiviazione, {@code null} se non ce ne sono
-     */
-    public static List<Risposta> ChiediPrimaDiArchiviareRw(java.awt.Window owner, Dichiarazioni.Dichiarazione bozza) {
-        Esito e = EsaminaRw(bozza);
-        if (e.Vuoto()) return null;
-        return GUI_RiportiGuida.Chiedi(owner, "Bollo del " + e.anno(),
-                "Prima di archiviare il W/RW " + e.anno() + " manca un dato sul credito del bollo dell'anno prima. "
-                + "La risposta si scrive nella scheda Versamenti solo se l'archiviazione riesce, e non cambia i valori della dichiarazione.",
-                e.domande(), "Salva e archivia");
-    }
-
-    /** Scrive le risposte date prima di archiviare un W/RW, dopo che l'archiviazione è riuscita. */
-    public static void ScriviDopoArchiviazioneRw(java.awt.Window owner, List<Risposta> risposte) {
-        if (risposte != null && !Applica(risposte)) {
-            Messaggi.WarningMessage("Versamenti", "Una risposta sul bollo non si è potuta scrivere.",
-                    "Si può correggere nella scheda Versamenti.", owner);
-        }
-    }
-
     /**
      * Controlla la parte chiesta a rimborso scritta dall'utente.
      *
@@ -307,6 +264,10 @@ public final class Principale_RiportiGuida {
                     Principale_Riporti.Minusvalenza scritta = new Principale_Riporti.Minusvalenza(m.id(), m.gruppo(), m.origine(), m.realizzata(),
                             m.riportabile(), r.indicata(), r.indicata() ? m.provenienza() : Principale_Riporti.PROVENIENZA_RISPOSTA, m.nota());
                     if (RiportiFiscali.ScriviMinusvalenza(scritta) < 0) ok = false;
+                }
+                case ACCONTI_BOLLO -> {
+                    if (!Boolean.TRUE.equals(r.indicata())) break;
+                    if (!VersamentiF24.ScriviDichiarato(VersamentiF24.CHIAVE_RW8_ACCONTI, d.anno(), BigDecimal.ONE)) ok = false;
                 }
                 case CREDITO_RT45, CREDITO_RW8, COMPENSATO_RW8, CREDITO_RT111, COMPENSATO_RT111, COMPENSATO_RT112, IMPOSTA_RT90, IMPOSTA_RT74 -> {
                     if (r.rimborso() == null) break;
@@ -396,6 +357,9 @@ public final class Principale_RiportiGuida {
                 String provenienza = r.indicata() != null && !si ? Principale_Riporti.PROVENIENZA_RISPOSTA : Principale_Riporti.PROVENIENZA_DICHIARAZIONE;
                 if (RiportiFiscali.ScriviMinusvalenza(new Principale_Riporti.Minusvalenza(m.id(), m.gruppo(), m.origine(), m.realizzata(),
                         m.riportabile(), si, provenienza, m.nota())) < 0) ok = false;
+            } else if (d.tipo() == Tipo.ACCONTI_BOLLO) {
+                if (Boolean.TRUE.equals(r.indicata())) date.add(r);
+                else if (!VersamentiF24.ScriviDichiarato(VersamentiF24.CHIAVE_RW8_ACCONTI, d.anno(), null)) ok = false;
             } else if (r.rimborso() != null) {
                 date.add(r);
             } else if (d.tipo().Rimborso()) {
@@ -455,45 +419,14 @@ public final class Principale_RiportiGuida {
     }
 
     /**
-     * Le domande sui riporti prima di archiviare un T/RT: se non c'è niente da chiedere non mostra niente.
-     *
-     * @return le risposte da scrivere dopo l'archiviazione, {@code null} se non ce ne sono (niente da chiedere o «continua senza salvare»)
+     * Le domande sul T/RT di un anno che la scheda Le mie dichiarazioni non mostra con i suoi numeri, prima del 2023: se una perdita è stata
+     * indicata nella dichiarazione, e le minusvalenze da confermare che l'anno può usare.
      */
-    public static List<Risposta> ChiediPrimaDiArchiviare(java.awt.Window owner, Dichiarazioni.Dichiarazione bozza) {
-        Esito e = Esamina(bozza);
-        if (e.Vuoto()) return null;
-        return GUI_RiportiGuida.Chiedi(owner, "Riporti del " + e.anno(),
-                "Prima di archiviare il T/RT " + e.anno() + " mancano dei dati sui riporti delle minusvalenze e dell'eccedenza d'imposta. "
-                + "Le risposte si scrivono nella scheda Riporti solo se l'archiviazione riesce, e non cambiano i valori della dichiarazione.",
-                e.domande(), "Salva e archivia");
-    }
-
-    /**
-     * Scrive le risposte dopo l'archiviazione e, se le minusvalenze dell'anno hanno un uso da registrare, lo chiede.
-     *
-     * @param risposte quelle di {@link #ChiediPrimaDiArchiviare}, {@code null} se non ce ne sono
-     */
-    public static void ScriviDopoArchiviazione(java.awt.Window owner, Dichiarazioni.Dichiarazione bozza, List<Risposta> risposte) {
-        int anno = AnnoDi(bozza);
-        if (anno < 0) return;
-        if (risposte != null && !Applica(risposte)) {
-            Messaggi.WarningMessage("Riporti", "Una risposta sui riporti non si è potuta scrivere.",
-                    "Il resto è stato scritto. Le altre si possono correggere nella scheda Riporti.", owner);
-        }
-        List<Principale_Riporti.Utilizzo> uso = UsoProposto(anno, bozza, Dichiarazioni.Elenco(), RiportiFiscali.LeggiMinusvalenze(), RiportiFiscali.LeggiUtilizzi());
-        if (uso.isEmpty() || Totale(uso).signum() <= 0) return;
-        AppDialog.DialogResult r = AppDialog.builder(owner).windowTitle("Uso delle minusvalenze").bodyTitle("Uso delle minusvalenze nel " + anno)
-                .showTitleInBody(true).theme().type(AppDialog.DialogType.INFO).message("")
-                .details("Nel " + anno + " la scheda Riporti propone di usare " + Due(Totale(uso)) + " euro di minusvalenze di anni prima."
-                        + "<br>Registrandolo, quella parte si toglie da quello che resta da usare negli anni dopo."
-                        + "<br>Non registrandolo, i residui degli anni dopo restano come sono adesso.")
-                .action(AppDialog.DialogAction.builder("no", "Non registrare").role(AppDialog.ActionRole.SECONDARY).build())
-                .action(AppDialog.DialogAction.builder("si", "Registra l'uso").role(AppDialog.ActionRole.PRIMARY).build())
-                .showDialog();
-        if (r == null || !r.isAction("si")) return;
-        if (!RiportiFiscali.SostituisciUtilizzi(anno, uso)) {
-            Messaggi.WarningMessage("Riporti", "L'uso non si è potuto registrare.", "Quello di prima è rimasto. Si può registrare dalla scheda Riporti.", owner);
-        }
+    static List<Domanda> DomandeAnnoVecchio(Principale_MieDichiarazioni.Dati d, Dichiarazioni.Dichiarazione rt) {
+        int anno = AnnoDi(rt);
+        if (anno < 0) return List.of();
+        return Esamina(anno, rt, d.elenco(), d.minus(), d.utilizzi(), d.Valore(VersamentiF24.CHIAVE_RT45, anno), d.EccedenzaRt45(anno - 1),
+                d.Valore(VersamentiF24.CHIAVE_RX21_COL4, anno - 1)).domande();
     }
 
     /** L'importo per i testi, in formato italiano come lo mostrano le schede. */

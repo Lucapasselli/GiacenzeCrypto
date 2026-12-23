@@ -27,6 +27,18 @@ public class Principale_QuadroRW {
     }
 
     /**
+     * Gli anni da aggiungere all'elenco della scheda RW/W, che nel {@code .form} si ferma a un anno fisso: quelli chiusi dopo. L'anno in
+     * corso non c'è, perché il quadro si valorizza ai prezzi del 31 dicembre, che non esistono ancora.
+     *
+     * @param Ultimo l'ultimo anno già nell'elenco
+     */
+    static List<String> AnniDaAggiungere(int Ultimo, int AnnoInCorso) {
+        List<String> anni = new ArrayList<>();
+        for (int a = Ultimo + 1; a < AnnoInCorso; a++) anni.add(String.valueOf(a));
+        return anni;
+    }
+
+    /**
      * I righi CRYPTO del quadro.
      *
      * @param ListePerGruppo  gruppo → righe di dettaglio del motore. <b>Modificata</b>: nei tratti col bollo

@@ -155,6 +155,7 @@ class Principale_MieDichiarazioniTest {
         dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2025, "0");
         dichiara(VersamentiF24.CHIAVE_RT45, 2025, "0");
         dichiara(VersamentiF24.CHIAVE_RT90, 2025, "1690");
+        dichiara(VersamentiF24.CHIAVE_RW8_ACCONTI, 2025, "1");
         Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
         assertTrue(r.domande().isEmpty());
         assertEquals(Principale_MieDichiarazioni.Stato.DA_VERSARE, r.stato());
@@ -176,6 +177,54 @@ class Principale_MieDichiarazioniTest {
         archivio.clear();
         rw(2023, "300");
         assertFalse(chiede(riquadro(2023), Principale_RiportiGuida.Tipo.CREDITO_RW8), "il 2023 è il primo anno del bollo");
+    }
+
+    @Test
+    void chiNonHaVersatoGliAccontiDelBolloLoDice() {
+        rt(2025, "6500");
+        rw(2024, "300");
+        rw(2025, "320");
+        dichiara(VersamentiF24.CHIAVE_RT45, 2025, "0");
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2024, "0");
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2025, "0");
+        Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
+        Principale_RiportiGuida.Domanda q = r.domande().stream().filter(x -> x.tipo() == Principale_RiportiGuida.Tipo.ACCONTI_BOLLO).findFirst().orElseThrow();
+        assertTrue(q.testo().contains("non risultano acconti"), q.testo());
+        assertEquals("Non li ho versati", GUI_RiportiGuida.SceltaAcconti(q));
+        //riguarda solo il bollo: l'imposta sulle plusvalenze si conferma lo stesso e l'anno dopo non aspetta
+        assertTrue(chiede(r, Principale_RiportiGuida.Tipo.IMPOSTA_RT90));
+        assertTrue(chiede(riquadro(2024), Principale_RiportiGuida.Tipo.ACCONTI_BOLLO));
+        assertTrue(r.attesa() == null);
+
+        //versato solo il primo dei due: la domanda è se ce ne sono altri
+        versamenti.add(new Principale_Versamenti.Versamento(1, "1728", 2025, LocalDate.of(2025, 6, 30), d("120"), "", 0));
+        q = riquadro(2025).domande().stream().filter(x -> x.tipo() == Principale_RiportiGuida.Tipo.ACCONTI_BOLLO).findFirst().orElseThrow();
+        assertTrue(q.testo().contains("120") && q.testo().contains("altri"), q.testo());
+        assertEquals("Non ne ho versati altri", GUI_RiportiGuida.SceltaAcconti(q));
+
+        //la risposta chiude la domanda e si ritrova fra quelle date
+        dichiara(VersamentiF24.CHIAVE_RW8_ACCONTI, 2025, "1");
+        r = riquadro(2025);
+        assertFalse(chiede(r, Principale_RiportiGuida.Tipo.ACCONTI_BOLLO));
+        assertTrue(r.date().domande().stream().anyMatch(x -> x.tipo() == Principale_RiportiGuida.Tipo.ACCONTI_BOLLO));
+        //con tutti e due versati non c'è niente da chiedere
+        dichiarati.remove(VersamentiF24.CHIAVE_RW8_ACCONTI + "|2025");
+        versamenti.add(new Principale_Versamenti.Versamento(2, "1729", 2025, LocalDate.of(2025, 12, 1), d("180"), "", 0));
+        assertFalse(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.ACCONTI_BOLLO));
+    }
+
+    @Test
+    void gliAccontiSiChiedonoSoloAdAnnoFinito() {
+        rw(2025, "320");
+        dichiara(VersamentiF24.CHIAVE_RW8_COL2, 2025, "0");
+        Principale_MieDichiarazioni.Dati inCorso = new Principale_MieDichiarazioni.Dati(archivio, minus, utilizzi, (k, a) -> dichiarati.get(k + "|" + a), versamenti,
+                LocalDate.of(2025, 12, 23));
+        assertTrue(Principale_MieDichiarazioni.Esamina(inCorso).get(0).domande().isEmpty(), "si possono ancora versare");
+        assertTrue(chiede(riquadro(2025), Principale_RiportiGuida.Tipo.ACCONTI_BOLLO));
+        //il 2023 aveva solo le colonne 1 e 5
+        archivio.clear();
+        rw(2023, "300");
+        assertFalse(chiede(riquadro(2023), Principale_RiportiGuida.Tipo.ACCONTI_BOLLO));
     }
 
     @Test
@@ -225,8 +274,17 @@ class Principale_MieDichiarazioniTest {
         Principale_MieDichiarazioni.Riquadro r = riquadro(2025);
         String t = Principale_MieDichiarazioni.Riassunto(r);
         assertTrue(t.startsWith("Da completare."), t);
-        assertTrue(t.contains("Manca una dichiarazione archiviata"), t);
+        assertTrue(t.contains("Manca il W/RW."), t);
         assertFalse(t.contains(";"));
+    }
+
+    @Test
+    void ilRiassuntoDiceQualeDichiarazioneManca() {
+        rw(2023, "100");
+        rt(2025, "6500");
+        assertTrue(Principale_MieDichiarazioni.Riassunto(riquadro(2023)).contains("Manca il T/RT."));
+        assertEquals("Il T/RT e il W/RW del 2024 sono ancora da preparare.", Principale_MieDichiarazioni.Riassunto(riquadro(2024)));
+        assertTrue(Principale_MieDichiarazioni.Riassunto(riquadro(2025)).contains("Manca il W/RW."));
     }
 
     @Test
@@ -434,5 +492,18 @@ class Principale_MieDichiarazioniTest {
             for (Principale_RiportiGuida.Domanda q : r.date().domande()) assertFalse(q.testo().contains(";"), q.testo());
         }
         assertEquals(2, riquadro(2025).date().diverse().size());
+    }
+
+    @Test
+    void gliAnniDaPreparareSiVedonoSenzaCambiareGliAltri() {
+        rt(2024, "9000");
+        rw(2024, "100");
+        List<Principale_MieDichiarazioni.Riquadro> soli = Principale_MieDichiarazioni.Esamina(dati());
+        List<Principale_MieDichiarazioni.Riquadro> tutti = Principale_MieDichiarazioni.ConAnniDaPreparare(dati(), List.of(2021, 2022, 2023, 2024, 2025, 2026));
+        //2021 e 2022 stanno nella loro sezione, per il 2026 non ci sono ancora i moduli
+        assertEquals(List.of(2023, 2024, 2025), tutti.stream().map(Principale_MieDichiarazioni.Riquadro::anno).toList());
+        assertEquals(Principale_MieDichiarazioni.Stato.MANCA_DICHIARAZIONE, tutti.get(0).stato());
+        assertEquals(soli.get(0), tutti.get(1), "gli anni vuoti non cambiano quelli che ci sono");
+        assertEquals(Principale_MieDichiarazioni.Stato.MANCA_DICHIARAZIONE, tutti.get(2).stato());
     }
 }

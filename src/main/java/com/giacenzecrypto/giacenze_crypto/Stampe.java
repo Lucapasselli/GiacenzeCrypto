@@ -739,6 +739,19 @@ public class Stampe {
              setPara(writer.getDirectContent(), new Phrase(Vendite,font), 273+doc.leftMargin(), psosizioneVeriticale+645);
              //Valore dei Costi relativi alle Vendite
              setPara(writer.getDirectContent(), new Phrase(Costo,font), 415+doc.leftMargin(), psosizioneVeriticale+645);
+             //Righi compilati con le risposte, solo per l'anno di questo modulo: l'immagine è la pagina del 730/2025 scalata al 95% della
+             //larghezza, quindi le posizioni vengono dal PDF di quel modello (pdftotext -bbox) con la stessa scala, come in AggiungiRT
+             Principale_RighiStampa.Rt righi = RighiRT(Anno);
+             if (righi != null && righi.anno() == 2024) {
+                 float k = LarghezzaPagina * 0.95f / 595.276f;
+                 float x3 = doc.leftMargin() + k * 470.3f - 1.2f, x4 = doc.leftMargin() + k * 549.5f - 1.2f;
+                 ScriviAllineatoADestra(righi.rt43(), x4, psosizioneVeriticale + k * (841.89f - 118.2f) + 1f);
+                 ScriviAllineatoADestra(righi.rt45(), x4, psosizioneVeriticale + k * (841.89f - 166.2f) + 1f);
+                 ScriviAllineatoADestra(righi.rt111c1(), x3, psosizioneVeriticale + k * (841.89f - 334.2f) + 1f);
+                 ScriviAllineatoADestra(righi.rt111c2(), x4, psosizioneVeriticale + k * (841.89f - 334.2f) + 1f);
+                 ScriviAllineatoADestra(righi.rt112c1(), x3, psosizioneVeriticale + k * (841.89f - 358.2f) + 1f);
+                 ScriviAllineatoADestra(righi.rt112c2(), x4, psosizioneVeriticale + k * (841.89f - 358.2f) + 1f);
+             }
              
              NotaDelModulo("Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze, psosizioneVeriticale+120, Segnalazioni, psosizioneVeriticale+100, 50);
              
@@ -812,6 +825,15 @@ public class Stampe {
              setPara(writer.getDirectContent(), new Phrase(Vendite,font), 299+doc.leftMargin(), psosizioneVeriticale+630);
              //Valore dei Costi relativi alle Vendite
              setPara(writer.getDirectContent(), new Phrase(Costo,font), 376+doc.leftMargin(), psosizioneVeriticale+630);
+             //Righi compilati con le risposte (posizioni dal modulo, misurate con pdftotext -bbox). T112 di questo modulo ha solo la colonna 1
+             Principale_RighiStampa.Rt righi = RighiRT(Anno);
+             if (righi != null) {
+                 ScriviSuModulo(righi.rt43(), 549.5f, 154.2f);
+                 ScriviSuModulo(righi.rt45(), 549.5f, 202.2f);
+                 ScriviSuModulo(righi.rt111c1(), 470.3f, 370.2f);
+                 ScriviSuModulo(righi.rt111c2(), 549.5f, 370.2f);
+                 ScriviSuModulo(righi.rt112c1(), 470.3f, 394.2f);
+             }
              
              NotaDelModulo("Plusvalenze Cripto-Attività anno "+Anno+" : € "+Plusvalenze, psosizioneVeriticale+120, Segnalazioni, psosizioneVeriticale+100, 50);
              
@@ -1232,6 +1254,7 @@ public class Stampe {
             List<String> titolo = SuRighe(Quadro, bfBold, 40, utile);
             float alto = 46 * (titolo.size() - 1);
             Testo(cb, "REPORT PER LA COMPILAZIONE", bfRegular, 9.5f, VERDE_SCURO, 70, H - 330 + alto, Element.ALIGN_LEFT, 3f);
+            if (!cornice.Mancano.isEmpty()) MancanzeInCopertina(cb, 70, H - 160, H - 312 + alto, W - 140);
             for (int i = 0; i < titolo.size(); i++) {
                 Testo(cb, titolo.get(i), bfBold, 40, NERO, 70, H - 382 + alto - 46 * i, Element.ALIGN_LEFT, 0f);
             }
@@ -1343,6 +1366,80 @@ public class Stampe {
         if (Valore == null) return;
         ColumnText.showTextAligned(writer.getDirectContent(), Element.ALIGN_RIGHT,
                 new Phrase(Importo(Valore), new Font(Font.HELVETICA, 8, Font.NORMAL)), x, y, 0);
+    }
+
+    /**
+     * Il rigo W8 del quadro W (sezione IV del 730/2025 e del 730/2026, la striscia {@code QuadroW8_2024.png} ritagliata dal modello) con le
+     * colonne 2, 3 e 4, da aggiungere in una pagina di testo. Il modello del 2023 aveva solo la colonna 7: lì non si usa.
+     *
+     * <p>Se l'immagine non si può leggere i valori escono come testo.
+     */
+    public void AggiungiRigoW8(String Immagine, Principale_RighiStampa.Rw8 Righi) {
+        try {
+            com.lowagie.text.Image striscia = com.lowagie.text.Image.getInstance(Immagine);
+            float larghezza = doc.getPageSize().getWidth() - doc.rightMargin() - doc.leftMargin();
+            striscia.scalePercent(larghezza / striscia.getWidth() * 100);
+            striscia.setSpacingAfter(0);
+            doc.add(striscia);
+            float yFondo = writer.getVerticalPosition(false);
+            //La striscia va da 28 a 568 punti del modello, con il fondo a 713,5: le caselle sono quelle misurate con pdftotext -bbox
+            float k = larghezza / 540f;
+            float[] xVirgola = {129.6f, 244.8f, 360.0f};
+            for (int c = 2; c <= 4; c++) {
+                ScriviAllineatoADestra(Righi.Colonna(c), doc.leftMargin() + k * (xVirgola[c - 2] - 28f) - 1.2f, yFondo + k * (713.5f - 711.2f) + 2f);
+            }
+        } catch (IOException | RuntimeException ex) {
+            Logger.getLogger(Stampe.class.getName()).log(Level.SEVERE, null, ex);
+            StringBuilder testo = new StringBuilder("Il rigo W8 non è stampato sul modulo: il file " + new java.io.File(Immagine).getName()
+                    + " della cartella Immagini manca o non si legge.\n");
+            for (int c = 2; c <= 4; c++) {
+                if (Righi.Colonna(c) != null) testo.append("W8, colonna ").append(c).append(": ").append(Importo(Righi.Colonna(c))).append(" euro\n");
+            }
+            doc.add(new Paragraph(testo.toString(), new Font(Font.HELVETICA, 10, Font.NORMAL)));
+        }
+    }
+
+    /**
+     * Segna il report come incompleto: la copertina porta «INCOMPLETA» con l'elenco di quello che manca, e ogni pagina dopo ha la stessa
+     * parola nella testata e nella filigrana. Va chiamata dopo {@link #AttivaVesteGrafica} e prima della copertina.
+     *
+     * @param Mancano una frase breve per ogni dato che manca, vuoto se il report è completo
+     */
+    public void ImpostaMancanze(List<String> Mancano) {
+        if (cornice != null) cornice.Mancano = Mancano == null ? List.of() : List.copyOf(Mancano);
+    }
+
+    /** Il riquadro della copertina di un report incompleto, nello spazio bianco sopra il titolo. */
+    private void MancanzeInCopertina(PdfContentByte cb, float x, float alto, float basso, float larghezza) throws DocumentException {
+        //ColumnText scarta in silenzio quello che non entra: si mettono tante voci quante ne stanno, e l'ultima riga conta le altre
+        for (int voci = cornice.Mancano.size(); voci >= 0; voci--) {
+            ColumnText ct = new ColumnText(cb);
+            ct.setText(TestoMancanze(cornice.Mancano, voci));
+            ct.setLeading(12.5f);
+            ct.setSimpleColumn(x, basso, x + larghezza, alto);
+            if (voci > 0 && ColumnText.hasMoreText(ct.go(true))) continue;
+            ct = new ColumnText(cb);
+            ct.setText(TestoMancanze(cornice.Mancano, voci));
+            ct.setLeading(12.5f);
+            ct.setSimpleColumn(x, basso, x + larghezza, alto);
+            ct.go();
+            return;
+        }
+    }
+
+    private static Phrase TestoMancanze(List<String> mancano, int voci) {
+        Phrase testo = new Phrase();
+        testo.add(new com.lowagie.text.Chunk("INCOMPLETA\n", new Font(bfBold, 20, Font.NORMAL, ROSSO_ERRORE)));
+        testo.add(new com.lowagie.text.Chunk("Al momento della stampa mancavano questi dati:\n", new Font(bfBold, 8.5f, Font.NORMAL, GRIGIO_TESTO)));
+        for (int i = 0; i < voci; i++) {
+            testo.add(new com.lowagie.text.Chunk("- " + mancano.get(i) + "\n", new Font(bfRegular, 8.5f, Font.NORMAL, GRIGIO_TESTO)));
+        }
+        if (voci < mancano.size()) {
+            testo.add(new com.lowagie.text.Chunk("- altri dati che mancano: " + (mancano.size() - voci) + "\n", new Font(bfRegular, 8.5f, Font.NORMAL, GRIGIO_TESTO)));
+        }
+        testo.add(new com.lowagie.text.Chunk("Completali nella scheda Le mie dichiarazioni: finché non la segni come presentata, questo PDF si aggiorna.",
+                new Font(bfRegular, 8.5f, Font.NORMAL, GRIGIO_TESTO)));
+        return testo;
     }
 
     /**
@@ -1532,6 +1629,8 @@ public class Stampe {
                 ScriviValore(Derivati.colonna1(), 290, y0 + 503.5f);
                 ScriviValore(Derivati.colonna2(), 443, y0 + 503.5f);
             }
+            //T15, il credito dell'anno prima usato: stessa posizione nei due modelli
+            if (RighiRT != null) ScriviSuModulo(RighiRT.rt15(), 549.5f, 334.2f);
             //Anche questa pagina arriva in fondo: nota in alto, sopra il riquadro del codice fiscale
             NotaSopraIlModulo(Segnalazioni, y0 + 735);
         } catch (IOException | RuntimeException ex) {
@@ -1869,6 +1968,8 @@ public class Stampe {
         String Contribuente = "";
         boolean ModuloATuttaPagina = false;
         int PaginaCopertina = 0;
+        /** Quello che manca al report ({@link Stampe#ImpostaMancanze}), vuoto se è completo. */
+        List<String> Mancano = List.of();
         /** Margini delle pagine (sinistro, destro, alto, basso): quelli predefiniti del documento, su cui sono misurati i moduli. */
         float[] Margini = {36, 36, 36, 36};
 
@@ -1927,7 +2028,15 @@ public class Stampe {
             sopra.beginText();
             sopra.setFontAndSize(bfBold, 58);
             sopra.setColorFill(VERDE);
-            sopra.showTextAligned(Element.ALIGN_CENTER, "GIACENZE CRYPTO", W / 2, H / 2, 55);
+            if (!Mancano.isEmpty()) {
+                //più visibile del nome del programma, ma sempre abbastanza chiara da leggerci sotto le cifre
+                PdfGState rosso = new PdfGState();
+                rosso.setFillOpacity(0.09f);
+                sopra.setGState(rosso);
+                sopra.setColorFill(ROSSO_ERRORE);
+                sopra.setFontAndSize(bfBold, 88);
+            }
+            sopra.showTextAligned(Element.ALIGN_CENTER, Mancano.isEmpty() ? "GIACENZE CRYPTO" : "INCOMPLETA", W / 2, H / 2, 55);
             sopra.endText();
             sopra.restoreState();
         }
@@ -1944,6 +2053,7 @@ public class Stampe {
                 }
             }
             Testo(cb, "GIACENZE CRYPTO", bfBold, 7.5f, GRIGIO_TESTO, 66, H - 33, Element.ALIGN_LEFT, 2.5f);
+            if (!Mancano.isEmpty()) Testo(cb, "INCOMPLETA, vedi la copertina", bfBold, 7.5f, ROSSO_ERRORE, 180, H - 33, Element.ALIGN_LEFT, 0f);
             Testo(cb, Contesto, bfRegular, 7.5f, GRIGIO_TENUE, W - 36, H - 33, Element.ALIGN_RIGHT, 0f);
             Linea(cb, 46, H - 44, W - 36, H - 44, VERDE, 0.7f);
         }

@@ -109,8 +109,15 @@ abstract class PannelloASezioni extends JPanel {
             SezioneEspandibile s = PerChiave.get(DaMostrare);
             DaMostrare = null;
             //dopo la disposizione: prima le sezioni non hanno ancora una posizione
-            if (s != null) SwingUtilities.invokeLater(() -> s.scrollRectToVisible(new Rectangle(0, 0, s.getWidth(), Math.max(1, s.getHeight()))));
+            if (s != null) SwingUtilities.invokeLater(() -> MostraDallAlto(s));
         }
+    }
+
+    /** Porta a vista la sezione partendo dall'intestazione: di una più alta della finestra si vede l'inizio, non il mezzo. */
+    private static void MostraDallAlto(SezioneEspandibile s) {
+        java.awt.Container vista = SwingUtilities.getAncestorOfClass(javax.swing.JViewport.class, s);
+        int alta = vista == null ? s.getHeight() : Math.min(s.getHeight(), vista.getHeight());
+        s.scrollRectToVisible(new Rectangle(0, 0, s.getWidth(), Math.max(1, alta)));
     }
 
     /** Un componente nell'elenco, con lo spazio sopra se non è il primo. */

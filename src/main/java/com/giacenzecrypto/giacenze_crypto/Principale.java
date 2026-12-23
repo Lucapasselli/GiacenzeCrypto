@@ -449,6 +449,7 @@ private static final long serialVersionUID = 3L;
         //resta ferma per tutta la sua durata. Il peso della fase serve a farla ripartire nel punto giusto.
         SplashAvvio.fase(SplashAvvio.Fase.INTERFACCIA);
         initComponents();
+        RW_AggiungiAnni();
         //Il riquadro della plusvalenza si clicca: apre il dialogo con le plusvalenze divise per aliquota (26% e 33%)
         //e le somme di vendite e costi di ciascun gruppo. Dopo initComponents, quindi non lo tocca il generatore.
         TransazioniCrypto_Text_Plusvalenza.setToolTipText("Clicca per vedere le plusvalenze divise per aliquota (26% e 33%)");
@@ -596,15 +597,37 @@ private static final long serialVersionUID = 3L;
                 anno -> {
                     Dichiarazioni_Riporti_Pannello.ImpostaAnno(anno);
                     SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Riporti_Pannello);
+                },
+                new GUI_MieDichiarazioni_Pannello.Calcolo() {
+                    @Override
+                    public boolean Prepara(int Anno, boolean NuovaVersione) {
+                        return Dichiarazione_Prepara(Anno, NuovaVersione);
+                    }
+
+                    @Override
+                    public String ImprontaDati(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia Fam, String Anno) {
+                        return Dichiarazione_ImprontaDati(Fam, Anno);
+                    }
+
+                    @Override
+                    public void ApriCalcolo(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia Fam, int Anno) {
+                        Dichiarazione_VaiAlCalcolo(Fam, Anno);
+                    }
+
+                    @Override
+                    public void ApriArchivio() {
+                        Dichiarazioni_ApriArchivio();
+                    }
                 });
-        Dichiarazioni_TabbedPane.insertTab("Le mie dichiarazioni", null, Dichiarazioni_MieDichiarazioni_Pannello, null,
-                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello) + 1);
+        //La prima, e quella che si apre: è da qui che si prepara la dichiarazione, le altre servono a guardare e a correggere
+        Dichiarazioni_TabbedPane.insertTab("Le mie dichiarazioni", null, Dichiarazioni_MieDichiarazioni_Pannello, null, 0);
+        Dichiarazioni_TabbedPane.setSelectedIndex(0);
         Dichiarazioni_Versamenti_Pannello = new GUI_Versamenti_Pannello(anno -> {
             Dichiarazioni_Riporti_Pannello.ImpostaAnno(anno);
             SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Riporti_Pannello);
         });
         Dichiarazioni_TabbedPane.insertTab("Versamenti", null, Dichiarazioni_Versamenti_Pannello, null,
-                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_MieDichiarazioni_Pannello) + 1);
+                SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello) + 1);
         //Dichiarazioni, scheda "Riporti" (scritta a mano, informativa): le minusvalenze cripto da riportare per quattro anni e il loro uso
         //(18/12/2026). Legge le dichiarazioni archiviate, non scrive nulla nei movimenti né nelle dichiarazioni
         Dichiarazioni_Riporti_Pannello = new GUI_Riporti_Pannello(anno -> {
@@ -1162,8 +1185,7 @@ private static final long serialVersionUID = 3L;
         jLabel13 = new javax.swing.JLabel();
         RW_Text_IC = new javax.swing.JTextField();
         RW_Bottone_Documentazione = new javax.swing.JButton();
-        RW_Bottone_Stampa = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
+        RW_Bottone_Dichiarazione = new javax.swing.JButton();
         RW_Label_SegnalaRicalcolo = new javax.swing.JLabel();
         RW_Label_Definitiva = new javax.swing.JLabel();
         RT = new javax.swing.JPanel();
@@ -1193,8 +1215,7 @@ private static final long serialVersionUID = 3L;
         RT_Label_Avviso = new javax.swing.JLabel();
         RT_Label_Definitiva = new javax.swing.JLabel();
         RT_Bottone_Documentazione = new javax.swing.JButton();
-        RT_Bottone_Stampa = new javax.swing.JButton();
-        RT_Bottone_Excel = new javax.swing.JButton();
+        RT_Bottone_Dichiarazione = new javax.swing.JButton();
         RT_Bottone_CorreggiErrori = new javax.swing.JButton();
         RT_CheckBox_EscludiAnnoCorrente = new javax.swing.JCheckBox();
         ISEE = new javax.swing.JPanel();
@@ -4604,21 +4625,12 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        RW_Bottone_Stampa.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_PDF.png"))); // NOI18N
-        RW_Bottone_Stampa.setText("Stampa Report PDF");
-        RW_Bottone_Stampa.setToolTipText("Genera e archivia insieme i PDF dei quadri W e RW e l'Excel di dettaglio, poi apre il quadro scelto (W o RW)");
-        RW_Bottone_Stampa.addActionListener(new java.awt.event.ActionListener() {
+        RW_Bottone_Dichiarazione.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Documento.png"))); // NOI18N
+        RW_Bottone_Dichiarazione.setText("Vai alla dichiarazione");
+        RW_Bottone_Dichiarazione.setToolTipText("Porta alla scheda Le mie dichiarazioni, sull'anno scelto: il T/RT e il W/RW si preparano insieme lì, con PDF, Excel e report");
+        RW_Bottone_Dichiarazione.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                RW_Bottone_StampaActionPerformed(evt);
-            }
-        });
-
-        jButton2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Tabella.png"))); // NOI18N
-        jButton2.setText("Crea Excel con i Dettagli");
-        jButton2.setToolTipText("Genera e archivia insieme l'Excel di dettaglio e i PDF dei quadri W e RW, poi apre l'Excel");
-        jButton2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton2ActionPerformed(evt);
+                RW_Bottone_DichiarazioneActionPerformed(evt);
             }
         });
 
@@ -4683,9 +4695,7 @@ private static final long serialVersionUID = 3L;
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(RW_Bottone_Documentazione)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(RW_Bottone_Stampa, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jButton2))
+                .addComponent(RW_Bottone_Dichiarazione))
         );
         RWLayout.setVerticalGroup(
             RWLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -4704,8 +4714,7 @@ private static final long serialVersionUID = 3L;
                     .addComponent(jLabel7)
                     .addComponent(RW_Label_Definitiva)
                     .addGroup(RWLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jButton2)
-                        .addComponent(RW_Bottone_Stampa)
+                        .addComponent(RW_Bottone_Dichiarazione)
                         .addComponent(RW_Bottone_Documentazione)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 207, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -5097,21 +5106,12 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        RT_Bottone_Stampa.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_PDF.png"))); // NOI18N
-        RT_Bottone_Stampa.setText("Stampa Report PDF (periodo selezionato)");
-        RT_Bottone_Stampa.setToolTipText("Genera e archivia insieme i PDF dei quadri T e RT e l'Excel di dettaglio dell'anno selezionato, poi apre il quadro scelto (T o RT)");
-        RT_Bottone_Stampa.addActionListener(new java.awt.event.ActionListener() {
+        RT_Bottone_Dichiarazione.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Documento.png"))); // NOI18N
+        RT_Bottone_Dichiarazione.setText("Vai alla dichiarazione");
+        RT_Bottone_Dichiarazione.setToolTipText("Porta alla scheda Le mie dichiarazioni, sull'anno del rigo selezionato: il T/RT e il W/RW si preparano insieme lì, con PDF, Excel e report");
+        RT_Bottone_Dichiarazione.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                RT_Bottone_StampaActionPerformed(evt);
-            }
-        });
-
-        RT_Bottone_Excel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Tabella.png"))); // NOI18N
-        RT_Bottone_Excel.setText("Crea Excel con i Dettagli");
-        RT_Bottone_Excel.setToolTipText("Genera e archivia insieme l'Excel di dettaglio e i PDF dei quadri T e RT dell'anno selezionato, poi apre l'Excel");
-        RT_Bottone_Excel.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                RT_Bottone_ExcelActionPerformed(evt);
+                RT_Bottone_DichiarazioneActionPerformed(evt);
             }
         });
 
@@ -5143,10 +5143,7 @@ private static final long serialVersionUID = 3L;
                     .addGroup(RTLayout.createSequentialGroup()
                         .addGroup(RTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(RT_Bottone_Documentazione, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addGroup(RTLayout.createSequentialGroup()
-                                .addComponent(RT_Bottone_Stampa, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(RT_Bottone_Excel)))
+                            .addComponent(RT_Bottone_Dichiarazione, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addGroup(RTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(RT_Label_Avviso, javax.swing.GroupLayout.PREFERRED_SIZE, 795, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -5169,8 +5166,7 @@ private static final long serialVersionUID = 3L;
                     .addComponent(RT_Bottone_Documentazione))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(RTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(RT_Bottone_Stampa, javax.swing.GroupLayout.PREFERRED_SIZE, 29, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(RT_Bottone_Excel, javax.swing.GroupLayout.PREFERRED_SIZE, 29, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(RT_Bottone_Dichiarazione, javax.swing.GroupLayout.PREFERRED_SIZE, 29, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(RT_Label_Definitiva)
                     .addComponent(RT_Bottone_CorreggiErrori)
                     .addComponent(RT_CheckBox_EscludiAnnoCorrente))
@@ -10981,12 +10977,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private GUI_Giustificativi_Pannello Dichiarazioni_Giustificativi_Pannello;
     //Scheda "Versamenti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei giustificativi
     private GUI_MieDichiarazioni_Pannello Dichiarazioni_MieDichiarazioni_Pannello;
-    //I righi che i PDF dei quadri compilano con le risposte (Principale_RighiStampa), calcolati prima dell'archiviazione e validi solo
-    //mentre si scrivono i PDF di quella archiviazione: null fuori da lì
-    private Principale_RighiStampa.Rt RT_RighiStampa;
-    private Principale_RighiStampa.Rx RT_RxStampa;
-    private Principale_RighiStampa.Rw8 RW_RighiStampa;
-    private Principale_RighiStampa.Rx RW_RxStampa;
     private GUI_Versamenti_Pannello Dichiarazioni_Versamenti_Pannello;
     //Scheda "Riporti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei versamenti
     private GUI_Riporti_Pannello Dichiarazioni_Riporti_Pannello;
@@ -14306,160 +14296,205 @@ if (result.isAction("delete-all")) {
 
     
     /**
-     * Genera e archivia la dichiarazione W/RW dell'anno selezionato: {@code Quadro_W_<anno>.pdf},
-     * {@code Quadro_RW_<anno>.pdf} e {@code Dettaglio_RW_<anno>.xlsx}, tutti dallo stesso calcolo, in una
-     * cartella di {@code Dichiarazioni/} (vedi {@link Principale_Dichiarazioni#Genera}). La chiamano sia
-     * "Stampa Report" sia "Excel": cambia solo il file aperto alla fine.
+     * Prepara la dichiarazione di un anno dalla scheda «Le mie dichiarazioni»: calcola il T/RT e il W/RW e li archivia insieme
+     * ({@link Principale_DichiarazioneAnno#Prepara}). È l'unico punto da cui nascono i quadri: le schede RT e RW servono a guardare i
+     * numeri e a correggere gli errori.
      *
-     * <p>Tutti i dialoghi (quadro vuoto, derivati, Stato estero mancante) stanno qui, prima di aprire
-     * qualsiasi file: chi scrive i file non deve potersi fermare a metà lasciando un PDF che sembra buono.
+     * <p>Tutto quello che c'è da dire sui numeri (errori, Stato estero, derivati, anni prima del 2023) sta in un dialogo solo, dopo il
+     * calcolo e prima di scrivere: da lì si può andare a correggere. I dati che mancano per i crediti si chiedono dopo, nella sezione
+     * dell'anno, e i PDF si riscrivono con le risposte.
      *
-     * @param ApriExcel {@code true} per aprire alla fine l'Excel, {@code false} il PDF del quadro RW
+     * @param NuovaVersione {@code true} per rifare anche i quadri già segnati come presentati, che restano nell'archivio come sono
+     * @return {@code true} se è stato archiviato almeno un quadro
      */
-    private void RW_GeneraDichiarazione(boolean ApriExcel) {
-        //Quadro mai calcolato, o non piu' allineato a movimenti e opzioni: si ricalcola, altrimenti i file
-        //archiviati non corrisponderebbero ai dati. Conta il model e non la vista.
-        if (RW_Tabella.getModel().getRowCount() == 0 || RW_Label_SegnalaRicalcolo.isVisible()) {
-            RW_CalcolaRW();
-            if (!RW_ElaborazioneCompletata) {
-                return;
-            }
-        }
-        if (RW_Tabella.getModel().getRowCount() == 0) {
-            AppDialog.DialogResult result = AppDialog.builder(this)
-                    .windowTitle("Quadro RW vuoto")
-                    .bodyTitle("Archiviare un report vuoto?")
-                    .showTitleInBody(true)
-                    .theme()
-                    .type(AppDialog.DialogType.INFO)
-                    .message("Non ci sono movimenti da stampare.")
-                    .details("""
-                    Puoi proseguire comunque.
+    private boolean Dichiarazione_Prepara(int Anno, boolean NuovaVersione) {
+        String AnnoS = String.valueOf(Anno);
+        java.util.List<Dichiarazioni.Dichiarazione> elenco = com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Elenco();
+        com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia RT_FAM = com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia.RT,
+                RW_FAM = com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia.RW;
+        boolean conRT = NuovaVersione || !Dichiarazione_Presentata(elenco, RT_FAM, Anno);
+        boolean conRW = NuovaVersione || !Dichiarazione_Presentata(elenco, RW_FAM, Anno);
 
-                    Verranno generati e archiviati i report vuoti insieme alle istruzioni di compilazione.
-                    """)
-                    .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                            .role(AppDialog.ActionRole.SECONDARY)
-                            .build())
-                    .action(AppDialog.DialogAction.builder("print-empty-rw", "Prosegui comunque")
-                            .role(AppDialog.ActionRole.PRIMARY)
-                            .build())
-                    .showDialog();
-            if (result == null || !result.isAction("print-empty-rw")) {
-                return;
-            }
+        //Prima del 2023 il programma non chiede il modello: i quadri di allora si mostrano tutti
+        if (Anno >= Principale_Versamenti.ANNO_MINIMO && Principale_DichiarazioneAnno.Modello(Anno) == null
+                && Principale_DichiarazioneAnno.ChiediModello(Anno, this) == null) {
+            return false;
         }
-        String AnnoDiCompetenza=RW_Anno_ComboBox.getSelectedItem().toString();
-
-        //Si generano sempre tutti e due i quadri: la scelta riguarda solo quale PDF aprire alla fine
-        boolean apriW = false;
-        if (!ApriExcel) {
-            int quadro = Dichiarazioni_ScegliQuadroDaAprire("W", "RW",
-                    "- Quadro W : per chi presenta il Modello 730.\n- Quadro RW : per chi presenta il Modello Redditi Persone Fisiche.");
-            if (quadro < 0) {
-                return;
-            }
-            apriW = quadro == 0;
+        Dichiarazioni.DocumentiDiOrigine documenti = Principale_Dichiarazioni.RaccogliDocumenti(AnnoS);
+        int scelta = Principale_Dichiarazioni.ScegliDocumenti(documenti, AnnoS, Principale_DichiarazioneAnno.SceltaDocumentiDiPrima(elenco, AnnoS), this);
+        if (scelta < 0) {
+            return false;
         }
 
-            //Movimenti su derivati (Derivati.DaSegnalare): il quadro non ha una voce per i contratti, e quelli non classificati
-            //li conta come cripto-attivita'. Solo un avviso, la stampa prosegue e porta il testo completo in una pagina dedicata.
-            String AvvisoDerivati = Derivati.MessaggioAvviso(AnnoDiCompetenza);
-            if (!AvvisoDerivati.isEmpty()) {
-                AppDialog.builder(this)
-                        .windowTitle("Avviso fiscale")
-                        .bodyTitle("Movimenti su strumenti derivati")
-                        .showTitleInBody(true)
-                        .theme()
-                        .type(AppDialog.DialogType.WARNING)
-                        .message(Mappa_RW_Derivati.isEmpty() ? "Nel quadro W/RW non ci sono righi con codice 9."
-                                : "I contratti derivati sono in un rigo con codice 9 per exchange, i movimenti su derivati non classificati restano fra le cripto-attività.")
-                        .details(AvvisoDerivati)
-                        .action(AppDialog.DialogAction.builder("ok", "Ho capito")
-                                .role(AppDialog.ActionRole.PRIMARY).build())
-                        .showDialog();
-            }
-
-            //Punto 4 : avviso se la parte FIAT e' inclusa ma manca il codice Stato estero su qualche rigo.
-            if (RW_Opzioni_CheckBox_FiatInRW.isSelected()) {
-                java.util.List<String> fiatSenzaStato = new java.util.ArrayList<>();
-                int nrFiat = RW_Tabella.getModel().getRowCount();
-                for (int i = 0; i < nrFiat; i++) {
-                    if (!"FIAT".equalsIgnoreCase(RW_FiatNaturaRiga(i))) continue;
-                    String vinz = RW_Tabella.getModel().getValueAt(i, 1).toString();
-                    String vfnz = RW_Tabella.getModel().getValueAt(i, 2).toString();
-                    boolean zero = new BigDecimal(vinz).setScale(0, RoundingMode.HALF_UP).signum() == 0
-                                && new BigDecimal(vfnz).setScale(0, RoundingMode.HALF_UP).signum() == 0;
-                    if (zero) continue;
-                    Object st = RW_Tabella.getModel().getValueAt(i, 9);
-                    if (st == null || st.toString().trim().isEmpty())
-                        fiatSenzaStato.add(RW_Tabella.getModel().getValueAt(i, 0).toString());
+        java.util.List<String> daCorreggere = new java.util.ArrayList<>(), daSapere = new java.util.ArrayList<>();
+        java.util.List<Principale_DichiarazioneAnno.Quadro> quadri = new java.util.ArrayList<>();
+        com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia[] conErrori = new com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia[1];
+        Funzioni_ControllaEmoneyMancanti();
+        if (conRT) {
+            Principale_Dichiarazioni.BloccoStampa blocco = Principale_Dichiarazioni.RT_BloccoStampa(Anno, Year.now().getValue());
+            if (blocco != null) {
+                daSapere.add("Il T/RT non viene preparato. " + blocco.testo());
+            } else {
+                RT_CalcolaRT();
+                if (APlus == null) {
+                    return false;
                 }
-                if (!fiatSenzaStato.isEmpty()) {
-                    AppDialog.DialogResult avvisoStato = AppDialog.builder(this)
-                            .windowTitle("Stato estero mancante")
-                            .bodyTitle("Parte FIAT senza Stato estero")
-                            .showTitleInBody(true)
-                            .theme()
-                            .type(AppDialog.DialogType.WARNING)
-                            .message("Per alcuni gruppi wallet la parte FIAT non ha il codice Stato estero impostato.")
-                            .details("Gruppi interessati:\n\n" + String.join("\n", fiatSenzaStato)
-                                    + "\n\nLo Stato estero si imposta nei periodi di detenzione del gruppo wallet.\n"
-                                    + "Nel report i righi interessati sono comunque evidenziati.")
-                            .action(AppDialog.DialogAction.builder("annulla", "Annulla")
-                                    .role(AppDialog.ActionRole.SECONDARY)
-                                    .build())
-                            .action(AppDialog.DialogAction.builder("continua", "Stampa comunque")
-                                    .role(AppDialog.ActionRole.PRIMARY)
-                                    .build())
-                            .showDialog();
-                    if (avvisoStato == null || !avvisoStato.isAction("continua")) {
-                        return;
-                    }
+                int rigo = RT_RigoAnno(AnnoS);
+                if (rigo < 0) {
+                    daSapere.add("Il T/RT non viene preparato, perché il calcolo non ha un rigo per il " + Anno + ".");
+                } else {
+                    quadri.add(RT_PreparaQuadro(rigo, daCorreggere, daSapere));
+                    if (!daCorreggere.isEmpty()) conErrori[0] = RT_FAM;
                 }
             }
-
-        //W e RW si generano sempre tutti e due: sono la stessa dichiarazione per il 730 e per Redditi PF,
-        //e averli entrambi evita che la definitiva archiviata sia quella del modello sbagliato
-        Dichiarazioni.Dichiarazione bozza = RW_BozzaDichiarazione(AnnoDiCompetenza);
-        //Il dato sul credito del bollo dell'anno prima che il programma non puo' avere si chiede prima e si scrive solo se l'archiviazione riesce
-        java.util.List<Principale_RiportiGuida.Risposta> risposteBollo = Principale_RiportiGuida.ChiediPrimaDiArchiviareRw(this, bozza);
-        //Le colonne 2-6 di RW8 e il rigo RX27 che il PDF del RW compila con le risposte, comprese quelle appena date
-        try {
-            int annoStampa = Integer.parseInt(AnnoDiCompetenza);
-            Principale_MieDichiarazioni.Dati datiStampa = Principale_MieDichiarazioni.ConBozzaERisposte(
-                    Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now()), bozza, risposteBollo);
-            RW_RighiStampa = Principale_RighiStampa.CalcolaRw8(annoStampa, datiStampa);
-            RW_RxStampa = Principale_RighiStampa.CalcolaRx(annoStampa, datiStampa, null, RW_RighiStampa);
-        } catch (RuntimeException ex) {
-            LoggerGC.ScriviErrore(ex);
-            RW_RighiStampa = null;
-            RW_RxStampa = null;
         }
-        String fileW = "Quadro_W_" + AnnoDiCompetenza + ".pdf";
-        String fileRW = "Quadro_RW_" + AnnoDiCompetenza + ".pdf";
-        String fileExcel = "Dettaglio_RW_" + AnnoDiCompetenza + ".xlsx";
-        String fileReport = Principale_ReportHtml_Dati.NomeFile(bozza);
-        Dichiarazioni.Dichiarazione archiviataRW = Principale_Dichiarazioni.Genera(bozza, java.util.List.of(fileW, fileRW, fileExcel), java.util.List.of(fileReport), cartella -> {
-            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-            RW_ScriviPdf(new File(cartella, fileW).getPath(), true);
-            RW_ScriviPdf(new File(cartella, fileRW).getPath(), false);
+        if (conRW) {
+            if (!RW_SelezionaAnno(AnnoS)) {
+                daSapere.add("Il W/RW non viene preparato, perché la scheda RW/W non ha l'anno " + Anno + ".");
+            } else {
+                RW_CalcolaRW();
+                if (!RW_ElaborazioneCompletata) {
+                    return false;
+                }
+                quadri.add(RW_PreparaQuadro(AnnoS, daCorreggere, daSapere));
+                if (conErrori[0] == null && !daCorreggere.isEmpty()) conErrori[0] = RW_FAM;
+            }
+        }
+        String avvisoDerivati = quadri.isEmpty() ? "" : Derivati.MessaggioAvviso(AnnoS);
+        if (!avvisoDerivati.isEmpty()) daSapere.add(avvisoDerivati);
+        if (quadri.isEmpty()) {
+            Messaggi.WarningMessage("Dichiarazione " + Anno, "Non c'è nessun quadro da preparare.<br><br>" + String.join("<br><br>", daSapere), this);
+            return false;
+        }
+        String esito = Principale_DichiarazioneAnno.Conferma(Anno, daCorreggere, daSapere, this);
+        if (esito.equals(Principale_DichiarazioneAnno.CORREGGI)) {
+            Dichiarazione_VaiAlCalcolo(conErrori[0], Anno);
+        }
+        if (!esito.equals(Principale_DichiarazioneAnno.PROSEGUI)) {
+            return false;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        java.util.List<Dichiarazioni.Dichiarazione> fatte = Principale_DichiarazioneAnno.Prepara(quadri, documenti, scelta, this);
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        ArchivioDichiarazioni_Aggiorna();
+        return !fatte.isEmpty();
+    }
+
+    /** @return {@code true} se il quadro dell'anno è già segnato come presentato */
+    private static boolean Dichiarazione_Presentata(java.util.List<Dichiarazioni.Dichiarazione> Elenco, com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia Fam, int Anno) {
+        Dichiarazioni.Dichiarazione d = Principale_Versamenti.Scegli(Elenco, Fam, Anno);
+        return d != null && d.Definitiva;
+    }
+
+    /** Apre la scheda RT o RW sull'anno, con il quadro calcolato: è lì che si vedono e si correggono gli errori. */
+    private void Dichiarazione_VaiAlCalcolo(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia Fam, int Anno) {
+        String AnnoS = String.valueOf(Anno);
+        if (Fam == com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia.RT) {
+            SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, RT);
+            int rigo = RT_RigoAnno(AnnoS);
+            int vista = rigo < 0 ? -1 : RT_Tabella_Principale.convertRowIndexToView(rigo);
+            if (vista >= 0) {
+                RT_Tabella_Principale.setRowSelectionInterval(vista, vista);
+            }
+        } else {
+            RW_SelezionaAnno(AnnoS);
+            SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, RW);
+        }
+    }
+
+    /** Porta alla sezione dell'anno in «Le mie dichiarazioni». */
+    private void Dichiarazione_Mostra(String Anno) {
+        if (Integer.parseInt(Anno.trim()) >= Year.now().getValue()) {
+            Messaggi.InfoMessage("Dichiarazione " + Anno, "La dichiarazione del " + Anno + " si prepara dal 1° gennaio " + (Integer.parseInt(Anno.trim()) + 1)
+                    + ".<br>Fino ad allora l'anno è in corso e i suoi numeri cambiano a ogni calcolo.", this);
+            return;
+        }
+        SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_MieDichiarazioni_Pannello);
+        Dichiarazioni_MieDichiarazioni_Pannello.MostraAnno(Integer.parseInt(Anno.trim()));
+    }
+
+    /** L'impronta dei dati da cui nasce il quadro dell'anno, con le opzioni di adesso ({@link Principale_DichiarazioneAnno#ImprontaDati}). */
+    private String Dichiarazione_ImprontaDati(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia Fam, String Anno) {
+        Map<String, String> o = new java.util.LinkedHashMap<>();
+        if (Fam == com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia.RT) {
+            RT_OpzioniArchivio(o, Anno);
+            //Nel manifest la soglia c'è solo quando azzera l'anno, e per saperlo bisogna calcolare: qui basta che l'opzione sia accesa
+            o.put("Soglia", String.valueOf(Principale_RT_Soglia.attiva()));
+        } else {
+            RW_OpzioniArchivio(o, Anno);
+        }
+        return Principale_DichiarazioneAnno.ImprontaDati(Integer.parseInt(Anno.trim()), MappaCryptoWallet.values(), o);
+    }
+
+    /** Allunga l'elenco degli anni della scheda RW/W fino all'ultimo chiuso: anche col programma lasciato aperto a cavallo di Capodanno. */
+    private void RW_AggiungiAnni() {
+        int ultimo = Integer.parseInt(RW_Anno_ComboBox.getItemAt(RW_Anno_ComboBox.getItemCount() - 1));
+        Principale_QuadroRW.AnniDaAggiungere(ultimo, Year.now().getValue()).forEach(RW_Anno_ComboBox::addItem);
+    }
+
+    /**
+     * Mette la scheda RW/W sull'anno, svuotandola se mostrava i righi di un altro.
+     *
+     * @return {@code false} se l'anno non è fra quelli della scheda
+     */
+    private boolean RW_SelezionaAnno(String Anno) {
+        RW_AggiungiAnni();
+        if (Anno.equals(RW_Anno_ComboBox.getSelectedItem())) {
+            return true;
+        }
+        for (int i = 0; i < RW_Anno_ComboBox.getItemCount(); i++) {
+            if (Anno.equals(RW_Anno_ComboBox.getItemAt(i))) {
+                RW_SvuotaQuadro();
+                RW_Anno_ComboBox.setSelectedIndex(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Il W/RW appena calcolato, pronto da archiviare. W e RW si generano sempre tutti e due: sono la stessa dichiarazione per il 730 e per i
+     * Redditi PF.
+     *
+     * @param DaCorreggere si aggiungono gli errori del quadro, che conviene correggere prima
+     * @param DaSapere     si aggiunge quello che non è un errore
+     */
+    private Principale_DichiarazioneAnno.Quadro RW_PreparaQuadro(String Anno, java.util.List<String> DaCorreggere, java.util.List<String> DaSapere) {
+        Dichiarazioni.Dichiarazione bozza = RW_BozzaDichiarazione(Anno);
+        bozza.Fotografia = RW_Fotografa(Anno).Json();
+        bozza.ImprontaDati = Dichiarazione_ImprontaDati(bozza.Fam, Anno);
+        if (!bozza.Errori.isEmpty()) {
+            DaCorreggere.add("Il W/RW ha dei righi con errori, per movimenti senza prezzo o non classificati.");
+        }
+        javax.swing.table.TableModel m = RW_Tabella.getModel();
+        if (m.getRowCount() == 0) {
+            DaSapere.add("Nel " + Anno + " non risultano righi per il W/RW: il quadro esce vuoto.");
+        }
+        //La parte FIAT è nel quadro ma manca il codice dello Stato estero su qualche rigo
+        if (RW_Opzioni_CheckBox_FiatInRW.isSelected()) {
+            java.util.List<String> senzaStato = new java.util.ArrayList<>();
+            for (int i = 0; i < m.getRowCount(); i++) {
+                if (!"FIAT".equalsIgnoreCase(RW_FiatNaturaRiga(i))) continue;
+                boolean zero = Dichiarazioni_Numero(m.getValueAt(i, 1)).setScale(0, RoundingMode.HALF_UP).signum() == 0
+                        && Dichiarazioni_Numero(m.getValueAt(i, 2)).setScale(0, RoundingMode.HALF_UP).signum() == 0;
+                if (!zero && Dichiarazioni_Testo(m.getValueAt(i, 9)).isEmpty()) senzaStato.add(Dichiarazioni_Testo(m.getValueAt(i, 0)));
+            }
+            if (!senzaStato.isEmpty()) {
+                DaCorreggere.add("Nel W/RW la parte FIAT di questi gruppi wallet non ha lo Stato estero: " + org.jsoup.nodes.Entities.escape(String.join(", ", senzaStato))
+                        + ".<br>Si imposta nei periodi di detenzione del gruppo wallet.");
+            }
+        }
+        return new Principale_DichiarazioneAnno.Quadro(bozza, cartella -> {
             try {
-                Map<String, List<String[]>> fotografia = AnnoDiCompetenza.equals(RW_FotografiaAnno) && RW_FotografiaGiacenze != null
-                        ? RW_FotografiaGiacenze : Funzioni.RW_GiacenzeInizioFineAnno(AnnoDiCompetenza);
-                Principale_Dichiarazioni.RW_CreaExcel(RW_Tabella.getModel(), AnnoDiCompetenza, new File(cartella, fileExcel), fotografia);
+                Map<String, List<String[]>> giacenze = Anno.equals(RW_FotografiaAnno) && RW_FotografiaGiacenze != null
+                        ? RW_FotografiaGiacenze : Funzioni.RW_GiacenzeInizioFineAnno(Anno);
+                Principale_Dichiarazioni.RW_CreaExcel(RW_Tabella.getModel(), Anno,
+                        new File(cartella, Principale_DichiarazioneAnno.NomeExcel(bozza.Fam, Anno)), giacenze);
             } catch (IOException | RuntimeException ex) {
-                throw new IOException("errore nell'Excel di dettaglio: " + ex, ex);
+                throw new IOException("errore nell'Excel di dettaglio del W/RW: " + ex, ex);
             }
             Principale_ReportHtml_Dati.ScriviSenzaBloccare(cartella, bozza, null);
-        }, ApriExcel ? fileExcel : apriW ? fileW : fileRW, this);
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-        RW_RighiStampa = null;
-        RW_RxStampa = null;
-        if (archiviataRW != null) {
-            Principale_RiportiGuida.ScriviDopoArchiviazioneRw(this, risposteBollo);
-        }
-        ArchivioDichiarazioni_Aggiorna();
+        });
     }
 
     /** Il testo di una cella, senza HTML. */
@@ -14535,7 +14570,12 @@ if (result.isAction("delete-all")) {
             d.Errori = "errori da correggere nei righi " + String.join(", ", conErrori);
         }
 
-        Map<String, String> o = d.Opzioni;
+        RW_OpzioniArchivio(d.Opzioni, Anno);
+        return d;
+    }
+
+    /** Le opzioni di calcolo del W/RW come vanno nel manifest dell'archivio. */
+    private void RW_OpzioniArchivio(Map<String, String> o, String Anno) {
         String metodo;
         if (RW_Opzioni_RilevanteSoloValoriIniFin.isSelected()) metodo = Principale_Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE;
         else if (RW_Opzioni_RilenvanteScambiFIAT.isSelected()) metodo = "Media ponderata, periodo chiuso dalle conversioni in FIAT";
@@ -14574,7 +14614,6 @@ if (result.isAction("delete-all")) {
             o.put(Calcoli_RW_Derivati.NOME_OPZIONE_PERIODO, Calcoli_RW_Derivati.DescrizioneOpzionePeriodo(RW_Opzioni_CheckBox_DerivatiPeriodoUnico.isSelected()));
         }
         Dichiarazioni_OpzioniComuni(o, Anno);
-        return d;
     }
 
     /** Opzioni che entrano sia nel quadro W/RW sia nel T/RT: reward rilevanti, E-Money, fonti dei prezzi. */
@@ -14610,247 +14649,34 @@ if (result.isAction("delete-all")) {
     static final String NOME_OPZIONE_POOL_DEX = "Token DeFi prezzati anche dalle pool DEX";
 
     /**
-     * Scrive il PDF del quadro W ({@code stampaW}) o RW dell'anno selezionato, dai valori di
-     * {@code RW_Tabella}. Nessun dialogo: li fa prima {@link #RW_GeneraDichiarazione}.
-     *
-     * @param Percorso il file da scrivere
-     * @param stampaW {@code true} per il quadro W, {@code false} per il quadro RW
-     * @throws IOException se il PDF non risulta scritto o la stampa si interrompe
+     * La {@linkplain FotografiaQuadri fotografia} del quadro W/RW calcolato, dai valori di {@code RW_Tabella} e dalle caselle delle opzioni:
+     * i PDF li scrive {@link Principale_StampaQuadri#ScriviRW}, che non legge niente da qui.
      */
-    private void RW_ScriviPdf(String Percorso, boolean stampaW) throws IOException {
-                try {
-            String AnnoDiCompetenza=RW_Anno_ComboBox.getSelectedItem().toString();
-            int anno=Integer.parseInt(AnnoDiCompetenza);
-            Stampe stampa=new Stampe(Percorso);
-            if (!stampaW && RW_RighiStampa != null && RW_RighiStampa.anno() == anno) stampa.ImpostaRighiRW8(RW_RighiStampa);
-            String quadroScelto = stampaW ? "QUADRO W" : "QUADRO RW";
-            //String piede="Stampa generata da "+this.getTitle()+"  - https://sourceforge.net/projects/giacenze-crypto-com";
-            //Veste grafica del report : sostituisce Piede(), che stamperebbe anche sulla copertina.
-            //Da attivare prima di ApriDocumento().
-            stampa.AttivaVesteGrafica(quadroScelto, AnnoDiCompetenza);
-            stampa.ApriDocumento();
-            stampa.AggiungiCopertina(stampaW ? "Quadro W" : "Quadro RW", "Cripto-attività", AnnoDiCompetenza,
-                    new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date()));
-            String NotaDerivati = Derivati.TestoAvvisoQuadro(AnnoDiCompetenza);
-            if (!NotaDerivati.isEmpty()) {
-                stampa.NuovaPaginaTesto("Avviso derivati - anno "+AnnoDiCompetenza, "Movimenti su derivati", (stampaW ? "Quadro W" : "Quadro RW")+" - anno d'imposta "+AnnoDiCompetenza);
-                stampa.AggiungiHtml(NotaDerivati);
+    private FotografiaQuadri.Rw RW_Fotografa(String Anno) {
+        javax.swing.table.TableModel m = RW_Tabella.getModel();
+        java.util.List<FotografiaQuadri.RigoRw> righi = new java.util.ArrayList<>();
+        for (int i = 0; i < m.getRowCount(); i++) {
+            String[] v = new String[10];
+            for (int c = 0; c < v.length; c++) {
+                Object o = c < m.getColumnCount() ? m.getValueAt(i, c) : null;
+                v[c] = o == null ? "" : o.toString();
             }
-            stampa.NuovaPagina();
-            stampa.ContestoPagina(quadroScelto+" - cripto-attività - anno "+AnnoDiCompetenza+" - Foglio 1", !stampaW);
-            int numeroRighe=RW_Tabella.getModel().getRowCount();
+            String natura = RW_FiatNaturaRiga(i);
+            String[] f = RW_FiatRigaMappa(i);
+            righi.add(new FotografiaQuadri.RigoRw(v[0], natura, v[1], v[2], v[3], v[4].toUpperCase().contains("ERROR"), v[5], "SI".equalsIgnoreCase(v[7]), v[9].trim(),
+                    RW_PeriodoStampa(i), "CRYPTO".equalsIgnoreCase(natura) && RW_DetenutoTuttoIlPeriodo(i, Principale_StampaQuadri.Giorni(v[3])),
+                    f == null ? null : new FotografiaQuadri.Fiat(f[Calcoli_RW_Fiat.FIAT_COL_CODICE_BENE], "NO".equalsIgnoreCase(f[Calcoli_RW_Fiat.FIAT_COL_SOLO_MONITORAGGIO]),
+                            f[Calcoli_RW_Fiat.FIAT_COL_IVAFE])));
+        }
+        return new FotografiaQuadri.Rw(Integer.parseInt(Anno), righi,
+                RW_Opzioni_CheckBox_MostraGiacenzeSePagaBollo.isSelected() || RW_Opzioni_RilevanteSoloValoriIniFin.isSelected(),
+                Derivati.TestoAvvisoQuadro(Anno), RW_TestiOpzioni(Anno), RW_TestoDerivati());
+    }
 
-            //Stampa Quadro W
-            int righeQuadroStampate=0;
-            int totRigheW=0;//righi CRYPTO effettivamente emessi nel Quadro W (per la numerazione FIAT, fase F5)
-            int totRigheRW=0;//righi CRYPTO effettivamente emessi nel Quadro RW (per la numerazione FIAT, fase F5)
-            int foglio=1;
-            String testo="";
-          if (stampaW) {
-            stampa.DistanziatoreTestata();
-            for (int i=0;i<numeroRighe;i++){
-                //I righi FIAT (valuta estera) hanno una stampa dedicata (fase F5) : per ora non entrano
-                //nel Quadro W cripto ne' nel Quadro RW cripto (eviterei di emetterli con codice bene 21).
-                if ("FIAT".equalsIgnoreCase(RW_FiatNaturaRiga(i)) || NATURA_DERIVATI.equalsIgnoreCase(RW_FiatNaturaRiga(i))) continue;
-                String NomeGruppo=RW_Tabella.getModel().getValueAt(i, 0).toString().split("\\(")[1].split("\\)")[0].trim();
-                String ValIniziale=RW_Tabella.getModel().getValueAt(i, 1).toString();
-                if(ValIniziale.contains("0.")) ValIniziale=new BigDecimal(ValIniziale).setScale(0, RoundingMode.UP).toPlainString();
-                else ValIniziale=new BigDecimal(ValIniziale).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                String ValFinale=RW_Tabella.getModel().getValueAt(i, 2).toString();
-                if(ValFinale.contains("0."))ValFinale=new BigDecimal(ValFinale).setScale(0, RoundingMode.UP).toPlainString();
-                else ValFinale=new BigDecimal(ValFinale).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                if (ValFinale.equals("0")&&!ValIniziale.equals("0")) ValFinale="1";
-                String GG=RW_Tabella.getModel().getValueAt(i, 3).toString();
-                //Questo serve per trasformare un 366 di anno bisestile in 365
-                if(new BigDecimal(GG).compareTo(new BigDecimal("365"))>=0)GG="365.00";
-                GG=new BigDecimal(GG).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                String PagaBollo=RW_Tabella.getModel().getValueAt(i, 7).toString();
-                boolean errori=false;
-                if(RW_Tabella.getModel().getValueAt(i, 4).toString().toUpperCase().contains("ERROR"))errori=true;
-                if (ValIniziale.equals("0")&&ValFinale.equals("0")){
-                 } else {
-                    //Metto in stampa solo se almeno uno tra valore iniziale e finale è diverso da Zero
-                    //Se divisibile per 5 vuol dire che ho finito la pagina e devo andare alla proissima
-                    if ((righeQuadroStampate)%5==0&& righeQuadroStampate != 0){
-                        stampa.NuovaPagina();
-                        foglio++;
-                        stampa.ContestoPagina(quadroScelto+" - cripto-attività - anno "+AnnoDiCompetenza+" - Foglio "+foglio, false);
-                        stampa.DistanziatoreTestata();
-                        righeQuadroStampate = righeQuadroStampate - 5;
-                    }
-                    righeQuadroStampate++;
-                    totRigheW++;
-                    //Senza veste grafica AggiungiEtichettaGruppo ricade da sola sulla vecchia riga HTML.
-                    //Rigo di un periodo CRYPTO : le date vanno nel dettaglio, altrimenti due righi dello stesso gruppo sarebbero uguali
-                    String PeriodoW = RW_PeriodoStampa(i);
-                    stampa.AggiungiEtichettaGruppo("W"+righeQuadroStampate, NomeGruppo, PeriodoW.isEmpty() ? "" : " - " + PeriodoW,
-                            errori?"Attenzione! Ci sono degli errori da correggere!":"");
-                    if (PagaBollo.equalsIgnoreCase("SI")&&
-                            (RW_Opzioni_CheckBox_MostraGiacenzeSePagaBollo.isSelected()||
-                            RW_Opzioni_RilevanteSoloValoriIniFin.isSelected()))GG="";
-                    else if (PagaBollo.equalsIgnoreCase("SI"))GG="("+GG+")*";
-                    if (righeQuadroStampate==1)stampa.AggiungiQuadroW(VarStatiche.getPathImmagini()+"QuadroW_2023_Titolo.png",String.valueOf(righeQuadroStampate),ValIniziale,ValFinale,GG);
-                    else stampa.AggiungiQuadroW(VarStatiche.getPathImmagini()+"QuadroW_2023.png",String.valueOf(righeQuadroStampate),ValIniziale,ValFinale,GG);
-
-                }
-            }
-
-            
-            
-                    stampa.NuovaPaginaTesto("Note relative al rigo W8 - anno "+AnnoDiCompetenza, "Note relative al rigo W8", "Quadro W - anno d'imposta "+AnnoDiCompetenza);
-
-                                        testo = NoteCompilazione.Testo(NoteCompilazione.W8, AnnoDiCompetenza);
-                    stampa.AggiungiHtml(testo); 
-                    
-                    stampa.NuovaPaginaTesto("Note di compilazione - anno "+AnnoDiCompetenza, "Note di compilazione", "Quadro W - anno d'imposta "+AnnoDiCompetenza);
-                    testo = NoteCompilazione.Testo(NoteCompilazione.W, AnnoDiCompetenza);
-                    stampa.AggiungiHtml(testo);
-          } // fine if (stampaW) : blocco Quadro W (punto 5)
-
-          if (!stampaW) {
-                                //Stampa Quadro RW
-            String immagineRW=VarStatiche.getPathImmagini()+"QuadroRW_2023.jpg";
-            if (anno==2024)immagineRW=VarStatiche.getPathImmagini()+"QuadroRW_2024.jpg";
-            String pdfRW=VarStatiche.getPathImmagini()+"QuadroRW_2025.pdf";
-            
-           // stampa.AggiungiTestoCentrato("QUADRO RW PER CRIPTO-ATTIVITA' ANNO "+AnnoDiCompetenza,Font.BOLD,12);
-            //stampa.AggiungiTesto("\n",Font.NORMAL,10);
-           // stampa.AggiungiTesto("FOGLIO 1",Font.BOLD,10);
-           // stampa.AggiungiTesto("\n",Font.NORMAL,10);
-            righeQuadroStampate=0;
-            //boolean stampatoRW8=false;
-            String ICTotale="0";
-            for (int i = 0; i < numeroRighe; i++) {
-                if ("FIAT".equalsIgnoreCase(RW_FiatNaturaRiga(i)) || NATURA_DERIVATI.equalsIgnoreCase(RW_FiatNaturaRiga(i))) continue;//il FIAT e' solo monitoraggio, i derivati pagano l'IVAFE : niente IC
-                BigDecimal ICriga=new BigDecimal(RW_Tabella.getModel().getValueAt(i, 5).toString()).setScale(0, RoundingMode.HALF_UP);
-                ICTotale=new BigDecimal(ICTotale).add(ICriga).toPlainString();
-            }
-            //ICTotale=ICTotale;
-                    foglio = 1;
-                    String ValoriIniziali[] = new String[5];
-                    String ValoriFinali[] = new String[5];
-                    String Giorni[] = new String[5];
-                    String IC[] = new String[5];
-                    String Exchange[] =new String [5];
-                    String Messaggi[] = new String[5];
-                    boolean mancaStampa=false;
-                    for (int i = 0; i < numeroRighe; i++) {
-                        if ("FIAT".equalsIgnoreCase(RW_FiatNaturaRiga(i)) || NATURA_DERIVATI.equalsIgnoreCase(RW_FiatNaturaRiga(i))) continue;//stampa FIAT e derivati dedicate
-                        String NomeGruppo = RW_Tabella.getModel().getValueAt(i, 0).toString().split("\\(")[1].split("\\)")[0].trim();
-                        String ValIniziale = RW_Tabella.getModel().getValueAt(i, 1).toString();
-                        ValIniziale = new BigDecimal(ValIniziale).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                        String ValFinale = RW_Tabella.getModel().getValueAt(i, 2).toString();
-                        ValFinale = new BigDecimal(ValFinale).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                        String ICs = new BigDecimal(RW_Tabella.getModel().getValueAt(i, 5).toString()).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                        String GG = RW_Tabella.getModel().getValueAt(i, 3).toString();
-                        //Questo serve per trasformare un 366 di anno bisestile in 365
-                        //il software dell'agenzia delle entrate non consente infatti di mettere 366 come giorni
-                        if(new BigDecimal(GG).compareTo(new BigDecimal("365"))>=0)GG="365.00";
-                        GG = new BigDecimal(GG).setScale(0, RoundingMode.HALF_UP).toPlainString();
-                        String PagaBollo = RW_Tabella.getModel().getValueAt(i, 7).toString();
-                        boolean errori = false;
-                        if (RW_Tabella.getModel().getValueAt(i, 4).toString().toUpperCase().contains("ERROR")) {
-                            errori = true;
-                        }
-                        String Errore = "";
-                        if (errori) {
-                            Errore = "Errori da correggere!";
-                        }
-
-                        if (ValIniziale.equals("0") && ValFinale.equals("0")) {
-                        } else {
-                            if ((righeQuadroStampate) % 5 == 0 && righeQuadroStampate != 0) {
-                                //Se arrivo qua stampo il foglio con i dati
-                                //System.out.println(anno+" - "+immagine);
-                                if (anno>=2025){
-                                    stampa.AggiungiQuadroRW2025(pdfRW, String.valueOf(righeQuadroStampate), ValoriIniziali, ValoriFinali, Giorni,IC,Exchange,Messaggi, foglio,ICTotale);
-                                }
-                                else{
-                                    stampa.AggiungiQuadroRW(immagineRW, String.valueOf(righeQuadroStampate), ValoriIniziali, ValoriFinali, Giorni,IC,Exchange,Messaggi, foglio,ICTotale);
-                                }
-                                //Poi pulisco le variabili per un nuovo foglio
-                                ValoriIniziali = new String[5];
-                                ValoriFinali = new String[5];
-                                Giorni = new String[5];
-                                IC = new String[5];
-                                Exchange =new String [5];
-                                Messaggi= new String[5];
-                                mancaStampa=false;
-                                foglio++;
-                                righeQuadroStampate = righeQuadroStampate - 5;
-                                stampa.NuovaPagina();
-                                //Dopo NuovaPagina : ContestoPagina vale per la pagina che si apre, e
-                                //NuovaPagina chiude quella appena disegnata (che porta il foglio precedente).
-                                stampa.ContestoPagina(quadroScelto+" - cripto-attività - anno "+AnnoDiCompetenza+" - Foglio "+foglio, true);
-                                stampa.AggiungiTesto("\n",Font.NORMAL,10);
-                            }else{
-                                mancaStampa=true;
-                            }
-                            
-                            //stampa.AggiungiHtml("<html><font size=\"2\" face=\"Courier New,Courier, mono\" ><b>"+NomeGruppo+"</b>" + Errore+"</html>");
-                            //Rigo di un periodo CRYPTO : le date seguono il nome, altrimenti due righi dello stesso gruppo sarebbero uguali
-                            String PeriodoRW = RW_PeriodoStampa(i);
-                            if (!PeriodoRW.isEmpty()) NomeGruppo = NomeGruppo + " (" + PeriodoRW + ")";
-                            if (PagaBollo.equalsIgnoreCase("SI") && RW_DetenutoTuttoIlPeriodo(i, GG)) {
-                                GG = "";
-                            } else if (PagaBollo.equalsIgnoreCase("SI")) {
-                                GG = "(" + GG + ")*";
-                            }
-                            //System.out.println(righeQuadroStampate);
-                            ValoriIniziali[righeQuadroStampate]=ValIniziale;
-                            ValoriFinali[righeQuadroStampate]=ValFinale;
-                            Giorni[righeQuadroStampate]=GG;
-                            IC[righeQuadroStampate]=ICs;
-                            Exchange[righeQuadroStampate]=NomeGruppo;
-                            Messaggi[righeQuadroStampate]=Errore;
-                            righeQuadroStampate++;
-                            totRigheRW++;
-                            //Appena un rigo entra nel foglio c'e' di nuovo qualcosa da stampare.
-                            //Prima mancaStampa veniva alzato solo nel ramo "else" di sopra: sull'iterazione
-                            //che svuota il foglio veniva azzerato e il rigo appena inserito non lo rialzava,
-                            //quindi con un numero di righi pari a 5k+1 (6, 11, 16...) l'ultimo foglio non
-                            //veniva mai emesso e quei righi sparivano dalla dichiarazione senza un avviso.
-                            mancaStampa=true;
-                            
-                            //stampa.AggiungiTesto("\n",Font.NORMAL,10);
-
-                        }
-                    }
-                    
-                    //Se non ho ancora stampato l'RW8 lo stampo ora
-                    if (mancaStampa) {
-                        if (anno>=2025){
-                                    stampa.AggiungiQuadroRW2025(pdfRW, String.valueOf(righeQuadroStampate), ValoriIniziali, ValoriFinali, Giorni,IC,Exchange,Messaggi, foglio,ICTotale);
-                                }
-                                else{
-                                    stampa.AggiungiQuadroRW(immagineRW, String.valueOf(righeQuadroStampate), ValoriIniziali, ValoriFinali, Giorni,IC,Exchange,Messaggi, foglio,ICTotale);
-                               }
-                               
-                    }
-                    
-                    
-                    //STAMPO LE NOTE DI COMPILAZIONE DEL QUADRO RW
-                    
-                    stampa.NuovaPaginaTesto("Note relative al rigo RW8 - anno "+AnnoDiCompetenza, "Note relative al rigo RW8", "Quadro RW - anno d'imposta "+AnnoDiCompetenza);
-                                        
-                                        testo = NoteCompilazione.Testo(NoteCompilazione.RW8, AnnoDiCompetenza);
-                    stampa.AggiungiHtml(testo);                     
-                    if (RW_RighiStampa != null && RW_RighiStampa.anno() == anno) stampa.AggiungiHtml(Principale_RighiStampa.NoteHtml(RW_RighiStampa.note()));
-                    
-                    stampa.NuovaPaginaTesto("Note di compilazione - anno "+AnnoDiCompetenza, "Note di compilazione", "Quadro RW - anno d'imposta "+AnnoDiCompetenza);
-                 // String testo;
-                    testo = NoteCompilazione.Testo(NoteCompilazione.RW, AnnoDiCompetenza);
-                    stampa.AggiungiHtml(testo);
-                    //Il rigo RX27 del quadro RX, sul modulo dell'anno (21/12/2026)
-                    if (RW_RxStampa != null && RW_RxStampa.anno() == anno && RW_RxStampa.Presente() && Principale_RighiStampa.ModuloRx(anno) != null) {
-                        stampa.NuovaPagina();
-                        stampa.ContestoPagina("Quadro RX - anno "+AnnoDiCompetenza, false);
-                        stampa.AggiungiRX(VarStatiche.getPathImmagini() + Principale_RighiStampa.ModuloRx(anno), RW_RxStampa, RW_RxStampa.note());
-                    }
-          } // fine if (!stampaW) : blocco Quadro RW (punto 5)
-
-                    stampa.NuovaPaginaTesto("Opzioni di calcolo - anno "+AnnoDiCompetenza, "Opzioni scelte per il calcolo", "Quadro W/RW - anno d'imposta "+AnnoDiCompetenza);
-
+    /** I testi della pagina «Opzioni scelte per il calcolo» del W/RW, nell'ordine di stampa. */
+    private java.util.List<String> RW_TestiOpzioni(String AnnoDiCompetenza) {
+        java.util.List<String> testi = new java.util.ArrayList<>();
+        String testo;
                     if (RW_Opzioni_RilevanteSoloValoriIniFin.isSelected()) {
                         //Con questa opzione non effettuo nessun calcolo inserisco semplicemente i valori iniziali e finali dei vari wallet e 365 come gg di detenzione
                         testo = """
@@ -14859,7 +14685,7 @@ if (result.isAction("delete-all")) {
                       Non viene fatto nessun calcolo particolare e i GG di detenzioni sono settati a 365<br>
                       NB : In caso di apertura del conto nell'anno di riferimento, il computo dei giorni e delle monete partirà dalla data del primo movimento.<br></html>
                       """;
-                        stampa.AggiungiHtml(testo);
+                        testi.add(testo);
                     } else {
                         testo = """
                       <html><font size="2" face="Courier New, Courier, mono" >
@@ -14989,7 +14815,7 @@ if (result.isAction("delete-all")) {
                                     """;                                
                             }
                             
-                stampa.AggiungiHtml(testo);
+                testi.add(testo);
             }
 
             //Parte FIAT : le opzioni della liquidita' cambiano i valori e l'imposta dei righi FIAT
@@ -15022,7 +14848,7 @@ if (result.isAction("delete-all")) {
                                 testo = testo + """
                                     &emsp;\u2022 Sui conti correnti esteri (codice bene 1) il valore finale è la giacenza media annua (somma dei saldi giornalieri divisa sempre per 365, anche per un conto aperto solo parte dell'anno) e l'IVAFE è quella in misura fissa (34,20 euro), non dovuta se la giacenza media non supera 5.000 euro.<br></html>
                                     """;
-                stampa.AggiungiHtml(testo);
+                testi.add(testo);
             }
 
             //Crediti verso piattaforme fallite (FallimentiPiattaforme): blocco a se' come quello FIAT, vale con ogni
@@ -15037,35 +14863,18 @@ if (result.isAction("delete-all")) {
                         + (FallimentiPiattaforme.RimborsiComePermutaNelAnno(AnnoDiCompetenza)
                         ? "&emsp;• Rimborsi da fallimento: " + FallimentiPiattaforme.DESCRIZIONE_RIMBORSO_PERMUTA + ".<br>" : "")
                         + "</html>";
-                stampa.AggiungiHtml(testo);
+                testi.add(testo);
             }
-
-            // ===================== PARTE FIAT (valuta estera presso intermediario estero) =====================
-            // Blocco a se', dopo i righi CRYPTO (punto 17). Codice individuazione bene 14, codice Stato estero
-            // in colonna 4, colonna 16 "SOLO MONITORAGGIO" barrata, colonna 14 e IC vuote (v1 = solo
-            // monitoraggio). Numerazione W/RW che prosegue da quella cripto (punto 21).
-            RW_StampaParteFiat(stampa, anno, AnnoDiCompetenza, numeroRighe, totRigheW, totRigheRW, stampaW);
-            // ===================== PARTE DERIVATI (righi codice 9) =====================
-            RW_StampaParteDerivati(stampa, AnnoDiCompetenza, stampaW);
-
-            if (!stampa.ScriviPDF(false)) {
-                throw new IOException("il PDF del quadro " + (stampaW ? "W" : "RW") + " non risulta scritto");
-            }
-        } catch (RuntimeException ex) {
-            throw new IOException("errore nel PDF del quadro " + (stampaW ? "W" : "RW") + ": " + ex, ex);
-        }
+        return testi;
     }
 
     /**
-     * Stampa i righi codice 9 ({@link #Mappa_RW_Derivati}) in una pagina a parte, dopo la liquidita': per ogni gruppo i valori da riportare
-     * nelle colonne del quadro W o RW (codice 9, Stato estero, criterio 1 = valore di mercato, colonne 7, 8, 10, 14, 16, 21, IVAFE) e il
-     * prospetto delle voci. Il modulo non si compila graficamente: i valori si trascrivono. Nessun output senza righi codice 9.
+     * Il testo della pagina dei righi codice 9 ({@link #Mappa_RW_Derivati}): per ogni gruppo i valori da riportare nelle colonne del quadro W o RW
+     * (codice 9, Stato estero, criterio 1 = valore di mercato, colonne 7, 8, 10, 14, 16, 21, IVAFE) e il prospetto delle voci. Il modulo non si
+     * compila graficamente: i valori si trascrivono. Vuoto senza righi codice 9.
      */
-    private void RW_StampaParteDerivati(Stampe stampa, String AnnoDiCompetenza, boolean stampaW) {
-        if (Mappa_RW_Derivati == null || Mappa_RW_Derivati.isEmpty()) return;
-        String quadro = stampaW ? "W" : "RW";
-        stampa.NuovaPaginaTesto("Quadro " + quadro + " - contratti derivati (codice 9) - anno " + AnnoDiCompetenza, "Contratti derivati (codice 9)",
-                "Quadro " + quadro + " - anno d'imposta " + AnnoDiCompetenza);
+    private String RW_TestoDerivati() {
+        if (Mappa_RW_Derivati == null || Mappa_RW_Derivati.isEmpty()) return "";
         StringBuilder h = new StringBuilder("<html><font size=\"2\" face=\"Courier New,Courier, mono\" >");
         h.append("<b>Calcolo dei derivati in versione bozza</b> : può cambiare con le prossime versioni del programma.<br><br>");
         h.append(Calcoli_RW_Derivati.TestoNota(ContoDerivati.Attivo(), Calcoli_RW_Derivati.PeriodoUnico())).append("<br><br>");
@@ -15095,230 +14904,7 @@ if (result.isAction("delete-all")) {
         }
         h.append("IVAFE dei righi codice 9 : ").append(totale.toPlainString())
          .append(" euro. Non è compresa nell'imposta sulle cripto-attività del report.</font></html>");
-        stampa.AggiungiHtml(h.toString());
-    }
-
-    /**
-     * Stampa il blocco FIAT del report Quadro W/RW : i righi con Natura=FIAT di {@code RW_Tabella},
-     * dopo i righi CRYPTO (punto 17). Codice individuazione bene "14", codice Stato estero in colonna 4,
-     * colonna 16 ("solo monitoraggio") barrata, colonna 14 e IC lasciate vuote (v1 = solo monitoraggio).
-     * La numerazione W/RW prosegue da quella cripto (punto 21). Nessun output se non ci sono righi FIAT
-     * con valore diverso da zero.
-     */
-    private void RW_StampaParteFiat(Stampe stampa, int anno, String AnnoDiCompetenza, int numeroRighe,
-                                    int nCryptoW, int nCryptoRW, boolean stampaW) {
-        // nCryptoW / nCryptoRW : righi CRYPTO realmente emessi nei due quadri, contati dai cicli CRYPTO e
-        // non ricalcolati qui : l'arrotondamento del Quadro W (UP sui valori "0.xx") e quello del Quadro
-        // RW (HALF_UP) non coincidono, quindi un ricalcolo locale sfaserebbe la numerazione dei righi FIAT.
-        java.util.List<Integer> fiat = new java.util.ArrayList<>();
-        for (int i = 0; i < numeroRighe; i++) {
-            if (!"FIAT".equalsIgnoreCase(RW_FiatNaturaRiga(i))) continue;
-            String vi = RW_Tabella.getModel().getValueAt(i, 1).toString();
-            String vf = RW_Tabella.getModel().getValueAt(i, 2).toString();
-            boolean zero = new BigDecimal(vi).setScale(0, RoundingMode.HALF_UP).signum() == 0
-                        && new BigDecimal(vf).setScale(0, RoundingMode.HALF_UP).signum() == 0;
-            //Un rigo su cui e' stata liquidata l'IVAFE non si scarta mai. Oggi il caso non si
-            //presenta ne' sui conti correnti (in colonna 2 c'e' la giacenza MEDIA, non gli estremi)
-            //ne' sulla liquidita' (la base dell'imposta e' proprio il valore finale : se arrotonda a
-            //zero, l'imposta e' zero). E' una guardia, non una correzione : lega la sopravvivenza del
-            //rigo all'imposta invece che alla natura del rigo, cosi' cambiare la base di calcolo non
-            //fa sparire dalla stampa un rigo che a video mostra un'imposta.
-            if (!zero || ImpostaDovutaSuRigaFiat(i)) fiat.add(i);
-        }
-        if (fiat.isEmpty()) return;
-
-        //IVAFE totale della parte FIAT (misura fissa sui conti correnti + 0,20 % sulla liquidita') :
-        //NON e' totalizzata in RW6, va riportata a mano. La calcolo qui una volta per la nota di
-        //compilazione, tenendo separato il pezzo dei conti correnti perche' la nota ne descrive le
-        //regole proprie (colonna 8 = giacenza media, soglie 5.000 / 15.000).
-        BigDecimal totIvafeFiat = BigDecimal.ZERO;
-        BigDecimal totIvafeContiCorrenti = BigDecimal.ZERO;
-        boolean contoCorrentePresente = false;
-        boolean ivafeLiquiditaPresente = false;
-        //Righi FIAT il cui dettaglio nella mappa non si e' potuto risolvere (RW_FiatRigaMappa == null) :
-        //la stampa li tratta come codice bene 14 / solo monitoraggio, ma la tabella di sintesi a video
-        //potrebbe gia' mostrarne l'IVAFE (RW_CalcolaRW_ParteFiat legge la mappa direttamente). Li
-        //elenco nella nota di compilazione perche' la discordanza non passi in silenzio.
-        java.util.List<String> lookupFalliti = new java.util.ArrayList<>();
-        for (int i : fiat) {
-            String[] d = RW_FiatRigaMappa(i);
-            if (d == null) {
-                Object n = RW_Tabella.getModel().getValueAt(i, 0);
-                lookupFalliti.add(n == null ? "(rigo " + (i + 1) + ")" : n.toString());
-                continue;
-            }
-            BigDecimal ivafeRiga;
-            try {
-                ivafeRiga = new BigDecimal(d[Calcoli_RW_Fiat.FIAT_COL_IVAFE]);
-            } catch (RuntimeException ignore) {
-                ivafeRiga = BigDecimal.ZERO;
-            }
-            totIvafeFiat = totIvafeFiat.add(ivafeRiga);
-            if (Calcoli_RW_Fiat.CODICE_BENE_CONTO_CORRENTE.equals(d[Calcoli_RW_Fiat.FIAT_COL_CODICE_BENE])) {
-                contoCorrentePresente = true;
-                totIvafeContiCorrenti = totIvafeContiCorrenti.add(ivafeRiga);
-            } else if (ivafeRiga.signum() > 0) {
-                ivafeLiquiditaPresente = true;
-            }
-        }
-
-        String imgW = VarStatiche.getPathImmagini() + "QuadroW_2023.png";
-        String imgWTit = VarStatiche.getPathImmagini() + "QuadroW_2023_Titolo.png";
-        String immagineRW = VarStatiche.getPathImmagini() + "QuadroRW_2023.jpg";
-        if (anno == 2024) immagineRW = VarStatiche.getPathImmagini() + "QuadroRW_2024.jpg";
-        String pdfRW = VarStatiche.getPathImmagini() + "QuadroRW_2025.pdf";
-
-        // ---------- Quadro W FIAT ----------
-        //Punto 5 : la parte FIAT segue il quadro scelto. Punto 2 : niente giorni di detenzione
-        //(solo monitoraggio, non inseribili). Punto 3 : valore iniziale/finale a 0 -> 1. Punto 4 :
-        //righi senza Stato estero evidenziati.
-        if (stampaW) {
-        stampa.NuovaPagina();
-        int nW = nCryptoW;
-        int foglioW = (nCryptoW == 0 ? 1 : (nCryptoW + 4) / 5) + 1;   // foglio nuovo, dopo quelli cripto
-        int suFoglioW = 0;                // righi FIAT gia' su questo foglio (parte da una pagina nuova)
-        //Anche questa pagina porta 5 righi di modulo : titolo e numero di foglio stanno nella
-        //testata disegnata, non nel flusso, che non ha spazio da regalare.
-        if (stampa.VesteGraficaAttiva()) {
-            stampa.ContestoPagina("Quadro W - liquidità (FIAT) - anno " + AnnoDiCompetenza + " - Foglio " + foglioW, false);
-            stampa.DistanziatoreTestata();
-        } else {
-            stampa.AggiungiTestoCentrato("QUADRO W - LIQUIDITA' (FIAT) PRESSO INTERMEDIARIO ESTERO - ANNO " + AnnoDiCompetenza, Font.BOLD, 12);
-            stampa.AggiungiTesto("FOGLIO " + foglioW, Font.BOLD, 10);
-        }
-        boolean primoW = true;
-        for (int idx : fiat) {
-            if (suFoglioW == 5) {
-                stampa.NuovaPagina();
-                foglioW++;
-                suFoglioW = 0;
-                if (stampa.VesteGraficaAttiva()) {
-                    stampa.ContestoPagina("Quadro W - liquidità (FIAT) - anno " + AnnoDiCompetenza + " - Foglio " + foglioW, false);
-                    stampa.DistanziatoreTestata();
-                } else stampa.AggiungiTesto("FOGLIO " + foglioW, Font.BOLD, 10);
-            }
-            String nome = RW_Tabella.getModel().getValueAt(idx, 0).toString();
-            String vi = new BigDecimal(RW_Tabella.getModel().getValueAt(idx, 1).toString()).setScale(0, RoundingMode.HALF_UP).toPlainString();
-            String vf = new BigDecimal(RW_Tabella.getModel().getValueAt(idx, 2).toString()).setScale(0, RoundingMode.HALF_UP).toPlainString();
-            if (vi.equals("0")) vi = "1";   // punto 3 : lo zero non e' accettato
-            if (vf.equals("0")) vf = "1";
-            String stato = RW_Tabella.getModel().getValueAt(idx, 9) == null ? "" : RW_Tabella.getModel().getValueAt(idx, 9).toString().trim();
-            String avvStato = stato.isBlank() ? " - Stato estero non impostato" : "";
-            //Conto corrente estero (codice bene 1) : se l'IVAFE e' dovuta, colonna 16 NON barrata e
-            //colonna 10 con i giorni ; l'importo IVAFE va riportato a mano (il Quadro W del 730 non
-            //ha un campo imposta in questo report). Altrimenti solo monitoraggio come le altre attivita'.
-            String[] d = RW_FiatRigaMappa(idx);
-            boolean contoCorrente = d != null && Calcoli_RW_Fiat.CODICE_BENE_CONTO_CORRENTE.equals(d[Calcoli_RW_Fiat.FIAT_COL_CODICE_BENE]);
-            boolean ivafeDovuta = d != null && "NO".equalsIgnoreCase(d[Calcoli_RW_Fiat.FIAT_COL_SOLO_MONITORAGGIO]);
-            String cbW = contoCorrente ? Calcoli_RW_Fiat.CODICE_BENE_CONTO_CORRENTE : "14";
-            String ggW = ivafeDovuta ? RW_Tabella.getModel().getValueAt(idx, 3).toString() : "";
-            String etichettaBene = contoCorrente
-                    ? " - conto corrente estero" + (ivafeDovuta ? " (IVAFE " + d[Calcoli_RW_Fiat.FIAT_COL_IVAFE] + " EUR, da riportare a mano)" : " (solo monitoraggio, sotto soglia)")
-                    : " - liquidità" + (ivafeDovuta
-                        ? " (IVAFE " + d[Calcoli_RW_Fiat.FIAT_COL_IVAFE] + " EUR, da riportare a mano"
-                          + (StatiEsteri.isPrivilegiato(stato) ? " ; Stato a fiscalita' privilegiata, aliquota 0,40 %" : "") + ")"
-                        : " (solo monitoraggio)");
-            nW++;
-            suFoglioW++;
-            stampa.AggiungiEtichettaGruppo("W" + nW, nome, etichettaBene, avvStato.isBlank() ? "" : "Stato estero non impostato");
-            stampa.AggiungiQuadroW(primoW ? imgWTit : imgW, String.valueOf(nW), vi, vf, ggW, cbW, stato, !ivafeDovuta);
-            primoW = false;
-        }
-        } // fine if (stampaW)
-
-        // ---------- Quadro RW FIAT ----------
-        if (!stampaW) {
-        stampa.NuovaPagina();
-        int fogliCrypto = nCryptoRW == 0 ? 1 : (nCryptoRW + 4) / 5;
-        int foglioRW = fogliCrypto + 1;   // sempre > 1 : il rigo RW8 (totale IC) non va ristampato sul FIAT
-        stampa.ContestoPagina("Quadro RW - liquidità (FIAT) - anno " + AnnoDiCompetenza + " - Foglio " + foglioRW, true);
-        int nRW = nCryptoRW;
-        String[] vIni = new String[5], vFin = new String[5], gg5 = new String[5], ic5 = new String[5],
-                 wal5 = new String[5], note5 = new String[5], cb5 = new String[5], se5 = new String[5];
-        //Il regime va passato esplicitamente : Stampe lo dedurrebbe dal codice bene ("14" = solo
-        //monitoraggio), che non e' piu' vero da quando sulla liquidita' si liquida l'IVAFE.
-        boolean[] mon5 = new boolean[5];
-        int slot = 0;
-        for (int idx : fiat) {
-            String vi = new BigDecimal(RW_Tabella.getModel().getValueAt(idx, 1).toString()).setScale(0, RoundingMode.HALF_UP).toPlainString();
-            String vf = new BigDecimal(RW_Tabella.getModel().getValueAt(idx, 2).toString()).setScale(0, RoundingMode.HALF_UP).toPlainString();
-            if (vi.equals("0")) vi = "1";   // punto 3 : lo zero non e' accettato
-            if (vf.equals("0")) vf = "1";
-            String raw = RW_Tabella.getModel().getValueAt(idx, 0).toString();
-            String nome = raw.contains("(") ? raw.split("\\(")[1].split("\\)")[0].trim() : raw;
-            String stato = RW_Tabella.getModel().getValueAt(idx, 9) == null ? "" : RW_Tabella.getModel().getValueAt(idx, 9).toString().trim();
-            //Conto corrente estero (codice bene 1) : se l'IVAFE e' dovuta compilo colonna 10 (giorni)
-            //e colonna 29/30 (IVAFE, in AggiungiQuadroRW il parametro IC[]). Altrimenti come le altre
-            //attivita' estere : codice bene 14, solo monitoraggio.
-            String[] d = RW_FiatRigaMappa(idx);
-            boolean contoCorrente = d != null && Calcoli_RW_Fiat.CODICE_BENE_CONTO_CORRENTE.equals(d[Calcoli_RW_Fiat.FIAT_COL_CODICE_BENE]);
-            boolean ivafeDovuta = d != null && "NO".equalsIgnoreCase(d[Calcoli_RW_Fiat.FIAT_COL_SOLO_MONITORAGGIO]);
-            vIni[slot] = vi; vFin[slot] = vf;
-            gg5[slot] = ivafeDovuta ? RW_Tabella.getModel().getValueAt(idx, 3).toString() : "";
-            ic5[slot] = ivafeDovuta
-                    ? new BigDecimal(d[Calcoli_RW_Fiat.FIAT_COL_IVAFE]).setScale(0, RoundingMode.HALF_UP).toPlainString()
-                    : "0";
-            wal5[slot] = nome + (contoCorrente ? " - conto corrente estero" : " - liquidità");
-            note5[slot] = stato.isBlank() ? "Stato estero mancante"
-                    : (contoCorrente && !ivafeDovuta ? "conto corrente sotto soglia (solo monitoraggio)"
-                    : (!contoCorrente && ivafeDovuta && StatiEsteri.isPrivilegiato(stato)
-                        ? "fiscalita' privilegiata : barrare col. 21" : ""));
-            cb5[slot] = contoCorrente ? Calcoli_RW_Fiat.CODICE_BENE_CONTO_CORRENTE : "14";
-            se5[slot] = stato;
-            mon5[slot] = !ivafeDovuta;
-            slot++;
-            nRW++;
-            if (slot == 5) {
-                if (anno >= 2025) stampa.AggiungiQuadroRW2025(pdfRW, String.valueOf(nRW), vIni, vFin, gg5, ic5, wal5, note5, foglioRW, "0", cb5, se5, mon5);
-                else stampa.AggiungiQuadroRW(immagineRW, String.valueOf(nRW), vIni, vFin, gg5, ic5, wal5, note5, foglioRW, "0", cb5, se5, mon5);
-                vIni = new String[5]; vFin = new String[5]; gg5 = new String[5]; ic5 = new String[5];
-                wal5 = new String[5]; note5 = new String[5]; cb5 = new String[5]; se5 = new String[5];
-                mon5 = new boolean[5];
-                slot = 0;
-                foglioRW++;
-                stampa.NuovaPagina();
-                stampa.ContestoPagina("Quadro RW - liquidità (FIAT) - anno " + AnnoDiCompetenza + " - Foglio " + foglioRW, true);
-            }
-        }
-        if (slot > 0) {
-            //Gli slot non usati restano a false : Stampe li salta perche' ValoriIniziali[i] e' null.
-            if (anno >= 2025) stampa.AggiungiQuadroRW2025(pdfRW, String.valueOf(nRW), vIni, vFin, gg5, ic5, wal5, note5, foglioRW, "0", cb5, se5, mon5);
-            else stampa.AggiungiQuadroRW(immagineRW, String.valueOf(nRW), vIni, vFin, gg5, ic5, wal5, note5, foglioRW, "0", cb5, se5, mon5);
-        }
-        } // fine if (!stampaW)
-
-        // ---------- Nota di compilazione FIAT ----------
-        stampa.NuovaPaginaTesto("Note di compilazione - liquidità (FIAT) - anno " + AnnoDiCompetenza, "Note di compilazione", "Liquidità (FIAT) - anno d'imposta " + AnnoDiCompetenza);
-        stampa.AggiungiHtml(NoteCompilazione.Testo(NoteCompilazione.FIAT, AnnoDiCompetenza));
-        if (!lookupFalliti.isEmpty()) {
-            stampa.AggiungiHtml(NoteCompilazione.Testo(NoteCompilazione.FIAT_LOOKUP_FALLITI, AnnoDiCompetenza,
-                    java.util.Map.of("righi", String.join(", ", lookupFalliti))));
-        }
-        if (contoCorrentePresente) {
-            stampa.AggiungiHtml(NoteCompilazione.Testo(NoteCompilazione.FIAT_CONTI_CORRENTI, AnnoDiCompetenza,
-                    java.util.Map.of("totale", Funzioni.formattaBigDecimal(
-                            totIvafeContiCorrenti.setScale(0, RoundingMode.HALF_UP), false))));
-        }
-        if (ivafeLiquiditaPresente) {
-            stampa.AggiungiHtml(NoteCompilazione.Testo(NoteCompilazione.FIAT_IVAFE_LIQUIDITA, AnnoDiCompetenza,
-                    java.util.Map.of("totale", Funzioni.formattaBigDecimal(
-                            totIvafeFiat.setScale(0, RoundingMode.HALF_UP), false))));
-        }
-    }
-
-    /**
-     * {@code true} se sul rigo FIAT di indice {@code rowIndex} in {@code RW_Tabella} è stata liquidata
-     * un'imposta. Serve al filtro degli "estremi a zero" della stampa : un rigo con imposta dovuta non
-     * va mai scartato, o comparirebbe a video e non nel modulo.
-     */
-    private boolean ImpostaDovutaSuRigaFiat(int rowIndex) {
-        String[] d = RW_FiatRigaMappa(rowIndex);
-        if (d == null) return false;
-        try {
-            return new BigDecimal(d[Calcoli_RW_Fiat.FIAT_COL_IVAFE]).signum() > 0;
-        } catch (RuntimeException ignore) {
-            return false;
-        }
+        return h.toString();
     }
 
     /**
@@ -15342,10 +14928,10 @@ if (result.isAction("delete-all")) {
     }
 
 
-    private void RW_Bottone_StampaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RW_Bottone_StampaActionPerformed
-        //Genera W, RW ed Excel insieme e li archivia (Principale_Dichiarazioni.Genera): apre il PDF del quadro RW
-        RW_GeneraDichiarazione(false);
-    }//GEN-LAST:event_RW_Bottone_StampaActionPerformed
+    private void RW_Bottone_DichiarazioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RW_Bottone_DichiarazioneActionPerformed
+        //I PDF e l'Excel nascono dalla scheda Le mie dichiarazioni, insieme al T/RT
+        Dichiarazione_Mostra(RW_Anno_ComboBox.getSelectedItem().toString());
+    }//GEN-LAST:event_RW_Bottone_DichiarazioneActionPerformed
 
     private void GiacenzeaData_Bottone_GiacenzeExplorerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_GiacenzeaData_Bottone_GiacenzeExplorerActionPerformed
         // TODO add your handling code here:
@@ -15414,11 +15000,6 @@ if (result.isAction("delete-all")) {
         Funzioni_AggiornaTutto();
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_RW_Opzioni_Radio_TrasferimentiNonConteggiatiActionPerformed
-
-    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        //Stessa generazione di "Stampa Report": PDF ed Excel nascono sempre insieme. Apre l'Excel
-        RW_GeneraDichiarazione(true);
-    }//GEN-LAST:event_jButton2ActionPerformed
 
     private void RW_Opzioni_CheckBox_LiFoSubMovimentiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RW_Opzioni_CheckBox_LiFoSubMovimentiActionPerformed
         // TODO add your handling code here:
@@ -16762,15 +16343,15 @@ if (erroreScelto != null) {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseExited
 
-    private void RT_Bottone_StampaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_StampaActionPerformed
-        //Genera T, RT ed Excel insieme e li archivia (Principale_Dichiarazioni.Genera)
-        RT_GeneraDichiarazione(false);
-    }//GEN-LAST:event_RT_Bottone_StampaActionPerformed
-
-    private void RT_Bottone_ExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_ExcelActionPerformed
-        //Stessa generazione di "Stampa Report PDF": PDF ed Excel nascono sempre insieme. Apre l'Excel
-        RT_GeneraDichiarazione(true);
-    }//GEN-LAST:event_RT_Bottone_ExcelActionPerformed
+    private void RT_Bottone_DichiarazioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_DichiarazioneActionPerformed
+        //I PDF e l'Excel nascono dalla scheda Le mie dichiarazioni, insieme al W/RW. Senza un rigo scelto si apre la scheda e basta
+        int riga = RT_Tabella_Principale.getSelectedRow();
+        if (riga >= 0) {
+            Dichiarazione_Mostra(RT_Tabella_Principale.getModel().getValueAt(RT_Tabella_Principale.convertRowIndexToModel(riga), 0).toString());
+        } else {
+            SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_MieDichiarazioni_Pannello);
+        }
+    }//GEN-LAST:event_RT_Bottone_DichiarazioneActionPerformed
 
     private void RW_Label_DefinitivaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RW_Label_DefinitivaMouseClicked
         Dichiarazioni_ApriArchivio();
@@ -19217,13 +18798,6 @@ if (erroreScelto != null) {
     }
 
     /**
-     * Genera e archivia la dichiarazione T/RT dell'anno selezionato in {@code RT_Tabella_Principale}:
-     * {@code Quadro_T_<anno>.pdf}, {@code Quadro_RT_<anno>.pdf} e {@code Dettaglio_RT_<anno>.xlsx}, tutti
-     * dallo stesso calcolo (vedi {@link Principale_Dichiarazioni#Genera}).
-     *
-     * @param ApriExcel {@code true} per aprire alla fine l'Excel, {@code false} il PDF del quadro RT
-     */
-    /**
      * Le righe dell'avviso "anno pre 2023" sulla soglia dei 51.645,69 euro, in HTML, o stringa vuota se per
      * l'anno non c'e' nulla da dire (opzione spenta o anno non calcolato con la soglia).
      */
@@ -19244,131 +18818,51 @@ if (erroreScelto != null) {
         return r == null ? Valore : r.valoreStampato(Colonna, Valore);
     }
 
-    private void RT_GeneraDichiarazione(boolean ApriExcel) {
+    /** @return il rigo (model) dell'anno in {@code RT_Tabella_Principale}, {@code -1} se non c'è */
+    private int RT_RigoAnno(String Anno) {
         javax.swing.table.TableModel m = RT_Tabella_Principale.getModel();
-        int rigoVista = RT_Tabella_Principale.getSelectedRow();
-        if (m.getRowCount() == 0) {
-                String Testo = "<b>Attenzione</b><br><br>Per proseguire premere '<b>Calcola</b>' per generare i righi con i dati.<br>"
-                        +"Selezionare quindi il rigo corrispondente all'anno desiderato e premere su '<b>Stampa Report</b>'.<br>";
-                Messaggi.WarningMessage("Calcoli ancora da effettuare",Testo,this);
-                return;
-        }
-        if (rigoVista == -1) {
-                String Testo = "<b>Attenzione</b><br><br>"
-                        +" Selezionare prima il rigo corrispondente all'anno desiderato, quindi premere su '<b>Stampa Report</b>'.<br>";
-                Messaggi.WarningMessage("Nessun rigo selezionato",Testo,this);
-                return;
-        }
-        String AnnoS = m.getValueAt(RT_Tabella_Principale.convertRowIndexToModel(rigoVista), 0).toString();
-        //L'anno in corso, e gli anni di cui manca il modulo (dal 2026 il quadro ha due sezioni per le cripto), non si stampano né si archiviano
-        Principale_Dichiarazioni.BloccoStampa blocco = Principale_Dichiarazioni.RT_BloccoStampa(Integer.parseInt(AnnoS.trim()), Year.now().getValue());
-        if (blocco != null) {
-            Messaggi.WarningMessage(blocco.titolo(), blocco.testo(), this);
-            return;
-        }
-        //Calcolo non piu' allineato a movimenti e opzioni (o mai completato): si rifa', e il rigo si ritrova
-        //per anno, non per posizione
-        if (RT_Label_Avviso.isVisible() || APlus == null) {
-            RT_CalcolaRT();
-            if (APlus == null) {
-                return;
-            }
-            m = RT_Tabella_Principale.getModel();
-        }
-        int rigo = -1;
         for (int i = 0; i < m.getRowCount(); i++) {
-            if (AnnoS.equals(m.getValueAt(i, 0).toString())) {
-                rigo = i;
-                break;
+            if (Anno.equals(m.getValueAt(i, 0).toString().trim())) {
+                return i;
             }
         }
-        if (rigo == -1) {
-            Messaggi.WarningMessage("Anno non trovato", "Dopo il ricalcolo l'anno " + AnnoS + " non è più presente.", this);
-            return;
-        }
-        int vista = RT_Tabella_Principale.convertRowIndexToView(rigo);
-        if (vista >= 0) {
-            RT_Tabella_Principale.setRowSelectionInterval(vista, vista);
-        }
+        return -1;
+    }
 
-            int Anno=Integer.parseInt(AnnoS);
-            String Vendite=RT_ValoreStampato(AnnoS, 2, m.getValueAt(rigo, 2)).toString();
-            String Costi=RT_ValoreStampato(AnnoS, 1, m.getValueAt(rigo, 1)).toString();
-            String Errori=m.getValueAt(rigo, 6).toString();
-            //La colonna porta anche "Movimenti su derivati", che non e' un errore da correggere: conta solo
-            //il resto (movimenti non classificati o senza prezzo)
-            String ErroriVeri = Principale_RT_Soglia.SenzaNota(Errori).replace(RT_ERRORE_DERIVATI, "").replace("<br>", " ").replaceAll("<[^>]*>", "").trim();
-            boolean err=false;
-            if (!ErroriVeri.isBlank())
-            {
-                err=true;
-                String Testo = "<b>Attenzione</b><br><br>"
-                        +"Ci sono dei movimenti rilevanti senza prezzo e/o movimenti non classificati.<br>"
-                        +"E' opportuno correggerli (Pulsante 'Correggi Errori') affinchè i valori risultino corretti.<br>"
-                        +"La stampa proseguirà ugualmente.<br>";
-                Messaggi.WarningMessage("Errori da correggere",Testo,this);
-            }
-            if (Anno<2023){
-            String Testo = "<b>Attenzione</b><br><br>"
-                        +"E' stato scelto un anno inferiore al 2023.<br>"
-                        +"In quegli anni <b>vigevano regole diverse</b> il report potrebbe non essere corretto.<br>"
-                        +RT_AvvisoSoglia(AnnoS)
-                        +"La stampa proseguirà ugualmente.<br>";
-            Messaggi.WarningMessage("Anno scelto pre 2023",Testo,this);
-            }
-            String AvvisoDerivati = Derivati.MessaggioAvviso(String.valueOf(Anno));
-            if (!AvvisoDerivati.isEmpty()) {
-                AppDialog.builder(this)
-                        .windowTitle("Avviso fiscale")
-                        .bodyTitle("Movimenti su strumenti derivati")
-                        .showTitleInBody(true)
-                        .theme()
-                        .type(AppDialog.DialogType.WARNING)
-                        .message("Il quadro T/RT riporta i redditi da derivati classificati nella sezione dei redditi diversi di natura finanziaria.")
-                        .details(AvvisoDerivati)
-                        .action(AppDialog.DialogAction.builder("ok", "Ho capito")
-                                .role(AppDialog.ActionRole.PRIMARY).build())
-                        .showDialog();
-            }
-
-        //Si generano sempre tutti e due i quadri: la scelta riguarda solo quale PDF aprire alla fine
-        boolean apriT = false;
-        if (!ApriExcel) {
-            int quadro = Dichiarazioni_ScegliQuadroDaAprire("T", "RT",
-                    "- Quadro T : per chi presenta il Modello 730.\n- Quadro RT : per chi presenta il Modello Redditi Persone Fisiche.");
-            if (quadro < 0) {
-                return;
-            }
-            apriT = quadro == 0;
+    /**
+     * Il T/RT di un anno appena calcolato, pronto da archiviare. T e RT si generano sempre tutti e due, come W e RW.
+     *
+     * @param Rigo         il rigo (model) di {@code RT_Tabella_Principale}
+     * @param DaCorreggere si aggiungono gli errori dell'anno, che conviene correggere prima
+     * @param DaSapere     si aggiunge quello che non è un errore
+     */
+    private Principale_DichiarazioneAnno.Quadro RT_PreparaQuadro(int Rigo, java.util.List<String> DaCorreggere, java.util.List<String> DaSapere) {
+        javax.swing.table.TableModel m = RT_Tabella_Principale.getModel();
+        Principale_RT_Tipologie.DatiTipologie tipologie = Principale_RT_Tipologie.Calcola(m.getValueAt(Rigo, 0).toString());
+        Dichiarazioni.Dichiarazione bozza = RT_BozzaDichiarazione(m, Rigo, tipologie);
+        String AnnoS = bozza.Anno;
+        int Anno = Integer.parseInt(AnnoS.trim());
+        //Gli errori della bozza sono già senza la nota della soglia e senza "Movimenti su derivati", che non sono errori da correggere
+        boolean errori = !bozza.Errori.isBlank();
+        if (errori) {
+            DaCorreggere.add("Il T/RT ha dei movimenti rilevanti senza prezzo o non classificati.");
         }
-
-        Principale_RT_Tipologie.DatiTipologie tipologie = Principale_RT_Tipologie.Calcola(AnnoS);
-        Dichiarazioni.Dichiarazione bozza = RT_BozzaDichiarazione(m, rigo, tipologie);
-        //I dati dei riporti che il programma non puo' avere si chiedono prima, ma si scrivono solo se l'archiviazione riesce
-        //(la guida non tocca la bozza ne' i totali archiviati)
-        java.util.List<Principale_RiportiGuida.Risposta> risposteRiporti = Principale_RiportiGuida.ChiediPrimaDiArchiviare(this, bozza);
-        //I righi che il PDF del RT compila con le risposte, comprese quelle appena date (si scrivono solo dopo l'archiviazione)
-        try {
-            Principale_MieDichiarazioni.Dati datiStampa = Principale_MieDichiarazioni.ConBozzaERisposte(
-                    Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now()), bozza, risposteRiporti);
-            RT_RighiStampa = Principale_RighiStampa.CalcolaRT(Anno, datiStampa);
-            RT_RxStampa = Principale_RighiStampa.CalcolaRx(Anno, datiStampa, RT_RighiStampa, null);
-        } catch (RuntimeException ex) {
-            //i righi in più non devono fermare l'archiviazione: senza, il PDF resta com'era
-            LoggerGC.ScriviErrore(ex);
-            RT_RighiStampa = null;
-            RT_RxStampa = null;
+        if (Anno < Principale_Versamenti.ANNO_MINIMO) {
+            DaSapere.add("Prima del 2023 valevano regole diverse, e il T/RT potrebbe non essere corretto." + RT_AvvisoSoglia(AnnoS));
         }
+        bozza.Fotografia = RT_Fotografa(Anno, RT_ValoreStampato(AnnoS, 2, m.getValueAt(Rigo, 2)).toString(),
+                RT_ValoreStampato(AnnoS, 1, m.getValueAt(Rigo, 1)).toString(), errori).Json();
+        bozza.ImprontaDati = Dichiarazione_ImprontaDati(bozza.Fam, AnnoS);
 
         String[] intestazione = new String[m.getColumnCount()];
         Object[] riga = new Object[m.getColumnCount()];
         for (int c = 0; c < m.getColumnCount(); c++) {
             intestazione[c] = m.getColumnName(c);
             //L'Excel riporta i valori calcolati (come la tabella): perche' nel quadro stampato sono a zero lo dice la nota sotto il riepilogo
-            riga[c] = m.getValueAt(rigo, c);
+            riga[c] = m.getValueAt(Rigo, c);
         }
         Principale_RT_Soglia.Risultato sogliaExcel = RT_RisultatiSoglia.get(AnnoS);
-        final String[] noteExcel = sogliaExcel == null ? new String[0] : sogliaExcel.righeExcel();
+        String[] noteExcel = sogliaExcel == null ? new String[0] : sogliaExcel.righeExcel();
         javax.swing.table.TableModel mm = RT_Tabella_DettaglioMonete.getModel();
         String[] intestazioneMonete = new String[mm.getColumnCount()];
         for (int c = 0; c < mm.getColumnCount(); c++) {
@@ -19376,35 +18870,18 @@ if (erroreScelto != null) {
         }
         java.util.List<Object[]> monete = APlus.RitornaTabellaAnno(AnnoS);
         java.util.List<Object[]> gruppi = APlus.RitornaTabellaGruppiAnno(AnnoS);
-
-        String fileT = "Quadro_T_" + AnnoS + ".pdf";
-        String fileRT = "Quadro_RT_" + AnnoS + ".pdf";
-        String fileExcel = "Dettaglio_RT_" + AnnoS + ".xlsx";
-        final boolean errFinale = err;
-        String fileReport = Principale_ReportHtml_Dati.NomeFile(bozza);
-        Dichiarazioni.Dichiarazione archiviataRT = Principale_Dichiarazioni.Genera(bozza, java.util.List.of(fileT, fileRT, fileExcel), java.util.List.of(fileReport), cartella -> {
-            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-            RT_ScriviPdf(new File(cartella, fileT).getPath(), Anno, Vendite, Costi, errFinale, true);
-            RT_ScriviPdf(new File(cartella, fileRT).getPath(), Anno, Vendite, Costi, errFinale, false);
+        return new Principale_DichiarazioneAnno.Quadro(bozza, cartella -> {
             //Le cessioni si controllano una volta sola: Excel e report HTML della stessa cartella devono dire la stessa cosa
             Principale_QuadraturaCessioni.Esito quadratura = Principale_QuadraturaCessioni.CalcolaAnno(AnnoS);
             try {
-                Principale_Dichiarazioni.RT_CreaExcel(new File(cartella, fileExcel), AnnoS, intestazione, riga,
+                Principale_Dichiarazioni.RT_CreaExcel(new File(cartella, Principale_DichiarazioneAnno.NomeExcel(bozza.Fam, AnnoS)), AnnoS, intestazione, riga,
                         intestazioneMonete, monete, gruppi, tipologie, Principale_RT_Tipologie.MovimentiRilevanti(AnnoS), noteExcel,
                         Principale_RT_Derivati.Calcola(AnnoS), quadratura);
             } catch (IOException | RuntimeException ex) {
-                throw new IOException("errore nell'Excel di dettaglio: " + ex, ex);
+                throw new IOException("errore nell'Excel di dettaglio del T/RT: " + ex, ex);
             }
             Principale_ReportHtml_Dati.ScriviSenzaBloccare(cartella, bozza, quadratura);
-        }, ApriExcel ? fileExcel : apriT ? fileT : fileRT, this);
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-        RT_RighiStampa = null;
-        RT_RxStampa = null;
-        if (archiviataRT != null) {
-            Principale_RiportiGuida.ScriviDopoArchiviazione(this, bozza, risposteRiporti);
-        }
-        ArchivioDichiarazioni_Aggiorna();
-        RT_ControllaDefinitive();
+        });
     }
 
     /**
@@ -19447,6 +18924,7 @@ if (erroreScelto != null) {
             bozza.Righi.add(r);
         }
         Map<String, String> o = bozza.Opzioni;
+        RT_OpzioniArchivio(o, bozza.Anno);
         //I totali dell'archivio sono quelli della tabella, anche per un anno azzerato (nel PDF sono a zero). La nota e
         //l'opzione entrano solo per un anno azzerato: negli altri casi scriverle farebbe risultare diversa ogni
         //dichiarazione già archiviata
@@ -19455,22 +18933,26 @@ if (erroreScelto != null) {
             bozza.Totali.put(Principale_RT_Soglia.TOTALE_NOTA, soglia.nota);
             o.put(Principale_RT_Soglia.NOME_OPZIONE, "attiva");
         }
+        return bozza;
+    }
+
+    /** Le opzioni di calcolo del T/RT come vanno nel manifest dell'archivio, senza la soglia che dipende dal risultato dell'anno. */
+    private void RT_OpzioniArchivio(Map<String, String> o, String Anno) {
         //Con la lettura prudenziale (il conto conta) la dichiarazione non porta nulla: l'opzione si scrive solo se e' spenta e puo' cambiare l'esito
         //della soglia dell'anno (fino al 2022, soglia attiva, movimenti sul conto derivati fino a quell'anno)
-        if (!Principale_RT_Soglia.contoDerivatiConta() && Principale_RT_Soglia.attiva() && bozza.Anno.compareTo("2023") < 0
-                && ContoDerivati.InfluisceFinoAllAnno(bozza.Anno)) {
+        if (!Principale_RT_Soglia.contoDerivatiConta() && Principale_RT_Soglia.attiva() && Anno.compareTo("2023") < 0
+                && ContoDerivati.InfluisceFinoAllAnno(Anno)) {
             o.put(Principale_RT_Soglia.NOME_OPZIONE_CONTO_DERIVATI, "attiva");
         }
         o.put("LiFo", Opzioni_GruppoWallet_CheckBox_PlusXWallet.isSelected() ? "per gruppo wallet" : "sulla totalità dei wallet");
         o.put("Scambi fra cripto-attività con medesime caratteristiche", Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti.isSelected()
                 ? "fiscalmente rilevanti" : "non rilevanti");
         //Solo con P2 e con movimenti del conto derivati fino all'anno: altrimenti ogni definitiva archiviata risulterebbe diversa
-        if (ContoDerivati.InfluisceFinoAllAnno(bozza.Anno)) o.put(ContoDerivati.NOME_OPZIONE, ContoDerivati.DESCRIZIONE_OPZIONE);
-        if (FallimentiPiattaforme.RimborsiComePermutaNelAnno(bozza.Anno)) {
+        if (ContoDerivati.InfluisceFinoAllAnno(Anno)) o.put(ContoDerivati.NOME_OPZIONE, ContoDerivati.DESCRIZIONE_OPZIONE);
+        if (FallimentiPiattaforme.RimborsiComePermutaNelAnno(Anno)) {
             o.put(FallimentiPiattaforme.NOME_OPZIONE_RIMBORSO, FallimentiPiattaforme.DESCRIZIONE_RIMBORSO_PERMUTA);
         }
-        Dichiarazioni_OpzioniComuni(o, bozza.Anno);
-        return bozza;
+        Dichiarazioni_OpzioniComuni(o, Anno);
     }
 
     /**
@@ -19488,7 +18970,7 @@ if (erroreScelto != null) {
         StringBuilder dettaglio = new StringBuilder();
         for (int i = 0; i < m.getRowCount(); i++) {
             String anno = m.getValueAt(i, 0).toString();
-            //L'anno in corso non si archivia (RT_GeneraDichiarazione) e i suoi valori cambiano a ogni calcolo: non c'e' una definitiva da confrontare
+            //L'anno in corso non si archivia (RT_BloccoStampa) e i suoi valori cambiano a ogni calcolo: non c'e' una definitiva da confrontare
             if (anno.trim().equals(String.valueOf(Year.now().getValue()))) {
                 continue;
             }
@@ -19540,155 +19022,30 @@ if (erroreScelto != null) {
         Principale_Dichiarazioni.MostraEtichettaDefinitiva(Etichetta, Anni, Dettaglio);
     }
 
-    /**
-     * Chiede quale dei due quadri aprire alla fine della generazione (W o RW, T o RT): vengono generati e
-     * archiviati comunque entrambi, insieme all'Excel.
-     *
-     * @return {@code 0} il primo, {@code 1} il secondo, {@code -1} se l'utente annulla
-     */
-    private int Dichiarazioni_ScegliQuadroDaAprire(String Primo, String Secondo, String Dettagli) {
-        AppDialog.DialogResult r = AppDialog.builder(this)
-                .windowTitle("Stampa quadro " + Primo + "/" + Secondo)
-                .bodyTitle("Quale quadro vuoi aprire?")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("Vengono generati e archiviati sempre entrambi i quadri, " + Primo + " e " + Secondo
-                        + ", insieme all'Excel di dettaglio. Alla fine si apre quello scelto.")
-                .details(Dettagli)
-                .action(AppDialog.DialogAction.builder("annulla", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY).build())
-                .action(AppDialog.DialogAction.builder("secondo", "Quadro " + Secondo)
-                        .role(AppDialog.ActionRole.SECONDARY).build())
-                .action(AppDialog.DialogAction.builder("primo", "Quadro " + Primo)
-                        .role(AppDialog.ActionRole.PRIMARY).build())
-                .showDialog();
-        if (r == null || r.isAction("annulla") || r.isClosedByWindow()) {
-            return -1;
-        }
-        return r.isAction("primo") ? 0 : 1;
-    }
-
     /** Porta in primo piano la scheda dell'archivio delle dichiarazioni. */
     private void Dichiarazioni_ApriArchivio() {
         SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, ArchivioDichiarazioni);
     }
 
     /**
-     * Scrive il PDF del quadro T ({@code QuadroT}) o RT di un anno, con la veste e l'ordine del W/RW ({@link #RW_ScriviPdf}): copertina,
-     * avviso sui derivati, modulo compilato, note di compilazione, quadro RX, opzioni scelte per il calcolo. Nessun dialogo: li fa prima
-     * {@link #RT_GeneraDichiarazione}.
+     * La {@linkplain FotografiaQuadri fotografia} del quadro T/RT di un anno: i PDF li scrive {@link Principale_StampaQuadri#ScriviRT}, che non legge
+     * niente da qui.
      *
-     * @throws IOException se il PDF non risulta scritto o la stampa si interrompe
+     * @param Vendite i corrispettivi da stampare ({@link #RT_ValoreStampato})
+     * @param Costo i costi da stampare
+     * @param Errori ci sono movimenti senza prezzo o non classificati
      */
-    private void RT_ScriviPdf(String Percorso, int Anno, String Vendite, String Costo, boolean Errori, boolean QuadroT) throws IOException {
-                try {
-                                   String Errore = "";
-                        if (Errori) {
-                            Errore = """
-                            ATTENZIONE : Sono presenti movimenti non classificati o senza prezzo nell'anno in corso o quelli precedenti.
-                            Affinchè il dato sia affidabile è necessario correggere tutte le problematiche.
-                                     """;
-                        }
-                        //Movimenti su derivati nell'anno o prima: stessa riga di segnalazione sul modulo, il testo
-                        //completo va nelle note (Derivati.TestoAvvisoQuadro)
-                        String AvvisoDerivatiT = Derivati.TestoAvvisoQuadro(String.valueOf(Anno));
-                        if (!AvvisoDerivatiT.isEmpty()) {
-                            Errore = Errore + "ATTENZIONE : nell'anno o in quelli precedenti ci sono movimenti su derivati. Vedere le note.\n";
-                        }
-                        //Il quadro T esiste dal 730/2025 (anno 2024): prima il modulo stampato e' solo un ausilio, lo dicono
-                        //anche le note (chiave T), qui la riga sul modulo stesso
-                        if (QuadroT && Anno < 2024) {
-                            Errore = Errore + "ATTENZIONE : il 730 per l'anno " + Anno + " non prevedeva il quadro T, i valori vanno nel quadro RT del modello Redditi. Vedere le note.\n";
-                        }
-                        //Redditi da derivati dell'anno (sezione II-A del RT, sezione II del T) e perdite dei quattro anni prima
-                        Principale_RT_Derivati.Esito DerivatiAnno = Principale_RT_Derivati.Calcola(String.valueOf(Anno));
-                        String NotaDerivati = Principale_RT_Derivati.Nota(DerivatiAnno,
-                                Principale_RT_Derivati.PerditeAnniPrecedenti(String.valueOf(Anno)), QuadroT);
+    private FotografiaQuadri.Rt RT_Fotografa(int Anno, String Vendite, String Costo, boolean Errori) {
+        String a = String.valueOf(Anno);
+        //Redditi da derivati dell'anno (sezione II-A del RT, sezione II del T) e perdite dei quattro anni prima
+        Principale_RT_Derivati.Esito derivati = Principale_RT_Derivati.Calcola(a);
+        return new FotografiaQuadri.Rt(Anno, Vendite, Costo, Errori, Derivati.TestoAvvisoQuadro(a), derivati,
+                Principale_RT_Derivati.Nota(derivati, Principale_RT_Derivati.PerditeAnniPrecedenti(a), true),
+                Principale_RT_Derivati.Nota(derivati, Principale_RT_Derivati.PerditeAnniPrecedenti(a), false), java.util.List.of(RT_TestoOpzioni(Anno)));
+    }
 
-            Stampe stampa=new Stampe(Percorso);
-            if (!QuadroT && RT_RighiStampa != null && RT_RighiStampa.anno() == Anno) stampa.ImpostaRighiRT(RT_RighiStampa);
-            String AnnoDiCompetenza=String.valueOf(Anno);
-            String quadro = QuadroT ? "T" : "RT";
-            String nomeQuadro = "Quadro " + quadro, sottotitolo = nomeQuadro + " - anno d'imposta " + AnnoDiCompetenza;
-            stampa.AttivaVesteGrafica("QUADRO " + quadro, AnnoDiCompetenza);
-            stampa.ApriDocumento();
-            stampa.AggiungiCopertina(nomeQuadro, "Cripto-attività", AnnoDiCompetenza,
-                    new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date()));
-            if (!AvvisoDerivatiT.isEmpty()) {
-                stampa.NuovaPaginaTesto("Avviso derivati - anno " + AnnoDiCompetenza, "Movimenti su derivati", sottotitolo);
-                stampa.AggiungiHtml(AvvisoDerivatiT);
-            }
-
-            String immagineT=VarStatiche.getPathImmagini()+"QuadroT_2024.jpg";
-            String PdfT2025=VarStatiche.getPathImmagini()+"QuadroT_2025.pdf";
-            String PdfRT2025=VarStatiche.getPathImmagini()+"QuadroRT_2025.pdf";
-            String PdfRT2025p2=VarStatiche.getPathImmagini()+"QuadroRT_2025_2.pdf";
-            String testo;
-            String contestoModulo = nomeQuadro + " - cripto-attività - anno " + AnnoDiCompetenza;
-          //Niente DistanziatoreTestata sui moduli: quelli a immagine riempiono la pagina, con 28 punti in più scivolerebbero e i valori
-          //finirebbero fuori dal foglio. Sopra il loro inchiostro la testata ci sta già
-          if (QuadroT) {
-            //Stampa Quadro T. La sezione II (T11, redditi da derivati) sta nella pagina prima della sezione V, e il
-            //quadro T esiste dal 730/2025 (anno 2024)
-            boolean conSezioneII = Anno >= 2024 && DerivatiAnno.presente();
-            if (conSezioneII) {
-                stampa.NuovaPagina();
-                stampa.ContestoPagina(contestoModulo + " - Foglio 1", true);
-                stampa.AggiungiTSezioneII(VarStatiche.getPathImmagini() + (Anno < 2025 ? "QuadroT_2024_1.pdf" : "QuadroT_2025_1.pdf"), DerivatiAnno, "");
-            }
-            stampa.NuovaPagina();
-            stampa.ContestoPagina(contestoModulo + (conSezioneII ? " - Foglio 2" : ""), true);
-            if (Anno<2025){
-                stampa.AggiungiT(immagineT, Vendite, Costo, Errore,AnnoDiCompetenza);
-            }else{
-                stampa.AggiungiT2025(PdfT2025, Vendite, Costo, Errore,AnnoDiCompetenza);
-            }
-
-            stampa.NuovaPaginaTesto("Note di compilazione - anno " + AnnoDiCompetenza, "Note di compilazione", sottotitolo);
-            //Quale testo vale per quest'anno lo decide il file delle note, non un if qui : la
-            //variante "T.2025" copre il 2025 e gli anni dopo, la chiave nuda gli anni prima.
-            testo = NoteCompilazione.Testo(NoteCompilazione.T, AnnoDiCompetenza);
-            stampa.AggiungiHtml(testo);
-            if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
-          } else {
-            boolean duePagine = Anno >= 2024;
-            stampa.NuovaPagina();
-            stampa.ContestoPagina(contestoModulo + (duePagine ? " - Foglio 1" : ""), true);
-            String immagineRT=VarStatiche.getPathImmagini()+"QuadroRT_2024.jpg";
-            if (Anno<2023){
-                //Modello di quegli anni non disponibile: si stampa su quello del 2024 (il programma avvisa già che vigevano
-                //regole diverse), i redditi da derivati solo nelle note, con i righi di allora
-                stampa.AggiungiRT(immagineRT, Vendite, Costo, Errore,AnnoDiCompetenza);
-            }else if (Anno==2023){
-                stampa.AggiungiRT2023(VarStatiche.getPathImmagini()+"QuadroRT_2023.pdf", Vendite, Costo, Errore, AnnoDiCompetenza, DerivatiAnno);
-            }else if (Anno==2024){
-                stampa.AggiungiRT(immagineRT, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
-            }else{
-                stampa.AggiungiRT2025(PdfRT2025, Vendite, Costo, Errore,AnnoDiCompetenza, DerivatiAnno);
-            }
-            if (duePagine) {
-                stampa.NuovaPagina();
-                stampa.ContestoPagina(contestoModulo + " - Foglio 2", true);
-                stampa.AggiungiRT2025p2(Anno==2024 ? VarStatiche.getPathImmagini()+"QuadroRT_2024_2.pdf" : PdfRT2025p2, Vendite, Costo, Errore, AnnoDiCompetenza, DerivatiAnno);
-            }
-
-            stampa.NuovaPaginaTesto("Note di compilazione - anno " + AnnoDiCompetenza, "Note di compilazione", sottotitolo);
-            testo = NoteCompilazione.Testo(NoteCompilazione.RT, AnnoDiCompetenza);
-            stampa.AggiungiHtml(testo);
-            String NotaSoglia = Principale_Riporti.NotaSogliaPdf(Anno);
-            if (!NotaSoglia.isEmpty()) stampa.AggiungiHtml(NotaSoglia);
-            if (!NotaDerivati.isEmpty()) stampa.AggiungiHtml(NotaDerivati);
-            if (RT_RighiStampa != null && RT_RighiStampa.anno() == Anno) stampa.AggiungiHtml(Principale_RighiStampa.NoteHtml(RT_RighiStampa.note()));
-
-            //I righi RX20 e RX21 del quadro RX, sul modulo dell'anno (21/12/2026)
-            if (RT_RxStampa != null && RT_RxStampa.anno() == Anno && RT_RxStampa.Presente() && Principale_RighiStampa.ModuloRx(Anno) != null) {
-                stampa.NuovaPagina();
-                stampa.ContestoPagina("Quadro RX - anno " + AnnoDiCompetenza, false);
-                stampa.AggiungiRX(VarStatiche.getPathImmagini() + Principale_RighiStampa.ModuloRx(Anno), RT_RxStampa, RT_RxStampa.note());
-            }
-          }
-                    
+    /** Il testo della pagina «Opzioni scelte per il calcolo» del T/RT. */
+    private String RT_TestoOpzioni(int Anno) {
                     //Adesso creo un booleano che mi dica se per quest'anno posso considerare il cashback alla stregua di quello fiat
                     //Quindi deve essere selezionato il campo apposito e la data specificata deve essere uguale o inferiore all'anno di competenza
                     boolean CashbackComeFiatselezionato=OpzioniRewards_CashBackComeFIAT.isSelected();
@@ -19698,8 +19055,7 @@ if (erroreScelto != null) {
                     //Questo sotto è il booleano finale
                     boolean CashbackComeFiat=CashbackComeFiatselezionato&datacashabackComeFiatOK;
                     
-                    stampa.NuovaPaginaTesto("Opzioni di calcolo - anno " + AnnoDiCompetenza, "Opzioni scelte per il calcolo", "Quadro T/RT - anno d'imposta " + AnnoDiCompetenza);
-                    testo="<html><font size=\"2\" face=\"Courier New,Courier, mono\" >";
+                    String testo="<html><font size=\"2\" face=\"Courier New,Courier, mono\" >";
                             if(Opzioni_GruppoWallet_CheckBox_PlusXWallet.isSelected()){
                                     testo = testo + """
                                     \u2022 Le plusvalenze sono calcolate secondo il metodo LiFo diviso per Wallet<br>
@@ -19817,16 +19173,9 @@ if (erroreScelto != null) {
                                     (non genera eventi rilevanti e viene caricato con costo pari al prezzo al momento del ricevimento)<br>                                  
                                     """;
                                 }
-                stampa.AggiungiHtml(testo);
-            
-            if (!stampa.ScriviPDF(false)) {
-                throw new IOException("il PDF del quadro " + quadro + " non risulta scritto");
-            }
-        } catch (RuntimeException ex) {
-            throw new IOException("errore nel PDF del quadro " + (QuadroT ? "T" : "RT") + ": " + ex, ex);
-        }
+        return testo;
     }
-    
+
     private void Opzioni_ApiKey_ControllaPulsanti(){
             // TODO add your handling code here:
         String NuovoValore=
@@ -23559,8 +22908,7 @@ try {
     private javax.swing.JButton RT_Bottone_PrezziSoglia;
     private javax.swing.JButton RT_Bottone_DettaglioSoglia;
     private javax.swing.JButton RT_Bottone_ModificaPrezzo;
-    private javax.swing.JButton RT_Bottone_Excel;
-    private javax.swing.JButton RT_Bottone_Stampa;
+    private javax.swing.JButton RT_Bottone_Dichiarazione;
     private javax.swing.JCheckBox RT_CheckBox_EscludiAnnoCorrente;
     private javax.swing.JLabel Opzioni_Varie_Etichetta_ModificheManuali;
     private javax.swing.JLabel Opzioni_Varie_Titolo_Diagnostica;
@@ -23587,7 +22935,7 @@ try {
     private javax.swing.JButton RW_Bottone_IdentificaScam;
     private javax.swing.JButton RW_Bottone_ModificaVFinale;
     private javax.swing.JButton RW_Bottone_ModificaVIniziale;
-    private javax.swing.JButton RW_Bottone_Stampa;
+    private javax.swing.JButton RW_Bottone_Dichiarazione;
     private javax.swing.JCheckBox RW_CheckBox_VediSoloErrori;
     private javax.swing.JLabel RW_Label_SegnalaErrori;
     private javax.swing.JLabel RW_Label_Definitiva;
@@ -23663,7 +23011,6 @@ try {
     private javax.swing.JTextField TransazioniCrypto_Text_Derivati;
     private javax.swing.JTextField TransazioniCrypto_Text_Plusvalenza;
     private javax.swing.JButton jButton1;
-    private javax.swing.JButton jButton2;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;

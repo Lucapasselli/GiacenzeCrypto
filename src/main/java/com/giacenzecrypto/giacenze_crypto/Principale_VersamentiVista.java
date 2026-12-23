@@ -172,7 +172,7 @@ public final class Principale_VersamentiVista {
     /** La riga di riassunto di un anno, in parole semplici. */
     public static String Riassunto(Anno a) {
         if (a.stato() == Stato.MANCA_DICHIARAZIONE) {
-            return "Non c'è una dichiarazione archiviata per questo anno. L'imposta e i versamenti si possono scrivere a mano.";
+            return "Non c'è una dichiarazione per questo anno: si prepara dalla scheda Le mie dichiarazioni. L'imposta e i versamenti si possono scrivere a mano.";
         }
         List<String> pagati = new ArrayList<>(), restano = new ArrayList<>(), scaduti = new ArrayList<>(), mancano = new ArrayList<>(), inPiu = new ArrayList<>();
         for (Principale_Versamenti.Riga r : a.righe()) {

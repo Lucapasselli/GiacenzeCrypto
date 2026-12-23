@@ -101,19 +101,6 @@ public final class Principale_Dichiarazioni {
      */
     public static Dichiarazioni.Dichiarazione Genera(Dichiarazioni.Dichiarazione Bozza, List<String> FileAttesi,
             Scrittore S, String DaAprire, Window owner) {
-        return Genera(Bozza, FileAttesi, List.of(), S, DaAprire, owner);
-    }
-
-    /**
-     * Come {@link #Genera(Dichiarazioni.Dichiarazione, List, Scrittore, String, Window)}, con in più dei file
-     * <b>facoltativi</b>: se lo scrittore li ha prodotti (non vuoti) si archiviano insieme agli altri, se non ci sono la
-     * dichiarazione si archivia lo stesso. Servono ai file informativi, come il report HTML, che non devono bloccare una
-     * dichiarazione se per un guasto non nascono.
-     *
-     * @param FileFacoltativi i nomi dei file che lo scrittore può produrre
-     */
-    public static Dichiarazioni.Dichiarazione Genera(Dichiarazioni.Dichiarazione Bozza, List<String> FileAttesi,
-            List<String> FileFacoltativi, Scrittore S, String DaAprire, Window owner) {
         Dichiarazioni.Dichiarazione uguale = Dichiarazioni.UltimaUguale(Bozza);
         if (uguale != null && TuttiIntegri(uguale)) {
             AppDialog.DialogResult r = AppDialog.builder(owner)
@@ -124,10 +111,7 @@ public final class Principale_Dichiarazioni {
                     .type(AppDialog.DialogType.INFO)
                     .message("L'ultima dichiarazione " + Bozza.Descrizione()
                             + " archiviata il " + uguale.Creata + " ha gli stessi valori, le stesse opzioni e gli stessi errori.")
-                    .details("Puoi aprire i file già archiviati, oppure archiviarne una nuova copia."
-                            + (Bozza.Fam == Dichiarazioni.Famiglia.RT || Bozza.Fam == Dichiarazioni.Famiglia.RW
-                            ? "<br>Le risposte date nelle schede Le mie dichiarazioni, Riporti e Versamenti non sono fra i valori confrontati."
-                            + "<br>Se le hai date dopo l'ultima archiviazione, una nuova copia ha nel PDF i righi compilati con quelle risposte." : ""))
+                    .details("Puoi aprire i file già archiviati, oppure archiviarne una nuova copia.")
                     .action(AppDialog.DialogAction.builder("annulla", "Annulla")
                             .role(AppDialog.ActionRole.SECONDARY).build())
                     .action(AppDialog.DialogAction.builder("nuova", "Archivia una nuova copia")
@@ -147,11 +131,8 @@ public final class Principale_Dichiarazioni {
         }
 
         //Documenti di origine dei movimenti: si chiede quali includere prima di scrivere qualsiasi file
-        Dichiarazioni.DocumentiDiOrigine documenti = Dichiarazioni.RaccogliDocumenti(
-                Principale.MappaCryptoWallet.values(), Bozza.Anno,
-                w -> DatabaseH2.Pers_GruppoWallet_Leggi(w, true), DocumentiFonte::Leggi);
-        Bozza.MovimentiSenzaDocumento = documenti.MovimentiAnnoSenzaDocumento;
-        int scelta = ScegliDocumenti(documenti, Bozza.Anno, owner);
+        Dichiarazioni.DocumentiDiOrigine documenti = RaccogliDocumenti(Bozza.Anno);
+        int scelta = ScegliDocumenti(documenti, Bozza.Anno, -1, owner);
         if (scelta < 0) {
             return null;
         }
@@ -166,27 +147,8 @@ public final class Principale_Dichiarazioni {
                     throw new IOException("il file " + nome + " non risulta un PDF valido");
                 }
             }
-            Bozza.Documenti.clear();
-            Bozza.DocumentiInclusi = Dichiarazioni.INCLUSI_NESSUNO;
-            Bozza.GiustificativiInclusi = false;
-            //La scelta porta tre bit: 1 documenti dell'anno, 2 anche degli anni prima, 4 giustificativi di spesa dell'anno
-            if (scelta > 0) {
-                Map<String, String[]> alias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
-                try {
-                    Bozza.Documenti.putAll(Dichiarazioni.CopiaDocumenti(temporanea, documenti, Bozza.Anno,
-                            (scelta & SCELTA_ANNO) != 0, (scelta & SCELTA_PRECEDENTI) != 0, (scelta & SCELTA_GIUSTIFICATIVI) != 0,
-                            g -> {
-                                String[] a = alias.get(g);
-                                return a != null && a.length > 1 ? a[1] : "";
-                            }, DocumentiFonte::FileConservato));
-                } catch (IOException e) {
-                    throw new IOException("errore nella copia dei documenti di origine: " + e.getMessage(), e);
-                }
-                Bozza.DocumentiInclusi = (scelta & SCELTA_PRECEDENTI) != 0 ? Dichiarazioni.INCLUSI_TUTTI
-                        : (scelta & SCELTA_ANNO) != 0 ? Dichiarazioni.INCLUSI_ANNO : Dichiarazioni.INCLUSI_NESSUNO;
-                Bozza.GiustificativiInclusi = (scelta & SCELTA_GIUSTIFICATIVI) != 0;
-            }
-            registrata = Dichiarazioni.Registra(temporanea, Bozza, FileDaRegistrare(temporanea, FileAttesi, FileFacoltativi));
+            IncludiDocumenti(Bozza, temporanea, documenti, scelta);
+            registrata = Dichiarazioni.Registra(temporanea, Bozza, FileAttesi);
         } catch (Exception e) {
             Dichiarazioni.Scarta(temporanea);
             LoggerGC.ScriviErrore(e);
@@ -202,6 +164,53 @@ public final class Principale_Dichiarazioni {
         }
         return registrata;
     }
+
+    /** @return i documenti di origine dei movimenti dell'anno, da passare a {@link #ScegliDocumenti} e {@link #IncludiDocumenti} */
+    static Dichiarazioni.DocumentiDiOrigine RaccogliDocumenti(String Anno) {
+        return Dichiarazioni.RaccogliDocumenti(Principale.MappaCryptoWallet.values(), Anno,
+                w -> DatabaseH2.Pers_GruppoWallet_Leggi(w, true), DocumentiFonte::Leggi);
+    }
+
+    /**
+     * Copia nella cartella temporanea i documenti di origine scelti e lo scrive nella bozza.
+     *
+     * @param scelta il valore di {@link #ScegliDocumenti}
+     * @throws IOException se una copia non si scrive: la dichiarazione nasce intera oppure non nasce
+     */
+    static void IncludiDocumenti(Dichiarazioni.Dichiarazione Bozza, File temporanea, Dichiarazioni.DocumentiDiOrigine documenti, int scelta) throws IOException {
+        Bozza.MovimentiSenzaDocumento = documenti.MovimentiAnnoSenzaDocumento;
+        Bozza.Documenti.clear();
+        Bozza.DocumentiInclusi = Dichiarazioni.INCLUSI_NESSUNO;
+        Bozza.GiustificativiInclusi = false;
+        //La scelta porta tre bit: 1 documenti dell'anno, 2 anche degli anni prima, 4 giustificativi di spesa dell'anno
+        if (scelta > 0) {
+            Map<String, String[]> alias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
+            try {
+                Bozza.Documenti.putAll(Dichiarazioni.CopiaDocumenti(temporanea, documenti, Bozza.Anno,
+                        (scelta & SCELTA_ANNO) != 0, (scelta & SCELTA_PRECEDENTI) != 0, (scelta & SCELTA_GIUSTIFICATIVI) != 0,
+                        g -> {
+                            String[] a = alias.get(g);
+                            return a != null && a.length > 1 ? a[1] : "";
+                        }, DocumentiFonte::FileConservato));
+            } catch (IOException e) {
+                throw new IOException("errore nella copia dei documenti di origine: " + e.getMessage(), e);
+            }
+            Bozza.DocumentiInclusi = (scelta & SCELTA_PRECEDENTI) != 0 ? Dichiarazioni.INCLUSI_TUTTI
+                    : (scelta & SCELTA_ANNO) != 0 ? Dichiarazioni.INCLUSI_ANNO : Dichiarazioni.INCLUSI_NESSUNO;
+            Bozza.GiustificativiInclusi = (scelta & SCELTA_GIUSTIFICATIVI) != 0;
+        }
+    }
+
+    /** @return la scelta dei documenti fatta per una dichiarazione già archiviata, da ripetere quando la si prepara di nuovo */
+    static int SceltaDi(Dichiarazioni.Dichiarazione D) {
+        int scelta = Dichiarazioni.INCLUSI_TUTTI.equals(D.DocumentiInclusi) ? SCELTA_ANNO | SCELTA_PRECEDENTI
+                : Dichiarazioni.INCLUSI_ANNO.equals(D.DocumentiInclusi) ? SCELTA_ANNO : 0;
+        return D.GiustificativiInclusi ? scelta | SCELTA_GIUSTIFICATIVI : scelta;
+    }
+
+    /** Le mancanze che non sono risposte da dare, per l'elenco sotto la scritta INCOMPLETA. */
+    static final String MANCA_ERRORI = "La correzione dei movimenti senza prezzo o non classificati, segnalati come errori.",
+            MANCA_CALCOLO_RIGHI = "Il calcolo dei righi che dipendono dagli anni prima, che non è riuscito: il motivo è nel log.";
 
     /**
      * @return i file da registrare: quelli attesi e, fra i facoltativi, solo quelli che lo scrittore ha davvero prodotto (non vuoti)
@@ -221,11 +230,12 @@ public final class Principale_Dichiarazioni {
      * Chiede quali documenti di origine includere: quelli con movimenti nell'anno (spuntata) e, a scelta,
      * anche quelli con movimenti solo negli anni prima. Se non ce n'è nessuno non chiede niente.
      *
+     * @param Prima la scelta da riproporre ({@link #SceltaDi}), {@code -1} per quella di partenza (i documenti dell'anno)
      * @return {@code 0} nessuno, altrimenti la somma di {@link #SCELTA_ANNO} (quelli dell'anno),
      *         {@link #SCELTA_PRECEDENTI} (anche degli anni fino a quello della dichiarazione) e
      *         {@link #SCELTA_GIUSTIFICATIVI} (i giustificativi di spesa dell'anno); {@code -1} se l'utente annulla
      */
-    private static int ScegliDocumenti(Dichiarazioni.DocumentiDiOrigine D, String Anno, Window owner) {
+    static int ScegliDocumenti(Dichiarazioni.DocumentiDiOrigine D, String Anno, int Prima, Window owner) {
         if (D.Anno.isEmpty() && D.Precedenti.isEmpty() && D.Giustificativi.isEmpty()) {
             return 0;
         }
@@ -255,16 +265,16 @@ public final class Principale_Dichiarazioni {
         int casellaTutti = -1;
         int casellaGiustificativi = -1;
         if (!D.Anno.isEmpty()) {
-            b.checkBoxField("Documenti con movimenti del " + Anno + " (" + DescriviDocumenti(D.Anno) + ")", true);
+            b.checkBoxField("Documenti con movimenti del " + Anno + " (" + DescriviDocumenti(D.Anno) + ")", Prima < 0 || (Prima & SCELTA_ANNO) != 0);
             casellaAnno = caselle++;
         }
         if (!D.Precedenti.isEmpty()) {
             b.checkBoxField("Tutti gli anni fino al " + Anno + ": anche i documenti con movimenti solo negli anni"
-                    + " precedenti (" + DescriviDocumenti(D.Precedenti) + ")", false);
+                    + " precedenti (" + DescriviDocumenti(D.Precedenti) + ")", Prima > 0 && (Prima & SCELTA_PRECEDENTI) != 0);
             casellaTutti = caselle++;
         }
         if (!D.Giustificativi.isEmpty()) {
-            b.checkBoxField("Giustificativi di spesa con movimenti del " + Anno + " (" + DescriviDocumenti(D.Giustificativi) + ")", false);
+            b.checkBoxField("Giustificativi di spesa con movimenti del " + Anno + " (" + DescriviDocumenti(D.Giustificativi) + ")", Prima > 0 && (Prima & SCELTA_GIUSTIFICATIVI) != 0);
             casellaGiustificativi = caselle;
         }
         AppDialog.DialogResult r = b
@@ -767,6 +777,11 @@ public final class Principale_Dichiarazioni {
         if (D == null || D.Definitiva) {
             return false;
         }
+        //Come «Segna come presentata»: da qui i PDF non cambiano più, quindi prima si riprova a riscriverli con le risposte di adesso
+        Principale_MieDichiarazioni.Dati dati = Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now());
+        boolean pdfVecchi = Principale_DichiarazioneAnno.AggiornaPdf(dati).nonRiuscite().containsKey(D.Id());
+        String id = D.Id();
+        D = dati.elenco().stream().filter(x -> x.Id().equals(id)).findFirst().orElse(D);
         Dichiarazioni.Dichiarazione precedente = Dichiarazioni.Definitiva(D.Fam, D.Anno);
         StringBuilder dettagli = new StringBuilder();
         dettagli.append("Serve a ricordare quale delle dichiarazioni ").append(D.Descrizione())
@@ -778,6 +793,9 @@ public final class Principale_Dichiarazioni {
         if (!D.Errori.isBlank()) {
             dettagli.append("<br><br><b>Al momento della stampa c'erano degli errori:</b> ").append(D.Errori);
         }
+        if (pdfVecchi) {
+            dettagli.append("<br><br>").append(Principale_DichiarazioneAnno.AvvisoPdfVecchi("I PDF", true));
+        }
         dettagli.append("<br><br>Viene creato anche un backup dei dati come sono adesso, collegato alla dichiarazione:"
                 + " serve a ricostruire i valori dichiarati anche dopo modifiche successive ai movimenti.");
         AppDialog.DialogResult r = AppDialog.builder(owner)
@@ -785,7 +803,7 @@ public final class Principale_Dichiarazioni {
                 .bodyTitle("Segnare come definitiva?")
                 .showTitleInBody(true)
                 .theme()
-                .type(D.Errori.isBlank() ? AppDialog.DialogType.INFO : AppDialog.DialogType.WARNING)
+                .type(D.Errori.isBlank() && !pdfVecchi ? AppDialog.DialogType.INFO : AppDialog.DialogType.WARNING)
                 .message("Dichiarazione " + D.Descrizione() + " del " + D.Creata)
                 .details(dettagli.toString())
                 .action(AppDialog.DialogAction.builder("annulla", "Annulla")
@@ -827,7 +845,7 @@ public final class Principale_Dichiarazioni {
      *
      * @return l'archivio creato, {@code null} se interrotto o fallito
      */
-    private static File CreaBackup(Window owner) {
+    static File CreaBackup(Window owner) {
         final File[] creato = new File[1];
         Download progress = new Download();
         progress.setLocationRelativeTo(owner);
@@ -852,8 +870,10 @@ public final class Principale_Dichiarazioni {
                 .theme()
                 .type(AppDialog.DialogType.WARNING)
                 .message("Dichiarazione " + D.Descrizione() + " del " + D.Creata)
-                .details("Non resterà nessuna dichiarazione " + D.Descrizione()
-                        + " definitiva. I file non vengono toccati.")
+                .details("Non resterà nessuna dichiarazione " + D.Descrizione() + " definitiva." + (D.Fotografia.isEmpty()
+                        ? "<br>I file non vengono toccati."
+                        : "<br>La dichiarazione torna in preparazione: i suoi PDF si riscrivono con le risposte di adesso."
+                        + "<br>Per correggere una dichiarazione già inviata usa invece Prepara una nuova versione, nella scheda Le mie dichiarazioni, che lascia questa com'è."))
                 .action(AppDialog.DialogAction.builder("annulla", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY).build())
                 .action(AppDialog.DialogAction.builder("togli", "Togli il segno")
@@ -1417,7 +1437,11 @@ public final class Principale_Dichiarazioni {
         if (!D.CodiceFiscale.isBlank()) {
             righe.add(new Object[]{"Codice fiscale", D.CodiceFiscale});
         }
-        righe.add(new Object[]{"Stato", D.Definitiva ? "Definitiva dal " + D.DefinitivaDal : "Non definitiva"});
+        righe.add(new Object[]{"Stato", D.Definitiva ? "Definitiva dal " + D.DefinitivaDal
+                : Principale_DichiarazioneAnno.InPreparazione(D) ? "In preparazione, i PDF seguono le risposte date nel programma" : "Non definitiva"});
+        if (!D.Aggiornata.isEmpty()) {
+            righe.add(new Object[]{"PDF riscritti il", D.Aggiornata});
+        }
         righe.add(new Object[]{"Errori al momento della stampa", D.Errori.isBlank() ? "nessuno" : D.Errori});
         if (!D.Nota.isBlank()) {
             righe.add(new Object[]{"Nota", D.Nota.replace('\n', ' ')});

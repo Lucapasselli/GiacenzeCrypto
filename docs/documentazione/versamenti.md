@@ -26,7 +26,7 @@ title: Versamenti con il modello F24
 
 Le imposte sulle cripto-attività di una persona fisica si pagano con il modello F24, con codici tributo propri. La scheda **Versamenti**, dentro *Dichiarazioni*, mostra per ogni anno d'imposta quali righi servono, quanto risulta dovuto, quanto hai già versato e quanto resta, con le scadenze in alto.
 
-È una scheda informativa. Non scrive nulla nelle dichiarazioni archiviate, nei movimenti o nei calcoli. Il pulsante **Prepara l'F24** crea il PDF del modello con i righi da versare, [come spiegato più sotto](#f24).
+È una scheda informativa. Non cambia i movimenti, i calcoli e le dichiarazioni già presentate. I PDF di una dichiarazione in preparazione [seguono quello che scrivi qui](le-mie-dichiarazioni.html#archiviare). Il pulsante **Prepara l'F24** crea il PDF del modello con i righi da versare, [come spiegato più sotto](#f24).
 
 Per capire prima come funzionano i righi, i crediti, la compensazione e il modello F24, con esempi e casi studio, c'è la [Guida ai righi, ai crediti e al modello F24](guida-righi-crediti-f24.html).
 
@@ -92,7 +92,7 @@ Finché non lo scrivi la riga del 1715 resta *Da definire*. Solo per il 2025 la 
 
 ## Le colonne 2 e 3 di RW8 {#rw8}
 
-Il PDF del quadro RW archiviato stampa le colonne 2-6 di RW8 quando il programma le conosce tutte: le colonne 2 e 3 scritte qui (o date come risposta in *Le mie dichiarazioni*) e gli acconti dell'anno tutti scritti come versati, o non dovuti. La colonna 2 vale zero senza scriverla se il W/RW dell'anno prima è completo e non ha lasciato un credito. Altrimenti stampa solo la colonna 1, e una nota dice che cosa manca (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
+Il PDF del quadro RW stampa le colonne 2-6 di RW8 quando il programma le conosce tutte: le colonne 2 e 3 scritte qui (o date come risposta in *Le mie dichiarazioni*) e gli acconti dell'anno tutti scritti come versati, o non dovuti. La colonna 2 vale zero senza scriverla se il W/RW dell'anno prima è completo e non ha lasciato un credito. Altrimenti stampa solo la colonna 1, e una nota dice che cosa manca (vedi [I righi nei PDF dei quadri](le-mie-dichiarazioni.html#pdf)).
 
 Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu nel blocco *Da dove vengono gli importi*, in euro interi (zero è un valore, un campo vuoto lo cancella):
 
@@ -105,9 +105,11 @@ Quello che non scrivi conta zero, e l'icona *Info* del saldo del bollo lo dice. 
 
 La parte compensata con il modello F24 non si toglie dalla colonna 2: è quella della colonna 3, che scrivi tu. La compensazione in sé non si prepara, perché il modello F24 della scheda contiene solo versamenti.
 
-### Le domande dell'archiviazione del W/RW {#guida-rw}
+### Le domande sul bollo {#guida-rw}
 
-Quando archivi un W/RW, e per l'anno la colonna 2 non è ancora scritta, se l'anno prima ha lasciato un credito il programma lo chiede prima di archiviare, con la stessa finestra: quanto di quel credito è stato chiesto a rimborso in RX27 colonna 4. Sotto il campo mostra la colonna 2 che ne risulta. La risposta si scrive, insieme alla colonna 2, solo dopo che l'archiviazione è riuscita e non cambia i valori della dichiarazione. *Continua senza salvare* non scrive niente e con il campo vuoto la risposta resta rimandata. Una risposta data, anche zero, non si richiede più. Se l'anno prima non ha lasciato un credito, o manca il suo W/RW archiviato, non compare niente.
+Quando prepari la dichiarazione in [Le mie dichiarazioni](le-mie-dichiarazioni.html#domande), e per l'anno la colonna 2 non è ancora scritta, se l'anno prima ha lasciato un credito il programma lo chiede: quanto di quel credito è stato chiesto a rimborso in RX27 colonna 4. Sotto il campo mostra la colonna 2 che ne risulta. La risposta si scrive insieme alla colonna 2, e non cambia i valori calcolati della dichiarazione. *Continua senza salvare* non scrive niente e con il campo vuoto la risposta resta rimandata. Una risposta data, anche zero, non si richiede più. Se l'anno prima non ha lasciato un credito non compare niente.
+
+Se invece manca il W/RW archiviato dell'anno prima, il programma chiede se era avanzato un credito, e se scrivi un importo chiede anche quanto ne hai già usato con il modello F24. Ad anno finito, se gli acconti dell'anno (1728 e 1729) non risultano tutti versati, chiede anche se li hai versati: con *Non li ho versati* la colonna 4 conta solo i versamenti scritti in questa scheda, dove le righe degli acconti restano da versare. Se alla fine manca ancora qualcosa i PDF escono con la scritta *INCOMPLETA* e l'elenco di quello che manca.
 
 ## Scrivere i versamenti già fatti {#versamenti}
 

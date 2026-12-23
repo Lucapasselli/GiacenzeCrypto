@@ -494,6 +494,8 @@ public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
         Component c = Proprietario() != null ? Proprietario() : this;
         c.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
+            //I PDF di quelle in preparazione seguono le risposte: chi li apre da qui deve trovarli già riscritti
+            Principale_DichiarazioneAnno.AggiornaPdf(Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now()));
             Elenco = Dichiarazioni.Elenco();
             ModelloElenco().setRowCount(0);
             for (Object[] r : Principale_Dichiarazioni.RigheElenco(Elenco)) {

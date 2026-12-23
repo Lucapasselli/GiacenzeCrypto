@@ -234,9 +234,15 @@ class NoteCompilazioneTest {
             for (String rigo : new String[]{"RT43", "RT45"}) {
                 assertTrue(Voce(rt, rigo).contains("COMPILATO DAL PROGRAMMA SE HA I DATI"), anno + " " + rigo);
                 assertFalse(Voce(rt, rigo).contains("NON GESTITO"), anno + " " + rigo);
-                //Il quadro T non riceve questi righi in nessuna versione
-                assertTrue(Voce(t, rigo.substring(1)).contains("DA SCRIVERE A MANO"), anno + " " + rigo.substring(1));
+                //Il quadro T li riceve dalla fase 1 del percorso guidato (23/12/2026), le versioni installate prima lasciano la casella vuota
+                assertTrue(Voce(t, rigo.substring(1)).contains("COMPILATO DAL PROGRAMMA SE HA I DATI"), anno + " " + rigo.substring(1));
             }
+            assertTrue(t.contains("T43, T45 e T112") && t.contains("Se è vuota"), "T " + anno);
+            assertFalse(t.contains("NON LO STAMPA") || t.contains("non li stampa"), "T " + anno);
+            //Il rigo W8 compare solo nelle versioni nuove: la nota vale con e senza
+            String w8 = NoteCompilazione.Testo(NoteCompilazione.W8, anno);
+            assertTrue(w8.contains("se qui sopra c’è il rigo W8") && w8.contains("Se non c’è"), "W8 " + anno);
+            assertFalse(w8.contains("non stampa"), "W8 " + anno);
             assertTrue(rt.contains("RT43, RT45, RT88, RT89, RT90 e RT112") && rt.contains("Se è vuota"), "RT " + anno);
             //RT44 resta fuori dal programma, e chi lo compila deve rifare l'imposta
             assertTrue(rt.contains("RT44 sez. 1") && rt.contains("RT88, RT89 e RT90 calcolati dal programma vanno rifatti"), "RT " + anno);

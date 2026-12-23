@@ -29,6 +29,14 @@ class Principale_QuadroRWTest {
         return t;
     }
 
+    @Test
+    void lElencoDegliAnniArrivaAllUltimoChiuso() {
+        assertEquals(List.of(), Principale_QuadroRW.AnniDaAggiungere(2025, 2026), "il 2026 è ancora in corso");
+        assertEquals(List.of("2026"), Principale_QuadroRW.AnniDaAggiungere(2025, 2027));
+        assertEquals(List.of("2026", "2027"), Principale_QuadroRW.AnniDaAggiungere(2025, 2028));
+        assertEquals(List.of(), Principale_QuadroRW.AnniDaAggiungere(2025, 2020), "un orologio sbagliato non toglie niente");
+    }
+
     private static List<String[]> annoIntero(String bollo) {
         return List.<String[]>of(tratto("2024-01-01", "2024-12-31", "", bollo));
     }

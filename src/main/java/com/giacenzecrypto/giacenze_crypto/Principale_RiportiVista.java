@@ -208,7 +208,7 @@ public final class Principale_RiportiVista {
     /** La riga di riassunto di un anno, in parole semplici. */
     public static String Riassunto(Anno a, List<Principale_Riporti.Minusvalenza> minus) {
         if (a.cripto() == null && a.derivati() == null) {
-            return "Per questo anno non c'è un T/RT archiviato: il risultato si può scrivere a mano.";
+            return "Per questo anno non c'è un T/RT: si prepara dalla scheda Le mie dichiarazioni, oppure il risultato si può scrivere a mano.";
         }
         StringBuilder sb = new StringBuilder(a.prova() ? "Prova con un risultato scritto a mano. " : "");
         boolean perdita = false;

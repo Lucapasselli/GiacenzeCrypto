@@ -26,7 +26,8 @@ title: Opzioni di calcolo del Quadro RW
 
 Le opzioni di calcolo per il quadro W/RW si trovano in **Opzioni** – **Opzioni Calcolo RW/W**, i gruppi
 wallet e i loro periodi di detenzione in **Opzioni** – **Gruppi Wallet Crypto**. 
-Il quadro si calcola e si stampa dalla scheda **Dichiarazioni** – **RW/W**.
+Il quadro si calcola e si controlla dalla scheda **Dichiarazioni** – **RW/W**, e si stampa dalla scheda
+[Le mie dichiarazioni](le-mie-dichiarazioni.html).
 
 Partiamo però dallo spiegare qual è la logica che sta dietro il calcolo del quadro W/RW.
 
@@ -53,7 +54,7 @@ Questa possibilità viene data dalle istruzioni di compilazione del quadro RW ch
 “***In presenza di più operazioni della stessa natura, il contribuente può aggregare i dati per indicare un insieme di attività finanziarie omogenee caratterizzate, cioè, dai medesimi codici “investimento” e “Stato Estero”**. In tal caso il contribuente indicherà nel quadro RW i valori complessivi iniziali e finali del periodo di imposta, la media ponderata dei giorni di detenzione di ogni singola attività rapportati alla relativa consistenza, nonché l’IVAFE complessiva dovuta per il gruppo di attività. La predetta compilazione semplificata del quadro RW è ammessa a condizione che sia predisposto e conservato un apposito prospetto da esibire o trasmettere, su richiesta all’Amministrazione finanziaria, in cui sono specificati i dati delle singole attività finanziarie (in conformità ai criteri di valorizzazione delle attività contenuti nella circolare n. 38/E del 2013), i criteri di raggruppamento di queste ultime nonché le modalità di calcolo dell’IVAFE. *“
 
 Il prospetto di dettaglio richiesto è quello che il programma mostra nella tabella **Dettaglio RW** e che si
-può esportare in Excel con il pulsante **Crea Excel con i Dettagli**.
+trova in Excel fra i documenti della [dichiarazione dell'anno](#stampa-del-quadro).
 
 Es. Supponiamo che :
 
@@ -1089,12 +1090,11 @@ nel manuale [Fallimenti delle piattaforme](fallimenti-piattaforme.html).
 
 ## Stampa del quadro {#stampa-del-quadro}
 
-I pulsanti **Stampa Report PDF** e **Crea Excel con i Dettagli** della scheda **RW/W** producono sempre
-insieme tre file: il PDF del **Quadro W** (per chi presenta il modello 730), il PDF del **Quadro RW** (per chi
-presenta il modello Redditi Persone Fisiche) e l'Excel con il prospetto di dettaglio. I tre file nascono dallo
-stesso calcolo e vengono conservati nell'[archivio delle dichiarazioni](#archivio-delle-dichiarazioni): il
-primo pulsante chiede quale dei due quadri aprire, il secondo apre l'Excel. Se dall'ultimo calcolo sono cambiati movimenti
-o opzioni, il quadro viene ricalcolato prima di generare i file.
+I PDF e gli Excel si preparano dalla scheda [Le mie dichiarazioni](le-mie-dichiarazioni.html), insieme per il W/RW e il
+T/RT dell'anno. Il pulsante **Vai alla dichiarazione** della scheda **RW/W** ci porta, sull'anno scelto. Per il W/RW i file
+sono il PDF del **Quadro W** (per chi presenta il modello 730), il PDF del **Quadro RW** (per chi presenta il modello
+Redditi Persone Fisiche) e l'Excel con il prospetto di dettaglio. Nascono dallo stesso calcolo e vengono conservati
+nell'[archivio delle dichiarazioni](#archivio-delle-dichiarazioni).
 
 L'Excel contiene un foglio di riepilogo con tutti i righi del quadro e, per ogni gruppo wallet, quattro fogli:
 *Calcoli* (le righe di dettaglio, ciascuna con il periodo del rigo a cui appartiene: la loro somma dà i valori
@@ -1109,7 +1109,7 @@ copertina, i righi del quadro, le note di compilazione e il riepilogo delle opzi
   (per esempio *Binance (dal 01/01 al 30/06)*).
 - I righi con valore iniziale e finale entrambi a zero non vengono stampati.
 - I righi di **liquidità** seguono quelli cripto, con la loro numerazione, il codice bene e lo Stato estero.
-  Se per un gruppo manca lo Stato estero il programma lo segnala prima di stampare, e il rigo viene
+  Se per un gruppo manca lo Stato estero il programma lo segnala prima di scrivere i PDF, e il rigo viene
   evidenziato nel report.
 
 ![I righi di liquidità in coda al quadro](immagini/opzioni-calcolo-rw/29.png)
@@ -1119,19 +1119,23 @@ del programma: una correzione alle istruzioni non richiede una nuova versione.
 
 ### Archivio delle dichiarazioni {#archivio-delle-dichiarazioni}
 
-Ogni stampa resta nella scheda **Dichiarazioni** – **Archivio dichiarazioni**, insieme a quelle del quadro T/RT
-(che producono allo stesso modo, con i pulsanti *Stampa Report PDF* e *Crea Excel con i Dettagli* della scheda **RT**, il PDF del Quadro T, quello del Quadro RT e un Excel di dettaglio) e ai prospetti DSU del tab
+Ogni dichiarazione preparata resta nella scheda **Dichiarazioni** – **Archivio dichiarazioni**: il W/RW, il T/RT (con
+il PDF del Quadro T, quello del Quadro RT e un Excel di dettaglio) e i prospetti DSU del tab
 [ISEE](isee.html#prospetto). Selezionando
 una dichiarazione nell'elenco, nella parte sotto compaiono i totali, i righi con i loro valori, gli errori
-presenti al momento della stampa, le opzioni di calcolo usate e lo stato dei file. I file sono di sola lettura e
+presenti al momento del calcolo, le opzioni di calcolo usate e lo stato dei file. I file sono di sola lettura e
 il programma controlla che non siano stati modificati o cancellati. Un doppio clic su un file lo apre.
+
+Finché non è definitiva, una dichiarazione preparata da *Le mie dichiarazioni* è una sola per anno e quadro: se la
+prepari di nuovo prende il posto di quella di prima, e i suoi PDF
+[seguono le risposte](le-mie-dichiarazioni.html#archiviare) che dai. Una definitiva non cambia più.
 
 - **Definitiva**: per ogni anno si può segnare la dichiarazione presentata, una per il quadro W/RW e una per
   il quadro T/RT (e una per il prospetto DSU), con un clic sulla colonna *Definitiva* o con il pulsante omonimo. Segnandola viene creato
   anche un backup dei dati, collegato alla dichiarazione e indicato nel dettaglio: permette di ricostruire i
   dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup / Ripristino* chiede una
   conferma in più. Dopo ogni calcolo dei quadri, se i valori di un anno sono diversi da quelli della sua
-  definitiva compare una scritta rossa accanto ai pulsanti di stampa: il suggerimento elenca le differenze e
+  definitiva compare una scritta rossa nella scheda: il suggerimento elenca le differenze e
   un clic apre l'archivio.
 - **Nota**: un testo libero, per esempio la data di invio e il numero di protocollo.
 - **Allegati**: file da conservare con la dichiarazione, per esempio la ricevuta di presentazione.
@@ -1144,7 +1148,7 @@ il programma controlla che non siano stati modificati o cancellati. Un doppio cl
 - **Esporta** salva la dichiarazione in un file zip, **Elimina** la cancella (se è la definitiva viene chiesta
   una conferma in più).
 
-**Documenti di origine.** Prima di generare i file il programma chiede se includere nella dichiarazione anche
+**Documenti di origine.** Prima di preparare la dichiarazione il programma chiede se includere nella dichiarazione anche
 le copie dei documenti da cui nascono i movimenti: i file CSV importati e le risposte JSON/NDJSON scaricate
 dagli exchange e dalle blockchain, così come sono stati ricevuti, insieme ai documenti collegati ai movimenti
 (per esempio il dettaglio Dual Investment). È spuntata la casella dei documenti con
@@ -1162,10 +1166,10 @@ cartella.
 
 Il rigo dell'anno in corso del quadro T/RT non si può stampare né archiviare: i suoi valori seguono i prezzi di adesso e cambiano
 a ogni calcolo, quindi non sono una dichiarazione che si possa conservare. Lo stesso vale per il T/RT degli anni dal 2026, finché
-il programma non avrà il modulo con le due aliquote. Il quadro W/RW non ha questi limiti.
+il programma non avrà il modulo con le due aliquote. Il calcolo del T/RT dell'anno in corso resta disponibile nella scheda.
+Il W/RW si calcola e si prepara dal 1° gennaio dell'anno dopo, perché si valorizza ai prezzi del 31 dicembre.
 
-Una nuova stampa identica all'ultima archiviata per lo stesso anno propone di aprire quella invece di
-crearne una copia. Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza
+Le dichiarazioni sono comprese nei backup, e il ripristino di un backup le aggiunge senza
 mai sovrascrivere o cancellare quelle già presenti.
 
 ### Il report in HTML {#report-html}

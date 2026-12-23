@@ -523,12 +523,13 @@ Qui gli interessi sono sotto il minimo di 1,03 euro per rigo, e nessuna fonte di
 Il percorso, con le schede del tab **Dichiarazioni**:
 
 1. **Importa e classifica i movimenti** e imposta le opzioni di calcolo, come sempre.
-2. **Calcola e archivia il W/RW** e il **T/RT** dell'anno. È la fotografia da cui il programma legge i risultati. Se manca qualcosa che il programma non può sapere, in archiviazione compare una finestra con le domande (vedi sotto).
+2. **Scheda Le mie dichiarazioni**, *Prepara la dichiarazione*. Il programma calcola insieme il T/RT e il W/RW dell'anno, scrive i PDF e chiede quello che non può sapere (vedi sotto). Se cambi una risposta, qui o nelle altre schede, i PDF si riscrivono da soli.
 3. **Scheda Riporti.** Con *Leggi dalle dichiarazioni* il programma aggiunge le perdite che i T/RT archiviati chiudono in perdita. Ogni anno ha la sua sezione: guarda quanto si usa e registra l'uso con *Registra l'uso*. La scheda mostra RT43, RT88, RT89, RT45, RT90 per le cripto e RT52-RT74 per i derivati.
 4. **Scheda Versamenti.** RT90 e RT74 arrivano dalla scheda Riporti con *Scrivi le imposte in Versamenti*. Le colonne 2 e 3 di RW8 si scrivono qui, nella sezione dell'anno. La scheda mostra le scadenze e una riga per ognuno dei cinque codici (1715, 1100, 1727, 1728, 1729), con il dovuto, il versato e il residuo.
 5. **Prepara l'F24** quando il residuo c'è. Scegli il giorno in cui versi e il programma tiene conto di maggiorazione o ravvedimento.
 6. **Dopo il versamento**, scrivilo con *Aggiungi un versamento*, con la quietanza se vuoi. Il residuo si aggiorna.
-7. **L'anno dopo**, la scheda parte da quello che hai scritto: il credito di RW8 diventa la proposta per la colonna 2, l'eccedenza di RT112 diventa la proposta per RT45.
+7. **Dopo aver inviato la dichiarazione**, premi *Segna come presentata* in *Le mie dichiarazioni*. Da lì i suoi PDF non cambiano più.
+8. **L'anno dopo**, la scheda parte da quello che hai scritto: il credito di RW8 diventa la proposta per la colonna 2, l'eccedenza di RT112 diventa la proposta per RT45.
 
 ### Che cosa sa il programma e che cosa scrivi tu {#dati}
 
@@ -536,26 +537,26 @@ Il percorso, con le schede del tab **Dichiarazioni**:
 |---|---|---|
 | Plusvalenze, costi, risultato delle cripto | il programma | dal T/RT archiviato |
 | Imposta del bollo, RW8 colonna 1 | il programma | dal W/RW archiviato |
-| Se una perdita è stata indicata in dichiarazione | tu | *Riporti*, elenco delle minusvalenze, o domanda in archiviazione |
+| Se una perdita è stata indicata in dichiarazione | tu | *Riporti*, elenco delle minusvalenze, o domanda in *Le mie dichiarazioni* |
 | Perdite di anni prima del programma | tu | *Riporti*, *Aggiungi una minusvalenza* |
 | RT45, l'eccedenza dell'anno prima | tu o la proposta | *Riporti*, la matita accanto al credito o *Usa la proposta* |
 | RT90 | proposta del programma | *Riporti*, *Scrivi le imposte in Versamenti* |
 | RT74 e RT111 | proposta e tu | *Riporti*, la matita accanto al credito per RT111 e *Scrivi le imposte in Versamenti* per RT74 |
 | RW8 colonna 2 | proposta del programma | *Versamenti*, *Usa la proposta* |
 | RW8 colonna 3 | tu | *Versamenti*, *Parte del credito già usata in F24* |
-| Il rimborso chiesto in RX21 e RX27 colonna 4 | tu | domanda dell'archiviazione, o campo della proposta |
+| Il rimborso chiesto in RX21 e RX27 colonna 4 | tu | domanda in *Le mie dichiarazioni*, o campo della proposta |
 | I versamenti già fatti | tu | *Versamenti*, *Ho pagato* o *Aggiungi un versamento* |
 | Le compensazioni già fatte in F24 | tu | RW8 colonna 3, RT111 colonna 2 e, solo per il 2024, RT112 colonna 2 |
 
-### Le domande dell'archiviazione {#domande}
+### Le domande del programma {#domande}
 
-Quando archivi un T/RT o un W/RW il programma controlla se gli mancano dati che cambiano un numero. Se mancano, una finestra fa **al massimo una domanda per riquadro**:
+Dopo aver preparato la dichiarazione il programma controlla se gli mancano dati che cambiano un numero. Se mancano, una finestra fa **una domanda per riquadro**. Le principali sono:
 
 - se la **perdita dell'anno** sarà indicata in dichiarazione
 - se una **minusvalenza di un anno prima** da confermare è stata indicata
 - **quanto del credito dell'anno prima hai chiesto a rimborso**, in RX21 colonna 4 per il T/RT e in RX27 colonna 4 per il W/RW
 
-Le risposte si scrivono solo se l'archiviazione riesce. *Continua senza salvare* non scrive niente e la domanda si ripresenta la prossima volta. Il dettaglio è nei manuali [Riporti](riporti.html#guida) e [Versamenti](versamenti.html#guida-rw).
+*Continua senza salvare* non scrive niente, e la domanda resta nella sezione dell'anno con il pulsante *Rispondi*. L'elenco completo è nel manuale [Le mie dichiarazioni](le-mie-dichiarazioni.html#domande), il dettaglio nei manuali [Riporti](riporti.html#guida) e [Versamenti](versamenti.html#guida-rw).
 
 ### Dove ritrovi gli esempi nella scheda {#esempi-nel-programma}
 
@@ -624,7 +625,7 @@ I righi hanno gli stessi numeri del modello Redditi PF: T41, T43, T45, T105, T11
 
 ### Nel programma {#730-programma}
 
-- **Il programma prepara i PDF dei quadri W e T** accanto a quelli di RW e RT (vedi la [stampa del quadro W/RW](opzioni-calcolo-rw.html#stampa-del-quadro) e i [derivati nei quadri T e RT](calcolo-plusvalenze-opzioni.html#derivati-quadri)).
+- **Il programma prepara i PDF dei quadri W e T** accanto a quelli di RW e RT (vedi la [stampa del quadro W/RW](opzioni-calcolo-rw.html#stampa-del-quadro) e i [derivati nei quadri T e RT](calcolo-plusvalenze-opzioni.html#derivati-quadri)). Con le tue risposte compila anche T43, T45, T112 e W8, e se manca un dato lo scrive sulla copertina (vedi il [manuale](le-mie-dichiarazioni.html#archiviare)).
 - **Le schede Riporti e Versamenti usano i nomi dei righi RT e RW.** Con il 730 i numeri sono gli stessi (T43, T45, W8 colonne 2 e 3). Il debito che la scheda Versamenti ricava da RT90 è quello che il 730-3 dovrebbe mostrare: riscontralo con il prospetto, che è il documento che conta.
 - **Il riepilogo per la compilazione** della scheda *Le mie dichiarazioni* ha una versione per il 730, con i righi dei quadri T e W e quello da riscontrare nel 730-3 (vedi il [manuale](le-mie-dichiarazioni.html#riepilogo)).
 - **L'F24 lo prepara chi presta l'assistenza.** Se te lo consegna o lo trasmette, non serve prepararne un altro con il programma. Scrivi il versamento con *Aggiungi un versamento*, così l'anno dopo il residuo e le proposte tornano.

@@ -25,7 +25,7 @@ public final class Principale_MieDichiarazioni {
 
     /** Come sta la dichiarazione di un anno. */
     public enum Stato {
-        MANCA_DICHIARAZIONE("Manca la dichiarazione archiviata"),
+        MANCA_DICHIARAZIONE("Da preparare"),
         DA_COMPLETARE("Da completare"),
         DA_VERSARE("Da versare"),
         COMPLETA("Completa");
@@ -60,10 +60,14 @@ public final class Principale_MieDichiarazioni {
     public record Riga(String nome, String rigo, BigDecimal importo, SpiegazioniRighi.Voce voce, String codice) {
     }
 
+    /** Una dichiarazione dell'anno che manca nell'archivio: quale, e la spiegazione in parole semplici. */
+    public record Mancanza(Dichiarazioni.Famiglia famiglia, String testo) {
+    }
+
     /**
      * Il riquadro di un anno.
      *
-     * @param mancanze     le dichiarazioni che mancano nell'archivio, in parole semplici
+     * @param mancanze     le dichiarazioni dell'anno che mancano nell'archivio (T/RT, W/RW)
      * @param domande      le domande ancora senza risposta, nell'ordine in cui si fanno
      * @param usoProposto  l'uso delle minusvalenze proposto e non ancora registrato, vuoto se non c'è
      * @param risultato    i righi che risultano con i dati di adesso
@@ -72,7 +76,7 @@ public final class Principale_MieDichiarazioni {
      * @param attesa       l'anno prima ancora da completare da cui dipendono i numeri di questo, {@code null} se non ce n'è
      * @param date         le risposte già date, da correggere con {@link Principale_RiportiGuida#Correggi}
      */
-    public record Riquadro(int anno, Stato stato, List<String> mancanze, List<Principale_RiportiGuida.Domanda> domande,
+    public record Riquadro(int anno, Stato stato, List<Mancanza> mancanze, List<Principale_RiportiGuida.Domanda> domande,
             List<Principale_Riporti.Utilizzo> usoProposto, List<Riga> risultato, List<Principale_Versamenti.Riga> versamenti,
             BigDecimal daVersare, Integer attesa, RisposteDate date) {
 
@@ -111,46 +115,11 @@ public final class Principale_MieDichiarazioni {
     }
 
     /**
-     * I dati come saranno dopo un'archiviazione che sta per avvenire: la dichiarazione {@code bozza} al posto di quella archiviata dello
-     * stesso anno e famiglia, e le risposte appena date nella finestra dell'archiviazione, che si scrivono solo se l'archiviazione
-     * riesce. Serve alle stampe, che compilano i righi con quelle risposte. Non scrive nulla.
-     *
-     * @param risposte quelle di {@link Principale_RiportiGuida#ChiediPrimaDiArchiviare}, {@code null} se non ce ne sono
+     * I dati come sono con una dichiarazione al posto di quella che la scheda usa per lo stesso anno e quadro ({@link Principale_Versamenti#Scegli}).
+     * Serve a compilare i righi di una dichiarazione che sta per nascere, o di una in preparazione accanto a quella presentata.
      */
-    public static Dati ConBozzaERisposte(Dati d, Dichiarazioni.Dichiarazione bozza, List<Principale_RiportiGuida.Risposta> risposte) {
-        List<Dichiarazioni.Dichiarazione> elenco = bozza == null ? d.elenco() : Principale_RiportiGuida.ConBozza(d.elenco(), bozza);
-        List<Principale_Riporti.Minusvalenza> minus = new ArrayList<>(d.minus());
-        java.util.Map<String, BigDecimal> scritti = new java.util.HashMap<>();
-        if (risposte != null) {
-            for (Principale_RiportiGuida.Risposta r : risposte) {
-                Principale_RiportiGuida.Domanda q = r.domanda();
-                switch (q.tipo()) {
-                    case PERDITA, CONFERMA -> {
-                        if (r.indicata() == null) break;
-                        Principale_Riporti.Minusvalenza m = q.minus();
-                        Principale_Riporti.Minusvalenza nuova = new Principale_Riporti.Minusvalenza(m.id(), m.gruppo(), m.origine(), m.realizzata(),
-                                m.riportabile(), r.indicata(), r.indicata() ? m.provenienza() : Principale_Riporti.PROVENIENZA_RISPOSTA, m.nota());
-                        //la stessa regola di RiportiFiscali: una minusvalenza per gruppo e anno di origine
-                        minus.removeIf(x -> (m.id() != 0 && x.id() == m.id()) || (x.gruppo() == m.gruppo() && x.origine() == m.origine()));
-                        minus.add(nuova);
-                    }
-                    case RIMBORSO, RIMBORSO_BOLLO -> {
-                        if (r.rimborso() == null) break;
-                        boolean bollo = q.tipo() == Principale_RiportiGuida.Tipo.RIMBORSO_BOLLO;
-                        scritti.put((bollo ? VersamentiF24.CHIAVE_RX27_COL4 : VersamentiF24.CHIAVE_RX21_COL4) + "|" + (q.anno() - 1), r.rimborso());
-                        scritti.put((bollo ? VersamentiF24.CHIAVE_RW8_COL2 : VersamentiF24.CHIAVE_RT45) + "|" + q.anno(),
-                                Principale_RiportiGuida.Rt45Da(q.credito(), r.rimborso()));
-                    }
-                    default -> {
-                        if (q.tipo().Importo() && r.rimborso() != null) {
-                            scritti.put(q.tipo().chiave + "|" + q.anno(), r.rimborso().setScale(0, RoundingMode.HALF_UP));
-                        }
-                    }
-                }
-            }
-        }
-        BiFunction<String, Integer, BigDecimal> dichiarato = (k, a) -> scritti.containsKey(k + "|" + a) ? scritti.get(k + "|" + a) : d.Valore(k, a);
-        return new Dati(elenco, minus, d.utilizzi(), dichiarato, d.versamenti(), d.oggi());
+    public static Dati ConBozza(Dati d, Dichiarazioni.Dichiarazione bozza) {
+        return new Dati(Principale_RiportiGuida.ConBozza(d.elenco(), bozza), d.minus(), d.utilizzi(), d.dichiarato(), d.versamenti(), d.oggi());
     }
 
     /**
@@ -182,11 +151,28 @@ public final class Principale_MieDichiarazioni {
         for (int a : anni) {
             Riquadro r = Esamina(a, d, anni, daCompletare);
             out.add(r);
-            //un anno con domande da cui dipendono i numeri (non l'imposta da confermare) o con l'uso da registrare fa aspettare quelli dopo
-            boolean cambiaIDopo = !r.usoProposto().isEmpty() || r.domande().stream().anyMatch(q -> !SecondoTempo(q.tipo()));
+            //un anno con domande da cui dipendono i numeri (non l'imposta da confermare) o con l'uso da registrare fa aspettare quelli dopo.
+            //Gli acconti del bollo non fermano niente: cambiano solo il rigo RW8, e la catena degli anni la segue già Principale_RighiStampa
+            boolean cambiaIDopo = !r.usoProposto().isEmpty()
+                    || r.domande().stream().anyMatch(q -> !SecondoTempo(q.tipo()) && q.tipo() != Principale_RiportiGuida.Tipo.ACCONTI_BOLLO);
             if (daCompletare == null && cambiaIDopo) daCompletare = a;
         }
         return out;
+    }
+
+    /**
+     * I riquadri della scheda: quelli di {@link #Esamina(Dati)} più uno vuoto per ogni anno che si può preparare e non c'è ancora. Gli anni vuoti
+     * non cambiano gli altri: la catena degli anni è quella delle dichiarazioni che ci sono.
+     *
+     * @param daPreparare gli anni con dei movimenti ({@link Principale_DichiarazioneAnno#Anni}), quelli che la scheda non sa calcolare si ignorano
+     */
+    static List<Riquadro> ConAnniDaPreparare(Dati d, List<Integer> daPreparare) {
+        java.util.TreeMap<Integer, Riquadro> out = new java.util.TreeMap<>();
+        for (Riquadro r : Esamina(d)) out.put(r.anno(), r);
+        for (int a : daPreparare) {
+            if (a >= Principale_Versamenti.ANNO_MINIMO && a <= Principale_Versamenti.ANNO_MASSIMO && !out.containsKey(a)) out.put(a, Esamina(a, d, List.of(), null));
+        }
+        return new ArrayList<>(out.values());
     }
 
     /** @return {@code true} per le domande del secondo tempo: l'imposta da confermare, che non cambia i numeri degli anni dopo */
@@ -202,11 +188,9 @@ public final class Principale_MieDichiarazioni {
     static Riquadro Esamina(int anno, Dati d, List<Integer> anni, Integer attesa) {
         Dichiarazioni.Dichiarazione rt = Archiviata(d, Dichiarazioni.Famiglia.RT, anno);
         Dichiarazioni.Dichiarazione rw = Archiviata(d, Dichiarazioni.Famiglia.RW, anno);
-        List<String> mancanze = new ArrayList<>();
-        if (rt == null) mancanze.add("Manca il T/RT del " + anno + " archiviato, quindi plusvalenze, riporti e imposta non si calcolano."
-                + "\nSi archivia dalla scheda RT & Analisi P&L con la stampa del quadro.");
-        if (rw == null) mancanze.add("Manca il W/RW del " + anno + " archiviato, quindi il bollo e gli acconti non si calcolano."
-                + "\nSi archivia dalla scheda RW/W con la stampa del quadro.");
+        List<Mancanza> mancanze = new ArrayList<>();
+        if (rt == null) mancanze.add(new Mancanza(Dichiarazioni.Famiglia.RT, "Manca il T/RT del " + anno + ", quindi plusvalenze, riporti e imposta non si calcolano."));
+        if (rw == null) mancanze.add(new Mancanza(Dichiarazioni.Famiglia.RW, "Manca il W/RW del " + anno + ", quindi il bollo e gli acconti non si calcolano."));
         if (rt == null && rw == null) {
             return new Riquadro(anno, Stato.MANCA_DICHIARAZIONE, mancanze, List.of(), List.of(), List.of(), List.of(), BigDecimal.ZERO, null, RisposteDate.NESSUNA);
         }
@@ -310,6 +294,10 @@ public final class Principale_MieDichiarazioni {
             }
         }
 
+        //Gli acconti che non risultano tutti versati: chi non li ha versati lo dice qui. Ad anno finito, prima si possono ancora versare
+        Principale_RiportiGuida.Domanda acconti = rw != null && anno > Principale_Versamenti.ANNO_MINIMO && d.oggi().getYear() > anno
+                && Principale_RighiStampa.AccontiNonNoti(anno, d) != null ? ChiediAcconti(anno, d) : null;
+
         // ------------------------------------------------------------------ versamenti
         Principale_Versamenti.Dati dati = Principale_Versamenti.LeggiDati(anno, d.Valore(VersamentiF24.CHIAVE_RT90, anno), d.elenco())
                 .ConColonneRw8(col2, col3).ConRt74(d.Valore(VersamentiF24.CHIAVE_RT74, anno));
@@ -329,6 +317,7 @@ public final class Principale_MieDichiarazioni {
 
         //Secondo tempo: imposta da confermare e uso da registrare solo quando le domande da cui dipendono hanno una risposta
         List<Principale_RiportiGuida.Domanda> domande = new ArrayList<>(primoTempo);
+        if (acconti != null) domande.add(acconti);
         if (primoTempo.isEmpty() && attesa == null) domande.addAll(secondoTempo);
         if (!primoTempo.isEmpty() || attesa != null) uso = List.of();
 
@@ -395,6 +384,16 @@ public final class Principale_MieDichiarazioni {
         return Importo(Principale_RiportiGuida.Tipo.COMPENSATO_RW8, anno, credito, valore, "Credito del bollo già usato",
                 "Del credito del bollo di " + Due(credito) + " euro, quanto hai già usato con il modello F24 per pagare altre imposte?"
                 + "\nScrivi zero se non l'hai usato.");
+    }
+
+    private static Principale_RiportiGuida.Domanda ChiediAcconti(int anno, Dati d) {
+        BigDecimal scritti = Principale_Versamenti.AccontiBollo(d.versamenti(), anno);
+        return new Principale_RiportiGuida.Domanda(Principale_RiportiGuida.Tipo.ACCONTI_BOLLO, anno, null, scritti, null, "Acconti del bollo versati per il " + anno,
+                "Nella scheda Versamenti " + (scritti.signum() > 0 ? "risultano " + Due(scritti) + " euro di acconti" : "non risultano acconti")
+                + " del bollo per il " + anno + " (codici 1728 e 1729)."
+                + "\nQuello che hai versato di acconto va nel rigo RW8 colonna 4."
+                + "\nSe ne hai versati" + (scritti.signum() > 0 ? " altri" : "") + ", scrivili nella scheda Versamenti con l'anno " + anno + ", invece di rispondere qui."
+                + "\nLa risposta riguarda solo il rigo del quadro: la scheda Versamenti non cambia.");
     }
 
     /**
@@ -481,6 +480,7 @@ public final class Principale_MieDichiarazioni {
                         ChiediCreditoRw8(anno, col2), "Il credito del bollo del " + (anno - 1), "W/RW");
                 if (col2.signum() > 0 && col3 != null) date.add(ChiediCompensatoRw8(anno, col2, col3));
             }
+            if (d.Valore(VersamentiF24.CHIAVE_RW8_ACCONTI, anno) != null) date.add(ChiediAcconti(anno, d));
         }
 
         //L'imposta per ultima, come nelle domande: dipende da tutte le altre
@@ -585,13 +585,14 @@ public final class Principale_MieDichiarazioni {
     /** @return la riga di stato del riquadro, in parole semplici */
     public static String Riassunto(Riquadro r) {
         return switch (r.stato()) {
-            case MANCA_DICHIARAZIONE -> "Manca la dichiarazione archiviata del " + r.anno() + ".";
+            case MANCA_DICHIARAZIONE -> "Il T/RT e il W/RW del " + r.anno() + " sono ancora da preparare.";
             case COMPLETA -> "Completa: non manca niente e non resta niente da versare.";
             case DA_VERSARE -> "Restano da versare " + Due(r.daVersare()) + " euro.";
             case DA_COMPLETARE -> {
                 int n = r.DaFare();
                 String cose = n == 0 ? "" : (n == 1 ? " Manca una risposta." : " Mancano " + n + " risposte.");
-                yield "Da completare." + (r.mancanze().isEmpty() ? "" : " Manca una dichiarazione archiviata.") + cose
+                //qui ne manca al massimo una: se mancano tutte e due lo stato è MANCA_DICHIARAZIONE
+                yield "Da completare." + (r.mancanze().isEmpty() ? "" : " Manca il " + r.mancanze().get(0).famiglia().Etichetta + ".") + cose
                         + (r.attesa() == null ? "" : " Prima va completata la dichiarazione del " + r.attesa() + ".");
             }
         };

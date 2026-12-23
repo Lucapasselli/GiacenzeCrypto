@@ -60,17 +60,28 @@ public final class Principale_RT_Derivati {
         /** Somma dei valori negativi senza segno, ai centesimi. */
         public final BigDecimal negativi;
         public final List<Voce> voci;
+        private final boolean presente;
 
         Esito(String anno, BigDecimal positivi, BigDecimal negativi, List<Voce> voci) {
+            this(anno, positivi, negativi, voci, !voci.isEmpty());
+        }
+
+        private Esito(String anno, BigDecimal positivi, BigDecimal negativi, List<Voce> voci, boolean presente) {
             this.anno = anno;
             this.positivi = positivi;
             this.negativi = negativi;
             this.voci = Collections.unmodifiableList(voci);
+            this.presente = presente;
+        }
+
+        /** I totali di una {@linkplain FotografiaQuadri fotografia}, senza le voci: basta ai moduli, non all'Excel né alla scheda. */
+        static Esito DaiTotali(String anno, BigDecimal positivi, BigDecimal negativi, boolean presente) {
+            return new Esito(anno, positivi, negativi, List.of(), presente);
         }
 
         /** {@code true} se l'anno ha almeno un movimento con un risultato dei derivati diverso da zero. */
         public boolean presente() {
-            return !voci.isEmpty();
+            return presente;
         }
 
         /** RT11/T11 colonna 1, all'euro. */

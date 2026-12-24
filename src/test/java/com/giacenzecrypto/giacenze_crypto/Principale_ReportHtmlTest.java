@@ -157,6 +157,33 @@ class Principale_ReportHtmlTest {
         assertTrue(html.contains("textContent"), "lo script scrive i dati con textContent");
     }
 
+    /** Le date si vedono in formato italiano ovunque: intestazione, testi, copia senza script, dati dello script e dettaglio. */
+    @Test
+    void leDateSiVedonoInFormatoItalianoELoScriptLeOrdinaComeDate() {
+        Principale_ReportHtml.Report r = new Principale_ReportHtml.Report();
+        r.titolo = "T";
+        r.intestazione.add(new String[]{"Dichiarazione archiviata il", "2025-06-30 10:20:30"});
+        Principale_ReportHtml.Sezione s = new Principale_ReportHtml.Sezione("s", "S");
+        s.testo("Dal 2024-01-02 in poi").coppia("Stato", "Definitiva dal 2025-07-01");
+        Principale_ReportHtml.Tabella t = new Principale_ReportHtml.Tabella("t", "Tab");
+        t.colonna(Principale_ReportHtml.Colonna.Testo("Giorno")).colonna(Principale_ReportHtml.Colonna.Testo("ID"));
+        t.colonneDettaglio.add("Lotto del");
+        t.note.add("Nota del 2024-05-06");
+        t.rigaConDettaglio(new String[]{"2024-03-04 10:00", "20240304100000_X"}, List.<String[]>of(new String[]{"2023-12-31"}));
+        s.tabella(t);
+        r.sezioni.add(s);
+        String html = Principale_ReportHtml.Genera(r);
+        assertFalse(Pattern.compile("20\\d\\d-\\d\\d-\\d\\d").matcher(html.substring(0, html.indexOf("\"use strict\""))).find(), "nessuna data nel vecchio formato");
+        for (String atteso : List.of("<dd>30/06/2025 10:20:30</dd>", "Dal 02/01/2024 in poi", "Definitiva dal 01/07/2025", "Nota del 06/05/2024",
+                "<td>04/03/2024 10:00</td><td>20240304100000_X</td>")) {
+            assertTrue(html.contains(atteso), atteso);
+        }
+        JSONObject dati = new JSONArray(datiJson(html)).getJSONObject(0);
+        assertEquals("04/03/2024 10:00", dati.getJSONArray("righe").getJSONArray(0).getString(0));
+        assertEquals("31/12/2023", dati.getJSONObject("dettagli").getJSONArray("0").getJSONArray(0).getString(0));
+        assertTrue(html.contains("x=chiave(x);y=chiave(y)"), "l'ordinamento legge la data dall'anno, non dal giorno");
+    }
+
     // ------------------------------------------------------------------------------------------ sezioni
 
     private static String cella(Principale_ReportHtml.Tabella t, int riga, int colonna) {

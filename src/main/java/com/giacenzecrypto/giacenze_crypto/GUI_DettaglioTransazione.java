@@ -75,7 +75,7 @@ public class GUI_DettaglioTransazione extends javax.swing.JDialog {
 
         String Transazione[]=Principale.MappaCryptoWallet.get(IDTransazione);
 
-        String Titolo="<html>"+Funzioni.getOradaID(Transazione[0])+"<br>"+Transazione[5]+"</html>";
+        String Titolo="<html>"+FunzioniDate.DataItaliana(Funzioni.getOradaID(Transazione[0]))+"<br>"+Transazione[5]+"</html>";
         TextPane_Titolo.setText(Titolo);
         //Accenstro il testo
         SimpleAttributeSet center = new SimpleAttributeSet();
@@ -121,7 +121,7 @@ public class GUI_DettaglioTransazione extends javax.swing.JDialog {
         
         Valore=Transazione[1];
         if (!Valore.isBlank()){
-            Valore="<html><b>"+Funzioni.getOradaID(Transazione[0])+"</html>";
+            Valore="<html><b>"+FunzioniDate.DataItaliana(Funzioni.getOradaID(Transazione[0]))+"</html>";
             Val=new String[]{"Data e Ora ",Valore};
             ModelloTabellaCrypto.addRow(Val);
         }

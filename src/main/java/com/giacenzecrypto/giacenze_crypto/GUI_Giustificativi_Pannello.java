@@ -469,7 +469,8 @@ public class GUI_Giustificativi_Pannello extends JPanel {
 
     private static String Voce(DocumentiFonte.Documento d) {
         String periodo = d.PeriodoDal.isEmpty() && d.PeriodoAl.isEmpty() ? ""
-                : " (" + (d.PeriodoDal.isEmpty() ? "?" : d.PeriodoDal) + " / " + (d.PeriodoAl.isEmpty() ? "?" : d.PeriodoAl) + ")";
+                : " (" + (d.PeriodoDal.isEmpty() ? "?" : FunzioniDate.DataItaliana(d.PeriodoDal)) + " / "
+                        + (d.PeriodoAl.isEmpty() ? "?" : FunzioniDate.DataItaliana(d.PeriodoAl)) + ")";
         return d.Id + " - " + (d.ENota() ? "Nota: " : "") + Principale_Giustificativi.Etichetta(d) + periodo;
     }
 
@@ -491,7 +492,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
 
     /**
      * Chiede descrizione, periodo e rapporto di un documento, e li ripete finché le date non sono valide. Lo usa anche la finestra
-     * della copertura per rapporto.
+     * della copertura per rapporto. A video le date sono {@code gg/mm/aaaa}, in entrata e in uscita {@code yyyy-MM-dd}.
      *
      * @param Rapporto il rapporto bancario a cui appartiene il documento, vuoto se non lo si indica
      * @param Righe quanti acquisti riceveranno il documento, {@code 0} se non si sta collegando
@@ -499,7 +500,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
      */
     static String[] ChiediDati(Window Proprietario, String Titolo, String NomeFile, String Descrizione, String Dal, String Al,
             String Rapporto, int Righe) {
-        String dal = Dal, al = Al, desc = Descrizione, rapporto = Rapporto == null ? "" : Rapporto, errore = "";
+        String dal = FunzioniDate.DataItaliana(Dal), al = FunzioniDate.DataItaliana(Al), desc = Descrizione, rapporto = Rapporto == null ? "" : Rapporto, errore = "";
         while (true) {
             Collection<String> usati = Principale_CoperturaRapporti.Rapporti(DocumentiFonte.Elenco()).values();
             String dettagli = "File: <i>" + Principale_FiltriMovimenti.EscapeHtml(NomeFile) + "</i>"
@@ -507,7 +508,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
                     + "<br><br>Il periodo è quello che il documento copre, come è scritto sul documento: serve a controllare che la data"
                     + " dell'acquisto ci rientri e, con il rapporto, a vedere quali giorni dell'anno hanno un estratto. Si può lasciare vuoto,"
                     + " e allora il controllo non si fa."
-                    + "<br>Le date si scrivono nella forma aaaa-mm-gg."
+                    + "<br>Le date si scrivono nella forma gg/mm/aaaa."
                     + "<br>Il rapporto è il conto a cui appartiene l'estratto, per esempio Conto corrente Banca X. Si può lasciare vuoto."
                     + (usati.isEmpty() ? "" : "<br>Rapporti già indicati: " + Principale_FiltriMovimenti.EscapeHtml(String.join(", ", usati)) + ".")
                     + (errore.isEmpty() ? "" : "<br><br><font color='#c0392b'>" + errore + "</font>");
@@ -526,14 +527,15 @@ public class GUI_Giustificativi_Pannello extends JPanel {
             dal = r.getExtraInputValue(0).trim();
             al = r.getExtraInputValue(1).trim();
             rapporto = DocumentiFonte.NormalizzaRapporto(r.getExtraInputValue(2));
-            if (!dal.isEmpty() && !Principale_Giustificativi.GiornoValido(dal)) {
+            String dalIso = FunzioniDate.GiornoDigitato(dal), alIso = FunzioniDate.GiornoDigitato(al);
+            if (!dal.isEmpty() && dalIso.isEmpty()) {
                 errore = "Il primo giorno non è una data valida.";
-            } else if (!al.isEmpty() && !Principale_Giustificativi.GiornoValido(al)) {
+            } else if (!al.isEmpty() && alIso.isEmpty()) {
                 errore = "L'ultimo giorno non è una data valida.";
-            } else if (!dal.isEmpty() && !al.isEmpty() && dal.compareTo(al) > 0) {
+            } else if (!dal.isEmpty() && !al.isEmpty() && dalIso.compareTo(alIso) > 0) {
                 errore = "Il primo giorno viene dopo l'ultimo.";
             } else {
-                return new String[]{desc, dal, al, rapporto};
+                return new String[]{desc, dalIso, alIso, rapporto};
             }
         }
     }

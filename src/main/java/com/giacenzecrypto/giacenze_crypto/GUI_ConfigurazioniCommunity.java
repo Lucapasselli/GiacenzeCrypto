@@ -275,7 +275,7 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
         }
         SimpleDateFormat giorno = new SimpleDateFormat("yyyy-MM-dd HH:mm");
         String[] voci = proposte.stream()
-                .map(p -> "n. " + p.id() + " - " + p.nomeFile() + " (inviata il " + giorno.format(new Date(p.inviata())) + ")")
+                .map(p -> "n. " + p.id() + " - " + p.nomeFile() + " (inviata il " + FunzioniDate.DataItaliana(giorno.format(new Date(p.inviata()))) + ")")
                 .toArray(String[]::new);
         JList<String> Elenco = new JList<>(voci);
         Elenco.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

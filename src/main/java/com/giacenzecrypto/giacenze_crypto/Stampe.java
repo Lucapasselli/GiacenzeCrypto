@@ -2106,7 +2106,7 @@ public class Stampe {
     }
 
     private static PdfPCell CellaReport(String Testo, Font f, boolean ADestra) {
-        PdfPCell cell = new PdfPCell(new Phrase(Testo, f));
+        PdfPCell cell = new PdfPCell(new Phrase(FunzioniDate.DataItaliana(Testo), f));
         cell.setBorderColor(GRIGIO_FILO);
         cell.setPadding(3f);
         cell.setHorizontalAlignment(ADestra ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
@@ -2153,7 +2153,7 @@ public class Stampe {
           if (Dati.length>=NumeroColonne)
           {
               for(int h= 0; h < NumeroColonne; h++){
-                cell.setPhrase(new Phrase(Dati[h], font));
+                cell.setPhrase(new Phrase(FunzioniDate.DataItaliana(Dati[h]), font));
                 //System.out.println(Dati[h]);
                 table.addCell(cell);
               }

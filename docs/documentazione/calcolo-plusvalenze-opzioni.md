@@ -14,7 +14,7 @@ title: Calcolo delle plusvalenze e opzioni
 - [Plusvalenze globali o per gruppo wallet](#plusvalenze-globali-o-per-gruppo-wallet)
 - [Derivati: come vengono calcolati](#derivati)
 - [Situazione ante Legge di bilancio 2023](#situazione-ante-legge-di-bilancio-2023)
-- [Funzione "RT & Analisi P&L"](#funzione-rt--analisi-pl)
+- [La scheda Plusvalenze (T/RT)](#funzione-rt--analisi-pl)
 - [Note importanti](#note-importanti)
 - [Bibliografia](#bibliografia)
 
@@ -890,9 +890,8 @@ al 2023) e le eccedenze certificate dagli intermediari. Compensazioni e imposta 
 elencano le perdite dei derivati che risultano dal programma nei quattro anni prima, senza tenere conto di quanto già
 usato in compensazione.
 
-**La scheda *Redditi da derivati*.** Nella scheda del quadro RT, accanto a *Dettagli x Token*, *Dettagli x Gruppo Wallet*
-e *Dettagli x Tipologia*, la scheda *Redditi da derivati* mostra per l'anno scelto nella tabella in alto le due colonne,
-il risultato, i righi in cui vanno e le perdite dei derivati dei quattro anni prima. Sotto, un movimento per riga: data,
+**La vista *Derivati*.** Nella scheda [Plusvalenze (T/RT)](#funzione-rt--analisi-pl) il pulsante *Derivati*
+mostra per l'anno scelto le due colonne, il risultato, i righi in cui vanno e le perdite dei derivati dei quattro anni prima. Sotto, un movimento per riga: data,
 exchange, tipo (risultato realizzato, funding, commissione, chiusura del contratto in LIFO, con l'indicazione del
 conguaglio quando c'è), contratto, risultato in euro e colonna in cui va. Il tasto destro su una riga apre il menu dei
 movimenti, il doppio clic il dettaglio.
@@ -993,10 +992,9 @@ Come viene calcolata la giacenza:
 
 L'effetto sul quadro RT, anno per anno:
 
-- **Soglia non superata**: la tabella mostra comunque i valori calcolati, con la cella delle
-  *Plusvalenze realizzate* **evidenziata in giallo** e una nota in fondo alla colonna *Errori* («Plusvalenza non
-  riportata in RT», o «Minusvalenza» se il risultato è negativo). Nel quadro RT stampato
-  (PDF) i *Totali dei costi*, i *Corrispettivi* e le *Plusvalenze realizzate* sono invece a zero. L'**archivio delle
+- **Soglia non superata**: la scheda *Plusvalenze (T/RT)* mostra comunque i valori calcolati, con lo stato *Sotto soglia*
+  sull'anno e una nota («Plusvalenza non riportata in RT», o «Minusvalenza» se il risultato è negativo). Nel quadro RT stampato
+  (PDF) i costi, i corrispettivi e la plusvalenza sono invece a zero. L'**archivio delle
   dichiarazioni** e l'**Excel con i dettagli** riportano i valori calcolati: nell'archivio la plusvalenza è evidenziata in
   giallo, con una nota breve nell'elenco e la nota completa nel dettaglio, e l'Excel ha sotto il riepilogo la nota con i riferimenti normativi (circolare
   30/E del 27 ottobre 2023, paragrafo 2.3.1, che richiama l'art. 67, comma 1, lettera c-ter), e comma 1-ter, del
@@ -1006,11 +1004,11 @@ L'effetto sul quadro RT, anno per anno:
   trattati come cripto-attività e azzerati insieme al resto, di quelli classificati si azzera solo l'effetto sulle
   cripto-attività (il risultato dei derivati non è nel quadro RT), mentre per la circolare le cessioni a termine
   rilevano sempre (paragrafo 2.3.1) e i redditi da derivati sono redditi diversi di natura finanziaria (paragrafo 2.3.2).
-- **Soglia superata**: la riga non cambia e la nota dice in quali giorni è stata superata.
+- **Soglia superata**: l'anno non cambia e la nota dice in quali giorni è stata superata.
 - **Soglia non verificabile**: se uno o più token o NFT erano in giacenza ma non hanno né un prezzo al 1° gennaio
   né un movimento di ingresso con un valore, valgono zero e l'anno **non viene azzerato**, perché con il loro
   valore la soglia potrebbe risultare superata. La nota li elenca.
-- **Prezzi del 1° gennaio**: il pulsante (scheda *Dettagli x Token*, con l'anno selezionato) elenca sia i token
+- **Prezzi del 1° gennaio**: il pulsante, accanto alla nota dell'anno scelto, elenca sia i token
   senza alcun prezzo sia quelli valorizzati al prezzo di acquisto, e permette di assegnare il prezzo del
   1° gennaio a ciascuno: *Assegna prezzo* (un token alla volta) propone le quotazioni trovate o permette di
   inserirne una, *Valore zero* è per i token tecnici o senza valore e vale per tutte le righe selezionate
@@ -1019,28 +1017,28 @@ L'effetto sul quadro RT, anno per anno:
   calcoli che lo usano: il valore iniziale di quell'anno e il valore di fine anno del precedente nei quadri
   RW e RT, le giacenze a quella data e i movimenti prezzati entro un'ora da quell'istante. Dopo averlo assegnato
   il programma ricalcola l'anno.
-- **Dettaglio soglia**: il pulsante con lo stesso nome, nella stessa scheda, apre la giacenza di ogni giorno
+- **Giorno per giorno**: il pulsante, accanto al precedente, apre la giacenza di ogni giorno
   lavorativo dell'anno con il valore, se sta sopra soglia e da quanti giorni lo è di fila. I giorni della serie
   che ha fatto scattare la condizione sono evidenziati.
 
 Un esempio con dati inventati. Nel 2021 un token senza alcun prezzo (ZZDEMO) rende l'anno non verificabile,
 mentre un secondo (ZZNUOVO) è calcolato al prezzo di acquisto, come dice l'ultima riga della nota. Il 2022 ha la soglia superata:
 
-![Riga del 2021 con soglia non verificabile](immagini/calcolo-plusvalenze-opzioni/09.png)
+![Il 2021 con la soglia non verificabile](immagini/calcolo-plusvalenze-opzioni/09.png)
 
 Il pulsante *Prezzi del 1° gennaio* li elenca entrambi, con il prezzo che il calcolo sta usando:
 
 ![Finestra Prezzi del 1° gennaio](immagini/calcolo-plusvalenze-opzioni/10.png)
 
-Dopo aver assegnato il valore zero a ZZDEMO l'anno è verificabile, la soglia risulta non superata e la riga
-viene azzerata, mentre latente e valore di fine anno restano:
+Dopo aver assegnato il valore zero a ZZDEMO l'anno è verificabile e la soglia risulta non superata. I valori calcolati
+restano a video, e nel quadro RT stampato vanno a zero:
 
-![Riga del 2021 azzerata](immagini/calcolo-plusvalenze-opzioni/11.png)
+![Il 2021 sotto soglia](immagini/calcolo-plusvalenze-opzioni/11.png)
 
-Nel 2022 due BTC restano in giacenza per oltre due mesi e la soglia è superata. *Dettaglio soglia* mostra
+Nel 2022 due BTC restano in giacenza per oltre due mesi e la soglia è superata. *Giorno per giorno* mostra
 la giacenza di ogni giorno lavorativo e evidenzia i sette giorni che hanno fatto scattare la condizione:
 
-![Finestra Dettaglio soglia](immagini/calcolo-plusvalenze-opzioni/12.png)
+![La finestra con la giacenza giorno per giorno](immagini/calcolo-plusvalenze-opzioni/12.png)
 
 La soglia agisce solo sulla riga mostrata e stampata. Il LIFO e i costi di carico non cambiano, quindi gli
 anni successivi partono dagli stessi costi di prima. Il programma non riporta le minusvalenze da un anno
@@ -1068,11 +1066,11 @@ interpretazione il programma prevede la seguente opzione, sempre in **Opzioni �
 Se l'opzione non viene attivata, il programma applica anche agli anni precedenti le impostazioni valide
 dal 2023, seguendo quindi le regole impostate in **Opzioni – Opzioni Rewards**.
 
-## Funzione "RT & Analisi P&L" {#funzione-rt--analisi-pl}
+## La scheda Plusvalenze (T/RT) {#funzione-rt--analisi-pl}
 
-La funzione, presente nella sezione **Analisi Crypto**, permette di vedere le plusvalenze realizzate e
-quelle latenti nei vari anni, e fornisce un'analisi token per token della composizione delle plusvalenze
-latenti.
+La scheda si trova in **Dichiarazioni – Plusvalenze (T/RT)**. Mostra le plusvalenze realizzate e quelle latenti di ogni
+anno, da quali token vengono, e serve a correggere gli errori prima della dichiarazione, che si prepara nella scheda
+[Le mie dichiarazioni](le-mie-dichiarazioni.html). Il pulsante **Vai alla dichiarazione** ci porta, sull'anno scelto.
 
 **Plusvalenza latente e realizzata.** La plusvalenza **latente** indica un incremento di valore non
 ancora realizzato attraverso una vendita o una cessione: se compro 1 BTC a inizio anno per 10.000 € e a
@@ -1080,56 +1078,84 @@ fine anno vale 100.000 €, ho una plusvalenza latente di 90.000 €. Non è tas
 di quanto si potrebbe realizzare vendendo in quel momento. La plusvalenza diventa **realizzata** nel
 momento in cui la vendita genera un evento fiscalmente rilevante.
 
-![Schermata della funzione RT & Analisi P&L](immagini/calcolo-plusvalenze-opzioni/07.png)
+![La scheda Plusvalenze (T/RT)](immagini/calcolo-plusvalenze-opzioni/07.png)
 
-Premendo **Calcola** il programma analizza le plusvalenze dei vari anni. Sono presenti tre tabelle.
+Premendo **Calcola** il programma calcola tutti gli anni insieme. Dopo un calcolo restano scelti l'anno e il token che
+stavi guardando.
 
-**Tabella 1** — per ogni anno vengono indicati la plusvalenza realizzata, quella latente e il totale del
-valore di tutti i wallet al 31/12. Si ricorda che *plusvalenza latente totale = valore di fine anno −
-totale dei costi di carico*. Per quanto riguarda il valore di fine anno, tenere presente che non tutti i
-token potrebbero essere stati valorizzati: guardare la Tabella 2 per il dettaglio e assegnare un prezzo
-alla moneta.
+**Gli anni in alto.** C'è un riquadro per anno, dal più recente, con la plusvalenza realizzata, quella latente e lo stato:
 
-**L'anno in corso.** Il rigo dell'anno in corso non è un anno chiuso: la sua plusvalenza latente e il suo valore di fine anno
+- **A posto**: nessun errore nei movimenti e nei prezzi.
+- **2 da sistemare**: quante cose ci sono da correggere.
+- **In corso**: è l'anno di adesso.
+- **Sotto soglia** e **Soglia incerta**: solo fino al 2022, vedi [la soglia dei 51.645,69 euro](#soglia-51645).
+
+Con un clic su un riquadro si sceglie l'anno. Sotto compare il conto: corrispettivi meno costi uguale plusvalenza, e a
+destra la plusvalenza latente e il valore di tutti i wallet al 31/12. Si ricorda che *plusvalenza latente totale = valore
+di fine anno − totale dei costi di carico*. Se nell'anno ci sono derivati, il loro risultato è a parte e non si somma.
+
+**Le cose da sistemare.** L'avviso arancione dice che cosa manca e che effetto ha sui numeri:
+
+- **Movimenti non classificati**: costi e plusvalenze possono cambiare. Contano anche quelli degli anni prima, perché i
+  costi di carico arrivano da lì.
+- **Movimenti senza prezzo**: per i costi e i corrispettivi valgono zero.
+- **Token senza prezzo al 31/12**: nel valore e nella plusvalenza latente valgono zero.
+- **Token con giacenza negativa**: manca qualche movimento in entrata.
+
+**Correggi gli errori** apre l'elenco degli errori di tutto l'archivio. Per correggerli uno alla volta basta la tabella
+dei token: la colonna **Da sistemare** dice quale errore ha ogni token, e **Solo da sistemare** nasconde gli altri.
+
+**Il token scelto, a destra.** Selezionando un token compaiono i suoi numeri dell'anno, il prezzo medio di carico, il
+prezzo di fine anno e il pulsante per la correzione che gli serve:
+
+- **Classifica il movimento** apre la classificazione del deposito o del prelievo.
+- **Scrivi il prezzo al 31/12** apre la scelta del prezzo del token. Con un prezzo già presente il pulsante
+  si chiama *Modifica il prezzo al 31/12*. Vanno corretti i token con la segnalazione *Senza prezzo*, non quelli che valgono
+  davvero zero.
+- **Correggi la giacenza** porta a *Giacenze a Data*, dove è possibile creare un movimento correttivo.
+
+**Giacenze a data** apre invece la funzione *Giacenze a Data* sul token, a fine anno.
+
+**Le altre viste.** I pulsanti sopra la tabella cambiano il dettaglio dell'anno scelto:
+
+- **Per token**: la vista di partenza. Se è attivo il calcolo per gruppo wallet c'è anche la colonna del gruppo.
+- **Per gruppo wallet**: gli stessi totali divisi per gruppo wallet.
+- **Per tipologia**: le plusvalenze per tipo di movimento e per mese, con i movimenti e il grafico della riga scelta.
+- **Derivati**: i redditi da derivati dell'anno, vedi [i redditi da derivati](#derivati-quadri).
+- **Tutti gli anni**: la tabella con una riga per anno, utile per confrontarli o per esportarla in Excel con il tasto destro.
+
+**L'anno in corso.** L'anno in corso non è un anno chiuso: la sua plusvalenza latente e il suo valore
 usano i prezzi di adesso di Binance e DefiLlama, scaricati quando si preme **Calcola**
 e mai salvati fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, e le monete che non hanno un
-prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sulla tabella si vede a
-che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, il rigo
-dell'anno in corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. La casella
-**Non calcolare l'anno corrente** lo esclude dal calcolo e evita di scaricare i prezzi di tutte le monete in giacenza, che è la
-parte più lenta dell'elaborazione.
+prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sul conto dell'anno si vede a
+che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, l'anno in
+corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. Spegnendo
+**Anche l'anno in corso** l'anno resta fuori dal calcolo, e il programma non scarica i prezzi di tutte le monete in giacenza, che
+è la parte più lenta dell'elaborazione.
 
 **Gli anni dal 2026.** Dal 2026 il quadro T/RT divide le cripto-attività in due sezioni, una con l'aliquota del 33% e una con quella
-del 26%. Il programma ha i moduli fino all'anno d'imposta 2025, che hanno una sezione sola. Per questo il rigo del 2026
+del 26%. Il programma ha i moduli fino all'anno d'imposta 2025, che hanno una sezione sola. Per questo il 2026
 **non si può stampare né archiviare** neanche ad anno finito, finché una versione del programma non avrà il modulo nuovo.
-I valori calcolati restano nella tabella.
+I valori calcolati restano nella scheda.
 
-**Tabella 2** — selezionando una riga della Tabella 1 compare la composizione dei wallet token per token
-per l'anno selezionato (e, se è attivo il calcolo per gruppo wallet, gruppo per gruppo). Anche qui si
-vedono plusvalenze e minusvalenze, realizzate e latenti, e le rimanenze di fine anno. Nella colonna
-**Errori** vengono segnalati i token a cui il programma non è riuscito ad assegnare un prezzo: per
-sistemare l'anomalia selezionare la riga e premere **Modifica prezzo di fine anno**, inserendo il valore
-in euro dell'intero ammontare dei token posseduti (vanno corretti i token con segnalazione di errore, non
-quelli valorizzati a 0,00). Nella stessa colonna vengono segnalate anche le **giacenze negative**,
-correggibili con **Modifica Giacenza**: si viene reindirizzati alla funzione *Giacenze a Data*, dove è
-possibile creare un movimento correttivo.
+**I lotti in giacenza.** Sotto il token scelto ci sono i lotti che restano nella pila LIFO a fine anno (o adesso, per l'anno
+in corso), a partire dall'ultimo entrato, con il costo e la plusvalenza latente di ognuno. **Tabella completa** li mostra tutti in
+una tabella, con la quantità e la plusvalenza latente progressive.
 
-**Tabella 3** — viene popolata selezionando un token dalla Tabella 2 e mostra la composizione dello stack
-LIFO per quel token fino a fine anno (o, se è selezionato l'anno corrente, fino alla data attuale).
 Supponendo questa situazione:
 
-- 2023-01-01 compro 100 CRO per 10 €;
-- 2023-02-01 compro 50 CRO per 15 €;
-- 2023-03-01 compro 200 CRO per 220 €;
+- 01/01/2023 compro 100 CRO per 10 €;
+- 01/02/2023 compro 50 CRO per 15 €;
+- 01/03/2023 compro 200 CRO per 220 €;
 - a fine anno 1 CRO vale 1 €.
 
 lo stack LIFO mostrato a fine anno sarà:
 
-| Data ultimo acquisto | Moneta | Wallet | Qtà | Costo di carico totale | Prezzo di fine anno | Plusvalenza latente | Qtà progressiva | Plusvalenza latente progressiva |
+| Acquisto | Moneta | Gruppo wallet | Quantità | Costo | Valore 31/12 | Latente | Quantità progressiva | Latente progressiva |
 |---|---|---|---|---|---|---|---|---|
-| 2023-03-01 | CRO | Globale | 200 | 220 | 200 | −20 | 200 | −20 |
-| 2023-02-01 | CRO | Globale | 50 | 15 | 50 | 35 | 250 | 15 |
-| 2023-01-01 | CRO | Globale | 100 | 10 | 100 | 90 | 350 | 105 |
+| 01/03/2023 | CRO | Globale | 200 | 220 | 200 | −20 | 200 | −20 |
+| 01/02/2023 | CRO | Globale | 50 | 15 | 50 | 35 | 250 | 15 |
+| 01/01/2023 | CRO | Globale | 100 | 10 | 100 | 90 | 350 | 105 |
 
 La tabella rappresenta la totalità dei token posseduti, in ordine, a partire dall'ultimo entrato: è
 esattamente l'ordine che il programma utilizzerà per il calcolo delle plusvalenze in caso di vendita.

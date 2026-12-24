@@ -74,7 +74,7 @@ final class GUI_CarteDettaglio extends JDialog {
     }
 
     private static void Riga(StringBuilder s, String nome, String valore) {
-        s.append(nome).append(": ").append(valore == null ? "" : valore).append('\n');
+        s.append(nome).append(": ").append(valore == null ? "" : FunzioniDate.DataItaliana(valore)).append('\n');
     }
 
     private GUI_CarteDettaglio(Window owner, Principale_Carte.Voce v, String categoria, java.util.List<String[]> extra, Runnable apriMovimento) {
@@ -151,7 +151,7 @@ final class GUI_CarteDettaglio extends JDialog {
         descrizione.setAlignmentX(0f);
         sinistra.add(descrizione);
         sinistra.add(Box.createVerticalStrut(3));
-        JLabel data = new JLabel(v.data() == null ? "" : v.data());
+        JLabel data = new JLabel(v.data() == null ? "" : FunzioniDate.DataItaliana(v.data()));
         data.setForeground(MascheraUI.ColoreSecondario());
         data.setAlignmentX(0f);
         sinistra.add(data);
@@ -197,7 +197,7 @@ final class GUI_CarteDettaglio extends JDialog {
             JPanel riga = new JPanel(new BorderLayout(6, 0));
             riga.setOpaque(false);
             riga.add(new JLabel("\u2022"), BorderLayout.WEST);
-            riga.add(GUI_Dashboard.TestoACapo(n), BorderLayout.CENTER);
+            riga.add(GUI_Dashboard.TestoACapo(FunzioniDate.DataItaliana(n)), BorderLayout.CENTER);
             riga.setAlignmentX(0f);
             riga.setMaximumSize(new Dimension(Integer.MAX_VALUE, riga.getPreferredSize().height));
             p.add(riga);
@@ -224,8 +224,8 @@ final class GUI_CarteDettaglio extends JDialog {
             g.fill = GridBagConstraints.HORIZONTAL;
             g.insets = new Insets(2, 0, 2, 0);
             //Una riga sola: un identificativo lungo andato a capo in mezzo alla parola non si legge
-            JLabel valore = new JLabel(e[1]);
-            valore.setToolTipText(e[1]);
+            JLabel valore = new JLabel(FunzioniDate.DataItaliana(e[1]));
+            valore.setToolTipText(FunzioniDate.DataItaliana(e[1]));
             p.add(valore, g);
         }
         return p;

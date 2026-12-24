@@ -160,7 +160,7 @@ public class GUI_RipristinoModifiche extends JDialog {
                 }
                 Object v = getValueAt(r, c);
                 return v == null || v.toString().isBlank() ? null
-                        : "<html><body style='width:500px'>" + v.toString().replace("&", "&amp;").replace("<", "&lt;") + "</body></html>";
+                        : "<html><body style='width:500px'>" + FunzioniDate.DataItaliana(v.toString()).replace("&", "&amp;").replace("<", "&lt;") + "</body></html>";
             }
         };
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella);

@@ -74,7 +74,7 @@ public class GUI_RiepilogoContratto extends JDialog {
             String reddito = euro == null ? "dal profitto exchange"
                     : !conguaglio.isEmpty() ? "profitto exchange + conguaglio " + euro.setScale(2, RoundingMode.HALF_UP).toPlainString()
                     : euro.setScale(2, RoundingMode.HALF_UP).toPlainString();
-            if (!conguaglio.isEmpty()) conguagli.append("<br><b>Chiusura del ").append(esc(c.data)).append(".</b> ").append(esc(conguaglio));
+            if (!conguaglio.isEmpty()) conguagli.append("<br><b>Chiusura del ").append(esc(FunzioniDate.DataItaliana(c.data))).append(".</b> ").append(esc(conguaglio));
             mc.addRow(new Object[]{c.data, fmt(c.contratti), fmt(c.prezzo), lotti.toString(), fmt(c.differenzialeLifo), fmt(c.pnlBorsa), fmt(c.differenza()),
                 reddito});
         }
@@ -129,6 +129,7 @@ public class GUI_RiepilogoContratto extends JDialog {
 
     private static JTable tabella(DefaultTableModel m) {
         JTable t = new JTable(m);
+        Tabelle.PreparaDate(t);
         t.setAutoCreateRowSorter(false);
         t.setFillsViewportHeight(true);
         DefaultTableCellRenderer dx = new DefaultTableCellRenderer();

@@ -138,10 +138,10 @@ private Timer timer = new Timer(1000, new ActionListener() {
         LabelAvanzamento.setEnabled(false);
         LabelAvanzamento.setVisible(false);
         ProgressBarDownload.setIndeterminate(true);
-        ProgressBarDownload.setString(Messaggio);
+        ProgressBarDownload.setString(FunzioniDate.DataItaliana(Messaggio));
         ProgressBarDownload.setStringPainted(true);
         this.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
-        this.setTitle(Titolo);
+        this.setTitle(FunzioniDate.DataItaliana(Titolo));
         this.setSize(new Dimension(300,80));
        /* pack();
         if (getWidth() < 300) setSize(300, getHeight());*/
@@ -255,7 +255,7 @@ private Timer timer = new Timer(1000, new ActionListener() {
      * @param testo nuovo testo da mostrare (es. "Importazione in corso…")
      */
     public void SetLabel(String testo) {
-        this.LabelScaricamento.setText(testo);
+        this.LabelScaricamento.setText(FunzioniDate.DataItaliana(testo));
     }
 
     /**
@@ -264,7 +264,7 @@ private Timer timer = new Timer(1000, new ActionListener() {
      * @param testo titolo da visualizzare
      */
     public void Titolo(String testo) {
-        this.setTitle(testo);
+        this.setTitle(FunzioniDate.DataItaliana(testo));
     }
 
     /**
@@ -307,7 +307,7 @@ private Timer timer = new Timer(1000, new ActionListener() {
      * @param Messaggio testo libero da mostrare
      */
     public void SetMessaggioAvanzamento(String Messaggio) {
-        LabelAvanzamento.setText(Messaggio);
+        LabelAvanzamento.setText(FunzioniDate.DataItaliana(Messaggio));
     }
 
     /**

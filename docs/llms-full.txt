@@ -18,7 +18,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plus
 - [Plusvalenze globali o per gruppo wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#plusvalenze-globali-o-per-gruppo-wallet)
 - [Derivati: come vengono calcolati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#derivati)
 - [Situazione ante Legge di bilancio 2023](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#situazione-ante-legge-di-bilancio-2023)
-- [Funzione "RT & Analisi P&L"](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#funzione-rt--analisi-pl)
+- [La scheda Plusvalenze (T/RT)](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#funzione-rt--analisi-pl)
 - [Note importanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#note-importanti)
 - [Bibliografia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#bibliografia)
 
@@ -894,9 +894,8 @@ al 2023) e le eccedenze certificate dagli intermediari. Compensazioni e imposta 
 elencano le perdite dei derivati che risultano dal programma nei quattro anni prima, senza tenere conto di quanto già
 usato in compensazione.
 
-**La scheda *Redditi da derivati*.** Nella scheda del quadro RT, accanto a *Dettagli x Token*, *Dettagli x Gruppo Wallet*
-e *Dettagli x Tipologia*, la scheda *Redditi da derivati* mostra per l'anno scelto nella tabella in alto le due colonne,
-il risultato, i righi in cui vanno e le perdite dei derivati dei quattro anni prima. Sotto, un movimento per riga: data,
+**La vista *Derivati*.** Nella scheda [Plusvalenze (T/RT)](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#funzione-rt--analisi-pl) il pulsante *Derivati*
+mostra per l'anno scelto le due colonne, il risultato, i righi in cui vanno e le perdite dei derivati dei quattro anni prima. Sotto, un movimento per riga: data,
 exchange, tipo (risultato realizzato, funding, commissione, chiusura del contratto in LIFO, con l'indicazione del
 conguaglio quando c'è), contratto, risultato in euro e colonna in cui va. Il tasto destro su una riga apre il menu dei
 movimenti, il doppio clic il dettaglio.
@@ -997,10 +996,9 @@ Come viene calcolata la giacenza:
 
 L'effetto sul quadro RT, anno per anno:
 
-- **Soglia non superata**: la tabella mostra comunque i valori calcolati, con la cella delle
-  *Plusvalenze realizzate* **evidenziata in giallo** e una nota in fondo alla colonna *Errori* («Plusvalenza non
-  riportata in RT», o «Minusvalenza» se il risultato è negativo). Nel quadro RT stampato
-  (PDF) i *Totali dei costi*, i *Corrispettivi* e le *Plusvalenze realizzate* sono invece a zero. L'**archivio delle
+- **Soglia non superata**: la scheda *Plusvalenze (T/RT)* mostra comunque i valori calcolati, con lo stato *Sotto soglia*
+  sull'anno e una nota («Plusvalenza non riportata in RT», o «Minusvalenza» se il risultato è negativo). Nel quadro RT stampato
+  (PDF) i costi, i corrispettivi e la plusvalenza sono invece a zero. L'**archivio delle
   dichiarazioni** e l'**Excel con i dettagli** riportano i valori calcolati: nell'archivio la plusvalenza è evidenziata in
   giallo, con una nota breve nell'elenco e la nota completa nel dettaglio, e l'Excel ha sotto il riepilogo la nota con i riferimenti normativi (circolare
   30/E del 27 ottobre 2023, paragrafo 2.3.1, che richiama l'art. 67, comma 1, lettera c-ter), e comma 1-ter, del
@@ -1010,11 +1008,11 @@ L'effetto sul quadro RT, anno per anno:
   trattati come cripto-attività e azzerati insieme al resto, di quelli classificati si azzera solo l'effetto sulle
   cripto-attività (il risultato dei derivati non è nel quadro RT), mentre per la circolare le cessioni a termine
   rilevano sempre (paragrafo 2.3.1) e i redditi da derivati sono redditi diversi di natura finanziaria (paragrafo 2.3.2).
-- **Soglia superata**: la riga non cambia e la nota dice in quali giorni è stata superata.
+- **Soglia superata**: l'anno non cambia e la nota dice in quali giorni è stata superata.
 - **Soglia non verificabile**: se uno o più token o NFT erano in giacenza ma non hanno né un prezzo al 1° gennaio
   né un movimento di ingresso con un valore, valgono zero e l'anno **non viene azzerato**, perché con il loro
   valore la soglia potrebbe risultare superata. La nota li elenca.
-- **Prezzi del 1° gennaio**: il pulsante (scheda *Dettagli x Token*, con l'anno selezionato) elenca sia i token
+- **Prezzi del 1° gennaio**: il pulsante, accanto alla nota dell'anno scelto, elenca sia i token
   senza alcun prezzo sia quelli valorizzati al prezzo di acquisto, e permette di assegnare il prezzo del
   1° gennaio a ciascuno: *Assegna prezzo* (un token alla volta) propone le quotazioni trovate o permette di
   inserirne una, *Valore zero* è per i token tecnici o senza valore e vale per tutte le righe selezionate
@@ -1023,28 +1021,28 @@ L'effetto sul quadro RT, anno per anno:
   calcoli che lo usano: il valore iniziale di quell'anno e il valore di fine anno del precedente nei quadri
   RW e RT, le giacenze a quella data e i movimenti prezzati entro un'ora da quell'istante. Dopo averlo assegnato
   il programma ricalcola l'anno.
-- **Dettaglio soglia**: il pulsante con lo stesso nome, nella stessa scheda, apre la giacenza di ogni giorno
+- **Giorno per giorno**: il pulsante, accanto al precedente, apre la giacenza di ogni giorno
   lavorativo dell'anno con il valore, se sta sopra soglia e da quanti giorni lo è di fila. I giorni della serie
   che ha fatto scattare la condizione sono evidenziati.
 
 Un esempio con dati inventati. Nel 2021 un token senza alcun prezzo (ZZDEMO) rende l'anno non verificabile,
 mentre un secondo (ZZNUOVO) è calcolato al prezzo di acquisto, come dice l'ultima riga della nota. Il 2022 ha la soglia superata:
 
-![Riga del 2021 con soglia non verificabile](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/09.png)
+![Il 2021 con la soglia non verificabile](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/09.png)
 
 Il pulsante *Prezzi del 1° gennaio* li elenca entrambi, con il prezzo che il calcolo sta usando:
 
 ![Finestra Prezzi del 1° gennaio](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/10.png)
 
-Dopo aver assegnato il valore zero a ZZDEMO l'anno è verificabile, la soglia risulta non superata e la riga
-viene azzerata, mentre latente e valore di fine anno restano:
+Dopo aver assegnato il valore zero a ZZDEMO l'anno è verificabile e la soglia risulta non superata. I valori calcolati
+restano a video, e nel quadro RT stampato vanno a zero:
 
-![Riga del 2021 azzerata](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/11.png)
+![Il 2021 sotto soglia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/11.png)
 
-Nel 2022 due BTC restano in giacenza per oltre due mesi e la soglia è superata. *Dettaglio soglia* mostra
+Nel 2022 due BTC restano in giacenza per oltre due mesi e la soglia è superata. *Giorno per giorno* mostra
 la giacenza di ogni giorno lavorativo e evidenzia i sette giorni che hanno fatto scattare la condizione:
 
-![Finestra Dettaglio soglia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/12.png)
+![La finestra con la giacenza giorno per giorno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/12.png)
 
 La soglia agisce solo sulla riga mostrata e stampata. Il LIFO e i costi di carico non cambiano, quindi gli
 anni successivi partono dagli stessi costi di prima. Il programma non riporta le minusvalenze da un anno
@@ -1072,11 +1070,11 @@ interpretazione il programma prevede la seguente opzione, sempre in **Opzioni �
 Se l'opzione non viene attivata, il programma applica anche agli anni precedenti le impostazioni valide
 dal 2023, seguendo quindi le regole impostate in **Opzioni – Opzioni Rewards**.
 
-## Funzione "RT & Analisi P&L"
+## La scheda Plusvalenze (T/RT)
 
-La funzione, presente nella sezione **Analisi Crypto**, permette di vedere le plusvalenze realizzate e
-quelle latenti nei vari anni, e fornisce un'analisi token per token della composizione delle plusvalenze
-latenti.
+La scheda si trova in **Dichiarazioni – Plusvalenze (T/RT)**. Mostra le plusvalenze realizzate e quelle latenti di ogni
+anno, da quali token vengono, e serve a correggere gli errori prima della dichiarazione, che si prepara nella scheda
+[Le mie dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html). Il pulsante **Vai alla dichiarazione** ci porta, sull'anno scelto.
 
 **Plusvalenza latente e realizzata.** La plusvalenza **latente** indica un incremento di valore non
 ancora realizzato attraverso una vendita o una cessione: se compro 1 BTC a inizio anno per 10.000 € e a
@@ -1084,56 +1082,84 @@ fine anno vale 100.000 €, ho una plusvalenza latente di 90.000 €. Non è tas
 di quanto si potrebbe realizzare vendendo in quel momento. La plusvalenza diventa **realizzata** nel
 momento in cui la vendita genera un evento fiscalmente rilevante.
 
-![Schermata della funzione RT & Analisi P&L](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/07.png)
+![La scheda Plusvalenze (T/RT)](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/07.png)
 
-Premendo **Calcola** il programma analizza le plusvalenze dei vari anni. Sono presenti tre tabelle.
+Premendo **Calcola** il programma calcola tutti gli anni insieme. Dopo un calcolo restano scelti l'anno e il token che
+stavi guardando.
 
-**Tabella 1** — per ogni anno vengono indicati la plusvalenza realizzata, quella latente e il totale del
-valore di tutti i wallet al 31/12. Si ricorda che *plusvalenza latente totale = valore di fine anno −
-totale dei costi di carico*. Per quanto riguarda il valore di fine anno, tenere presente che non tutti i
-token potrebbero essere stati valorizzati: guardare la Tabella 2 per il dettaglio e assegnare un prezzo
-alla moneta.
+**Gli anni in alto.** C'è un riquadro per anno, dal più recente, con la plusvalenza realizzata, quella latente e lo stato:
 
-**L'anno in corso.** Il rigo dell'anno in corso non è un anno chiuso: la sua plusvalenza latente e il suo valore di fine anno
+- **A posto**: nessun errore nei movimenti e nei prezzi.
+- **2 da sistemare**: quante cose ci sono da correggere.
+- **In corso**: è l'anno di adesso.
+- **Sotto soglia** e **Soglia incerta**: solo fino al 2022, vedi [la soglia dei 51.645,69 euro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#soglia-51645).
+
+Con un clic su un riquadro si sceglie l'anno. Sotto compare il conto: corrispettivi meno costi uguale plusvalenza, e a
+destra la plusvalenza latente e il valore di tutti i wallet al 31/12. Si ricorda che *plusvalenza latente totale = valore
+di fine anno − totale dei costi di carico*. Se nell'anno ci sono derivati, il loro risultato è a parte e non si somma.
+
+**Le cose da sistemare.** L'avviso arancione dice che cosa manca e che effetto ha sui numeri:
+
+- **Movimenti non classificati**: costi e plusvalenze possono cambiare. Contano anche quelli degli anni prima, perché i
+  costi di carico arrivano da lì.
+- **Movimenti senza prezzo**: per i costi e i corrispettivi valgono zero.
+- **Token senza prezzo al 31/12**: nel valore e nella plusvalenza latente valgono zero.
+- **Token con giacenza negativa**: manca qualche movimento in entrata.
+
+**Correggi gli errori** apre l'elenco degli errori di tutto l'archivio. Per correggerli uno alla volta basta la tabella
+dei token: la colonna **Da sistemare** dice quale errore ha ogni token, e **Solo da sistemare** nasconde gli altri.
+
+**Il token scelto, a destra.** Selezionando un token compaiono i suoi numeri dell'anno, il prezzo medio di carico, il
+prezzo di fine anno e il pulsante per la correzione che gli serve:
+
+- **Classifica il movimento** apre la classificazione del deposito o del prelievo.
+- **Scrivi il prezzo al 31/12** apre la scelta del prezzo del token. Con un prezzo già presente il pulsante
+  si chiama *Modifica il prezzo al 31/12*. Vanno corretti i token con la segnalazione *Senza prezzo*, non quelli che valgono
+  davvero zero.
+- **Correggi la giacenza** porta a *Giacenze a Data*, dove è possibile creare un movimento correttivo.
+
+**Giacenze a data** apre invece la funzione *Giacenze a Data* sul token, a fine anno.
+
+**Le altre viste.** I pulsanti sopra la tabella cambiano il dettaglio dell'anno scelto:
+
+- **Per token**: la vista di partenza. Se è attivo il calcolo per gruppo wallet c'è anche la colonna del gruppo.
+- **Per gruppo wallet**: gli stessi totali divisi per gruppo wallet.
+- **Per tipologia**: le plusvalenze per tipo di movimento e per mese, con i movimenti e il grafico della riga scelta.
+- **Derivati**: i redditi da derivati dell'anno, vedi [i redditi da derivati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#derivati-quadri).
+- **Tutti gli anni**: la tabella con una riga per anno, utile per confrontarli o per esportarla in Excel con il tasto destro.
+
+**L'anno in corso.** L'anno in corso non è un anno chiuso: la sua plusvalenza latente e il suo valore
 usano i prezzi di adesso di Binance e DefiLlama, scaricati quando si preme **Calcola**
 e mai salvati fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, e le monete che non hanno un
-prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sulla tabella si vede a
-che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, il rigo
-dell'anno in corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. La casella
-**Non calcolare l'anno corrente** lo esclude dal calcolo e evita di scaricare i prezzi di tutte le monete in giacenza, che è la
-parte più lenta dell'elaborazione.
+prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sul conto dell'anno si vede a
+che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, l'anno in
+corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. Spegnendo
+**Anche l'anno in corso** l'anno resta fuori dal calcolo, e il programma non scarica i prezzi di tutte le monete in giacenza, che
+è la parte più lenta dell'elaborazione.
 
 **Gli anni dal 2026.** Dal 2026 il quadro T/RT divide le cripto-attività in due sezioni, una con l'aliquota del 33% e una con quella
-del 26%. Il programma ha i moduli fino all'anno d'imposta 2025, che hanno una sezione sola. Per questo il rigo del 2026
+del 26%. Il programma ha i moduli fino all'anno d'imposta 2025, che hanno una sezione sola. Per questo il 2026
 **non si può stampare né archiviare** neanche ad anno finito, finché una versione del programma non avrà il modulo nuovo.
-I valori calcolati restano nella tabella.
+I valori calcolati restano nella scheda.
 
-**Tabella 2** — selezionando una riga della Tabella 1 compare la composizione dei wallet token per token
-per l'anno selezionato (e, se è attivo il calcolo per gruppo wallet, gruppo per gruppo). Anche qui si
-vedono plusvalenze e minusvalenze, realizzate e latenti, e le rimanenze di fine anno. Nella colonna
-**Errori** vengono segnalati i token a cui il programma non è riuscito ad assegnare un prezzo: per
-sistemare l'anomalia selezionare la riga e premere **Modifica prezzo di fine anno**, inserendo il valore
-in euro dell'intero ammontare dei token posseduti (vanno corretti i token con segnalazione di errore, non
-quelli valorizzati a 0,00). Nella stessa colonna vengono segnalate anche le **giacenze negative**,
-correggibili con **Modifica Giacenza**: si viene reindirizzati alla funzione *Giacenze a Data*, dove è
-possibile creare un movimento correttivo.
+**I lotti in giacenza.** Sotto il token scelto ci sono i lotti che restano nella pila LIFO a fine anno (o adesso, per l'anno
+in corso), a partire dall'ultimo entrato, con il costo e la plusvalenza latente di ognuno. **Tabella completa** li mostra tutti in
+una tabella, con la quantità e la plusvalenza latente progressive.
 
-**Tabella 3** — viene popolata selezionando un token dalla Tabella 2 e mostra la composizione dello stack
-LIFO per quel token fino a fine anno (o, se è selezionato l'anno corrente, fino alla data attuale).
 Supponendo questa situazione:
 
-- 2023-01-01 compro 100 CRO per 10 €;
-- 2023-02-01 compro 50 CRO per 15 €;
-- 2023-03-01 compro 200 CRO per 220 €;
+- 01/01/2023 compro 100 CRO per 10 €;
+- 01/02/2023 compro 50 CRO per 15 €;
+- 01/03/2023 compro 200 CRO per 220 €;
 - a fine anno 1 CRO vale 1 €.
 
 lo stack LIFO mostrato a fine anno sarà:
 
-| Data ultimo acquisto | Moneta | Wallet | Qtà | Costo di carico totale | Prezzo di fine anno | Plusvalenza latente | Qtà progressiva | Plusvalenza latente progressiva |
+| Acquisto | Moneta | Gruppo wallet | Quantità | Costo | Valore 31/12 | Latente | Quantità progressiva | Latente progressiva |
 |---|---|---|---|---|---|---|---|---|
-| 2023-03-01 | CRO | Globale | 200 | 220 | 200 | −20 | 200 | −20 |
-| 2023-02-01 | CRO | Globale | 50 | 15 | 50 | 35 | 250 | 15 |
-| 2023-01-01 | CRO | Globale | 100 | 10 | 100 | 90 | 350 | 105 |
+| 01/03/2023 | CRO | Globale | 200 | 220 | 200 | −20 | 200 | −20 |
+| 01/02/2023 | CRO | Globale | 50 | 15 | 50 | 35 | 250 | 15 |
+| 01/01/2023 | CRO | Globale | 100 | 10 | 100 | 90 | 350 | 105 |
 
 La tabella rappresenta la totalità dei token posseduti, in ordine, a partire dall'ultimo entrato: è
 esattamente l'ordine che il programma utilizzerà per il calcolo delle plusvalenze in caso di vendita.
@@ -1381,7 +1407,9 @@ Si può:
 
 - scegliere uno dei prezzi disponibili e premere *Applica prezzo selezionato*,
 - inserire un **prezzo personalizzato** con *Prezzo Personalizzato*,
-- ricaricare i prezzi con *Riscarica tutti i prezzi dalle fonti*.
+- ricaricare i prezzi con *Riscarica tutti i prezzi dalle fonti*,
+- vedere con *Pool e liquidità* le [pool DEX](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#prezzi-pool-dex) trovate per un token DeFi,
+  senza cambiare nessun prezzo.
 
 Il prezzo scelto o inserito vale per quel token a quella data e sostituisce quello di prima.
 
@@ -2067,6 +2095,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calc
 - [Liquidità presso intermediari esteri](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#liquidita-presso-intermediari-esteri)
 - [Contratti derivati (codice 9)](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#contratti-derivati-codice-9)
 - [Valori di inizio e fine anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#valori-di-inizio-e-fine-anno)
+- [La scheda Valori e bollo (W/RW)](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#la-scheda)
 - [Stampa del quadro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#stampa-del-quadro)
 - [Archivio delle dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#archivio-delle-dichiarazioni)
 - [Gestione degli errori](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#gestione-degli-errori)
@@ -2075,10 +2104,10 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calc
 
 Le opzioni di calcolo per il quadro W/RW si trovano in **Opzioni** – **Opzioni Calcolo RW/W**, i gruppi
 wallet e i loro periodi di detenzione in **Opzioni** – **Gruppi Wallet Crypto**. 
-Il quadro si calcola e si controlla dalla scheda **Dichiarazioni** – **RW/W**, e si stampa dalla scheda
+Il quadro si calcola e si controlla dalla scheda **Dichiarazioni** – [Valori e bollo (W/RW)](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#la-scheda), e si stampa dalla scheda
 [Le mie dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html).
 
-Partiamo però dallo spiegare qual è la logica che sta dietro il calcolo del quadro W/RW.
+Partiamo dallo spiegare qual è la logica che sta dietro il calcolo del quadro W/RW.
 
 Le istruzioni dicono che
 
@@ -2102,7 +2131,7 @@ Questa possibilità viene data dalle istruzioni di compilazione del quadro RW ch
 
 “***In presenza di più operazioni della stessa natura, il contribuente può aggregare i dati per indicare un insieme di attività finanziarie omogenee caratterizzate, cioè, dai medesimi codici “investimento” e “Stato Estero”**. In tal caso il contribuente indicherà nel quadro RW i valori complessivi iniziali e finali del periodo di imposta, la media ponderata dei giorni di detenzione di ogni singola attività rapportati alla relativa consistenza, nonché l’IVAFE complessiva dovuta per il gruppo di attività. La predetta compilazione semplificata del quadro RW è ammessa a condizione che sia predisposto e conservato un apposito prospetto da esibire o trasmettere, su richiesta all’Amministrazione finanziaria, in cui sono specificati i dati delle singole attività finanziarie (in conformità ai criteri di valorizzazione delle attività contenuti nella circolare n. 38/E del 2013), i criteri di raggruppamento di queste ultime nonché le modalità di calcolo dell’IVAFE. *“
 
-Il prospetto di dettaglio richiesto è quello che il programma mostra nella tabella **Dettaglio RW** e che si
+Il prospetto di dettaglio richiesto è quello che il programma mostra sotto il rigo scelto e che si
 trova in Excel fra i documenti della [dichiarazione dell'anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#stampa-del-quadro).
 
 Es. Supponiamo che :
@@ -2168,11 +2197,11 @@ Supponiamo che le seguenti siano la totalità delle operazioni effettuate da un 
 
 | **Data** | **Tipo Scambio** | **Mon. Uscita** | **Qta Uscita** | **Mon. Entrata** | **Qta Entrata** | **Valore Transazione** |
 |---|---|---|---|---|---|---|
-| 2022-07-01 | ACQUISTO CRYPTO | EUR | -18100 | BTC | 1 | € 18100.00 |
-| 2023-01-10 | SCAMBIO CRYPTO | BTC | -0.5 | ETH | 6.5 | € 8009.79 |
-| 2023-01-15 | ACQUISTO CRYPTO | EUR | -1930 | BTC | 0.1 | € 1930.00 |
-| 2023-05-30 | SCAMBIO CRYPTO | ETH | -2.5 | USDC | 4730 | € 4412.98 |
-| 2023-08-30 | VENDITA CRYPTO | ETH | -4 | EUR | 6360 | € 6359.10 |
+| 01/07/2022 | ACQUISTO CRYPTO | EUR | -18100 | BTC | 1 | € 18100.00 |
+| 10/01/2023 | SCAMBIO CRYPTO | BTC | -0.5 | ETH | 6.5 | € 8009.79 |
+| 15/01/2023 | ACQUISTO CRYPTO | EUR | -1930 | BTC | 0.1 | € 1930.00 |
+| 30/05/2023 | SCAMBIO CRYPTO | ETH | -2.5 | USDC | 4730 | € 4412.98 |
+| 30/08/2023 | VENDITA CRYPTO | ETH | -4 | EUR | 6360 | € 6359.10 |
 
 Nel caso specificato mi ritrovo ad avere ad inizio **01/01/2023** le seguenti Crypto:
 
@@ -2205,8 +2234,8 @@ Nel nostro esempio quindi la situazione del Wallet sarà questa :
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| BTC | 1 | 2023-01-01 | € 15428.81 | BTC | 0.6 | 2023-12-31 | € 22983.46 | 365 | Fine Anno |
-| USDC | 0 | 2023-01-01 | € 0.00 | USDC | 4730 | 2023-12-31 | € 4286.31 | 365 | Fine Anno |
+| BTC | 1 | 01/01/2023 | € 15428.81 | BTC | 0.6 | 31/12/2023 | € 22983.46 | 365 | Fine Anno |
+| USDC | 0 | 01/01/2023 | € 0.00 | USDC | 4730 | 31/12/2023 | € 4286.31 | 365 | Fine Anno |
 
 Che si traduce nel seguente rigo per l’RW
 
@@ -2241,10 +2270,10 @@ In questo caso i valori che comporranno poi i singoli quadri sono questi :
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| BTC | 0.3076923 | 2023-01-01 | € 4747.33 | ETH | 4 | 2023-08-30 | € 6359.10 | 242 | Vendita |
-| BTC | 0.5 | 2023-01-01 | € 7714.41 | BTC | 0.5 | 2023-12-31 | € 19152.88 | 365 | Fine Anno |
-| BTC | 0.1 | 2023-01-15 | € 1930.00 | BTC | 0.1 | 2023-12-31 | € 3830.58 | 351 | Fine Anno |
-| BTC | 0.1923077 | 2023-01-01 | € 2967.08 | USDC | 4730 | 2023-12-31 | € 4286.31 | 365 | Fine Anno |
+| BTC | 0.3076923 | 01/01/2023 | € 4747.33 | ETH | 4 | 30/08/2023 | € 6359.10 | 242 | Vendita |
+| BTC | 0.5 | 01/01/2023 | € 7714.41 | BTC | 0.5 | 31/12/2023 | € 19152.88 | 365 | Fine Anno |
+| BTC | 0.1 | 15/01/2023 | € 1930.00 | BTC | 0.1 | 31/12/2023 | € 3830.58 | 351 | Fine Anno |
+| BTC | 0.1923077 | 01/01/2023 | € 2967.08 | USDC | 4730 | 31/12/2023 | € 4286.31 | 365 | Fine Anno |
 
 Mentre l’RW aggregato è il seguente:
 
@@ -2270,11 +2299,11 @@ In questo caso i valori che comporranno poi i singoli quadri sono questi :
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| BTC | 0.1923077 | 2023-01-01 | € 2967.08 | ETH | 2.5 | 2023-05-30 | € 4412.98 | 150 | Scambio |
-| BTC | 0.3076923 | 2023-01-01 | € 4747.33 | ETH | 4 | 2023-08-30 | € 6359.10 | 242 | Vendita |
-| BTC | 0.5 | 2023-01-01 | € 7714.41 | BTC | 0.5 | 2023-12-31 | € 19152.88 | 365 | Fine Anno |
-| BTC | 0.1 | 2023-01-15 | € 1930.00 | BTC | 0.1 | 2023-12-31 | € 3830.58 | 351 | Fine Anno |
-| USDC | 4730 | 2023-05-30 | € 4412.98 | USDC | 4730 | 2023-12-31 | € 4286.31 | 216 | Fine Anno |
+| BTC | 0.1923077 | 01/01/2023 | € 2967.08 | ETH | 2.5 | 30/05/2023 | € 4412.98 | 150 | Scambio |
+| BTC | 0.3076923 | 01/01/2023 | € 4747.33 | ETH | 4 | 30/08/2023 | € 6359.10 | 242 | Vendita |
+| BTC | 0.5 | 01/01/2023 | € 7714.41 | BTC | 0.5 | 31/12/2023 | € 19152.88 | 365 | Fine Anno |
+| BTC | 0.1 | 15/01/2023 | € 1930.00 | BTC | 0.1 | 31/12/2023 | € 3830.58 | 351 | Fine Anno |
+| USDC | 4730 | 30/05/2023 | € 4412.98 | USDC | 4730 | 31/12/2023 | € 4286.31 | 216 | Fine Anno |
 
 Mentre l’RW aggregato è il seguente:
 
@@ -2294,12 +2323,12 @@ In questo caso i valori che comporranno poi i singoli quadri sono questi :
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| BTC | 0.5 | 2023-01-01 | € 7714.41 | BTC | 0.5 | 2023-01-10 | € 8009.79 | 10 | Scambio |
-| ETH | 2.5 | 2023-01-10 | € 3080.69 | ETH | 2.5 | 2023-05-30 | € 4412.98 | 141 | Scambio |
-| ETH | 4 | 2023-01-10 | € 4929.10 | ETH | 4 | 2023-08-30 | € 6359.10 | 233 | Vendita |
-| BTC | 0.5 | 2023-01-01 | € 7714.41 | BTC | 0.5 | 2023-12-31 | € 19152.88 | 365 | Fine Anno |
-| BTC | 0.1 | 2023-01-15 | € 1930.00 | BTC | 0.1 | 2023-12-31 | € 3830.58 | 351 | Fine Anno |
-| USDC | 4730 | 2023-05-30 | € 4412.98 | USDC | 4730 | 2023-12-31 | € 4286.31 | 216 | Fine Anno |
+| BTC | 0.5 | 01/01/2023 | € 7714.41 | BTC | 0.5 | 10/01/2023 | € 8009.79 | 10 | Scambio |
+| ETH | 2.5 | 10/01/2023 | € 3080.69 | ETH | 2.5 | 30/05/2023 | € 4412.98 | 141 | Scambio |
+| ETH | 4 | 10/01/2023 | € 4929.10 | ETH | 4 | 30/08/2023 | € 6359.10 | 233 | Vendita |
+| BTC | 0.5 | 01/01/2023 | € 7714.41 | BTC | 0.5 | 31/12/2023 | € 19152.88 | 365 | Fine Anno |
+| BTC | 0.1 | 15/01/2023 | € 1930.00 | BTC | 0.1 | 31/12/2023 | € 3830.58 | 351 | Fine Anno |
+| USDC | 4730 | 30/05/2023 | € 4412.98 | USDC | 4730 | 31/12/2023 | € 4286.31 | 216 | Fine Anno |
 
 Mentre l’RW aggregato è il seguente:
 
@@ -2379,10 +2408,10 @@ Quindi facciamo finta che la situazione dei movimenti sui miei wallet sia la seg
 
 | **Data** | **Wallet** | **Tipo Scambio** | **Mon. Uscita** | **Qta Uscita** | **Mon. Entrata** | **Qta Entrata** | **Valore Transazione** |
 |---|---|---|---|---|---|---|---|
-| 2022-07-16 | **A** | ACQUISTO CRYPTO | EUR | -20766.17 | BTC | 1 | 20766.17 |
-| 2022-07-16 | **B** | ACQUISTO CRYPTO | EUR | -1241.60 | ETH | 1 | 1241.60 |
-| 2023-06-30 | **A** | TRASFERIMENTO TRA WALLET | BTC | -0.25 |  |  | 6997.28 |
-| 2023-06-30 | **B** | TRASFERIMENTO TRA WALLET |  |  | BTC | 0.25 | 6997.28 |
+| 16/07/2022 | **A** | ACQUISTO CRYPTO | EUR | -20766.17 | BTC | 1 | 20766.17 |
+| 16/07/2022 | **B** | ACQUISTO CRYPTO | EUR | -1241.60 | ETH | 1 | 1241.60 |
+| 30/06/2023 | **A** | TRASFERIMENTO TRA WALLET | BTC | -0.25 |  |  | 6997.28 |
+| 30/06/2023 | **B** | TRASFERIMENTO TRA WALLET |  |  | BTC | 0.25 | 6997.28 |
 
 Nel caso specificato mi ritrovo ad avere al **01/01/2023** le seguenti Crypto:
 
@@ -2418,14 +2447,14 @@ Questo invece il dettaglio della composizione del Wallet **A**
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( **A** ) | BTC | 0.75 | 2023-01-01 | € 11628.10 | 01 ( **A** ) | BTC | 0.75 | 2023-12-31 | € 28729.32 | 365 | Fine Anno |
+| 01 ( **A** ) | BTC | 0.75 | 01/01/2023 | € 11628.10 | 01 ( **A** ) | BTC | 0.75 | 31/12/2023 | € 28729.32 | 365 | Fine Anno |
 
 E quindi il dettaglio del Wallet **B**
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( **A** ) | BTC | 0.25 | 2023-01-01 | € 3876.03 | 02 ( **B** ) | BTC | 0.25 | 2023-12-31 | € 9576.44 | 365 | Fine Anno |
-| 02 ( **B** ) | ETH | 1 | 2023-01-01 | € 1121.06 | 02 ( **B** ) | ETH | 1 | 2023-12-31 | € 2067.20 | 365 | Fine Anno |
+| 01 ( **A** ) | BTC | 0.25 | 01/01/2023 | € 3876.03 | 02 ( **B** ) | BTC | 0.25 | 31/12/2023 | € 9576.44 | 365 | Fine Anno |
+| 02 ( **B** ) | ETH | 1 | 01/01/2023 | € 1121.06 | 02 ( **B** ) | ETH | 1 | 31/12/2023 | € 2067.20 | 365 | Fine Anno |
 
 Come si può notare se non si sceglie nessuna delle opzioni riguardanti la gestione dei trasferimenti i 0.25 BTC che ho trasferito sul Wallet **B** risultano come fossero sempre appartenuti ad esso.
 
@@ -2446,14 +2475,14 @@ Questo invece il dettaglio della composizione del Wallet **A**
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( **A** ) | BTC | 0.75 | 2023-01-01 | € 11628.10 | 01 ( **A** ) | BTC | 0.75 | 2023-12-31 | € 28729.32 | 365 | Fine Anno |
+| 01 ( **A** ) | BTC | 0.75 | 01/01/2023 | € 11628.10 | 01 ( **A** ) | BTC | 0.75 | 31/12/2023 | € 28729.32 | 365 | Fine Anno |
 
 E quindi il dettaglio del Wallet **B**
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( **A** ) | BTC | 0.25 | 2023-01-01 | € 3876.03 | 02 ( **B** ) | BTC | 0.25 | 2023-12-31 | € 9576.44 | 365 | Fine Anno |
-| 02 ( **B** ) | ETH | 1 | 2023-01-01 | € 1121.06 | 02 ( **B** ) | ETH | 1 | 2023-12-31 | € 2067.20 | 365 | Fine Anno |
+| 01 ( **A** ) | BTC | 0.25 | 01/01/2023 | € 3876.03 | 02 ( **B** ) | BTC | 0.25 | 31/12/2023 | € 9576.44 | 365 | Fine Anno |
+| 02 ( **B** ) | ETH | 1 | 01/01/2023 | € 1121.06 | 02 ( **B** ) | ETH | 1 | 31/12/2023 | € 2067.20 | 365 | Fine Anno |
 
 In questo caso il valore iniziale resta sempre sul Wallet di origine mentre il valore finale e i giorni di detenzione sul wallet di destinazione.
 
@@ -2485,15 +2514,15 @@ Questo il dettaglio della composizione del Wallet **A**
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( **A** ) | BTC | 0.25 | 2023-01-01 | € 3876.03 | 01 ( **A** ) | BTC | 0.25 | 2023-06-30 | € 6997.28 | 181 | Trasferimento su altro Wallet |
-| 01 ( **A** ) | BTC | 0.75 | 2023-01-01 | € 11628.10 | 01 ( **A** ) | BTC | 0.75 | 2023-12-31 | € 28729.32 | 365 | Fine Anno |
+| 01 ( **A** ) | BTC | 0.25 | 01/01/2023 | € 3876.03 | 01 ( **A** ) | BTC | 0.25 | 30/06/2023 | € 6997.28 | 181 | Trasferimento su altro Wallet |
+| 01 ( **A** ) | BTC | 0.75 | 01/01/2023 | € 11628.10 | 01 ( **A** ) | BTC | 0.75 | 31/12/2023 | € 28729.32 | 365 | Fine Anno |
 
 E quindi il dettaglio del Wallet **B**
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( **B** ) | BTC | 0.25 | 2023-06-30 | € 6997.28 | 02 ( **B** ) | BTC | 0.25 | 2023-12-31 | € 9576.44 | 185 | Fine Anno |
-| 02 ( **B** ) | ETH | 1 | 2023-01-01 | € 1121.06 | 02 ( **B** ) | ETH | 1 | 2023-12-31 | € 2067.20 | 365 | Fine Anno |
+| 01 ( **B** ) | BTC | 0.25 | 30/06/2023 | € 6997.28 | 02 ( **B** ) | BTC | 0.25 | 31/12/2023 | € 9576.44 | 185 | Fine Anno |
+| 02 ( **B** ) | ETH | 1 | 01/01/2023 | € 1121.06 | 02 ( **B** ) | ETH | 1 | 31/12/2023 | € 2067.20 | 365 | Fine Anno |
 
 Come si può notare i 0,25 BTC spostati in data 30/06/2023 generano le seguenti posizioni sui 2 Wallet :
 
@@ -2529,8 +2558,8 @@ Partendo dall’esempio precedente supponiamo di avere una situazione di questo 
 
 | **Data** | **Tipo Scambio** | **Mon. Uscita** | **Qta Uscita** | **Mon. Entrata** | **Qta Entrata** | **Valore Transazione** | **Costo di Carico** | **Plusvalenza** |
 |---|---|---|---|---|---|---|---|---|
-| 2022-07-16 | ACQUISTO CRYPTO | EUR | -1241.60 | ETH | 1 | € 1241.60 | € 1241.60 | € 0.00 |
-| 2023-10-03 | STAKING REWARD |  |  | ETH | 0.01 | € 15.83 | € 15.83 | € 15.83 |
+| 16/07/2022 | ACQUISTO CRYPTO | EUR | -1241.60 | ETH | 1 | € 1241.60 | € 1241.60 | € 0.00 |
+| 03/10/2023 | STAKING REWARD |  |  | ETH | 0.01 | € 15.83 | € 15.83 | € 15.83 |
 
 In questo esempio mi ritrovo ad inizio e fine anno a detenere quanto segue :
 
@@ -2550,8 +2579,8 @@ Dettaglio delle movimentazioni :
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| ETH | 1 | 2023-01-01 | € 1121.06 | ETH | 1 | 2023-12-31 | € 2067.20 | 365 | Fine Anno |
-| ETH | 0.01 | 2023-10-03 | € **15.83** | ETH | 0.01 | 2023-12-31 | € 20.67 | 90 | Fine Anno |
+| ETH | 1 | 01/01/2023 | € 1121.06 | ETH | 1 | 31/12/2023 | € 2067.20 | 365 | Fine Anno |
+| ETH | 0.01 | 03/10/2023 | € **15.83** | ETH | 0.01 | 31/12/2023 | € 20.67 | 90 | Fine Anno |
 
 **Caso 2 - la reward non è classificata come “provento da detenzione” o è stata biffata la seguente opzione**
 
@@ -2567,8 +2596,8 @@ Dettaglio delle movimentazioni :
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| ETH | 1 | 2023-01-01 | € 1121.06 | ETH | 1 | 2023-12-31 | € 2067.20 | 365 | Fine Anno |
-| ETH | 0.01 | 2023-10-03 | € **0.00** | ETH | 0.01 | 2023-12-31 | € 20.67 | 90 | Fine Anno |
+| ETH | 1 | 01/01/2023 | € 1121.06 | ETH | 1 | 31/12/2023 | € 2067.20 | 365 | Fine Anno |
+| ETH | 0.01 | 03/10/2023 | € **0.00** | ETH | 0.01 | 31/12/2023 | € 20.67 | 90 | Fine Anno |
 
 Come si può vedere l’unica cosa che cambia è che nel primo caso il valore della reward al momento della ricezione viene aggiunto al valore iniziale del quadro W/RW mentre nel secondo caso no.
 
@@ -2590,10 +2619,10 @@ Supponiamo di partire da questa situazione:
 
 | **Data** | **Wallet** | **Tipo Scambio** | **Mon. Uscita** | **Qta Uscita** | **Mon. Entrata** | **Qta Entrata** | **Valore Transazione** | **Costo di Carico** |
 |---|---|---|---|---|---|---|---|---|
-| 2022-07-18 | A | ACQUISTO CRYPTO | EUR | -20824.92 | BTC | 1 | € 20824.92 | € 20824.92 |
-| 2022-07-18 | B | ACQUISTO CRYPTO | EUR | -20824.92 | BTC | 1 | € 20824.92 | € 20824.92 |
-| 2023-05-15 | B | ACQUISTO CRYPTO | EUR | -24784.13 | BTC | 1 | € 24784.13 | € 24784.13 |
-| 2023-09-01 | A | VENDITA CRYPTO | BTC | -0.5 | EUR | 12003.80 | € 12003.80 |  |
+| 18/07/2022 | A | ACQUISTO CRYPTO | EUR | -20824.92 | BTC | 1 | € 20824.92 | € 20824.92 |
+| 18/07/2022 | B | ACQUISTO CRYPTO | EUR | -20824.92 | BTC | 1 | € 20824.92 | € 20824.92 |
+| 15/05/2023 | B | ACQUISTO CRYPTO | EUR | -24784.13 | BTC | 1 | € 24784.13 | € 24784.13 |
+| 01/09/2023 | A | VENDITA CRYPTO | BTC | -0.5 | EUR | 12003.80 | € 12003.80 |  |
 
 La situazione ad inizio e fine 2023 quindi sarà la seguente
 
@@ -2627,15 +2656,15 @@ Dettaglio delle movimentazioni Wallet A :
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( A ) | BTC | 0.5 | 2023-01-01 | € 7714.41 | 01 ( A ) | BTC | 0.5 | 2023-09-01 | € 12003.80 | 244 | Vendita |
-| 01 ( A ) | BTC | 0.5 | 2023-01-01 | € 7714.41 | 01 ( A ) | BTC | 0.5 | 2023-12-31 | € 19152.88 | 365 | Fine Anno |
+| 01 ( A ) | BTC | 0.5 | 01/01/2023 | € 7714.41 | 01 ( A ) | BTC | 0.5 | 01/09/2023 | € 12003.80 | 244 | Vendita |
+| 01 ( A ) | BTC | 0.5 | 01/01/2023 | € 7714.41 | 01 ( A ) | BTC | 0.5 | 31/12/2023 | € 19152.88 | 365 | Fine Anno |
 
 Dettaglio delle movimentazioni Wallet B :
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 02 ( B ) | BTC | 1 | 2023-01-01 | € 15428.81 | 02 ( B ) | BTC | 1 | 2023-12-31 | € 38305.76 | 365 | Fine Anno |
-| 02 ( B ) | BTC | 1 | 2023-05-15 | € 24784.13 | 02 ( B ) | BTC | 1 | 2023-12-31 | € 38305.76 | 231 | Fine Anno |
+| 02 ( B ) | BTC | 1 | 01/01/2023 | € 15428.81 | 02 ( B ) | BTC | 1 | 31/12/2023 | € 38305.76 | 365 | Fine Anno |
+| 02 ( B ) | BTC | 1 | 15/05/2023 | € 24784.13 | 02 ( B ) | BTC | 1 | 31/12/2023 | € 38305.76 | 231 | Fine Anno |
 
 Come si vede il mezzo BTC venduto sul Wallet A è quello di inizio anno dello stesso Wallet
 
@@ -2658,15 +2687,15 @@ Dettaglio delle movimentazioni Wallet A :
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 02 ( B ) | BTC | 0.5 | 2023-05-15 | 12392.07 | 01 ( A ) | BTC | 0.5 | 2023-09-01 | 12003.80 | 110 | Vendita |
-| 02 ( B ) | BTC | 0.5 | 2023-05-15 | 12392.07 | 01 ( A ) | BTC | 0.5 | 2023-12-31 | 19152.88 | 231 | Fine Anno |
+| 02 ( B ) | BTC | 0.5 | 15/05/2023 | 12392.07 | 01 ( A ) | BTC | 0.5 | 01/09/2023 | 12003.80 | 110 | Vendita |
+| 02 ( B ) | BTC | 0.5 | 15/05/2023 | 12392.07 | 01 ( A ) | BTC | 0.5 | 31/12/2023 | 19152.88 | 231 | Fine Anno |
 
 Dettaglio delle movimentazioni Wallet B :
 
 | **Wallet Iniziale** | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Wallet Finale** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 01 ( A ) | BTC | 1 | 2023-01-01 | 15428.81 | 02 ( B ) | BTC | 1 | 2023-12-31 | 38305.76 | 365 | Fine Anno |
-| 02 ( B ) | BTC | 1 | 2023-01-01 | 15428.81 | 02 ( B ) | BTC | 1 | 2023-12-31 | 38305.76 | 365 | Fine Anno |
+| 01 ( A ) | BTC | 1 | 01/01/2023 | 15428.81 | 02 ( B ) | BTC | 1 | 31/12/2023 | 38305.76 | 365 | Fine Anno |
+| 02 ( B ) | BTC | 1 | 01/01/2023 | 15428.81 | 02 ( B ) | BTC | 1 | 31/12/2023 | 38305.76 | 365 | Fine Anno |
 
 Come si può notare si formano delle aberrazioni nei calcoli, monete partite dal Wallet B le ritrovo a fine anno nel Wallet A e viceversa questo appunto perché il LiFo viene applicato alla totalità dei wallet ma i Wallet poi devono essere distinti per l’RW.
 
@@ -2698,9 +2727,9 @@ Nella modalità di Default, il programma, nel momento in cui gestisco il movimen
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| ETH | 0,5 | 2023-01-01 | € 1000.00 | BTC | 0.05 | 2023-04-01 | € 3333.33 | 91 | Vendita |
-| ETH | 1 | 2023-02-01 | € 1000.00 | BTC | 0.1 | 2023-04-01 | € 6666.67 | 60 | Vendita |
-| ETH | 0,5 | 2023-01-01 | € 1000.00 | BTC | 0.05 | 2023-12-31 | € 1915.29 | 365 | Fine Anno |
+| ETH | 0,5 | 01/01/2023 | € 1000.00 | BTC | 0.05 | 01/04/2023 | € 3333.33 | 91 | Vendita |
+| ETH | 1 | 01/02/2023 | € 1000.00 | BTC | 0.1 | 01/04/2023 | € 6666.67 | 60 | Vendita |
+| ETH | 0,5 | 01/01/2023 | € 1000.00 | BTC | 0.05 | 31/12/2023 | € 1915.29 | 365 | Fine Anno |
 
 **Default** (opzione non biffata) Quadro RW aggregato:
 
@@ -2720,9 +2749,9 @@ Nel momento in cui scelgo invece di utilizzare questa opzione, il programma è c
 
 | **Moneta Iniziale** | **Qta Iniziale** | **Data Inizio Detenzione** | **Valore Inizio Detenzione** | **Moneta Finale** | **Qta Finale** | **Data Fine Detenzione** | **Valore Fine detenzione** | **GG di detenzione** | **Causale** |
 |---|---|---|---|---|---|---|---|---|---|
-| ETH | 0,5 | 2023-02-01 | € 1000.00 | BTC | 0.05 | 2023-04-01 | € 3333.33 | 60 | Vendita |
-| ETH | 1 | 2023-01-01 | € 1000.00 | BTC | 0.1 | 2023-04-01 | € 6666.67 | 91 | Vendita |
-| ETH | 0,5 | 2023-02-01 | € 1000.00 | BTC | 0.05 | 2023-12-31 | € 1915.29 | 334 | Fine Anno |
+| ETH | 0,5 | 01/02/2023 | € 1000.00 | BTC | 0.05 | 01/04/2023 | € 3333.33 | 60 | Vendita |
+| ETH | 1 | 01/01/2023 | € 1000.00 | BTC | 0.1 | 01/04/2023 | € 6666.67 | 91 | Vendita |
+| ETH | 0,5 | 01/02/2023 | € 1000.00 | BTC | 0.05 | 31/12/2023 | € 1915.29 | 334 | Fine Anno |
 
 (Opzione biffata) Quadro RW aggregato:
 
@@ -2778,11 +2807,11 @@ riportano i periodi ai valori predefiniti del programma: per esempio per il grup
 ### Il risultato nel quadro
 
 Nell’esempio il gruppo *Binance* ha due periodi cripto, con il bollo pagato fino al 30/06/2025. Il quadro
-2025 mostra due righi distinti, con le date del periodo accanto al nome:
+2025 mostra due righi distinti, con il periodo accanto al nome:
 
 ![Due righi per lo stesso gruppo, uno per periodo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/opzioni-calcolo-rw/20.png)
 
-Il primo rigo (bollo pagato) ha imposta zero, il secondo no. Selezionando un rigo, il **Dettaglio RW**
+Il primo rigo (bollo già pagato) non ha imposta, il secondo sì. Selezionando un rigo, il dettaglio
 mostra soltanto le righe di quel periodo:
 
 ![Il dettaglio del secondo periodo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/opzioni-calcolo-rw/21.png)
@@ -2837,7 +2866,7 @@ Se il gruppo ha dei [periodi di detenzione](https://lucapasselli.github.io/Giace
 i periodi col bollo pagato mostrano le giacenze di inizio e fine periodo, gli altri i valori calcolati con
 l’opzione scelta.
 
-In ogni caso un rigo col bollo pagato ha **imposta zero** e non entra nel totale **IC Dovuta Totale**. In
+In ogni caso un rigo col bollo pagato ha **imposta zero** e non entra nel totale **Bollo** in alto. In
 stampa i suoi giorni di detenzione seguono regole diverse nei due quadri:
 
 - **Quadro RW**: restano vuoti quando il gruppo ha detenuto per tutto il periodo (l’anno intero, o l’intero
@@ -2943,12 +2972,12 @@ Entrambe le caselle sono attive solo se sulla liquidità si liquida l’IVAFE: i
 sono giorni di detenzione da dichiarare e dividere il rigo non avrebbe senso. Non riguardano nemmeno i
 **conti correnti**, per i quali il valore è già la giacenza media dell’anno.
 
-Nella tabella del quadro i righi di liquidità compaiono dopo quelli cripto, con **Natura** *FIAT* e lo
-**Stato estero** in colonna:
+Nell'elenco dei righi quelli di liquidità compaiono dopo quelli cripto, con *Liquidità* nella colonna **Che cosa** e lo
+**Stato estero** nell'ultima:
 
 ![Un rigo di liquidità nel quadro](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/opzioni-calcolo-rw/26.png)
 
-L’IVAFE della liquidità **non** entra nel totale **IC Dovuta Totale** delle cripto-attività: il totale da
+L’IVAFE della liquidità **non** entra nel totale **Bollo** delle cripto-attività, e in alto ha una voce sua: il totale da
 riportare è indicato nelle note di compilazione della stampa.
 
 **Crypto.com App.** Per l’app di Crypto.com la liquidità in euro non viene ricavata dai movimenti cripto ma
@@ -3115,8 +3144,8 @@ viene valorizzato alle 00:00 del 1° gennaio successivo. Alcune regole particola
   vengono prezzati come la moneta principale sugli exchange, in tutti gli anni. Fanno eccezione le monete
   rinominate: MATIC prende il prezzo di POL solo dal 4 settembre 2024, data della migrazione, e prima
   resta prezzato come MATIC. Un prezzo inserito a mano ha sempre la precedenza sull’equivalenza.
-- un valore mancante o sbagliato si corregge dal dettaglio con **Modifica Valore Iniziale** o **Modifica
-  Valore Finale** (vedi [Gestione degli errori](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#gestione-degli-errori)).
+- un valore mancante o sbagliato si corregge scegliendo la riga del dettaglio e premendo **Modifica** sotto il valore iniziale
+  o finale (vedi [Gestione degli errori](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#gestione-degli-errori)).
 
 ### Crediti verso piattaforme fallite
 
@@ -3137,10 +3166,26 @@ ricalcolo. Negli anni in cui c'è un credito la scelta compare fra le opzioni st
 nell'archivio delle dichiarazioni. La guida passo per passo, con gli esempi di Celsius, FTX e Voyager, è
 nel manuale [Fallimenti delle piattaforme](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/fallimenti-piattaforme.html).
 
+## La scheda Valori e bollo (W/RW)
+
+La scheda si trova in **Dichiarazioni – Valori e bollo (W/RW)**. Serve a guardare i numeri del quadro e a correggere gli errori.
+
+- **L'anno** si sceglie in alto, e si parte dall'ultimo anno chiuso. Dopo un cambio di anno il quadro si svuota e si rifà con **Calcola**.
+- **I totali** accanto agli anni sono la somma dei righi delle cripto-attività: valore iniziale, valore finale e bollo ancora da pagare.
+  Se ci sono righi di liquidità o di derivati compare anche la loro IVAFE.
+- **I righi** del quadro sono nel primo elenco. Lo stato dice se un rigo è *a posto* o quante righe ha *da sistemare*. *Già pagato*
+  vuol dire che il bollo l'ha pagato l'intermediario.
+- **Il dettaglio** del rigo scelto è nel secondo elenco, una riga per ogni quantità tenuta nello stesso periodo: dal giorno in cui è
+  entrata o dal 1° gennaio, al giorno in cui è uscita o al 31 dicembre. Il wallet e la moneta finali compaiono solo se sono diversi
+  da quelli iniziali. Il tasto destro sul titolo di una colonna la filtra, per esempio per vedere una moneta sola.
+- **La riga scelta**, a destra, ha i valori iniziale e finale con il pulsante **Modifica**, i movimenti coinvolti e, se c'è un errore, la spiegazione e
+  il pulsante per [correggerlo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#gestione-degli-errori). **Giacenze a data** apre *Giacenze a Data* sulla moneta, e
+  **Identifica come SCAM** è acceso solo per un token senza prezzo o già segnato come SCAM.
+
 ## Stampa del quadro
 
 I PDF e gli Excel si preparano dalla scheda [Le mie dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html), insieme per il W/RW e il
-T/RT dell'anno. Il pulsante **Vai alla dichiarazione** della scheda **RW/W** ci porta, sull'anno scelto. Per il W/RW i file
+T/RT dell'anno. Il pulsante **Vai alla dichiarazione** della scheda **Valori e bollo (W/RW)** ci porta, sull'anno scelto. Per il W/RW i file
 sono il PDF del **Quadro W** (per chi presenta il modello 730), il PDF del **Quadro RW** (per chi presenta il modello
 Redditi Persone Fisiche) e l'Excel con il prospetto di dettaglio. Nascono dallo stesso calcolo e vengono conservati
 nell'[archivio delle dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#archivio-delle-dichiarazioni).
@@ -3149,8 +3194,8 @@ L'Excel contiene un foglio di riepilogo con tutti i righi del quadro e, per ogni
 *Calcoli* (le righe di dettaglio, ciascuna con il periodo del rigo a cui appartiene: la loro somma dà i valori
 del rigo), *Giacenze* (le giacenze di inizio e fine di ogni periodo, calcolate come nel quadro), *Liquidità*
 (solo se il gruppo ha liquidità presso un intermediario estero: giacenza media, valore dichiarato, codice bene,
-Stato estero e IVAFE) e *Movimenti* (i movimenti dell'anno del gruppo). Ogni PDF contiene un solo quadro, con
-copertina, i righi del quadro, le note di compilazione e il riepilogo delle opzioni scelte per il calcolo.
+Stato estero e IVAFE) e *Movimenti* (i movimenti dell'anno del gruppo). Le date sono celle data, quindi nel foglio di calcolo si ordinano e si
+filtrano per periodo. Ogni PDF contiene un solo quadro, con copertina, i righi del quadro, le note di compilazione e il riepilogo delle opzioni scelte per il calcolo.
 
 ![Un foglio del quadro RW con due righi di periodo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/opzioni-calcolo-rw/28.png)
 
@@ -3193,7 +3238,9 @@ prepari di nuovo prende il posto di quella di prima, e i suoi PDF
 - **Continuità**: confronta i valori finali della dichiarazione W/RW definitiva dell'anno prima con i valori
   iniziali di quella selezionata. Il confronto si fa solo se le due dichiarazioni sono state calcolate con le
   stesse opzioni e con l'opzione A (solo valori di inizio e fine anno): con le altre opzioni i due valori
-  sono diversi per costruzione.
+  sono diversi per costruzione. Un'opzione che riguarda solo uno dei due anni, per esempio il conto derivati nel
+  primo anno in cui lo usi, non ferma il confronto. Se i valori non coincidono la finestra la indica fra i
+  possibili motivi.
 - **Esporta** salva la dichiarazione in un file zip, **Elimina** la cancella (se è la definitiva viene chiesta
   una conferma in più).
 
@@ -3240,15 +3287,17 @@ Dal pulsante *Apri report* dell'archivio si apre il report della dichiarazione s
 
 ## Gestione degli Errori
 
-Dopo il calcolo dell’ RW è possibile che vengano visualizzati diversi errori, senza la correzione degli stessi i risultati del quadro saranno anch’essi errati.
+Dopo il calcolo alcuni righi possono essere *da sistemare*. Finché ci sono errori i valori, i giorni e l'imposta di quei righi possono essere sbagliati.
 
-Di seguito verranno mostrati i possibili errori e le relative correzioni da effettuare.
+La scheda si ferma da sola sulla prima riga con un errore, e il pulsante blu a destra porta alla correzione. Dopo ogni correzione il quadro si ricalcola e resta scelta la stessa riga. **Solo da sistemare** mostra nel dettaglio solo le righe con un errore.
+
+Di seguito i possibili errori e le relative correzioni.
 
 ### Giacenza Negativa
 
 ![Errore di giacenza negativa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/opzioni-calcolo-rw/30.png)
 
-Per correggere la problematica è sufficiente premere il pulsante “**Correggi Errore**” alla fine della Tabella e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare il tasto in basso “**Sistema Qta residua**” che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
+Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare il tasto in basso “**Sistema Qta residua**” che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
 
 Con l’opzione A e nelle fotografie dei gruppi col bollo una giacenza negativa non viene conteggiata: vale
 zero e resta segnalata come errore finché non viene corretta.
@@ -3259,7 +3308,7 @@ zero e resta segnalata come errore finché non viene corretta.
 
 In questo caso si tratta di movimenti di deposito o prelievo non classificati e che il programma quindi non sa come conteggiare correttamente.
 
-Per risolvere premere il pulsante “**Correggi Errore**”, si aprirà una finestra in cui bisognerà indicare che tipo di movimento si sta gestendo.
+Per risolvere premere il pulsante “**Classifica il deposito**” o “**Classifica il prelievo**”, si aprirà una finestra in cui bisognerà indicare che tipo di movimento si sta gestendo.
 
 Questo genere di errori possono essere evitati se si sistema prima il tutto nella funzione “**Classificazione Depositi/Prelievi**”.
 
@@ -3269,7 +3318,7 @@ Questo genere di errori possono essere evitati se si sistema prima il tutto nell
 
 In questo caso l’errore avviene perché il programma non è riuscito a valorizzare il token al momento dell’acquisto/vendita/fine o inizio anno (o al confine di un periodo di detenzione).
 
-Per correggere l’errore premere il bottone “**Modifica Valore Iniziale**” o “**Modifica Valore Finale**” a seconda del caso.
+Per correggere l’errore premere il pulsante “**Scrivi il valore iniziale**” o “**Scrivi il valore finale**”. Un valore già presente si cambia con *Modifica*, sotto il valore.
 
 Nel caso in cui il token non abbia prezzo perché ad esempio è SCAM è possibile confermare il prezzo a Zero.
 
@@ -6408,7 +6457,7 @@ calcolo dei quadri RT e W/RW, con un'eccezione voluta: i prezzi scritti dalla fi
 
 ## Dove si trova
 
-Nella scheda **Dichiarazioni – ISEE**, fra *RT & Analisi P&L* e *Archivio dichiarazioni*. Finché la funzione è in prova
+Nella scheda **Dichiarazioni – ISEE**, fra *Plusvalenze (T/RT)* e *Archivio dichiarazioni*. Finché la funzione è in prova
 la voce si chiama *ISEE (bozza)*. Il pulsante **Guida** in alto
 a destra apre questo manuale.
 
@@ -7195,7 +7244,7 @@ La prima tranche di Celsius ha pagato il 57,65% del credito: 0,25 BTC e 1,9 ETH 
 15 gennaio 2024. Si seleziona la procedura e si preme **Registra rimborso**:
 
 - **Data e ora**: il momento del rimborso, prima dei depositi su cui è arrivato. Si scrive
-  come *aaaa-mm-gg hh:mm* o *gg/mm/aaaa hh:mm*; senza l'ora vale la mezzanotte. Scegliendo un deposito, il
+  come *gg/mm/aaaa hh:mm*, senza l'ora vale la mezzanotte. Scegliendo un deposito, il
   programma la propone da solo.
 - **Percentuale del credito pagata** e **Dollari pagati**: basta scriverne uno, l'altro si ricava dal credito
   ammesso. La procedura annuncia la percentuale di ogni distribuzione, mentre la comunicazione al singolo
@@ -7734,7 +7783,7 @@ Esempio completo. Hai versato sull'exchange cinque bonifici nel 2024 e hai l'est
    Ctrl o Maiusc.
 3. Premi *Allega un file* e scegli il PDF dell'estratto conto.
 4. Scrivi la descrizione, per esempio *Estratto conto banca 2024*, e il periodo che il documento copre, per esempio dal
-   2024-01-01 al 2024-12-31. Le date si scrivono nella forma aaaa-mm-gg.
+   01/01/2024 al 31/12/2024. Le date si scrivono nella forma gg/mm/aaaa.
 5. Conferma. Le cinque righe passano a *Coperto* e nella colonna *Documenti* compare *Estratto conto banca 2024*.
 6. Premi *Salva* nella scheda *Transazioni Crypto*: finché non salvi, il collegamento è provvisorio come ogni modifica ai movimenti.
 
@@ -7761,7 +7810,7 @@ Quando colleghi un file puoi indicare il **primo e l'ultimo giorno che il docume
 Il programma lo usa per un solo controllo: se la data di un movimento cade fuori dal periodo, la riga passa a *Coperto, ma
 fuori periodo*.
 
-Esempio. L'estratto conto copre dal 2024-01-01 al 2024-12-31 ed è collegato a un deposito del 15 marzo 2025. La riga mostra
+Esempio. L'estratto conto copre dal 01/01/2024 al 31/12/2024 ed è collegato a un deposito del 15 marzo 2025. La riga mostra
 *Coperto, ma fuori periodo*: o hai collegato il documento sbagliato, o il periodo del documento è scritto male.
 
 Se lasci vuoto il periodo il controllo non si fa, e il documento vale per qualunque data. Se una riga ha più documenti, basta che
@@ -7871,7 +7920,7 @@ La scheda **Le mie dichiarazioni**, dentro *Dichiarazioni*, è il posto da cui s
 
 È pensata per chi non conosce i righi della dichiarazione. Il programma chiede solo i dati che non può sapere da solo e che cambiano un numero, con domande in parole semplici. Il nome del rigo resta scritto accanto a ogni domanda e a ogni risultato, per chi lo deve ricopiare sul modulo, con l'icona *Info* che spiega che cosa contiene.
 
-Le schede *RT & Analisi P&L* e *RW/W* servono a guardare i numeri in dettaglio e a correggere gli errori. Da lì il pulsante **Vai alla dichiarazione** riporta qui, sull'anno che stavi guardando.
+Le schede *Plusvalenze (T/RT)* e *Valori e bollo (W/RW)* servono a guardare i numeri in dettaglio e a correggere gli errori. Da lì il pulsante **Vai alla dichiarazione** riporta qui, sull'anno che stavi guardando.
 
 La scheda non ha regole proprie: i calcoli dei crediti e dei versamenti sono quelli delle schede [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html) e [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e si possono [modificare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#modifica) da qui o da lì.
 
@@ -7905,7 +7954,7 @@ La dichiarazione resta **in preparazione** finché non la segni come presentata.
 
 C'è una sezione per ogni anno già chiuso, dal primo movimento all'anno scorso, con la più recente in cima. I numeri dei righi e i versamenti ci sono dal 2023 al 2025. Gli anni prima sono insieme nella sezione *Anni prima del 2023*, in fondo: per quelli il programma prepara solo i quadri, perché valevano regole diverse. Dal 1° gennaio 2027 compare anche la sezione *Anni dopo il 2025*, in cima: del 2026 si prepara solo il W/RW, finché il programma non avrà i moduli nuovi del T/RT.
 
-L'anno in corso non ha una sezione, perché i suoi numeri cambiano a ogni calcolo. Il T/RT si può comunque calcolare nella scheda *RT & Analisi P&L*. Il W/RW no, perché si valorizza ai prezzi del 31 dicembre: nella scheda *RW/W* l'anno compare dal 1° gennaio di quello dopo.
+L'anno in corso non ha una sezione, perché i suoi numeri cambiano a ogni calcolo. Il T/RT si può comunque calcolare nella scheda *Plusvalenze (T/RT)*. Il W/RW no, perché si valorizza ai prezzi del 31 dicembre: nella scheda *Valori e bollo (W/RW)* l'anno compare dal 1° gennaio di quello dopo.
 
 Nell'intestazione c'è lo stato:
 

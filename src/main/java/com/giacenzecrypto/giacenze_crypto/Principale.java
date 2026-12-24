@@ -793,6 +793,8 @@ private static final long serialVersionUID = 3L;
         this.GiacenzeaData_Label_Aggiornare.setVisible(false);
         GiacenzeaData_CostruisciMaschera();
         DepositiPrelievi_CostruisciMaschera();
+        RT_CostruisciMaschera();
+        RW_CostruisciMaschera();
         //Gruppo, wallet e sotto-wallet si influenzano a vicenda (la regola e i listener sono in SelettoriWallet,
         //la stessa classe della finestra Filtri dei movimenti). Ogni cambio lascia la tabella com'era e lo segnala.
         GiacenzeaData_Selettori = new SelettoriWallet(GiacenzeaData_Gruppo_ComboBox, GiacenzeaData_Wallet_ComboBox,
@@ -1055,7 +1057,7 @@ private static final long serialVersionUID = 3L;
         GiacenzeaData_Wallet_ComboBox = new javax.swing.JComboBox<>();
         GiacenzeaData_Bottone_AzzeraFiltri = new javax.swing.JButton();
         GiacenzeaData_Data_Label = new javax.swing.JLabel();
-        GiacenzeaData_Data_DataChooser = new com.toedter.calendar.JDateChooser();
+        GiacenzeaData_Data_DataChooser = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         GiacenzeaData_ScrollPane = new javax.swing.JScrollPane();
         GiacenzeaData_Tabella = new javax.swing.JTable();
         GiacenzeaData_Totali_Label = new javax.swing.JLabel();
@@ -1351,8 +1353,8 @@ private static final long serialVersionUID = 3L;
         Opzioni_RicompenseEarn_Pannello = new javax.swing.JPanel();
         Opzioni_Bottone_RicompenseEarn = new javax.swing.JButton();
         Opzioni_Label_RicompenseEarn = new javax.swing.JLabel();
-        Opzioni_Pulizie_DataChooser_Iniziale = new com.toedter.calendar.JDateChooser();
-        Opzioni_Pulizie_DataChooser_Finale = new com.toedter.calendar.JDateChooser();
+        Opzioni_Pulizie_DataChooser_Iniziale = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
+        Opzioni_Pulizie_DataChooser_Finale = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         jLabel18 = new javax.swing.JLabel();
         jLabel19 = new javax.swing.JLabel();
         jLabel20 = new javax.swing.JLabel();
@@ -1407,9 +1409,9 @@ private static final long serialVersionUID = 3L;
         Opzioni_Backup_Pannello = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
-        CDC_DataChooser_Iniziale = new com.toedter.calendar.JDateChooser();
+        CDC_DataChooser_Iniziale = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         jLabel3 = new javax.swing.JLabel();
-        CDC_DataChooser_Finale = new com.toedter.calendar.JDateChooser();
+        CDC_DataChooser_Finale = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         CDC_Label_Giorni = new javax.swing.JLabel();
         CDC_Text_Giorni = new javax.swing.JTextField();
         Bottone_Titolo = new javax.swing.JButton();
@@ -3016,7 +3018,7 @@ private static final long serialVersionUID = 3L;
         GiacenzeaData_Data_Label.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         GiacenzeaData_Data_Label.setText("Data : ");
 
-        GiacenzeaData_Data_DataChooser.setDateFormatString("yyyy-MM-dd");
+        GiacenzeaData_Data_DataChooser.setDateFormatString("dd/MM/yyyy");
         GiacenzeaData_Data_DataChooser.setFont(new java.awt.Font("Noto Sans", 1, 14)); // NOI18N
         GiacenzeaData_Data_DataChooser.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
             public void propertyChange(java.beans.PropertyChangeEvent evt) {
@@ -3737,7 +3739,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza inziale in euro al : ");
+        CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in euro al : ");
 
         CDC_CardWallet_Text_GiacenzaIniziale.setEditable(false);
         CDC_CardWallet_Text_GiacenzaIniziale.setText("0");
@@ -4027,7 +4029,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza inziale in euro al : ");
+        CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in euro al : ");
 
         CDC_FiatWallet_Text_GiacenzaIniziale.setEditable(false);
         CDC_FiatWallet_Text_GiacenzaIniziale.setText("0");
@@ -4738,7 +4740,7 @@ private static final long serialVersionUID = 3L;
                 .addContainerGap())
         );
 
-        Dichiarazioni_TabbedPane.addTab("RW/W (Met.LIFO vers. di test)", RW);
+        Dichiarazioni_TabbedPane.addTab("Valori e bollo (W/RW)", RW);
 
         RT_Tabella_Principale.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -5177,7 +5179,7 @@ private static final long serialVersionUID = 3L;
                 .addContainerGap())
         );
 
-        Dichiarazioni_TabbedPane.addTab("RT & Analisi P&L", RT);
+        Dichiarazioni_TabbedPane.addTab("Plusvalenze (T/RT)", RT);
 
         ISEE.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -6630,7 +6632,7 @@ private static final long serialVersionUID = 3L;
 
         jTabbedPane2.addTab("Ricompense Binance doppie", Opzioni_RicompenseEarn_Pannello);
 
-        Opzioni_Pulizie_DataChooser_Iniziale.setDateFormatString("yyyy-MM-dd");
+        Opzioni_Pulizie_DataChooser_Iniziale.setDateFormatString("dd/MM/yyyy");
         Opzioni_Pulizie_DataChooser_Iniziale.setFont(Opzioni_Pulizie_DataChooser_Iniziale.getFont().deriveFont(Opzioni_Pulizie_DataChooser_Iniziale.getFont().getStyle() | java.awt.Font.BOLD));
         Opzioni_Pulizie_DataChooser_Iniziale.setMinimumSize(new java.awt.Dimension(100, 31));
         Opzioni_Pulizie_DataChooser_Iniziale.setPreferredSize(new java.awt.Dimension(100, 31));
@@ -6650,7 +6652,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        Opzioni_Pulizie_DataChooser_Finale.setDateFormatString("yyyy-MM-dd");
+        Opzioni_Pulizie_DataChooser_Finale.setDateFormatString("dd/MM/yyyy");
         Opzioni_Pulizie_DataChooser_Finale.setFont(Opzioni_Pulizie_DataChooser_Finale.getFont().deriveFont(Opzioni_Pulizie_DataChooser_Finale.getFont().getStyle() | java.awt.Font.BOLD));
         Opzioni_Pulizie_DataChooser_Finale.setMinimumSize(new java.awt.Dimension(100, 31));
         Opzioni_Pulizie_DataChooser_Finale.setPreferredSize(new java.awt.Dimension(100, 31));
@@ -7316,7 +7318,7 @@ private static final long serialVersionUID = 3L;
 
         jLabel2.setText("Data Inizio :");
 
-        CDC_DataChooser_Iniziale.setDateFormatString("yyyy-MM-dd");
+        CDC_DataChooser_Iniziale.setDateFormatString("dd/MM/yyyy");
         CDC_DataChooser_Iniziale.setFont(CDC_DataChooser_Iniziale.getFont().deriveFont(CDC_DataChooser_Iniziale.getFont().getStyle() | java.awt.Font.BOLD));
         CDC_DataChooser_Iniziale.setMinimumSize(new java.awt.Dimension(100, 31));
         CDC_DataChooser_Iniziale.setPreferredSize(new java.awt.Dimension(100, 31));
@@ -7338,7 +7340,7 @@ private static final long serialVersionUID = 3L;
 
         jLabel3.setText("Data Fine :");
 
-        CDC_DataChooser_Finale.setDateFormatString("yyyy-MM-dd");
+        CDC_DataChooser_Finale.setDateFormatString("dd/MM/yyyy");
         CDC_DataChooser_Finale.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
         CDC_DataChooser_Finale.setMinimumSize(new java.awt.Dimension(100, 31));
         CDC_DataChooser_Finale.setPreferredSize(new java.awt.Dimension(100, 31));
@@ -8254,15 +8256,15 @@ private void SettaIcone(){
        int i=0;
        for (String value : CDC_FiatWallet_Mappa.values()) {
            if (i==0) {
-               this.CDC_FiatWallet_Text_PrimaData.setText(value.split(",")[0]);
+               this.CDC_FiatWallet_Text_PrimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
                //verifico ora che la primadata corrisponda con quella del file db salvato
                if (Funzioni_Date_ConvertiDatainLong(value.split(",")[0].split(" ")[0])<Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale))
                    {
-               this.CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza inziale in Euro al  "+value.split(",")[0].split(" ")[0]+" (Data Primo Movimento Importato) : ");
+               this.CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(value.split(",")[0].split(" ")[0])+" (Data Primo Movimento Importato) : ");
                }
                else
                    {
-                   this.CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza inziale in Euro al  "+CDC_DataIniziale+" : ");    
+                   this.CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(CDC_DataIniziale)+" : ");    
                    }
                CDC_FiatWallet_Text_GiacenzaIniziale.setEditable(true);
                if(CDC_FiatWallet_DataSaldoIniziale.equalsIgnoreCase(value.split(",")[0].split(" ")[0]))
@@ -8281,7 +8283,7 @@ private void SettaIcone(){
                    
                }
                        }
-           if (i==CDC_FiatWallet_Mappa.size()-1) this.CDC_FiatWallet_Text_UltimaData.setText(value.split(",")[0]);
+           if (i==CDC_FiatWallet_Mappa.size()-1) this.CDC_FiatWallet_Text_UltimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
            i++;
        }
        
@@ -8318,15 +8320,15 @@ private void SettaIcone(){
        int i=0;
        for (String value : CDC_CardWallet_Mappa.values()) {
            if (i==0) {
-               this.CDC_CardWallet_Text_PrimaData.setText(value.split(",")[0]);
+               this.CDC_CardWallet_Text_PrimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
                //verifico ora che la primadata corrisponda con quella del file db salvato
                if (Funzioni_Date_ConvertiDatainLong(value.split(",")[0].split(" ")[0])<Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale))
                    {
-               this.CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza inziale in Euro al  "+value.split(",")[0].split(" ")[0]+" (Data Primo Movimento Importato) : ");
+               this.CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(value.split(",")[0].split(" ")[0])+" (Data Primo Movimento Importato) : ");
                }
                else
                    {
-                   this.CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza inziale in Euro al  "+CDC_DataIniziale+" : ");    
+                   this.CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(CDC_DataIniziale)+" : ");    
                    }
                CDC_CardWallet_Text_GiacenzaIniziale.setEditable(true);
                if(CDC_CardWallet_DataSaldoIniziale.equalsIgnoreCase(value.split(",")[0].split(" ")[0]))
@@ -8345,7 +8347,7 @@ private void SettaIcone(){
                    
                }
                        }
-           if (i==CDC_CardWallet_Mappa.size()-1) this.CDC_CardWallet_Text_UltimaData.setText(value.split(",")[0]);
+           if (i==CDC_CardWallet_Mappa.size()-1) this.CDC_CardWallet_Text_UltimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
            i++;
        }
        
@@ -11199,14 +11201,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
                 progress.setLocationRelativeTo(this);
                 String Ritorno[]=new String[2];
-                progress.EseguiBloccante(new Runnable() {
-                    /** Apre in background il dialogo {@link GUI_ModificaPrezzo} per la giacenza selezionata. */
-                    public void run() {
-                        GUI_ModificaPrezzo t = new GUI_ModificaPrezzo(MU, null,IPr,df,MU.Rete,Ritorno,progress);
-                        t.setLocationRelativeTo(c);
-                        t.setVisible(true);
-                    }
-                }, "la scelta del prezzo", this);
+                GUI_ModificaPrezzo.MostraDopoAttesa(progress, () -> new GUI_ModificaPrezzo(MU, null, IPr, df, MU.Rete, Ritorno), c,
+                        "la scelta del prezzo", this);
                 
                 
                 String m=Ritorno[0];
@@ -11258,7 +11254,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
         //se ID è nullo significa che è un prezzo di inizio io fine anno e mi comporto di conseguenza
         //Altrimenti cambio il prezzo sulla transazione
         String ID;
-        int rigaOrdinamento = RW_Tabella_Dettagli.getSelectedRow();
         int rigaselezionata = Tabelle.Funzioni_getRigaSelezionata(RW_Tabella_Dettagli);
         if (rigaselezionata >= 0) {
 
@@ -11286,7 +11281,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 Prezzo = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 10).toString();
                 ID = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 14).toString();
             }
-            int rigaTabellaPrincipale = RW_Tabella.getSelectedRow();
             if (MappaCryptoWallet.get(ID) == null) {
                 //Se entro qua dentro significa che il valore che voglio modificare è quello di inizio o fine anno
                 //Adesso verifico se è una data iniziale o finale che voglio modificare
@@ -11383,9 +11377,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                     }
 
                     //Una volta cambiato il prezzo aggiorno la tabella
-                    SwingUtilities.invokeLater(() -> {
-                        RW_RicalcolaEriposizionaRW(rigaTabellaPrincipale, rigaOrdinamento);
-                    });
+                    SwingUtilities.invokeLater(this::RW_RicalcolaDettaglio);
                 }
 
             } else {
@@ -11404,29 +11396,15 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 a.setVisible(true);
 
                 //Una volta cambiato il prezzo aggiorno la tabella
-                SwingUtilities.invokeLater(() -> {
-                    RW_RicalcolaEriposizionaRW(rigaTabellaPrincipale, rigaOrdinamento);
-                });
-                //Una volta aggiornata la tabella ricreao la tabella dettagli e mi posiziono sulla riga di prima 
+                SwingUtilities.invokeLater(this::RW_RicalcolaDettaglio);
             }
 
         }
     }
         
-        private void RW_RicalcolaEriposizionaRW(int RigoTabPrincipale,int RigoTabDettagli){
+        /** Rifà il quadro dopo una correzione: il rigo e la riga di dettaglio di prima li ritrova la maschera. */
+        private void RW_RicalcolaDettaglio(){
                 RW_CalcolaRW();
-                //Seleziono la vecchia riga
-                RW_Tabella.setRowSelectionInterval(RigoTabPrincipale, RigoTabPrincipale);
-                //Mi posiziono sulla vecchia riga
-                RW_Tabella.scrollRectToVisible(new Rectangle(RW_Tabella.getCellRect(RigoTabPrincipale, 0, true)));
-                RW_CompilaTabellaDettagli();
-                if(RW_Tabella_Dettagli.getRowCount()>RigoTabDettagli){
-                    //Seleziono la vecchia riga
-                    RW_Tabella_Dettagli.setRowSelectionInterval(RigoTabDettagli, RigoTabDettagli);
-                    //Mi posiziono sulla vecchia riga
-                    RW_Tabella_Dettagli.scrollRectToVisible(new Rectangle(RW_Tabella_Dettagli.getCellRect(RigoTabDettagli, 0, true)));
-                }
-                RW_CompilaTabellaDettagliXID();
                 RW_Tabella_Dettagli.requestFocus();
         }
         
@@ -11543,20 +11521,11 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 //Una volta cambiato il prezzo aggiorno la tabella
                 //FORSE NON SERVE FARE IL RICALCOLO COMPLETO BASTA AGGIORNARE IL PREZZO E RICARICARE LA TABELLA
                 //DA FARE DEI TEST
-SwingUtilities.invokeLater(() -> {
+                //L'anno e il token di prima li ritrova la maschera, anche con la tabella ordinata o filtrata
+                SwingUtilities.invokeLater(() -> {
                         RT_CalcolaRT();
-
-                        RT_Tabella_Principale.setRowSelectionInterval(rigaTabellaPrincipale, rigaTabellaPrincipale);
-
-                        RT_CompilaTabellaDettagli();
-                        if (RT_Tabella_DettaglioMonete.getRowCount() > rigaselezionata) {
-                            RT_Tabella_DettaglioMonete.setRowSelectionInterval(rigaselezionata, rigaselezionata);
-                        }
-                        Tabelle.updateRowHeights(RT_Tabella_DettaglioMonete);
-                        RT_CompilaTabellaLiFo();
                         RT_Tabella_DettaglioMonete.requestFocus();
                     });
-                //Una volta aggiornata la tabella ricreao la tabella dettagli e mi posiziono sulla riga di prima   
                 }
 
          
@@ -12786,6 +12755,7 @@ if (result.isAction("delete-all")) {
      * scelto: nessun rigo di un anno resta sotto l'intestazione di un altro.
      */
     private void RW_SvuotaQuadro() {
+        RW_Maschera.InizioCalcolo();
         Tabelle.Funzioni_PulisciTabella((DefaultTableModel) RW_Tabella.getModel());
         Tabelle.Funzioni_PulisciTabella((DefaultTableModel) RW_Tabella_Dettagli.getModel());
         Tabelle.Funzioni_PulisciTabella((DefaultTableModel) RW_Tabella_DettaglioMovimenti.getModel());
@@ -12793,11 +12763,21 @@ if (result.isAction("delete-all")) {
         RW_Bottone_IdentificaScam.setEnabled(false);
         RW_Label_SegnalaRicalcolo.setVisible(false);
         RW_Label_Definitiva.setVisible(false);
-        RW_Label_SegnalaErrori.setText("");
+        RW_Maschera.Svuotato();
     }
 
     private void RW_CalcolaRW() {
-        // TODO add your handling code here:
+        RW_Maschera.InizioCalcolo();
+        RW_ElaborazioneCompletata = false;
+        try {
+            RW_EseguiCalcolo();
+        } finally {
+            RW_Maschera.FineCalcolo(RW_ElaborazioneCompletata);
+        }
+    }
+
+    /** Il calcolo vero e proprio: riempie {@code RW_Tabella}, il dettaglio lo riempie la scelta del rigo. */
+    private void RW_EseguiCalcolo() {
         //Come prima cosa faccio un pò di pulizia
         System.out.println("RW_CalcoloRW");        
         //ricalcolo le plusvalenze prima di iniziare qualora sia attivo il calcolo manuale delle plusvalenze
@@ -13039,82 +13019,94 @@ if (result.isAction("delete-all")) {
     }
 
     private void RW_CompilaTabellaDettagli(){
-        Map<String, String[]> Mappa_Gruppo_Alias =DatabaseH2.Pers_GruppoAlias_LeggiTabella();
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        if (RW_Tabella.getSelectedRow()>=0){
-            //Cancello Contenuto Tabella Dettagli
-            DefaultTableModel ModelloTabella = (DefaultTableModel) RW_Tabella_Dettagli.getModel();
-            Tabelle.Funzioni_PulisciTabella(ModelloTabella);
-            Tabelle.AzzeraAltezzeRighe(RW_Tabella_Dettagli);
-            Tabelle.ColoraTabellaEvidenzaRigheErrore(RW_Tabella_Dettagli);
-            Tabelle.Tabelle_FiltroColonne(RW_Tabella_Dettagli,null,popup);
-            DefaultTableModel ModelloTabella3 = (DefaultTableModel) RW_Tabella_DettaglioMovimenti.getModel();
-            Tabelle.Funzioni_PulisciTabella(ModelloTabella3);
-            
-           // seguente scritta -> ATTENZIONE : Correggere gli errori per calcolare i totali corretti -> Se ci sono errori sulla riga
-           int rigaselezionata = RW_Tabella.getSelectedRow();
-            if (RW_Tabella.getModel().getValueAt(rigaselezionata, 4).toString().toLowerCase().contains("errori"))
-                this.RW_Label_SegnalaErrori.setText("ATTENZIONE : Correggere gli errori per calcolare i totali corretti");
-            else
-                this.RW_Label_SegnalaErrori.setText("");   
-            
-            //La chiave di sintesi in colonna 6 ("gruppo|natura|prog") e' la fonte primaria del gruppo;
-            //fallback allo storico split di RWx[0] se la riga non la porta (righi vecchi / diagnostica).
-            Object chiaveObj = RW_Tabella.getModel().getValueAt(rigaselezionata, 6);
-            String chiaveSintesi = chiaveObj == null ? "" : chiaveObj.toString();
-            String NaturaRiga = RW_FiatNaturaRiga(rigaselezionata);
-            String Gruppo = chiaveSintesi.contains("|")
-                    ? chiaveSintesi.substring(0, chiaveSintesi.indexOf('|'))
-                    : "Wallet "+RW_Tabella.getModel().getValueAt(rigaselezionata, 0).toString().split(" ")[0].trim();
-           // Gruppo =
-            //System.out.println(Gruppo);
-            List<String[]> RigheDettaglio = "FIAT".equalsIgnoreCase(NaturaRiga)
-                    ? Mappa_RW_ListeXGruppoWallet_Fiat.get(Gruppo)
-                    : Mappa_RW_ListeXGruppoWallet.get(Gruppo);
-            if (NATURA_DERIVATI.equalsIgnoreCase(NaturaRiga)) {
-                //Prospetto del rigo codice 9: una riga per contratto (P1) o per conto (P2), su copia
-                Calcoli_RW_Derivati.Rigo rd = Mappa_RW_Derivati.get(Gruppo);
-                RigheDettaglio = new java.util.ArrayList<>();
-                if (rd != null) for (String[] p : rd.prospetto) RigheDettaglio.add(p);
-            }
-            if (RigheDettaglio == null) RigheDettaglio = new java.util.ArrayList<>();
-            //Rigo CRYPTO di un periodo ("Wallet NN|CRYPTO|inizio/fine") : solo le righe il cui tratto è quello,
-            //riconosciuto dalla data fine [9] (il motore chiude i lotti a ogni confine di periodo).
-            String[] PartiChiave = chiaveSintesi.split("\\|", -1);
-            String TrattoDa = "", TrattoA = "";
-            if (!"FIAT".equalsIgnoreCase(NaturaRiga) && !NATURA_DERIVATI.equalsIgnoreCase(NaturaRiga) && PartiChiave.length > 2 && PartiChiave[2].contains("/")) {
-                TrattoDa = PartiChiave[2].split("/")[0];
-                TrattoA = PartiChiave[2].split("/")[1];
-            }
-            for (String[] lista : RigheDettaglio) {
-                if (!TrattoDa.isEmpty() && lista[9] != null && lista[9].length() >= 10) {
-                    String GiornoFine = lista[9].substring(0, 10);
-                    if (GiornoFine.compareTo(TrattoDa) < 0 || GiornoFine.compareTo(TrattoA) > 0) continue;
-                }
-                //I righi CRYPTO vengono da liste ricostruite a ogni ricalcolo, i righi FIAT vivono nella
-                //mappa Mappa_RW_ListeXGruppoWallet_Fiat e verrebbero corrotti da una seconda selezione
-                //(lo split verrebbe rieseguito su una stringa gia' aliasata) : per il FIAT lavoro su copia.
-                String[] riga = "FIAT".equalsIgnoreCase(NaturaRiga) || NATURA_DERIVATI.equalsIgnoreCase(NaturaRiga) ? lista.clone() : lista;
-                if (Mappa_Gruppo_Alias.get(riga[1])!=null)riga[1]=riga[1].split(" ")[1].trim()+" ( "+Mappa_Gruppo_Alias.get(riga[1])[1]+" )";
-                if (Mappa_Gruppo_Alias.get(riga[6])!=null)riga[6]=riga[6].split(" ")[1].trim()+" ( "+Mappa_Gruppo_Alias.get(riga[6])[1]+" )";
-                if (RW_CheckBox_VediSoloErrori.isSelected())
-                    {
-                        if(riga[15].toLowerCase().contains("errore")) ModelloTabella.addRow(riga);
+        RW_Maschera.InizioDettaglio();
+        try {
+            int rigaselezionata = RW_Tabella.getSelectedRow();
+            if (rigaselezionata >= 0) {
+                Map<String, String[]> Mappa_Gruppo_Alias = DatabaseH2.Pers_GruppoAlias_LeggiTabella();
+                //Cancello Contenuto Tabella Dettagli
+                DefaultTableModel ModelloTabella = (DefaultTableModel) RW_Tabella_Dettagli.getModel();
+                Tabelle.Funzioni_PulisciTabella(ModelloTabella);
+                Tabelle.AzzeraAltezzeRighe(RW_Tabella_Dettagli);
+                Tabelle.ColoraTabellaEvidenzaRigheErrore(RW_Tabella_Dettagli);
+                Tabelle.Tabelle_FiltroColonne(RW_Tabella_Dettagli, null, popup);
+                Tabelle.Funzioni_PulisciTabella((DefaultTableModel) RW_Tabella_DettaglioMovimenti.getModel());
+                boolean SoloErrori = RW_CheckBox_VediSoloErrori.isSelected();
+                for (String[] lista : RW_DettaglioDelRigo(rigaselezionata)) {
+                    if (SoloErrori && Principale_RW_Vista.Correzione.Di(lista[15]) == Principale_RW_Vista.Correzione.NESSUNA) continue;
+                    //Su copia: il nome del gruppo con l'alias serve solo a video, le liste del calcolo tengono "Wallet NN"
+                    String[] riga = lista.clone();
+                    for (int g : new int[] {1, 6}) {
+                        String[] alias = riga[g] == null ? null : Mappa_Gruppo_Alias.get(riga[g]);
+                        if (alias != null) riga[g] = riga[g].split(" ")[1].trim() + " ( " + alias[1] + " )";
                     }
-                else
-                    {
                     ModelloTabella.addRow(riga);
-                    }
-
+                }
+                Tabelle.updateRowHeights(RW_Tabella_Dettagli);
+                Tabelle.Tabelle_getSommeColonne(RW_Tabella_Dettagli);
             }
-          //  ModelloTabella.addRow(Mappa_RW_ListeXGruppoWallet);
-            
-           // Tabelle.ColoraTabellaEvidenzaRigheErrore(RW_Tabella_Dettagli);
-            Tabelle.updateRowHeights(RW_Tabella_Dettagli);
-           } 
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        } finally {
+            RW_Maschera.FineDettaglio();
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        }
+    }
+
+    /**
+     * Le righe di dettaglio di un rigo del quadro, come le ha lasciate il calcolo: per il codice 9 le voci del prospetto, per un rigo di
+     * periodo solo quelle del suo tratto. Senza il filtro degli errori.
+     *
+     * @param riga riga del modello di {@code RW_Tabella}
+     */
+    private java.util.List<String[]> RW_DettaglioDelRigo(int riga) {
+        //La chiave di sintesi in colonna 6 ("gruppo|natura|prog") e' la fonte primaria del gruppo;
+        //fallback allo storico split di RWx[0] se la riga non la porta (righi vecchi / diagnostica).
+        Object chiaveObj = RW_Tabella.getModel().getValueAt(riga, 6);
+        String chiaveSintesi = chiaveObj == null ? "" : chiaveObj.toString();
+        String NaturaRiga = RW_FiatNaturaRiga(riga);
+        String Gruppo = chiaveSintesi.contains("|")
+                ? chiaveSintesi.substring(0, chiaveSintesi.indexOf('|'))
+                : "Wallet " + RW_Tabella.getModel().getValueAt(riga, 0).toString().split(" ")[0].trim();
+        if (NATURA_DERIVATI.equalsIgnoreCase(NaturaRiga)) {
+            //Prospetto del rigo codice 9: una riga per contratto (P1) o per conto (P2)
+            Calcoli_RW_Derivati.Rigo rd = Mappa_RW_Derivati == null ? null : Mappa_RW_Derivati.get(Gruppo);
+            return rd == null ? java.util.List.of() : rd.prospetto;
+        }
+        boolean Fiat = "FIAT".equalsIgnoreCase(NaturaRiga);
+        java.util.List<String[]> Righe = Fiat ? Mappa_RW_ListeXGruppoWallet_Fiat.get(Gruppo) : Mappa_RW_ListeXGruppoWallet.get(Gruppo);
+        if (Righe == null) return java.util.List.of();
+        //Rigo CRYPTO di un periodo ("Wallet NN|CRYPTO|inizio/fine") : solo le righe il cui tratto è quello,
+        //riconosciuto dalla data fine [9] (il motore chiude i lotti a ogni confine di periodo).
+        String[] PartiChiave = chiaveSintesi.split("\\|", -1);
+        if (Fiat || PartiChiave.length <= 2 || !PartiChiave[2].contains("/")) return Righe;
+        String TrattoDa = PartiChiave[2].split("/")[0], TrattoA = PartiChiave[2].split("/")[1];
+        java.util.List<String[]> DelTratto = new java.util.ArrayList<>();
+        for (String[] lista : Righe) {
+            if (lista[9] != null && lista[9].length() >= 10) {
+                String GiornoFine = lista[9].substring(0, 10);
+                if (GiornoFine.compareTo(TrattoDa) < 0 || GiornoFine.compareTo(TrattoA) > 0) continue;
+            }
+            DelTratto.add(lista);
+        }
+        return DelTratto;
     }
     
+    /** Cosa fa il pulsante SCAM sulla riga del dettaglio W/RW ({@code riga} del modello). */
+    private Principale_QuadroRW.AzioneScam RW_AzioneScam(int riga) {
+        javax.swing.table.TableModel m = RW_Tabella_Dettagli.getModel();
+        java.util.function.IntFunction<String> cella = c -> m.getValueAt(riga, c) == null ? "" : m.getValueAt(riga, c).toString();
+        return Principale_QuadroRW.AzioneScam(cella.apply(15), cella.apply(2), cella.apply(1), cella.apply(7), cella.apply(6));
+    }
+
+    /** @return la riga (a video) di <i>Giacenze a Data</i> della moneta, -1 se non c'è */
+    private int GiacenzeaData_RigaDellaMoneta(String Moneta) {
+        for (int i = 0; i < GiacenzeaData_Tabella.getRowCount(); i++) {
+            Object nome = GiacenzeaData_Tabella.getModel().getValueAt(GiacenzeaData_Tabella.convertRowIndexToModel(i), 0);
+            if (nome != null && nome.toString().equals(Moneta)) return i;
+        }
+        return -1;
+    }
+
     private void RW_CompilaTabellaDettagliXID(){
         if (RW_Tabella_Dettagli.getSelectedRow()>=0){
             //Cancello Contenuto Tabella Dettagli
@@ -13163,24 +13155,11 @@ if (result.isAction("delete-all")) {
             String MonetaTabIni = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 2).toString().trim();
             String MonetaTabFin = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 7).toString().trim();
 
-            
-            if (Errore.toLowerCase().contains("scam")){
-                RW_Bottone_IdentificaScam.setText("Rimuovi da SCAM");
-                RW_Bottone_IdentificaScam.setEnabled(true);
-                }
-            else{
-                RW_Bottone_IdentificaScam.setText("Identifica come SCAM");
-                }
-            if (Errore.toLowerCase().contains("errore")) {
-                //se c'è un errore sulla riga abilito il pulsante di correzione altrimenti lo disabilito
-                RW_Bottone_CorreggiErrore.setEnabled(true);
-                if (Errore.toLowerCase().contains("non valorizzato")){
-                    RW_Bottone_IdentificaScam.setEnabled(true);
-                }
-            }else{
-                RW_Bottone_CorreggiErrore.setEnabled(false);
-                RW_Bottone_IdentificaScam.setEnabled(false);
-            }
+            //se c'è un errore sulla riga abilito il pulsante di correzione altrimenti lo disabilito
+            RW_Bottone_CorreggiErrore.setEnabled(Errore.toLowerCase().contains("errore"));
+            Principale_QuadroRW.AzioneScam Scam = RW_AzioneScam(rigaselezionata);
+            RW_Bottone_IdentificaScam.setText(Scam.Rimuovi() ? "Rimuovi da SCAM" : "Identifica come SCAM");
+            RW_Bottone_IdentificaScam.setEnabled(Scam.Attiva());
             //IDIniziale è l'id del movimento che ha fatto partire l'RW
             //IDFinale è l'id del movimento che ha chiuso l'RW
             String IDMovimentati[]=RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 16).toString().split(",");
@@ -13326,27 +13305,23 @@ if (result.isAction("delete-all")) {
     }
     
     private void RW_TabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RW_TabellaKeyReleased
-        // TODO add your handling code here:
-        RW_CompilaTabellaDettagli();
+        //Il dettaglio lo riempie la scelta della riga (Principale_RW_Maschera)
     }//GEN-LAST:event_RW_TabellaKeyReleased
 
     private void RW_TabellaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RW_TabellaMouseReleased
         // TODO add your handling code here:
         Funzioni_RichiamaPopUpdaTabella(RW_Tabella,evt,-1);
-        RW_CompilaTabellaDettagli();
         //Funzione che apre il popupmenu se premuto il tasto destro
         //Funzioni.PopUpMenu(this, evt, PopupMenu,null);
     }//GEN-LAST:event_RW_TabellaMouseReleased
 
     private void RW_Tabella_DettagliKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RW_Tabella_DettagliKeyReleased
-        // TODO add your handling code here:
-        RW_CompilaTabellaDettagliXID();
+        //I movimenti li riempie la scelta della riga (Principale_RW_Maschera)
     }//GEN-LAST:event_RW_Tabella_DettagliKeyReleased
 
     private void RW_Tabella_DettagliMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RW_Tabella_DettagliMouseReleased
         // TODO add your handling code here:
         Funzioni_RichiamaPopUpdaTabella(RW_Tabella_Dettagli,evt,14);
-        RW_CompilaTabellaDettagliXID();
         //Funzione che apre il popupmenu se premuto il tasto destro
         
        // Funzioni.PopUpMenu(this, evt, PopupMenu,null);
@@ -13370,9 +13345,9 @@ if (result.isAction("delete-all")) {
            if (rigaselezionata >= 0) {
 
             //int rigaselezionata2 = RW_Tabella.getSelectedRow();
-            String Errore = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 15).toString();
+            Principale_RW_Vista.Correzione Correzione = Principale_RW_Vista.Correzione.Di(RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 15).toString());
             //Punto 2
-            if (Errore.toLowerCase().contains("giacenza negativa")) {
+            if (Correzione == Principale_RW_Vista.Correzione.GIACENZA_NEGATIVA) {
                 try {
                     Messaggi.InfoMessage("Passaggio ad altra funzione",
                             "Si verrà ora reindirizzati alla funzione GiacenzeaData<br>Sistemare le giacenze negative per correggere l'RW", this);
@@ -13431,48 +13406,14 @@ if (result.isAction("delete-all")) {
                 }
 
               
-               } else if (Errore.toLowerCase().contains("apertura non classificato")) {
-                   String IDTransazione = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 13).toString();
-                   // System.out.println(IDTransazione);
-                   GUI_ClassificazioneMovimento mod = new GUI_ClassificazioneMovimento(IDTransazione);
-                   mod.setLocationRelativeTo(this);
-                   mod.setVisible(true);
-
-                   if (mod.getModificaEffettuata()) {
-                       int riga = RW_Tabella.getSelectedRow();
-                       TransazioniCrypto_DaSalvare = true;
-                       TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
-
-                       Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
-                       this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-                      // DepositiPrelievi_Caricatabella();
-                       RW_CalcolaRW();
-                       RW_Tabella.setRowSelectionInterval(riga, riga);
-                       RW_CompilaTabellaDettagli();
-                   }
-                   //Messaggio nessun errore da correggere sulla riga selezionata
-               } else if (Errore.toLowerCase().contains("chiusura non classificato")) {
-                   //Messaggio nessun errore da correggere sulla riga selezionata
-                   String IDTransazione = RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 14).toString();
-                   // System.out.println(IDTransazione);
-                   GUI_ClassificazioneMovimento mod = new GUI_ClassificazioneMovimento(IDTransazione);
-                   mod.setLocationRelativeTo(this);
-                   mod.setVisible(true);
-
-                   if (mod.getModificaEffettuata()) {
-                       int riga = RW_Tabella.getSelectedRow();
-                       TransazioniCrypto_DaSalvare = true;
-                       TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
-
-                       Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
-                       TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-                       //DepositiPrelievi_Caricatabella();
-                       RW_CalcolaRW();
-                       RW_Tabella.setRowSelectionInterval(riga, riga);
-                       RW_CompilaTabellaDettagli();
-                   }
-               } else {
-                   //Messaggio nessun errore da correggere sulla riga selezionata
+               } else if (Correzione == Principale_RW_Vista.Correzione.APERTURA) {
+                   if (MovimentoClassificatoAMano(RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 13).toString())) RW_CalcolaRW();
+               } else if (Correzione == Principale_RW_Vista.Correzione.CHIUSURA) {
+                   if (MovimentoClassificatoAMano(RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 14).toString())) RW_CalcolaRW();
+               } else if (Correzione == Principale_RW_Vista.Correzione.VALORE_INIZIALE) {
+                   RW_Funzione_ModificaValore(0);
+               } else if (Correzione == Principale_RW_Vista.Correzione.VALORE_FINALE) {
+                   RW_Funzione_ModificaValore(1);
                }
         }
     }//GEN-LAST:event_RW_Bottone_CorreggiErroreActionPerformed
@@ -13481,8 +13422,13 @@ if (result.isAction("delete-all")) {
         try {
             // TODO add your handling code here:
             int rigaselezionata=Tabelle.Funzioni_getRigaSelezionata(RW_Tabella_Dettagli);
+            if (rigaselezionata < 0) return;
+            Principale_QuadroRW.AzioneScam Scam = RW_AzioneScam(rigaselezionata);
+            if (!Scam.Attiva()) return;
             Messaggi.InfoMessage("Passaggio ad altra funzione",
-                            "Si verrà ora reindirizzati alla funzione GiacenzeaData<br>Identificare i token SCAM per correggere l'RW.", this);
+                            "Si verrà ora reindirizzati alla scheda Giacenze a Data, sulla riga del token.<br>"
+                            + (Scam.Rimuovi() ? "Premi Rimuovi da SCAM per farlo tornare nel calcolo dell'RW."
+                                    : "Premi Identifica come SCAM per escluderlo dal calcolo dell'RW."), this);
             //Punto 2a
             //RW ora vive nel tab "Dichiarazioni", GiacenzeaData nel tab "Analisi Crypto": serve
             //anche lo switch a livello CDC, non solo quello interno ad AnalisiCrypto.
@@ -13493,24 +13439,26 @@ if (result.isAction("delete-all")) {
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
             Date d = f.parse(DataFineRW);
             GiacenzeaData_Data_DataChooser.setDate(d);
-            //Punto 2c
-            String GWallet=RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 1).toString();
-            String Alias=DatabaseH2.Pers_GruppoAlias_Leggi(GWallet)[1];
-            GWallet=GWallet+" ( "+Alias+" )";
+            //Punto 2c - la tabella dell'RW mostra il gruppo come "04 ( alias )", il filtro lo vuole col suo nome intero
+            String GWallet = Scam.Gruppo().startsWith("Wallet ") ? Scam.Gruppo() : "Wallet " + Scam.Gruppo();
             GiacenzeaData_ImpostaSelezione("Gruppo : "+GWallet);
-            //Punto 2d
+            //Punto 2d - con "Nascondi Token Scam" attivo un token da togliere dagli SCAM non sarebbe nell'elenco
+            if (Scam.Rimuovi()) GiacenzeaData_CheckBox_NascondiScam.setSelected(false);
             GiacenzeaData_CompilaTabellaToken(true);
             //Punto 2e
-            int righeTabella=GiacenzeaData_Tabella.getModel().getRowCount();
-            //Certo la riga della tabella con la moneta incriminata
-            int rigaTabellaMoneta=0;
-            String MonetaCercata=RW_Tabella_Dettagli.getModel().getValueAt(rigaselezionata, 6).toString();
-            for (int i=0;i<righeTabella;i++){
-                if (GiacenzeaData_Tabella.getModel().getValueAt(i, 0).toString().equals(MonetaCercata)){
-                    rigaTabellaMoneta=i;
-                }
+            //Cerco la riga della tabella con la moneta incriminata: una uscita prima di fine anno sta solo fra le giacenze a zero
+            int rigaTabellaMoneta = GiacenzeaData_RigaDellaMoneta(Scam.Moneta());
+            if (rigaTabellaMoneta < 0 && !GiacenzeaData_CheckBox_MostraQtaZero.isSelected()) {
+                GiacenzeaData_CheckBox_MostraQtaZero.setSelected(true);
+                GiacenzeaData_CompilaTabellaToken(true);
+                rigaTabellaMoneta = GiacenzeaData_RigaDellaMoneta(Scam.Moneta());
             }
-            GiacenzeaData_Tabella.setRowSelectionInterval(rigaTabellaMoneta, rigaTabellaMoneta);
+            if (rigaTabellaMoneta < 0) {
+                Messaggi.WarningMessage("Token non trovato", "Il token non è nell'elenco delle giacenze di questo gruppo wallet.",
+                        "Cercalo togliendo i filtri della tabella o scegliendo tutti i gruppi.", this);
+                return;
+            }
+            Tabelle.Funzioni_PosizionaTabellasuRiga(GiacenzeaData_Tabella, rigaTabellaMoneta, true);
             GiacenzeaData_CompilaTabellaMovimenti();
             GiacenzeaData.requestFocus();
             GiacenzeaData_Tabella.requestFocus();
@@ -14350,7 +14298,7 @@ if (result.isAction("delete-all")) {
         }
         if (conRW) {
             if (!RW_SelezionaAnno(AnnoS)) {
-                daSapere.add("Il W/RW non viene preparato, perché la scheda RW/W non ha l'anno " + Anno + ".");
+                daSapere.add("Il W/RW non viene preparato, perché la scheda Valori e bollo non ha l'anno " + Anno + ".");
             } else {
                 RW_CalcolaRW();
                 if (!RW_ElaborazioneCompletata) {
@@ -14418,22 +14366,21 @@ if (result.isAction("delete-all")) {
         Map<String, String> o = new java.util.LinkedHashMap<>();
         if (Fam == com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia.RT) {
             RT_OpzioniArchivio(o, Anno);
-            //Nel manifest la soglia c'è solo quando azzera l'anno, e per saperlo bisogna calcolare: qui basta che l'opzione sia accesa
-            o.put("Soglia", String.valueOf(Principale_RT_Soglia.attiva()));
         } else {
             RW_OpzioniArchivio(o, Anno);
         }
+        Principale_DichiarazioneAnno.OpzioniDellImpronta(Fam, o);
         return Principale_DichiarazioneAnno.ImprontaDati(Integer.parseInt(Anno.trim()), MappaCryptoWallet.values(), o);
     }
 
-    /** Allunga l'elenco degli anni della scheda RW/W fino all'ultimo chiuso: anche col programma lasciato aperto a cavallo di Capodanno. */
+    /** Allunga l'elenco degli anni della scheda Valori e bollo (W/RW) fino all'ultimo chiuso: anche col programma lasciato aperto a cavallo di Capodanno. */
     private void RW_AggiungiAnni() {
         int ultimo = Integer.parseInt(RW_Anno_ComboBox.getItemAt(RW_Anno_ComboBox.getItemCount() - 1));
         Principale_QuadroRW.AnniDaAggiungere(ultimo, Year.now().getValue()).forEach(RW_Anno_ComboBox::addItem);
     }
 
     /**
-     * Mette la scheda RW/W sull'anno, svuotandola se mostrava i righi di un altro.
+     * Mette la scheda Valori e bollo (W/RW) sull'anno, svuotandola se mostrava i righi di un altro.
      *
      * @return {@code false} se l'anno non è fra quelli della scheda
      */
@@ -14716,7 +14663,7 @@ if (result.isAction("delete-all")) {
                                     i++;
                                     String Data = Mappa_EMoney.get(a);
                                     String cs = "SI".equalsIgnoreCase(Mappa_EMoney_CaseSensitive.get(a)) ? " (case sensitive)" : "";
-                                    testo = testo+"→ → - <b>"+a+"</b> dal "+Data+cs+"<br>";  //NON-A-VIDEO: questo testo finisce nel PDF, non nell'interfaccia
+                                    testo = testo+"→ → - <b>"+a+"</b> dal "+FunzioniDate.DataItaliana(Data)+cs+"<br>";  //NON-A-VIDEO: questo testo finisce nel PDF, non nell'interfaccia
                             }
                             if (i==0)testo = testo+"→ → - Nessun token è stato scelto come appartenente alla cateoria degli E-Money Token<br>";  //NON-A-VIDEO: questo testo finisce nel PDF, non nell'interfaccia
                             if (PosizioniLiquidita.InfluisceFinoAllAnno(AnnoDiCompetenza)) {
@@ -14894,12 +14841,12 @@ if (result.isAction("delete-all")) {
              .append("<br>");
             totale = totale.add(r.ivafe.setScale(0, RoundingMode.HALF_UP));
             for (String[] p : r.prospetto) {
-                h.append("&emsp;- ").append(p[Calcoli_RW_Derivati.P_VOCE]).append(" (").append(p[Calcoli_RW_Derivati.P_DATA_INI]).append(" / ")
-                 .append(p[Calcoli_RW_Derivati.P_DATA_FINE]).append(") : valore iniziale ").append(p[Calcoli_RW_Derivati.P_VAL_INI])
+                h.append("&emsp;- ").append(p[Calcoli_RW_Derivati.P_VOCE]).append(" (").append(FunzioniDate.DataItaliana(p[Calcoli_RW_Derivati.P_DATA_INI])).append(" / ")
+                 .append(FunzioniDate.DataItaliana(p[Calcoli_RW_Derivati.P_DATA_FINE])).append(") : valore iniziale ").append(p[Calcoli_RW_Derivati.P_VAL_INI])
                  .append(p[Calcoli_RW_Derivati.P_VAL_FIN].isBlank() ? "" : ", valore finale " + p[Calcoli_RW_Derivati.P_VAL_FIN])
                  .append(", giorni ").append(p[Calcoli_RW_Derivati.P_GIORNI]).append("<br>");
             }
-            for (String a : r.avvisi) h.append("&emsp;<i>").append(a).append("</i><br>");
+            for (String a : r.avvisi) h.append("&emsp;<i>").append(FunzioniDate.DataItaliana(a)).append("</i><br>");
             h.append("<br>");
         }
         h.append("IVAFE dei righi codice 9 : ").append(totale.toPlainString())
@@ -14939,7 +14886,8 @@ if (result.isAction("delete-all")) {
 
     private void RW_Anno_ComboBoxItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_RW_Anno_ComboBoxItemStateChanged
         // TODO add your handling code here:
-                 if(evt.getStateChange() == ItemEvent.SELECTED && RW_Anno_ComboBox.isShowing()) {
+                 //La tendina non si vede (la cambiano i pulsanti degli anni della maschera): conta se si vede la scheda
+                 if(evt.getStateChange() == ItemEvent.SELECTED && RW.isShowing()) {
              
           // System.out.println("poroppopero");
            // GiacenzeaData_Funzione_AggiornaComboBoxWallet2();
@@ -15029,6 +14977,22 @@ if (result.isAction("delete-all")) {
     private static final String RT_ERRORE_DERIVATI = "Movimenti su derivati";
 
     private void RT_CalcolaRT(){
+        RT_Maschera.InizioCalcolo();
+        Principale_RT_Maschera.Esito esito = null;
+        try {
+            esito = RT_EseguiCalcolo();
+        } finally {
+            RT_Maschera.FineCalcolo(esito);
+        }
+    }
+
+    /**
+     * Il calcolo vero e proprio: riempie la tabella degli anni, il dettaglio lo riempie la scelta dell'anno.
+     *
+     * @return che cosa resta da sistemare in ogni anno, {@code null} se il calcolo è stato annullato o non è riuscito
+     */
+    private Principale_RT_Maschera.Esito RT_EseguiCalcolo(){
+        Principale_RT_Maschera.Esito esito = null;
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         
         //Come prima cosa ricalcolo le plusvalenze se è attivo il calcolo manuale
@@ -15145,8 +15109,14 @@ if (result.isAction("delete-all")) {
         RT_Tabella_Principale.setToolTipText(istantaneaRT == null ? null : "<html>Nel rigo dell'anno in corso la plusvalenza latente e il valore di fine anno sono a prezzi di adesso (" + istantaneaRT.Ora() + ").<br>"
                 + "Il rigo dell'anno in corso non si stampa né si archivia.</html>");
         RT_ControllaDefinitive();
+        Map<String, Principale_RT_Vista.DaSistemare> sistemare = new HashMap<>();
+        for (String anno : PlusvalenzeXAnno.keySet()) {
+            sistemare.put(anno, Principale_RT_Vista.Conta(anno, PlusvalenzeXAnno.get(anno)[6].toPlainString(), APlus.NonClassificatiXAnno, APlus.SenzaPrezzoXAnno, APlus.RitornaTabellaAnno(anno)));
+        }
+        esito = new Principale_RT_Maschera.Esito(sistemare, RT_RisultatiSoglia, istantaneaRT == null ? null : istantaneaRT.Ora());
                 }
         setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        return esito;
     }
     
     private void RT_Bottone_CalcolaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_CalcolaActionPerformed
@@ -15256,6 +15226,8 @@ if (result.isAction("delete-all")) {
 
             }
         }
+        //le somme si calcolano una volta sola: senza questo restano quelle del token di prima
+        Tabelle.Tabelle_getSommeColonne(RT_Tabella_LiFo);
     }
 
     //Dati aggregati della scheda "Dettagli x Tipologia" per l'anno correntemente selezionato: prodotti da
@@ -15340,28 +15312,22 @@ if (result.isAction("delete-all")) {
     }//GEN-LAST:event_RT_Tabella_TipologieKeyReleased
 
     private void RT_Tabella_PrincipaleKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RT_Tabella_PrincipaleKeyReleased
-        // TODO add your handling code here:
-        this.RT_CompilaTabellaDettagli();
-        this.RT_CompilaTabellaTipologie();
+        //Il dettaglio dell'anno lo riempie la scelta della riga (Principale_RT_Maschera)
     }//GEN-LAST:event_RT_Tabella_PrincipaleKeyReleased
 
     private void RT_Tabella_PrincipaleMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RT_Tabella_PrincipaleMouseReleased
         // TODO add your handling code here:
         Funzioni_RichiamaPopUpdaTabella(RT_Tabella_Principale,evt,-1);
-        this.RT_CompilaTabellaDettagli();
-        this.RT_CompilaTabellaTipologie();
         //Funzione che apre il popupmenu se premuto il tasto destro
     }//GEN-LAST:event_RT_Tabella_PrincipaleMouseReleased
 
     private void RT_Tabella_DettaglioMoneteMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RT_Tabella_DettaglioMoneteMouseReleased
         // TODO add your handling code here:
         Funzioni_RichiamaPopUpdaTabella(RT_Tabella_DettaglioMonete,evt,-1);
-        this.RT_CompilaTabellaLiFo();
     }//GEN-LAST:event_RT_Tabella_DettaglioMoneteMouseReleased
 
     private void RT_Tabella_DettaglioMoneteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RT_Tabella_DettaglioMoneteKeyReleased
-        // TODO add your handling code here:
-        this.RT_CompilaTabellaLiFo();
+        //I lotti li riempie la scelta della riga (Principale_RT_Maschera)
     }//GEN-LAST:event_RT_Tabella_DettaglioMoneteKeyReleased
 
     private void RT_Bottone_ModificaPrezzoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_ModificaPrezzoActionPerformed
@@ -15898,18 +15864,8 @@ if (erroreScelto != null) {
             return;
         }
         if (GUI_PrezziSoglia.Mostra(this, Integer.parseInt(Anno), esito)) {
-            //I prezzi sono già salvati: si ricalcola, e si torna sull'anno di prima (la riga si ritrova per anno)
-            SwingUtilities.invokeLater(() -> {
-                RT_CalcolaRT();
-                for (int i = 0; i < RT_Tabella_Principale.getRowCount(); i++) {
-                    if (Anno.equals(RT_Tabella_Principale.getModel().getValueAt(RT_Tabella_Principale.convertRowIndexToModel(i), 0).toString())) {
-                        RT_Tabella_Principale.setRowSelectionInterval(i, i);
-                        RT_CompilaTabellaDettagli();
-                        RT_CompilaTabellaLiFo();
-                        break;
-                    }
-                }
-            });
+            //I prezzi sono già salvati: si ricalcola, l'anno di prima lo ritrova la maschera
+            SwingUtilities.invokeLater(this::RT_CalcolaRT);
         }
     }//GEN-LAST:event_RT_Bottone_PrezziSogliaActionPerformed
 
@@ -18631,7 +18587,7 @@ if (erroreScelto != null) {
         Principale_PlusvalenzeAliquote.Risultato risultato = Principale_PlusvalenzeAliquote.Calcola(
                 TransazioniCrypto_MovimentiMostrati(), EmoneyToken.Carica());
         String periodo = (CDC_DataIniziale == null || CDC_DataIniziale.isBlank()) ? ""
-                : CDC_DataIniziale + "  »  " + CDC_DataFinale;
+                : FunzioniDate.DataItaliana(CDC_DataIniziale) + "  »  " + FunzioniDate.DataItaliana(CDC_DataFinale);
         GUI_PlusvalenzeAliquote.Mostra(this, risultato, periodo,
                 FiltriCorrenti.Descrizione(this::FiltriMovimenti_NomeDocumento), FiltriMovimenti_AltriFiltriAttivi());
     }
@@ -20785,6 +20741,195 @@ try {
         DepositiPrelievi_Maschera = Principale_DepositiPrelievi_Maschera.Ricostruisci(c);
     }
 
+    private Principale_RT_Maschera RT_Maschera;
+    private Principale_RW_Maschera RW_Maschera;
+
+    /** La scheda <i>Plusvalenze (T/RT)</i>: ogni componente del {@code .form} che deve vedersi va passato qui. */
+    private void RT_CostruisciMaschera() {
+        Principale_RT_Maschera.Componenti c = new Principale_RT_Maschera.Componenti();
+        c.pannello = RT;
+        c.scrollAnni = jScrollPane11;
+        c.anni = RT_Tabella_Principale;
+        c.scrollToken = jScrollPane12;
+        c.token = RT_Tabella_DettaglioMonete;
+        c.lottiLabel = jLabel17;
+        c.scrollLotti = jScrollPane13;
+        c.lotti = RT_Tabella_LiFo;
+        c.scrollGruppi = jScrollPaneGruppi;
+        c.gruppi = RT_Tabella_Gruppi;
+        c.scrollTipologie = jScrollPaneTipologie;
+        c.tipologie = RT_Tabella_Tipologie;
+        c.scrollTipologiaMovimenti = jScrollPaneTipologiaMov;
+        c.tipologiaMovimenti = RT_Tabella_TipologiaMovimenti;
+        c.graficoTipologia = RT_Pannello_GraficoTipologia;
+        c.derivati = RT_Derivati;
+        c.calcola = RT_Bottone_Calcola;
+        c.guida = RT_Bottone_Documentazione;
+        c.dichiarazione = RT_Bottone_Dichiarazione;
+        c.correggiErrori = RT_Bottone_CorreggiErrori;
+        c.modificaPrezzo = RT_Bottone_ModificaPrezzo;
+        c.modificaGiacenza = RT_Bottone_ModificaGiacenza;
+        c.prezziSoglia = RT_Bottone_PrezziSoglia;
+        c.dettaglioSoglia = RT_Bottone_DettaglioSoglia;
+        c.escludiAnnoCorrente = RT_CheckBox_EscludiAnnoCorrente;
+        c.avviso = RT_Label_Avviso;
+        c.definitiva = RT_Label_Definitiva;
+        RT_Maschera = Principale_RT_Maschera.Ricostruisci(c, new Principale_RT_Maschera.Azioni() {
+            @Override
+            public void AnnoScelto() {
+                RT_CompilaTabellaDettagli();
+                RT_CompilaTabellaTipologie();
+            }
+
+            @Override
+            public void TokenScelto() {
+                RT_CompilaTabellaLiFo();
+            }
+
+            @Override
+            public java.util.List<String> DaClassificare(String anno, String gruppo, String moneta) {
+                BigDecimal[] riga = APlus == null ? null : APlus.Get_TabellaPlusXAnno().get(anno);
+                if (riga == null || !Principale_RT_Vista.ConNonClassificati(riga[6].toPlainString())) return java.util.List.of();
+                return Principale_RT_Vista.DellaMoneta(APlus.NonClassificatiXAnno, anno, moneta, gruppo, MappaCryptoWallet::get,
+                        APlus.GlobaleDivisoPerGruppo ? null : v -> DatabaseH2.Pers_GruppoWallet_Leggi(v[3], true));
+            }
+
+            @Override
+            public void Classifica(String id) {
+                if (MovimentoClassificatoAMano(id)) RT_CalcolaRT();
+            }
+
+            @Override
+            public void GiacenzeAData() {
+                RT_MostraInGiacenzeAData();
+            }
+
+            @Override
+            public String NomeGruppo(String gruppo) {
+                return Principale_Dichiarazioni.NomeGruppo(gruppo, RT_AliasGruppi);
+            }
+        });
+        JTable lotti = RT_Maschera.LottiBrevi();
+        lotti.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent evt) {
+                Funzioni_RichiamaPopUpdaTabella(lotti, evt, 9);
+            }
+        });
+    }
+
+    /** La scheda <i>Valori e bollo (W/RW)</i>: ogni componente del {@code .form} che deve vedersi va passato qui. */
+    private void RW_CostruisciMaschera() {
+        //Si parte dall'ultimo anno chiuso, che è quello da dichiarare: prima la tendina partiva dal 2017
+        RW_AggiungiAnni();
+        RW_Anno_ComboBox.setSelectedIndex(RW_Anno_ComboBox.getItemCount() - 1);
+        Principale_RW_Maschera.Componenti c = new Principale_RW_Maschera.Componenti();
+        c.pannello = RW;
+        c.anno = RW_Anno_ComboBox;
+        c.calcola = RW_Bottone_Calcola;
+        c.guida = RW_Bottone_Documentazione;
+        c.dichiarazione = RW_Bottone_Dichiarazione;
+        c.scrollRighi = jScrollPane7;
+        c.righi = RW_Tabella;
+        c.scrollDettaglio = jScrollPane8;
+        c.dettaglio = RW_Tabella_Dettagli;
+        c.movimentiLabel = jLabel6;
+        c.movimenti = RW_Tabella_DettaglioMovimenti;
+        c.correggi = RW_Bottone_CorreggiErrore;
+        c.scam = RW_Bottone_IdentificaScam;
+        c.valoreIniziale = RW_Bottone_ModificaVIniziale;
+        c.valoreFinale = RW_Bottone_ModificaVFinale;
+        c.soloErrori = RW_CheckBox_VediSoloErrori;
+        c.avviso = RW_Label_SegnalaRicalcolo;
+        c.definitiva = RW_Label_Definitiva;
+        RW_Maschera = Principale_RW_Maschera.Ricostruisci(c, new Principale_RW_Maschera.Azioni() {
+            @Override
+            public void RigoScelto() {
+                RW_CompilaTabellaDettagli();
+            }
+
+            @Override
+            public void DettaglioScelto() {
+                RW_CompilaTabellaDettagliXID();
+            }
+
+            @Override
+            public java.util.List<String[]> DettaglioDelRigo(int rigaModello) {
+                return RW_DettaglioDelRigo(rigaModello);
+            }
+
+            @Override
+            public void GiacenzeAData() {
+                RW_MostraInGiacenzeAData();
+            }
+        });
+    }
+
+    /**
+     * Apre la finestra di classificazione su un movimento e, se cambia, aggiorna plusvalenze e tabella dei movimenti.
+     *
+     * @return {@code true} se il movimento è stato modificato: chi chiama rifà il suo quadro
+     */
+    private boolean MovimentoClassificatoAMano(String ID) {
+        GUI_ClassificazioneMovimento mod = new GUI_ClassificazioneMovimento(ID);
+        mod.setLocationRelativeTo(this);
+        mod.setVisible(true);
+        if (!mod.getModificaEffettuata()) return false;
+        TransazioniCrypto_DaSalvare = true;
+        TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+        //l'altro quadro, se è calcolato, resta coi numeri di prima: quello di chi chiama si rifà subito e si spegne da solo
+        AccendiLabelRicalcolo();
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
+        return true;
+    }
+
+    /** <i>Giacenze a Data</i> sul token scelto nella scheda Plusvalenze: a fine anno, o a oggi per l'anno in corso. */
+    private void RT_MostraInGiacenzeAData() {
+        int anno = Tabelle.Funzioni_getRigaSelezionata(RT_Tabella_Principale), token = Tabelle.Funzioni_getRigaSelezionata(RT_Tabella_DettaglioMonete);
+        if (anno < 0 || token < 0) return;
+        String Anno = RT_Tabella_Principale.getModel().getValueAt(anno, 0).toString().trim();
+        String Gruppo = RT_Tabella_DettaglioMonete.getModel().getValueAt(token, 0).toString();
+        GiacenzeaData_Mostra("Globale".equals(Gruppo) ? "" : Gruppo, RT_Tabella_DettaglioMonete.getModel().getValueAt(token, 1).toString(),
+                Anno.equals(Year.now().toString()) ? java.time.LocalDate.now() : java.time.LocalDate.of(Integer.parseInt(Anno), 12, 31));
+    }
+
+    /** <i>Giacenze a Data</i> sulla moneta della riga scelta nella scheda Valori e bollo, a fine anno. */
+    private void RW_MostraInGiacenzeAData() {
+        int riga = Tabelle.Funzioni_getRigaSelezionata(RW_Tabella_Dettagli);
+        if (riga < 0) return;
+        javax.swing.table.TableModel m = RW_Tabella_Dettagli.getModel();
+        String Moneta = m.getValueAt(riga, 7).toString().trim(), Gruppo = m.getValueAt(riga, 6).toString().trim();
+        if (Moneta.isEmpty()) Moneta = m.getValueAt(riga, 2).toString().trim();
+        //la tabella mostra il gruppo come "04 ( alias )", il filtro lo vuole col suo nome intero
+        GiacenzeaData_Mostra(Gruppo.startsWith("Wallet ") ? Gruppo : "Wallet " + Gruppo, Moneta,
+                java.time.LocalDate.of(Integer.parseInt(RW_Anno_ComboBox.getSelectedItem().toString()), 12, 31));
+    }
+
+    /**
+     * Porta a <i>Giacenze a Data</i> su una moneta e la seleziona.
+     *
+     * @param Gruppo il gruppo wallet, col nome intero e se c'è con l'alias, vuoto per tutti i wallet
+     */
+    private void GiacenzeaData_Mostra(String Gruppo, String Moneta, java.time.LocalDate Giorno) {
+        SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+        SchedeAdattabili.Seleziona(AnalisiCrypto, GiacenzeaData);
+        GiacenzeaData_Data_DataChooser.setDate(java.sql.Date.valueOf(Giorno));
+        GiacenzeaData_ImpostaSelezione(Gruppo.isEmpty() ? "Tutti" : "Gruppo : " + Gruppo);
+        GiacenzeaData_CompilaTabellaToken(true);
+        int riga = GiacenzeaData_RigaDellaMoneta(Moneta);
+        if (riga < 0 && !GiacenzeaData_CheckBox_MostraQtaZero.isSelected()) {
+            //una moneta uscita prima di quel giorno sta solo fra le giacenze a zero
+            GiacenzeaData_CheckBox_MostraQtaZero.setSelected(true);
+            GiacenzeaData_CompilaTabellaToken(true);
+            riga = GiacenzeaData_RigaDellaMoneta(Moneta);
+        }
+        if (riga < 0) return;
+        Tabelle.Funzioni_PosizionaTabellasuRiga(GiacenzeaData_Tabella, riga, true);
+        GiacenzeaData_CompilaTabellaMovimenti();
+        GiacenzeaData_Tabella.requestFocus();
+    }
+
     /** Come {@link #versioneTabelleSecondarie}: una ricerca delle controparti superata da un caricamento più recente si scarta. */
     private static final java.util.concurrent.atomic.AtomicInteger DepositiPrelievi_VersioneControparti = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -20950,7 +21095,7 @@ try {
         
         Valore=Transazione[1];
         if (!Valore.isBlank()){
-            Valore="<html><b>"+Valore+":"+secondi+"</html>";
+            Valore="<html><b>"+FunzioniDate.DataItaliana(Valore+":"+secondi)+"</html>";
             Val=new String[]{"Data e Ora ",Valore};
             RigaDettaglio(ModelloTabellaCrypto, Val);
         }
@@ -21474,7 +21619,7 @@ try {
         //Le date si leggono dalle due stringhe della barra e non dal record: il record non le possiede
         //stabilmente (gliele si sovrappone al momento dell'uso) e Descrizione() non le guarda comunque.
         String periodo = (CDC_DataIniziale == null || CDC_DataIniziale.isBlank()) ? ""
-                : CDC_DataIniziale + "  »  " + CDC_DataFinale;
+                : FunzioniDate.DataItaliana(CDC_DataIniziale) + "  »  " + FunzioniDate.DataItaliana(CDC_DataFinale);
 
         TransazioniCrypto_Bottone_Filtri.setToolTipText(Principale_FiltriMovimenti.Tooltip(
                 FILTRI_TOOLTIP_TESTA,
@@ -22517,7 +22662,7 @@ try {
     
     
     
-    public class JDateChooserRenderer extends JDateChooser implements TableCellRenderer{
+    public class JDateChooserRenderer extends SelettoreData implements TableCellRenderer{
         private static final long serialVersionUID = 2L;
   //  Date inDate;
         

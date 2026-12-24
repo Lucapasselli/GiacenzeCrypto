@@ -46,7 +46,7 @@ calcolo dei quadri RT e W/RW, con un'eccezione voluta: i prezzi scritti dalla fi
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Dichiarazioni – ISEE**, fra *RT & Analisi P&L* e *Archivio dichiarazioni*. Finché la funzione è in prova
+Nella scheda **Dichiarazioni – ISEE**, fra *Plusvalenze (T/RT)* e *Archivio dichiarazioni*. Finché la funzione è in prova
 la voce si chiama *ISEE (bozza)*. Il pulsante **Guida** in alto
 a destra apre questo manuale.
 

@@ -99,7 +99,7 @@ public class GUI_RipiegoPool extends JDialog {
             @Override
             public String getToolTipText(java.awt.event.MouseEvent e) {
                 int r = rowAtPoint(e.getPoint()), c = columnAtPoint(e.getPoint());
-                return r < 0 || c < 0 ? null : String.valueOf(getValueAt(r, c));
+                return r < 0 || c < 0 ? null : FunzioniDate.DataItaliana(String.valueOf(getValueAt(r, c)));
             }
         };
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(manuali);

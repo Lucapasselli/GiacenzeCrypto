@@ -727,7 +727,7 @@ public class AppDialog extends JDialog {
 
     private AppDialog(Builder builder) {
         super(builder.owner,
-                builder.windowTitle,
+                FunzioniDate.DataItaliana(builder.windowTitle),
                 builder.modal ? ModalityType.APPLICATION_MODAL : ModalityType.MODELESS);
         this.config = builder;
         initUI();
@@ -866,7 +866,7 @@ public class AppDialog extends JDialog {
                 && !config.bodyTitle.isBlank();
 
         if (hasBodyTitle) {
-            JLabel titleLabel = new JLabel(config.bodyTitle);
+            JLabel titleLabel = new JLabel(FunzioniDate.DataItaliana(config.bodyTitle));
             titleLabel.setFont(theme.titleFont);
             titleLabel.setForeground(theme.textPrimary);
             titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -874,13 +874,13 @@ public class AppDialog extends JDialog {
             panel.add(Box.createVerticalStrut(10));
         }
 
-        JLabel messageLabel = new JLabel(toHtml(config.message, theme.textPrimary, 13, true, config.bodyWidth));
+        JLabel messageLabel = new JLabel(toHtml(FunzioniDate.DataItaliana(config.message), theme.textPrimary, 13, true, config.bodyWidth));
         messageLabel.setFont(theme.messageFont);
         messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(messageLabel);
 
         if (config.details != null && !config.details.isBlank()) {
-            JLabel detailsLabel = new JLabel(toHtml(config.details, theme.textSecondary, 12, false, config.bodyWidth + 20));
+            JLabel detailsLabel = new JLabel(toHtml(FunzioniDate.DataItaliana(config.details), theme.textSecondary, 12, false, config.bodyWidth + 20));
             detailsLabel.setFont(theme.detailsFont);
             detailsLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(Box.createVerticalStrut(10));
@@ -909,7 +909,7 @@ public class AppDialog extends JDialog {
     panel.add(Box.createVerticalStrut(12));
 
     if (config.inputLabel != null && !config.inputLabel.isBlank()) {
-        JLabel inputLabel = new JLabel(config.inputLabel);
+        JLabel inputLabel = new JLabel(FunzioniDate.DataItaliana(config.inputLabel));
         inputLabel.setFont(theme.messageFont);
         inputLabel.setForeground(theme.textPrimary);
         inputLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -945,7 +945,7 @@ public class AppDialog extends JDialog {
                 gc.insets = new Insets(2, 0, 2, 8);
                 gc.anchor = GridBagConstraints.WEST;
                 if (extra[0] != null && !extra[0].isBlank()) {
-                    JLabel extraLabel = new JLabel(extra[0]);
+                    JLabel extraLabel = new JLabel(FunzioniDate.DataItaliana(extra[0]));
                     extraLabel.setFont(theme.messageFont);
                     extraLabel.setForeground(theme.textPrimary);
                     gc.gridx = 0;
@@ -974,7 +974,7 @@ public class AppDialog extends JDialog {
             panel.add(Box.createVerticalStrut(12));
 
             if (config.textAreaLabel != null && !config.textAreaLabel.isBlank()) {
-                JLabel areaLabel = new JLabel(config.textAreaLabel);
+                JLabel areaLabel = new JLabel(FunzioniDate.DataItaliana(config.textAreaLabel));
                 areaLabel.setFont(theme.messageFont);
                 areaLabel.setForeground(theme.textPrimary);
                 areaLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1012,7 +1012,7 @@ public class AppDialog extends JDialog {
             panel.add(Box.createVerticalStrut(12));
 
             if (config.comboLabel != null && !config.comboLabel.isBlank()) {
-                JLabel comboLabelComp = new JLabel(config.comboLabel);
+                JLabel comboLabelComp = new JLabel(FunzioniDate.DataItaliana(config.comboLabel));
                 comboLabelComp.setFont(theme.messageFont);
                 comboLabelComp.setForeground(theme.textPrimary);
                 comboLabelComp.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1021,6 +1021,9 @@ public class AppDialog extends JDialog {
             }
 
             comboBox = new JComboBox<>(config.comboOptions);
+            //Le date in formato italiano sono solo disegno: chi apre il dialogo riceve la voce com'era
+            ListCellRenderer<? super String> disegno = comboBox.getRenderer();
+            comboBox.setRenderer((l, v, i, s, f) -> disegno.getListCellRendererComponent(l, FunzioniDate.DataItaliana(v), i, s, f));
             comboBox.setFont(theme.messageFont);
             comboBox.setAlignmentX(Component.LEFT_ALIGNMENT);
             comboBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
@@ -1029,7 +1032,7 @@ public class AppDialog extends JDialog {
 
         for (int i = 0; i < config.checkBoxLabels.size(); i++) {
             panel.add(Box.createVerticalStrut(i == 0 ? 12 : 4));
-            JCheckBox checkBox = new JCheckBox(config.checkBoxLabels.get(i), config.checkBoxSelected.get(i));
+            JCheckBox checkBox = new JCheckBox(FunzioniDate.DataItaliana(config.checkBoxLabels.get(i)), config.checkBoxSelected.get(i));
             checkBox.setFont(theme.messageFont);
             checkBox.setForeground(theme.textPrimary);
             checkBox.setOpaque(false);

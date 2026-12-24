@@ -183,7 +183,9 @@ Si può:
 
 - scegliere uno dei prezzi disponibili e premere *Applica prezzo selezionato*,
 - inserire un **prezzo personalizzato** con *Prezzo Personalizzato*,
-- ricaricare i prezzi con *Riscarica tutti i prezzi dalle fonti*.
+- ricaricare i prezzi con *Riscarica tutti i prezzi dalle fonti*,
+- vedere con *Pool e liquidità* le [pool DEX](calcolo-plusvalenze-opzioni.html#prezzi-pool-dex) trovate per un token DeFi,
+  senza cambiare nessun prezzo.
 
 Il prezzo scelto o inserito vale per quel token a quella data e sostituisce quello di prima.
 

@@ -491,6 +491,29 @@ class Principale_DichiarazioneAnnoTest {
         assertNotEquals(conGruppo, Principale_DichiarazioneAnno.ImprontaDati(2025, mov, opzioni));
     }
 
+    /** Un prezzo delle pool DEX arrivato in cache dopo il calcolo non è una modifica dell'utente, accendere o spegnere l'opzione sì. */
+    @Test
+    void ilPrimoPrezzoDellePoolNonFaRisultareDaAggiornare() {
+        List<String[]> mov = List.<String[]>of(movimento("2025-03-01 10:00", "1"));
+        try {
+            for (Dichiarazioni.Famiglia fam : List.of(Dichiarazioni.Famiglia.RT, Dichiarazioni.Famiglia.RW)) {
+                String[] impronte = new String[3];
+                for (int i = 0; i < 3; i++) {
+                    DatabaseH2.Pers_Opzioni_Scrivi(PrezziPoolDex.OPZIONE, i == 2 ? "NO" : "SI");
+                    Map<String, String> o = new java.util.LinkedHashMap<>(Map.of("LiFo", "per gruppo wallet"));
+                    //come il manifest: la voce c'è solo quando la cache ha un prezzo dell'anno
+                    if (i == 1) o.put(Principale.NOME_OPZIONE_POOL_DEX, "Sì");
+                    Principale_DichiarazioneAnno.OpzioniDellImpronta(fam, o);
+                    impronte[i] = Principale_DichiarazioneAnno.ImprontaDati(2025, mov, o);
+                }
+                assertEquals(impronte[0], impronte[1], fam + ": prima e dopo il primo prezzo delle pool");
+                assertNotEquals(impronte[0], impronte[2], fam + ": opzione spenta dopo il calcolo");
+            }
+        } finally {
+            DatabaseH2.Pers_Opzioni_Scrivi(PrezziPoolDex.OPZIONE, "NO");
+        }
+    }
+
     @Test
     void senzaUnImprontaConfrontabileNonSiDiceNiente() {
         Dichiarazioni.Dichiarazione d = new Dichiarazioni.Dichiarazione();

@@ -53,7 +53,7 @@ public class JTableConTooltipIcone extends JTable {
             String[] movp = Principale.MappaCryptoWallet.get(IDp);
             if (movp != null && (movp[38] == null || movp[38].isBlank()) && Prestiti.CorrispettivoDiverso(movp)) {
                 StringBuilder t = new StringBuilder("<html><b>PLUSVALENZA AL VALORE DEL PRESTITO</b><br><br>");
-                for (String r : Prestiti.Spiegazione(IDp)) t.append(r).append("<br>");
+                for (String r : Prestiti.Spiegazione(IDp)) t.append(FunzioniDate.DataItaliana(r)).append("<br>");
                 t.append("<br>Plusvalenza = corrispettivo fiscale meno costo di carico.</html>");
                 return t.toString();
             }

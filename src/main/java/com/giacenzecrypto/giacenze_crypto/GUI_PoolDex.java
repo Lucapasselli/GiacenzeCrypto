@@ -75,7 +75,7 @@ public class GUI_PoolDex extends JDialog {
                 ? "La fonte è attiva: un token che le altre fonti non quotano prende questo prezzo."
                 : "La fonte è spenta nelle opzioni: il prezzo entra nei calcoli solo se lo si applica dalla maschera dei prezzi.");
         t.append("\nQuesta finestra non salva nessun prezzo.\nDoppio clic su una riga per aprire la pool nel browser.");
-        JTextArea testo = new JTextArea(t.toString());
+        JTextArea testo = new JTextArea(FunzioniDate.DataItaliana(t.toString()));
         testo.setEditable(false);
         testo.setLineWrap(true);
         testo.setWrapStyleWord(true);

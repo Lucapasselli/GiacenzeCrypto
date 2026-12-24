@@ -220,7 +220,7 @@ public class GUI_Versamenti_Pannello extends PannelloASezioni {
                     Modifica(d.rt74(), () -> Scrivi(anno, "Imposta sui redditi finanziari", SpiegazioniRighi.Voce.RT74, VersamentiF24.CHIAVE_RT74, d.rt74())));
         }
         RigaImporto(c, anno, "Bollo dell'anno", SpiegazioniRighi.Voce.RW8_COL1, d.rw8Colonna1(),
-                MascheraUI.EtichettaPiccola("  " + (d.rw8Colonna1() == null ? "manca il W/RW archiviato" : "dal W/RW archiviato, " + d.fonteRW())));
+                MascheraUI.EtichettaPiccola("  " + (d.rw8Colonna1() == null ? "manca il W/RW archiviato" : "dal W/RW archiviato, " + FunzioniDate.DataItaliana(d.fonteRW()))));
         if (anno > Principale_Versamenti.ANNO_MINIMO || d.rw8Colonna2() != null) {
             JPanel azioni = SezioniUI.Fila(FlowLayout.LEFT, 2, Modifica(d.rw8Colonna2(),
                     () -> Scrivi(anno, "Credito del bollo dell'anno prima", SpiegazioniRighi.Voce.RW8_COL2, VersamentiF24.CHIAVE_RW8_COL2, d.rw8Colonna2())));

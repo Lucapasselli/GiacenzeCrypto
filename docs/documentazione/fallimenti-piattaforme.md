@@ -178,7 +178,7 @@ La prima tranche di Celsius ha pagato il 57,65% del credito: 0,25 BTC e 1,9 ETH 
 15 gennaio 2024. Si seleziona la procedura e si preme **Registra rimborso**:
 
 - **Data e ora**: il momento del rimborso, prima dei depositi su cui è arrivato. Si scrive
-  come *aaaa-mm-gg hh:mm* o *gg/mm/aaaa hh:mm*; senza l'ora vale la mezzanotte. Scegliendo un deposito, il
+  come *gg/mm/aaaa hh:mm*, senza l'ora vale la mezzanotte. Scegliendo un deposito, il
   programma la propone da solo.
 - **Percentuale del credito pagata** e **Dollari pagati**: basta scriverne uno, l'altro si ricava dal credito
   ammesso. La procedura annuncia la percentuale di ogni distribuzione, mentre la comunicazione al singolo

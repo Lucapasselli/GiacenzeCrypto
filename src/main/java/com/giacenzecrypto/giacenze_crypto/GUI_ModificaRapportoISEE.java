@@ -580,10 +580,10 @@ public class GUI_ModificaRapportoISEE extends javax.swing.JDialog {
         Campo_Operatore = new javax.swing.JTextField();
         Nota_Operatore = new javax.swing.JLabel();
         Label_Apertura = new javax.swing.JLabel();
-        Data_Apertura = new com.toedter.calendar.JDateChooser();
+        Data_Apertura = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         Nota_Apertura = new javax.swing.JLabel();
         Label_Chiusura = new javax.swing.JLabel();
-        Data_Chiusura = new com.toedter.calendar.JDateChooser();
+        Data_Chiusura = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         Nota_Chiusura = new javax.swing.JLabel();
         Pannello_Pulsanti = new javax.swing.JPanel();
         Bottone_Ok = new javax.swing.JButton();

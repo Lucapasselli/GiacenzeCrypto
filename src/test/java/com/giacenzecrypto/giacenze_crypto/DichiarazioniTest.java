@@ -207,6 +207,24 @@ class DichiarazioniTest {
         assertTrue(Dichiarazioni.Confronta(b, a).isEmpty());
     }
 
+    /** La voce delle pool DEX compare da sola quando in cache arriva un prezzo dell'anno: conta solo se è cambiato anche un valore. */
+    @Test
+    void lOpzioneDellePoolDaSolaNonEUnaDifferenza() {
+        String m = Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE;
+        Dichiarazioni.Dichiarazione a = rw("2025", m, "01 (Binance)", "10", "20", "02 (Kraken)", "5", "5");
+        Dichiarazioni.Dichiarazione b = rw("2025", m, "01 (Binance)", "10", "20", "02 (Kraken)", "5", "5");
+        b.Opzioni.put(Principale.NOME_OPZIONE_POOL_DEX, "Sì");
+        assertTrue(Dichiarazioni.Confronta(a, b).isEmpty());
+        assertTrue(Dichiarazioni.Confronta(b, a).isEmpty());
+        //un'altra opzione resta una differenza anche da sola, e non si porta dietro questa
+        b.Opzioni.put("LiFo", "per gruppo wallet");
+        assertEquals(List.of("Opzione: LiFo"), Dichiarazioni.Confronta(a, b).stream().map(d -> d[0]).toList());
+        b.Opzioni.remove("LiFo");
+        //con un valore cambiato la voce può esserne il motivo
+        b.Totali.put("Totale", "1");
+        assertEquals(List.of("Totale", "Opzione: " + Principale.NOME_OPZIONE_POOL_DEX), Dichiarazioni.Confronta(a, b).stream().map(d -> d[0]).toList());
+    }
+
     @Test
     void gliAllegatiSiAggiungonoEToglono() throws IOException {
         Dichiarazioni.Dichiarazione d = registra(Dichiarazioni.Famiglia.RT, "2025", "1");
@@ -288,9 +306,36 @@ class DichiarazioniTest {
         String m = Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE;
         Dichiarazioni.Dichiarazione p = rw("2024", m, "01 (Binance)", "0", "100");
         Dichiarazioni.Dichiarazione s = rw("2025", m, "01 (Binance)", "100", "80");
+        p.Opzioni.put("LiFo", "sulla totalità dei wallet");
         s.Opzioni.put("LiFo", "per gruppo wallet");
         Dichiarazioni.Continuita c = Dichiarazioni.ConfrontaContinuita(p, s);
         assertTrue(c.NonVerificabile.contains("LiFo"));
+    }
+
+    /**
+     * Alcune voci stanno nel manifest solo negli anni in cui contano (conto derivati, crediti da fallimento, pool DEX...): un anno senza la
+     * voce non è un anno con un'opzione diversa. Se poi i valori non coincidono, la voce è un possibile motivo e si dice.
+     */
+    @Test
+    void continuitaVerificabileConUnaVoceScrittaInUnAnnoSolo() {
+        String m = Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE;
+        for (String voce : List.of(Principale.NOME_OPZIONE_POOL_DEX, ContoDerivati.NOME_OPZIONE, FallimentiPiattaforme.NOME_OPZIONE, PosizioniLiquidita.NOME_OPZIONE)) {
+            Dichiarazioni.Dichiarazione p = rw("2024", m, "01 (Binance)", "0", "100");
+            Dichiarazioni.Dichiarazione s = rw("2025", m, "01 (Binance)", "100", "80");
+            s.Opzioni.put(voce, "Sì");
+            Dichiarazioni.Continuita c = Dichiarazioni.ConfrontaContinuita(p, s);
+            assertEquals("", c.NonVerificabile, voce);
+            assertEquals(1, c.Confrontati);
+            assertTrue(c.Differenze.isEmpty());
+            assertEquals(List.of(voce + " (solo nel 2025)"), c.OpzioniInUnaSola);
+            //nell'altro verso, e con un valore che non torna
+            p.Opzioni.put(voce, "Sì");
+            s.Opzioni.remove(voce);
+            s.Righi.get(0).put("Valore iniziale", "90");
+            c = Dichiarazioni.ConfrontaContinuita(p, s);
+            assertEquals(1, c.Differenze.size());
+            assertEquals(List.of(voce + " (solo nel 2024)"), c.OpzioniInUnaSola);
+        }
     }
 
     @Test

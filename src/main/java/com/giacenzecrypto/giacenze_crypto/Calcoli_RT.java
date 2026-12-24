@@ -83,7 +83,7 @@ public class Calcoli_RT {
         //da quanto accumulato qui sotto (realizzato per movimento, quantità per gruppo), senza toccare il calcolo
         ritorno.GlobaleDivisoPerGruppo=!PlusXWallet;
         
-        //Opzione della scheda "RT & Analisi P&L": se attiva, l'anno in corso non viene calcolato.
+        //Opzione della scheda "Plusvalenze (T/RT)": se attiva, l'anno in corso non viene calcolato.
         //I suoi movimenti non vengono nemmeno letti, così l'ultimo anno chiuso resta il precedente
         //e si evita il recupero dei prezzi attuali di tutte le monete in giacenza (la parte lenta di ChiudiAnno).
         boolean EscludiAnnoCorrente=false;
@@ -126,6 +126,7 @@ public class Calcoli_RT {
                 //Gestisco l'errore
                 if(Errori.equals("0"))Errori="1";
                 if (Errori.contains("2")&&!Errori.contains("1"))Errori=Errori+"1";
+                ritorno.NonClassificatiXAnno.computeIfAbsent(v[1].split("-")[0], k -> new ArrayList<>()).add(v[0]);
           }
            //Verifico se il movimento contiene errori di mancato prezzo.
            //Controllo che il movimento non abbia prezzo e sia rilevante fiscalmente.
@@ -133,6 +134,7 @@ public class Calcoli_RT {
                 //Gestisco l'errore
                 if(Errori.equals("0"))Errori="2";
                 if (Errori.contains("1")&&!Errori.contains("2"))Errori=Errori+"2";
+                ritorno.SenzaPrezzoXAnno.computeIfAbsent(v[1].split("-")[0], k -> new ArrayList<>()).add(v[0]);
           } 
             
             
@@ -838,6 +840,13 @@ public class Calcoli_RT {
    * dati qui sotto. Informativo: la pila e i totali dell'anno restano quelli globali.
    */
   boolean GlobaleDivisoPerGruppo=false;
+
+  /**
+   * Gli ID dei movimenti che accendono gli errori della riga di un anno, per anno del movimento: non classificati e senza prezzo. La riga
+   * porta anche gli errori degli anni prima (i costi arrivano da lì), quindi chi legge somma da qui all'indietro. Le regole sono quelle di
+   * {@link Calcoli_RT#CalcoliPlusvalenzeXAnno}, che li raccoglie: nessuno le ripeta altrove.
+   */
+  final TreeMap<String, List<String>> NonClassificatiXAnno=new TreeMap<>(), SenzaPrezzoXAnno=new TreeMap<>();
   //Anno → gruppo wallet → {valore movimenti rilevanti, costo di carico, plusvalenza realizzata}
   private final Map<String, Map<String, BigDecimal[]>> RealizzatoXGruppo=new TreeMap<>();
   //Quantità cumulata gruppo wallet → moneta (somma di tutti i movimenti fin qui, trasferimenti compresi)

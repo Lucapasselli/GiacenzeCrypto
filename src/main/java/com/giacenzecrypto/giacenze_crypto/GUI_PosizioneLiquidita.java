@@ -101,7 +101,7 @@ public class GUI_PosizioneLiquidita extends JDialog {
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
         for (PosizioniLiquidita.PosizioneAperta p : Posizioni) {
-            Combo.addItem(p.nft() + " - aperta il " + p.apertura() + (p.stessaPool() ? " (stessa pool)" : "")
+            Combo.addItem(p.nft() + " - aperta il " + FunzioniDate.DataItaliana(p.apertura()) + (p.stessaPool() ? " (stessa pool)" : "")
                     + (p.quantita().signum() == 0 ? " (svuotata, si riapre)" : ""));
         }
         Campi.add(Combo, c);

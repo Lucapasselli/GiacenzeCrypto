@@ -11,7 +11,7 @@ scaricarla o stamparla.
 
 | Manuale | | |
 |---|---|---|
-| **[Calcolo delle plusvalenze e opzioni](calcolo-plusvalenze-opzioni.html)** — normativa di riferimento, metodo LIFO con esempi, opzioni di calcolo, funzione *RT & Analisi P&L* | | [PDF](calcolo-plusvalenze-opzioni.pdf) |
+| **[Calcolo delle plusvalenze e opzioni](calcolo-plusvalenze-opzioni.html)** — normativa di riferimento, metodo LIFO con esempi, opzioni di calcolo, scheda *Plusvalenze (T/RT)* | | [PDF](calcolo-plusvalenze-opzioni.pdf) |
 | **[Opzioni di calcolo del Quadro RW](opzioni-calcolo-rw.html)** — come vengono composti i righi del quadro W/RW, casi studio e gestione degli errori | | [PDF](opzioni-calcolo-rw.pdf) |
 | **[Classificazione dei movimenti](classificazioni-movimenti.html)** — come classificare depositi e prelievi, opzione per opzione | | [PDF](classificazioni-movimenti.pdf) |
 | **[Prestiti in cripto](prestiti.html)** — come il programma tratta collaterale, fondi, interessi, restituzione, liquidazione e rinnovo, il giro di AAVE versione 3 e come classificare a mano i prestiti, con esempi completi | | [PDF](prestiti.pdf) |

@@ -273,7 +273,7 @@ public class Principale_Backup {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        p.add(Etichetta("<html><b>Cosa ripristinare dal backup del " + m.Creato + "</b><br><br>"
+        p.add(Etichetta("<html><b>Cosa ripristinare dal backup del " + FunzioniDate.DataItaliana(m.Creato) + "</b><br><br>"
                 + "Ogni gruppo selezionato sostituisce i dati attuali corrispondenti.</html>"));
         p.add(Box.createVerticalStrut(12));
 

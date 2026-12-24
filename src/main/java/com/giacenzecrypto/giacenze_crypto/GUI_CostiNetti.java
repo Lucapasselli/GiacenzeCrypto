@@ -54,7 +54,7 @@ public class GUI_CostiNetti extends JDialog {
         super(owner, "Costi netti dei token", ModalityType.APPLICATION_MODAL);
         this.voci = voci;
 
-        JLabel intestazione = new JLabel("<html><b>Costi netti dei token alla data " + data + "</b><br><br>"
+        JLabel intestazione = new JLabel("<html><b>Costi netti dei token alla data " + FunzioniDate.DataItaliana(data) + "</b><br><br>"
                 + "Informazioni separate dai dati fiscali, solo per consultazione. Considerano tutti i wallet insieme "
                 + "e uniscono in una riga i token con lo stesso nome anche se su reti o indirizzi diversi.<br>"
                 + "Costo totale e Vendite sono i valori in euro dei movimenti, compresi gli scambi cripto/cripto, che "

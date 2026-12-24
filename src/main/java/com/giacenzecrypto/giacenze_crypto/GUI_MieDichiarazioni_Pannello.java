@@ -189,7 +189,7 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         corpo.Punto("•", "Ogni dichiarazione parte da quella prima: un credito avanzato, una perdita da riportare, gli acconti del bollo.\nPer questo gli anni si completano dal più vecchio, e una risposta può cambiare i numeri degli anni dopo, che lo dicono nell'intestazione.");
         corpo.Punto("•", "Una risposta data non si chiede più, zero compreso.\nUn campo vuoto o Lo decido dopo non scrive niente, e la domanda resta.");
         corpo.Punto("•", "Una risposta data si cambia con Modifica le risposte.\nLe schede Riporti e Versamenti usano gli stessi dati, e una correzione fatta lì vale anche qui.");
-        corpo.Punto("•", "Le schede RT & Analisi P&L e RW/W servono a guardare i numeri in dettaglio e a correggere gli errori.");
+        corpo.Punto("•", "Le schede Plusvalenze (T/RT) e Valori e bollo (W/RW) servono a guardare i numeri in dettaglio e a correggere gli errori.");
         corpo.Punto("•", "Quello che resta da versare conta solo i versamenti scritti nella scheda Versamenti.");
         corpo.Punto("•", "I numeri dei righi e i versamenti ci sono dal " + Principale_Versamenti.ANNO_MINIMO + " al " + Principale_Versamenti.ANNO_MASSIMO
                 + ".\nPer gli altri anni si preparano solo i quadri.");
@@ -429,9 +429,9 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
             case QUADRI -> {
                 if (ci.isEmpty()) break;
                 if (!p.presentata()) prima.add(SezioniUI.Leggero("Ricalcola", "Avvia", "Calcola di nuovo i quadri del " + anno + " e riscrive PDF, Excel e report", () -> Prepara(anno, false)));
-                prima.add(SezioniUI.Leggero("Guarda il T/RT", "Occhio", "Porta alla scheda RT & Analisi P&L, dove si guardano i dettagli e si correggono gli errori",
+                prima.add(SezioniUI.Leggero("Guarda il T/RT", "Occhio", "Porta alla scheda Plusvalenze (T/RT), dove si guardano i dettagli e si correggono gli errori",
                         () -> Calcolo.ApriCalcolo(Dichiarazioni.Famiglia.RT, anno)));
-                prima.add(SezioniUI.Leggero("Guarda il W/RW", "Occhio", "Porta alla scheda RW/W, dove si guardano i dettagli e si correggono gli errori",
+                prima.add(SezioniUI.Leggero("Guarda il W/RW", "Occhio", "Porta alla scheda Valori e bollo (W/RW), dove si guardano i dettagli e si correggono gli errori",
                         () -> Calcolo.ApriCalcolo(Dichiarazioni.Famiglia.RW, anno)));
             }
             case DATI -> {

@@ -73,42 +73,20 @@ public final class Principale_Fallimenti {
         return NomeBreve + ".CREDITO." + Simbolo.replace(";", "").replace(",", "").trim();
     }
 
-    private static final java.util.regex.Pattern DATA_ISO = java.util.regex.Pattern.compile(
-            "(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T]+(\\d{1,2})[:.](\\d{2})(?::\\d{2})?)?");
-    private static final java.util.regex.Pattern DATA_ITALIANA = java.util.regex.Pattern.compile(
-            "(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})(?: +(\\d{1,2})[:.](\\d{2})(?::\\d{2})?)?");
-
     /**
-     * L'istante di una data scritta dall'utente nei dialoghi: {@code aaaa-mm-gg hh:mm} (anche con i secondi o senza
-     * l'ora, che vale mezzanotte) oppure {@code gg/mm/aaaa} con o senza ora. Una data inesistente ({@code 2024-02-30})
-     * non diventa un'altra data.
+     * L'istante di una data scritta dall'utente nei dialoghi, nelle forme di {@link FunzioniDate#DataDigitata(String)}: senza
+     * l'ora vale mezzanotte, e una data inesistente ({@code 30/02/2024}) non diventa un'altra data.
      * @return i millisecondi al minuto, 0 se il testo non è una data valida
      */
     static long IstanteDigitato(String Testo) {
-        if (Testo == null) return 0;
-        String s = Testo.trim();
-        int Anno, Mese, Giorno;
-        String Ora, Minuti;
-        java.util.regex.Matcher m = DATA_ISO.matcher(s);
-        if (m.matches()) {
-            Anno = Integer.parseInt(m.group(1));
-            Mese = Integer.parseInt(m.group(2));
-            Giorno = Integer.parseInt(m.group(3));
-        } else {
-            m = DATA_ITALIANA.matcher(s);
-            if (!m.matches()) return 0;
-            Giorno = Integer.parseInt(m.group(1));
-            Mese = Integer.parseInt(m.group(2));
-            Anno = Integer.parseInt(m.group(3));
-        }
-        Ora = m.group(4) == null ? "0" : m.group(4);
-        Minuti = m.group(5) == null ? "0" : m.group(5);
-        try {
-            java.time.LocalDateTime d = java.time.LocalDateTime.of(Anno, Mese, Giorno, Integer.parseInt(Ora), Integer.parseInt(Minuti));
-            return FunzioniDate.ConvertiDatainLongMinuto(d.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
-        } catch (java.time.DateTimeException ex) {
-            return 0;
-        }
+        java.time.LocalDateTime d = FunzioniDate.DataDigitata(Testo);
+        return d == null ? 0
+                : FunzioniDate.ConvertiDatainLongMinuto(d.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+    }
+
+    /** @return l'istante al minuto come si mostra nei dialoghi, {@code gg/mm/aaaa hh:mm} */
+    static String IstanteItaliano(long Istante) {
+        return FunzioniDate.DataItaliana(FunzioniDate.ConvertiDatadaLongAlSecondo(Istante).substring(0, 16));
     }
 
     /** L'istante della domanda: mezzanotte del giorno indicato ({@code yyyy-MM-dd}). */
@@ -621,12 +599,12 @@ public final class Principale_Fallimenti {
         Tranche T = new Tranche();
         long Istante = IstanteDigitato(Data);
         if (Istante <= 0) {
-            T.Errore = "Scrivi la data del rimborso come aaaa-mm-gg hh:mm (per esempio 2024-01-15 10:00).";
+            T.Errore = "Scrivi la data del rimborso come gg/mm/aaaa hh:mm (per esempio 15/01/2024 10:00).";
             return T;
         }
         //Dopo il blocco, che sta alla mezzanotte della domanda e un secondo dopo
         if (Istante <= IstanteDomanda(P.DataDomanda) + 1000) {
-            T.Errore = "La data del rimborso dev'essere successiva alla data della domanda (" + P.DataDomanda + ").";
+            T.Errore = "La data del rimborso dev'essere successiva alla data della domanda (" + FunzioniDate.DataItaliana(P.DataDomanda) + ").";
             return T;
         }
         //Procedura chiusa: il rimborso si registra lo stesso e la chiusura si rifà dopo (RegistraTranche). Il credito
@@ -635,14 +613,14 @@ public final class Principale_Fallimenti {
         long IstanteResiduo = Istante;
         if (Chiusa != null) {
             IstanteResiduo = Math.min(Istante, FunzioniDate.ConvertiDatainLongMinuto(Chiusa) - 1);
-            T.Avviso = "La procedura è chiusa (" + Chiusa + "): la chiusura viene tolta e rifatta subito dopo questo "
+            T.Avviso = "La procedura è chiusa (" + FunzioniDate.DataItaliana(Chiusa) + "): la chiusura viene tolta e rifatta subito dopo questo "
                     + "rimborso, con quello che resta del credito.";
         }
         //Le tranche vanno in ordine: il residuo di una tranche precedente non vedrebbe quelle successive
         long Precedente = IstanteUltimaTranche(P.Id);
         if (Istante <= Precedente) {
             T.Errore = "Il rimborso dev'essere successivo all'ultimo già registrato ("
-                    + FunzioniDate.ConvertiDatadaLongAlSecondo(Precedente).substring(0, 16) + ").";
+                    + IstanteItaliano(Precedente) + ").";
             return T;
         }
         //A credito esaurito la percentuale non serve: il rimborso non scarica nulla ed è tutto plusvalenza
@@ -1053,18 +1031,18 @@ public final class Principale_Fallimenti {
         Chiusura C = new Chiusura();
         long Istante = IstanteDigitato(Data);
         if (Istante <= 0) {
-            C.Errore = "Scrivi la data della chiusura come aaaa-mm-gg hh:mm.";
+            C.Errore = "Scrivi la data della chiusura come gg/mm/aaaa hh:mm.";
             return C;
         }
         String Chiusa = FallimentiPiattaforme.DataChiusura(P.Id);
         if (Chiusa != null) {
-            C.Errore = "La procedura è già chiusa (" + Chiusa + ").";
+            C.Errore = "La procedura è già chiusa (" + FunzioniDate.DataItaliana(Chiusa) + ").";
             return C;
         }
         long Ultimo = IstanteUltimoMovimento(P.Id);
         if (Istante <= Ultimo) {
             C.Errore = "La chiusura dev'essere successiva all'ultimo movimento della procedura ("
-                    + FunzioniDate.ConvertiDatadaLongAlSecondo(Ultimo).substring(0, 16) + ").";
+                    + IstanteItaliano(Ultimo) + ").";
             return C;
         }
         String Chiave = FallimentiPiattaforme.PREFISSO_CHIAVE + P.Id;

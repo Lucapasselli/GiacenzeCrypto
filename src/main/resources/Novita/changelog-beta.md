@@ -5,6 +5,92 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.01
+
+Questa versione cambia il modo di preparare le dichiarazioni: si parte dalla nuova scheda *Le mie dichiarazioni*, che accompagna anno per anno fino al modello F24. Ci sono anche i riporti delle minusvalenze, le schede dei calcoli rifatte e le date in formato italiano in tutto il programma. È una versione di prova: conviene fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **La dichiarazione si prepara dalla nuova scheda Le mie dichiarazioni**: è la prima scheda di *Dichiarazioni* e ha una sezione per ogni anno, con cinque passi: modello, quadri, dati da completare, documenti e presentazione. *Prepara la dichiarazione* calcola insieme il T/RT e il W/RW, elenca gli errori con il pulsante per correggerli e chiede solo i dati che il programma non può sapere. Le risposte date si riaprono con *Modifica le risposte*.
+
+- **I PDF seguono le risposte fino alla presentazione**: finché non la segni come presentata, di una dichiarazione ce n'è una sola per anno e i suoi PDF si riscrivono da soli quando cambi una risposta. *Segna come presentata* crea un backup e blocca i PDF. Le dichiarazioni archiviate con le versioni precedenti restano come sono.
+
+- **Le due schede dei calcoli solo per i numeri e gli errori**: i pulsanti *Stampa Report PDF* e *Crea Excel con i Dettagli* non ci sono più, e al loro posto c'è *Vai alla dichiarazione*. I PDF e gli Excel di un anno si preparano dal 1° gennaio dell'anno dopo.
+
+- **Schede Plusvalenze (T/RT) e Valori e bollo (W/RW), rinnovate**: sono le schede che si chiamavano *RT & Analisi P&L* e *RW/W*. Si sceglie un anno e un token, o un rigo, e a destra compare il dettaglio. Un errore dice che effetto ha sui numeri e ha il pulsante per correggerlo, e *Solo da sistemare* nasconde il resto. I calcoli non cambiano.
+
+- **Versamenti con il modello F24**: la nuova scheda *Versamenti* mostra per ogni anno il saldo dell'imposta sostitutiva, il saldo e gli acconti del bollo, le scadenze, quanto è già versato e quanto resta. *Prepara l'F24* crea il PDF sul modulo ufficiale, con la maggiorazione dello 0,40% o con la sanzione e gli interessi del ravvedimento se il termine è passato.
+
+- **Riporti delle minusvalenze**: la nuova scheda *Riporti* tiene le perdite dei quattro anni precedenti in due gruppi che non si compensano, le cripto dal 2023 e i redditi finanziari. Propone quanto usare in ogni anno e fino al 2025 calcola i righi del quadro RT fino all'imposta da versare. È un registro informativo e non cambia nessun valore dei quadri.
+
+- **Imposta sostitutiva sui redditi finanziari (derivati), con il modello F24**: per il 2024 e il 2025 la scheda *Riporti* calcola i righi RT52, RT71-RT74, RT15 e il credito di RT111, e porta l'importo nella scheda *Versamenti* con il codice tributo 1100. Non conta RT5, RT14 né la rideterminazione del valore.
+
+- **Eccedenze del bollo e dell'imposta sostitutiva**: le colonne 2 e 3 di RW8 e l'eccedenza di RT45 si scrivono ed entrano nel conto. Il programma propone gli importi dall'anno prima e chiede la parte chiesta a rimborso, che non può sapere.
+
+- **Righi compilati con le risposte nei PDF dei quadri, e quadro RX**: i PDF dei quadri RT, RW, T e W stampano anche i righi dei riporti, dei crediti e del saldo, quando il programma ha tutti i dati. Una pagina in più porta i righi del quadro RX. Una nota dice quali righi sono stampati e perché gli altri no.
+
+- **Dichiarazioni complete o segnate come incomplete**: se manca un dato che serve ai righi, o ci sono movimenti con errori, i PDF hanno la scritta rossa *INCOMPLETA* con l'elenco di quello che manca. Quando completi i dati la scritta sparisce da sola.
+
+- **Riepilogo per la compilazione**: un PDF per anno con tutti i righi che il programma conosce, quadri e modello F24, che dice per ognuno se è calcolato, se vale zero o se manca un dato. C'è una versione per il modello Redditi Persone fisiche e una per il 730.
+
+- **Soglia dei 2.000 euro nel PDF del quadro RT 2023 e 2024**: il PDF stampa il risultato delle cripto solo per la parte oltre i 2.000 euro, come la Circolare 30/E, e lascia vuoti i righi di un anno sotto soglia. Una nota in coda lo spiega. I totali archiviati non cambiano.
+
+- **Quadro T/RT dal 2026**: dal 2026 il quadro ha due sezioni, una al 33% e una al 26%, e il programma ha i moduli fino al 2025. Ad anno finito il rigo del 2026 non si può stampare né archiviare, così i valori non finiscono sul modulo sbagliato. Il calcolo nella tabella resta disponibile.
+
+- **PDF dei quadri T e RT con la stessa veste dei quadri W e RW**: hanno ora la copertina, l'intestazione e il piede su ogni pagina, il modulo compilato e poi le note, nello stesso ordine degli altri quadri.
+
+- **Note di compilazione dei quadri aggiornate**: le note stampate nei PDF spiegano come leggere una casella compilata e una vuota, al posto di dire di inserire a mano righi che ora il programma compila. Corrette anche due note del modello 730.
+
+- **Report in HTML per ogni dichiarazione**: insieme ai PDF e all'Excel, ogni dichiarazione ha un file HTML che si apre con qualsiasi browser, senza internet, con ricerca, filtri e somme. Non contiene nome, codice fiscale o dati anagrafici. Per le dichiarazioni già archiviate lo crea il pulsante *Apri report* dell'archivio.
+
+- **Lotti per cessione nell'Excel del quadro RT**: un nuovo foglio mette accanto a ogni vendita i lotti tolti dalla pila LIFO, con tre controlli e un esito. È un riscontro informativo e non cambia nessun valore.
+
+- **Spiegazione dei righi e dei codici tributo**: accanto agli importi un'icona *Info* spiega che cosa contiene il rigo, da dove viene e dove va, con i nomi del modulo di quell'anno.
+
+- **Guida ai righi, ai crediti e al modello F24**: un nuovo manuale spiega prima i concetti (debito, credito, compensazione, saldo e acconti) e poi come gestirli nel programma, con nove casi a numeri inventati e le differenze per chi presenta il 730.
+
+- **Copertura per rapporto dei giustificativi**: nella scheda *Giustificativi acquisti* un pulsante mostra, per ogni conto, quali giorni dell'anno hanno un estratto e quali no.
+
+- **Raccordo di un estratto ai movimenti già importati**: in *Gestione Documentale* il pulsante *Raccorda un estratto* collega un file CSV ai movimenti che l'archivio ha già, senza reimportare niente e senza cambiare nessun calcolo.
+
+- **Estratto conto della carta OKX**: la nuova voce della finestra *Importazioni* legge l'estratto mensile in PDF della carta OKX e corregge le spese già scaricate dal wallet su X Layer con l'importo in euro addebitato, scrivendo esercente e spread nelle note. Niente si scrive prima della conferma nell'anteprima.
+
+- **Classificazione depositi e prelievi, scheda rinnovata**: a sinistra c'è l'elenco, a destra il movimento selezionato con le azioni. L'elenco segnala una *Controparte probabile* quando nell'archivio c'è un movimento opposto simile entro 24 ore: è solo un'indicazione e non classifica niente.
+
+- **Plusvalenze per aliquota, dialogo rinnovato**: quattro schede con i totali, guadagni e perdite separati, ricerca, filtri e somme nella tabella dei movimenti.
+
+- **Date in formato italiano nelle tabelle**: le date si leggono come 23/12/2026. La ricerca le trova scritte in tutte e due le forme, l'ordine delle righe e i dati salvati non cambiano.
+
+- **Date in formato italiano nei campi**: lo stesso vale per i selettori di data e i campi scritti a mano, dove si può usare anche l'anno di due cifre.
+
+- **Date in formato italiano nei testi**: messaggi, avvisi, finestre di dettaglio, resoconti e testi dei PDF scrivono le date allo stesso modo.
+
+- **Date vere negli Excel**: negli Excel le date sono celle data e non più testo, quindi si ordinano e si filtrano per anno o per mese. Chi rielabora questi file con un altro programma trova un tipo di cella diverso da prima.
+
+**Correzione di bug**
+
+- **Maschera del movimento, barra di scorrimento orizzontale**: aprendo un movimento in modifica poteva comparire una barra di scorrimento verso destra. Ora la finestra si apre un po' più larga, cresce se il wallet o il token hanno un nome lungo e non supera mai lo schermo.
+
+- **Finestra dei prezzi, attesa che restava aperta**: la finestrella «Attendi scaricamento dei prezzi» restava aperta finché non si chiudeva quella dei prezzi. Ora si chiude appena i prezzi sono pronti.
+
+- **Anno scritto con due cifre**: scrivendo 01/02/25 nella data di un movimento il programma leggeva l'anno 25 invece del 2025.
+
+- **Dichiarazioni e prezzi dalle pool DEX, avviso falso**: con i prezzi dalle pool DEX attivi, l'avviso *Valori diversi dalla dichiarazione definitiva* poteva comparire anche a numeri identici.
+
+- **Archivio dichiarazioni, pulsante Continuità**: il confronto fra due anni si fermava dicendo che le opzioni erano diverse anche quando non ne avevi cambiata nessuna. Ora il confronto si fa, e se i valori non coincidono la finestra indica i possibili motivi.
+
+- **Quadro W/RW, correzione delle righe senza prezzo**: *Correggi Errore* su una riga senza valore iniziale o finale non faceva niente. Ora apre la scelta del prezzo che manca.
+
+- **Quadro W/RW, anno di partenza**: la scheda si apriva sul 2017. Ora parte dall'ultimo anno chiuso.
+
+- **Lotti LIFO delle rimanenze, somme sbagliate**: sotto i titoli delle colonne potevano restare le somme del token guardato prima.
+
+- **Dettaglio del quadro W/RW, avvisi dei token SCAM**: l'avviso mostrava anche i codici di formattazione del testo.
+
+- **Dettaglio del quadro W/RW, pulsante per i token SCAM**: *Rimuovi da SCAM* restava spento. Ora si accende e porta in *Giacenze a Data* sul token e sul gruppo wallet della riga.
+
+- **OKX, premi accreditati sul conto Funding**: i movimenti *Rewards* scaricati dall'API finivano fra gli sconosciuti. Ora entrano come ricompense. La correzione arriva con la configurazione di importazione, quindi anche alle versioni già installate.
+
 ## Versione 1.0.66.16
 
 Questa versione aggiunge la scheda per collegare ai depositi e agli acquisti i documenti che ne provano la spesa. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.

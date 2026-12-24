@@ -42,7 +42,7 @@ public class GUI_GiroMovimento extends JDialog {
         StringBuilder t = new StringBuilder();
         t.append(g.voci.size() <= 1 ? "Nessun altro movimento legato a quello scelto"
                 : (g.voci.size() - 1) + (g.voci.size() == 2 ? " movimento legato" : " movimenti legati") + " a quello scelto")
-                .append(scelto == null ? "" : " (" + FunzioniDate.DataOraAlSecondo(scelto) + ", " + scelto[5] + ")").append(".\n");
+                .append(scelto == null ? "" : " (" + FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(scelto)) + ", " + scelto[5] + ")").append(".\n");
         if (!g.contratto.isEmpty()) t.append("Contratto: ").append(g.contratto).append(".\n");
         t.append("Sono nel giro i movimenti della stessa operazione, quelli della stessa posizione su un contratto derivato (da quando i contratti "
                 + "aperti passano da zero a quando tornano a zero, con margine, profitti, commissioni e funding) e quelli collegati dalla "
@@ -84,7 +84,7 @@ public class GUI_GiroMovimento extends JDialog {
             public String getToolTipText(java.awt.event.MouseEvent e) {
                 int r = rowAtPoint(e.getPoint());
                 if (r < 0) return null;
-                return (String) getModel().getValueAt(convertRowIndexToModel(r), 1);
+                return FunzioniDate.DataItaliana((String) getModel().getValueAt(convertRowIndexToModel(r), 1));
             }
         };
         tabella.setAutoCreateRowSorter(true);

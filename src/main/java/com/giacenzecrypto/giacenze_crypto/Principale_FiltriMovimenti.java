@@ -600,7 +600,7 @@ public class Principale_FiltriMovimenti {
     /** @return i valori separati da virgola, o i primi {@link #VALORI_MAX_MOSTRATI} più "(+n)"; vuoto diventa "(vuoto)" */
     static String ElencaValori(java.util.List<String> valori) {
         java.util.List<String> v = new java.util.ArrayList<>();
-        for (String x : valori) v.add(x == null || x.isEmpty() ? "(vuoto)" : x);
+        for (String x : valori) v.add(x == null || x.isEmpty() ? "(vuoto)" : FunzioniDate.DataItaliana(x));
         if (v.size() <= VALORI_MAX_MOSTRATI) return String.join(", ", v);
         return String.join(", ", v.subList(0, VALORI_MAX_MOSTRATI)) + "  (+" + (v.size() - VALORI_MAX_MOSTRATI) + ")";
     }

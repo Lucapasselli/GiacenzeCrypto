@@ -40,10 +40,9 @@ final class Principale_DepositiPrelievi_Vista {
         return campo5 != null && campo5.toUpperCase(Locale.ROOT).endsWith(" NFT") ? nome + " NFT" : nome;
     }
 
-    /** La data nell'ordine italiano ({@code 12/03/2025 14:02:31}); un testo che non comincia con una data resta com'è. */
+    /** La data nell'ordine italiano ({@code 12/03/2025 14:02:31}); un testo che non è una data resta com'è. */
     static String DataItaliana(String data) {
-        if (data == null || !data.matches("\\d{4}-\\d{2}-\\d{2}.*")) return data == null ? "" : data;
-        return data.substring(8, 10) + "/" + data.substring(5, 7) + "/" + data.substring(0, 4) + data.substring(10);
+        return data == null ? "" : FunzioniDate.DataItaliana(data);
     }
 
     /** Un wallet on-chain ({@code 0x… (ETH)}) con l'indirizzo accorciato al centro, un exchange com'è. */

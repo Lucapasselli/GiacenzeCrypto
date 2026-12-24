@@ -7,6 +7,8 @@ var ridisegni=[];
 function dimensione(){return inStampa?1000000000:PAGINA;}
 function el(tag,cls,testo){var e=document.createElement(tag);if(cls)e.className=cls;if(testo!==undefined)e.textContent=testo;return e;}
 function numero(s){if(s===null||s===undefined||s==="")return null;var n=parseFloat(String(s).replace(/\./g,"").replace(",","."));return isNaN(n)?null:n;}
+/* Le date arrivano come 23/12/2026: per ordinarle e per chi le cerca come 2026-12-23 si leggono dall'anno */
+function chiave(s){return s.replace(/^(\d\d)\/(\d\d)\/(\d{4})/,"$3-$2-$1");}
 function euro(c){return (c/100).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function costruisci(t,radice){
   var righe=t.righe,col=t.colonne,dett=t.dettagli||{};
@@ -42,7 +44,7 @@ function costruisci(t,radice){
       for(var f in stato.filtri){if(r[f]!==stato.filtri[f]){ok=false;break;}}
       if(ok&&stato.cerca){
         var tro=false;
-        for(var j=0;j<r.length;j++){if(r[j].toLowerCase().indexOf(stato.cerca)>=0){tro=true;break;}}
+        for(var j=0;j<r.length;j++){if(r[j].toLowerCase().indexOf(stato.cerca)>=0||chiave(r[j]).indexOf(stato.cerca)>=0){tro=true;break;}}
         ok=tro;
       }
       if(ok)out.push(k);
@@ -53,7 +55,7 @@ function costruisci(t,radice){
         var x=righe[a][c],y=righe[b][c],r;
         if(num){var nx=numero(x),ny=numero(y);
           if(nx===null&&ny===null)r=0;else if(nx===null)return 1;else if(ny===null)return -1;else r=nx-ny;}
-        else r=x<y?-1:x>y?1:0;
+        else{x=chiave(x);y=chiave(y);r=x<y?-1:x>y?1:0;}
         return r===0?a-b:r*vs;
       });
     }

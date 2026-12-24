@@ -67,11 +67,14 @@ public class Tabelle {
      * dell'interfaccia non disegna ({@link FontApplicazione#PerTesto}). Si aggancia a {@code setValue}, che
      * {@link DefaultTableCellRenderer} chiama dopo aver impostato il font della tabella: un {@code deriveFont} fatto dopo
      * dal renderer (il grassetto) conserva il ripiego. Resta un {@link DefaultTableCellRenderer}, per chi lo converte.
+     *
+     * <p>Nello stesso punto le date si disegnano in formato italiano, anche in mezzo a un testo ({@link FunzioniDate#DataItaliana}). Il
+     * model resta ISO: ordinamento, filtri e chi rilegge le celle lavorano su quello.
      */
     public static class CellaConRipiegoFont extends DefaultTableCellRenderer {
         @Override
         protected void setValue(Object value) {
-            super.setValue(value);
+            super.setValue(value instanceof String s ? FunzioniDate.DataItaliana(s) : value);
             java.awt.Font f = getFont();
             java.awt.Font r = FontApplicazione.PerTesto(f, getText());
             if (r != f) setFont(r);
@@ -1081,7 +1084,7 @@ public static JTable ColoraTabellaSemplice(final JTable table) {
                             text = stripHtml(text);
                         }
 
-                        sb.append(text);
+                        sb.append(FunzioniDate.DataItaliana(text));
 
                         if (cIdx < cols.length - 1) {
                             sb.append('\t'); // separatore colonne
@@ -1104,6 +1107,58 @@ public static JTable ColoraTabellaSemplice(final JTable table) {
 
     }
     
+    /**
+     * Completa una tabella che usa ancora il disegno e la copia di Swing, così le date si vedono e si copiano in formato italiano
+     * come nelle altre. Un renderer o un gestore di copia messi apposta non si toccano. La chiamano {@link #Tabelle_InizializzaHeader}
+     * e {@link #Tabelle_ApplicaHeaderBoldCentrato}, quindi a mano serve solo per una tabella che non usa nessuna delle due.
+     * @param table la tabella
+     */
+    static void PreparaDate(JTable table) {
+        if (table.getDefaultRenderer(Object.class) instanceof javax.swing.plaf.UIResource) {
+            table.setDefaultRenderer(Object.class, new CellaConRipiegoFont());
+        }
+        if (table.getTransferHandler() instanceof javax.swing.plaf.UIResource) {
+            table.setTransferHandler(new CopiaDateItaliane());
+            //Come fa Swing col suo gestore: senza, la tabella intercetterebbe i file trascinati sulla finestra
+            if (table.getDropTarget() instanceof javax.swing.plaf.UIResource) table.setDropTarget(null);
+        }
+    }
+
+    /**
+     * La copia di Swing (testo con tabulazioni e tabella HTML) con le date come si vedono. La fa Swing stesso, su una tabella
+     * provvisoria con le sole celle selezionate: i formati negli appunti restano identici a prima.
+     */
+    private static final class CopiaDateItaliane extends TransferHandler {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public int getSourceActions(JComponent c) {
+            return COPY;
+        }
+
+        @Override
+        protected Transferable createTransferable(JComponent c) {
+            JTable t = (JTable) c;
+            if (!t.getRowSelectionAllowed() && !t.getColumnSelectionAllowed()) return null;
+            int[] righe = t.getRowSelectionAllowed() ? t.getSelectedRows() : java.util.stream.IntStream.range(0, t.getRowCount()).toArray();
+            int[] colonne = t.getColumnSelectionAllowed() ? t.getSelectedColumns()
+                    : java.util.stream.IntStream.range(0, t.getColumnCount()).toArray();
+            if (righe.length == 0 || colonne.length == 0) return null;
+            Object[][] celle = new Object[righe.length][colonne.length];
+            for (int r = 0; r < righe.length; r++) {
+                for (int k = 0; k < colonne.length; k++) {
+                    Object v = t.getValueAt(righe[r], colonne[k]);
+                    celle[r][k] = v instanceof String s ? FunzioniDate.DataItaliana(s) : v;
+                }
+            }
+            JTable provvisoria = new JTable(new DefaultTableModel(celle, new Object[colonne.length]));
+            provvisoria.selectAll();
+            java.awt.datatransfer.Clipboard appunti = new java.awt.datatransfer.Clipboard("copia");
+            provvisoria.getTransferHandler().exportToClipboard(provvisoria, appunti, COPY);
+            return appunti.getContents(null);
+        }
+    }
+
     private static String stripHtml(String html) {
     if (html == null) return "";
 
@@ -2209,6 +2264,7 @@ private static void processNode(Node node, StringBuilder sb) {
     Icon filterIco = new ImageIcon(scaledImag);
     Map<Integer, RowFilter<DefaultTableModel, Integer>> activeFilters = tableFilters.computeIfAbsent(table, k -> new HashMap<>());
     table.getTableHeader().setDefaultRenderer(Tabelle.Tabelle_creaNuovoHeaderRenderer(table, activeFilters, filterIco));
+    PreparaDate(table);
 }
 
 /**
@@ -2217,6 +2273,7 @@ private static void processNode(Node node, StringBuilder sb) {
  * @param table la tabella su cui applicare il renderer
  */
 public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
+    PreparaDate(table);
     TableCellRenderer defaultRenderer = table.getTableHeader().getDefaultRenderer();
     table.getTableHeader().setDefaultRenderer((tbl, value, isSelected, hasFocus, row, col) -> {
         JLabel label = (JLabel) defaultRenderer.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, col);
@@ -2243,6 +2300,7 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
     if (globalFilterText != null && !globalFilterText.isEmpty()) {
         //Una tabella con colonne di servizio nascoste (chiave, ID) dichiara in quali colonne del model si cerca
         final int[] colonneRicerca = table.getClientProperty(PROP_COLONNE_RICERCA) instanceof int[] cr ? cr : null;
+        final String cercato = globalFilterText.toLowerCase();
         RowFilter<DefaultTableModel, Integer> globalFilter = new RowFilter<>() {
             /** @return {@code true} se una qualsiasi colonna della riga (o delle sole colonne di ricerca) contiene (case-insensitive) il testo del filtro globale */
             @Override
@@ -2251,9 +2309,12 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
                 for (int k = 0; k < n; k++) {
                     int i = colonneRicerca == null ? k : colonneRicerca[k];
                     Object value = entry.getValue(i);
-                    if (value != null && value.toString().toLowerCase().contains(globalFilterText.toLowerCase())) {
-                        return true;
-                    }
+                    if (value == null) continue;
+                    String testo = value.toString();
+                    if (testo.toLowerCase().contains(cercato)) return true;
+                    //Una data si trova sia com'è nel model (2026-12-23) sia come si vede (23/12/2026)
+                    String mostrato = FunzioniDate.DataItaliana(testo);
+                    if (mostrato != testo && mostrato.contains(cercato)) return true;
                 }
                 return false;
             }
@@ -2404,9 +2465,11 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
     }
 
     @SuppressWarnings("unchecked")
-    private static java.util.function.Function<String, String> EtichettaFiltroColonna(JTable table, int modelCol) {
+    static java.util.function.Function<String, String> EtichettaFiltroColonna(JTable table, int modelCol) {
         Object m = table.getClientProperty(PROP_ETICHETTE_FILTRO);
-        return m == null ? null : ((Map<Integer, java.util.function.Function<String, String>>) m).get(modelCol);
+        java.util.function.Function<String, String> e = m == null ? null
+                : ((Map<Integer, java.util.function.Function<String, String>>) m).get(modelCol);
+        return e == null ? FunzioniDate::DataItaliana : e;
     }
 
     /**
@@ -2656,7 +2719,7 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
                 boolean hasFocus, int row, int column) {
             setFont(table.getFont());
-            setText(value == null ? "" : value.toString());
+            setText(value == null ? "" : FunzioniDate.DataItaliana(value.toString()));
             // Stesso motivo a righe alternate / colore di selezione delle altre colonne
             // (vedi Tabelle.ColoraTabellaSemplice), così la colonna non stona.
             if (table.isCellSelected(row, column)) {

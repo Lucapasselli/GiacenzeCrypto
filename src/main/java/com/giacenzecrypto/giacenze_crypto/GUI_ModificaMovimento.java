@@ -165,14 +165,21 @@ private static final long serialVersionUID = 9L;
         {"Altro", "Modifica", null, null}};
     /** La larghezza del pannello delle avanzate, a destra. */
     private static final int LARGHEZZA_AVANZATE = 330;
+    /** La larghezza con cui si apre: basta a un movimento normale, un wallet con l'indirizzo o un token dal nome lungo la fanno crescere. */
+    private static final int LARGHEZZA_APERTURA = 940;
 
     /** Le dimensioni della maschera che l'utente ha scelto, senza la parte avanzata (opzioni della sessione, come la finestra principale). */
     private static final String OPZIONE_LARGHEZZA = "Maschera_Movimento_Larghezza";
     private static final String OPZIONE_ALTEZZA = "Maschera_Movimento_Altezza";
     /** L'ultima dimensione data dal codice: se la finestra ne ha un'altra, l'ha cambiata l'utente. */
     private java.awt.Dimension dimensioneImpostata = new java.awt.Dimension();
+    /** La stessa misura senza i bordi della finestra (vedi {@link #RidimensionataDallUtente()}). */
+    private java.awt.Dimension internaImpostata = new java.awt.Dimension();
     /** C'è una dimensione salvata, o l'utente ha già ridimensionato la finestra: il codice non la cambia più da solo. */
     private boolean dimensioneScelta = false;
+    /** Di quanto l'apertura delle avanzate ha allargato la finestra: meno di {@link #LARGHEZZA_AVANZATE} se lo schermo non bastava, zero se sono chiuse. */
+    private int allargataDi = 0;
+    private javax.swing.JScrollPane Scorrimento;
     private static final int OP_DEPOSITO = 3;
     private static final int OP_PRELIEVO = 4;
     private static final int OP_ALTRO = 5;
@@ -216,19 +223,24 @@ private static final long serialVersionUID = 9L;
             MascheraUI.Larghezza(MascheraUI.Campo("Ora", Ora_ComboBox), 66),
             MascheraUI.Larghezza(MascheraUI.Campo("Minuti", Minuto_ComboBox), 66),
             MascheraUI.Larghezza(MascheraUI.Campo("Secondi", Secondo_ComboBox), 66),
-            MascheraUI.Campo("Exchange / Wallet", Wallet_ComboBox),
-            MascheraUI.Campo("Dettagli wallet", WalletDettaglio_ComboBox)}, new double[]{0, 0, 0, 0, 1, 1});
+            //Il wallet può essere un indirizzo intero: quando lo spazio non basta ne prende il doppio dei dettagli
+            MascheraUI.CampoElenco("Exchange / Wallet", Wallet_ComboBox, 160, 420),
+            MascheraUI.CampoElenco("Dettagli wallet", WalletDettaglio_ComboBox, 110, 260)}, new double[]{0, 0, 0, 0, 2, 1});
+        //Il campo si è appena segnato la larghezza della nuova voce: la finestra la segue subito dopo
+        for (JComboBox<String> c : List.of(Wallet_ComboBox, WalletDettaglio_ComboBox)) {
+            c.addItemListener(e -> javax.swing.SwingUtilities.invokeLater(this::AdattaDimensioni));
+        }
 
         // ── Esce e entra ────────────────────────────────────────────────────────────────────
         Uscita_Scheda = MascheraUI.Scheda("Esce", MascheraUI.Colonna(8,
                 MascheraUI.Riga(8, new javax.swing.JComponent[]{
                     MascheraUI.Larghezza(MascheraUI.Campo("Tipo", MonetaUscitaTipo_ComboBox), 110),
-                    MascheraUI.Campo("Moneta", MonetaUscita_ComboBox)}, new double[]{0, 1}),
+                    MascheraUI.CampoElenco("Moneta", MonetaUscita_ComboBox, 120, 300)}, new double[]{0, 1}),
                 MascheraUI.Campo("Quantità", MonetaUscitaQuantita_TextField)), null);
         Entrata_Scheda = MascheraUI.Scheda("Entra", MascheraUI.Colonna(8,
                 MascheraUI.Riga(8, new javax.swing.JComponent[]{
                     MascheraUI.Larghezza(MascheraUI.Campo("Tipo", MonetaEntrataTipo_ComboBox), 110),
-                    MascheraUI.Campo("Moneta", MonetaEntrata_ComboBox)}, new double[]{0, 1}),
+                    MascheraUI.CampoElenco("Moneta", MonetaEntrata_ComboBox, 120, 300)}, new double[]{0, 1}),
                 MascheraUI.Campo("Quantità", MonetaEntrataQuantita_TextField)), null);
         Freccia_Pannello = new javax.swing.JPanel(new java.awt.GridBagLayout());
         Freccia_Pannello.setOpaque(false);
@@ -272,7 +284,7 @@ private static final long serialVersionUID = 9L;
         // ── Commissioni ─────────────────────────────────────────────────────────────────────
         Commissioni_Pannello = new GUI_CommissioniManuali(this::MoneteDelTipo, this::CommissionePredefinita, this::PrezzoCommissione, () -> {
             EvidenziaProblemi();
-            AdattaAltezza();
+            AdattaDimensioni();
         });
         javax.swing.JPanel azioniCommissioni = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
         azioniCommissioni.setOpaque(false);
@@ -333,11 +345,18 @@ private static final long serialVersionUID = 9L;
                 Riepilogo_Label);
         corpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 10, 18));
         //In alto, a un'altezza sua: se la finestra è più alta del contenuto lo spazio avanza in fondo e non fra le schede
-        javax.swing.JPanel ancorato = new javax.swing.JPanel(new java.awt.BorderLayout());
+        //In larghezza segue la finestra: se è più stretta del contenuto (schermo piccolo, misura scelta dall'utente, barra verticale) si
+        //stringono i campi e non compare la barra orizzontale. Sotto la larghezza minima del contenuto, invece, si scorre
+        javax.swing.JPanel ancorato = new SchedaUI.Colonna() {
+            @Override
+            public boolean getScrollableTracksViewportWidth() {
+                return getParent() == null || getParent().getWidth() >= getMinimumSize().width;
+            }
+        };
+        ancorato.setOpaque(true);
         ancorato.add(corpo, java.awt.BorderLayout.NORTH);
-        javax.swing.JScrollPane scorrimento = new javax.swing.JScrollPane(ancorato);
-        scorrimento.setBorder(null);
-        scorrimento.getVerticalScrollBar().setUnitIncrement(16);
+        Scorrimento = new javax.swing.JScrollPane(ancorato);
+        Scorrimento.setBorder(null);
 
         // ── I pulsanti, sempre visibili in fondo ────────────────────────────────────────────
         Bottone_Ok.setText("Salva");
@@ -381,22 +400,22 @@ private static final long serialVersionUID = 9L;
         //Il pannello generato (un GroupLayout) va svuotato prima di cambiare gestore: i suoi vincoli non reggono altri componenti
         getContentPane().removeAll();
         getContentPane().setLayout(new java.awt.BorderLayout());
-        getContentPane().add(scorrimento, java.awt.BorderLayout.CENTER);
+        getContentPane().add(Scorrimento, java.awt.BorderLayout.CENTER);
         getContentPane().add(Avanzate_Pannello, java.awt.BorderLayout.EAST);
         getContentPane().add(piede, java.awt.BorderLayout.SOUTH);
         setMinimumSize(new java.awt.Dimension(720, 420));
         pack();
         //Mai più grande dello schermo: i pulsanti in fondo devono restare raggiungibili, il resto scorre
         java.awt.Rectangle schermo = AreaUtile();
-        ImpostaDimensioni(Math.min(Math.max(getWidth(), 800), schermo.width), Math.min(getHeight(), schermo.height));
+        ImpostaDimensioni(Math.min(Math.max(getWidth(), LARGHEZZA_APERTURA), schermo.width), Math.min(getHeight(), schermo.height));
         RipristinaDimensioniSalvate();
-        AdattaAltezza();
+        AdattaDimensioni();
         //Quando i contenuti crescono (un tipo di operazione scelto, una commissione, un messaggio in più) la finestra li segue,
         //se l'utente non ha scelto una dimensione sua
         corpo.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
-                javax.swing.SwingUtilities.invokeLater(() -> AdattaAltezza());
+                javax.swing.SwingUtilities.invokeLater(() -> AdattaDimensioni());
             }
         });
     }
@@ -431,6 +450,13 @@ private static final long serialVersionUID = 9L;
     /** L'area dello schermo su cui sta la finestra, senza barre e pannelli di sistema. */
     private java.awt.Rectangle AreaUtile() {
         java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
+        //Prima di aprirsi la finestra risulta sempre sullo schermo principale: conta quello dove è stata messa
+        if (!isShowing()) {
+            java.awt.Point centro = new java.awt.Point(getX() + getWidth() / 2, getY() + getHeight() / 2);
+            for (java.awt.GraphicsDevice d : java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) {
+                if (d.getDefaultConfiguration().getBounds().contains(centro)) gc = d.getDefaultConfiguration();
+            }
+        }
         if (gc == null) gc = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
         java.awt.Rectangle b = gc.getBounds();
         java.awt.Insets i = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc);
@@ -441,14 +467,26 @@ private static final long serialVersionUID = 9L;
     private void ImpostaDimensioni(int larghezza, int altezza) {
         if (dimensioneImpostata.width > 0 && RidimensionataDallUtente()) dimensioneScelta = true;
         setSize(larghezza, altezza);
-        dimensioneImpostata = new java.awt.Dimension(getWidth(), getHeight());
+        dimensioneImpostata = getSize();
+        internaImpostata = DimensioneInterna();
     }
 
-    /** La finestra ha una dimensione diversa dall'ultima data dal codice (qualche pixel di tolleranza per il gestore delle finestre). */
+    /** La finestra senza i suoi bordi. */
+    private java.awt.Dimension DimensioneInterna() {
+        java.awt.Insets i = getInsets();
+        return new java.awt.Dimension(getWidth() - i.left - i.right, getHeight() - i.top - i.bottom);
+    }
+
+    /**
+     * L'utente ha cambiato la dimensione data dal codice (qualche pixel di tolleranza per il gestore delle finestre). Devono essere cambiate sia
+     * la misura esterna sia quella interna: appena la finestra si apre lo spessore dei bordi, che Java aveva solo stimato, viene corretto, e una
+     * delle due cambia senza che nessuno l'abbia toccata.
+     */
     private boolean RidimensionataDallUtente() {
-        if (dimensioneImpostata.width == 0) return dimensioneScelta;
-        return dimensioneScelta
-                || Math.abs(getWidth() - dimensioneImpostata.width) > 3 || Math.abs(getHeight() - dimensioneImpostata.height) > 3;
+        if (dimensioneScelta || dimensioneImpostata.width == 0) return dimensioneScelta;
+        java.awt.Dimension interna = DimensioneInterna();
+        return (Math.abs(getWidth() - dimensioneImpostata.width) > 3 && Math.abs(interna.width - internaImpostata.width) > 3)
+                || (Math.abs(getHeight() - dimensioneImpostata.height) > 3 && Math.abs(interna.height - internaImpostata.height) > 3);
     }
 
     /** Se l'utente aveva ridimensionato la maschera in una sessione precedente, riparte da quella misura (mai oltre lo schermo). */
@@ -471,12 +509,28 @@ private static final long serialVersionUID = 9L;
     private void SalvaDimensioni() {
         if (!isShowing() || !RidimensionataDallUtente()) return;
         try {
-            int larghezza = getWidth() - (Avanzate_Pannello.isVisible() ? LARGHEZZA_AVANZATE : 0);
+            int larghezza = getWidth() - allargataDi;
             DatabaseH2.Opzioni_Scrivi(OPZIONE_LARGHEZZA, String.valueOf(larghezza));
             DatabaseH2.Opzioni_Scrivi(OPZIONE_ALTEZZA, String.valueOf(getHeight()));
         } catch (RuntimeException ex) {
             //Nessun database aperto (prove): niente da ricordare
         }
+    }
+
+    /**
+     * Prima di aprirsi rientra nello schermo dove è stata messa, che può essere più piccolo del principale: la posizione la dà chi la apre
+     * (a volte quella di un'altra finestra), quando la larghezza non è ancora nota.
+     */
+    @Override
+    public void setVisible(boolean visibile) {
+        if (visibile && !isShowing()) {
+            java.awt.Rectangle schermo = AreaUtile();
+            if (getWidth() > schermo.width || getHeight() > schermo.height) {
+                ImpostaDimensioni(Math.min(getWidth(), schermo.width), Math.min(getHeight(), schermo.height));
+            }
+            RientraNelloSchermo();
+        }
+        super.setVisible(visibile);
     }
 
     @Override
@@ -494,14 +548,20 @@ private static final long serialVersionUID = 9L;
     }
 
     /**
-     * Porta l'altezza della finestra a quella che serve ai contenuti, ma mai oltre lo schermo e mai più bassa di com'è. Non fa niente
-     * se la misura l'ha scelta l'utente (ridimensionando la finestra ora o in una sessione precedente).
+     * Porta la finestra alla misura che serve ai contenuti, ma mai oltre lo schermo e mai più piccola di com'è. Va chiamato anche dopo aver
+     * riempito i campi da un movimento: la misura di apertura è quella della maschera vuota. Non fa niente se la misura l'ha scelta
+     * l'utente (ridimensionando la finestra ora o in una sessione precedente).
      */
-    private void AdattaAltezza() {
+    private void AdattaDimensioni() {
         if (RidimensionataDallUtente()) return;
-        int voluta = Math.min(getPreferredSize().height, AreaUtile().height);
-        if (voluta > getHeight()) {
-            ImpostaDimensioni(getWidth(), voluta);
+        java.awt.Rectangle schermo = AreaUtile();
+        java.awt.Dimension serve = getPreferredSize();
+        //Se l'altezza non basta compare la barra verticale, che si prende un pezzo della larghezza
+        int barra = serve.height > schermo.height ? Scorrimento.getVerticalScrollBar().getPreferredSize().width : 0;
+        int larghezza = Math.max(getWidth(), Math.min(serve.width + barra, schermo.width));
+        int altezza = Math.max(getHeight(), Math.min(serve.height, schermo.height));
+        if (larghezza > getWidth() || altezza > getHeight()) {
+            ImpostaDimensioni(larghezza, altezza);
             if (isShowing()) RientraNelloSchermo();
         }
     }
@@ -577,8 +637,12 @@ private static final long serialVersionUID = 9L;
         //Il pannello sta a destra: la finestra si allarga di quanto occupa, e si restringe quando si chiude
         if (aperta != eraAperta) {
             java.awt.Rectangle schermo = AreaUtile();
-            int nuova = getWidth() + (aperta ? LARGHEZZA_AVANZATE : -LARGHEZZA_AVANZATE);
-            ImpostaDimensioni(Math.max(getMinimumSize().width, Math.min(nuova, schermo.width)), getHeight());
+            int attuale = getWidth();
+            int nuova = Math.max(getMinimumSize().width,
+                    aperta ? Math.min(attuale + LARGHEZZA_AVANZATE, schermo.width) : attuale - allargataDi);
+            allargataDi = aperta ? nuova - attuale : 0;
+            ImpostaDimensioni(nuova, getHeight());
+            AdattaDimensioni();
             if (isShowing()) RientraNelloSchermo();
             revalidate();
         }
@@ -704,7 +768,7 @@ private static final long serialVersionUID = 9L;
 
         ID_Label = new javax.swing.JLabel();
         Data_Label = new javax.swing.JLabel();
-        Data_Datachooser = new com.toedter.calendar.JDateChooser();
+        Data_Datachooser = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         Ora_Label = new javax.swing.JLabel();
         Ora_ComboBox = new javax.swing.JComboBox<>();
         Minuto_Label = new javax.swing.JLabel();
@@ -1473,7 +1537,7 @@ private static final long serialVersionUID = 9L;
                 if (IP.Moneta!=null)P_TextMoneta.setText(IP.Moneta);
                 if (IP.Fonte!=null)P_TextFonte.setText(IP.Fonte);
                 if (IP.prezzoUnitario!=null)this.P_TextPU.setText(IP.prezzoUnitario.toPlainString());
-                if (IP.timestamp!=0)P_TextTimeFonte.setText(IP.RitornaStringData());
+                if (IP.timestamp!=0)P_TextTimeFonte.setText(FunzioniDate.DataItaliana(IP.RitornaStringData()));
             }
 //            TipoMovimentoAM=riga[22];
             //System.out.println(riga[22]);
@@ -1530,6 +1594,7 @@ private static final long serialVersionUID = 9L;
             
             SincronizzaTipoOperazione();
             EvidenziaProblemi();
+            AdattaDimensioni();
         } catch (ParseException ex) {
             Logger.getLogger(GUI_ModificaMovimento.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -1553,6 +1618,7 @@ private static final long serialVersionUID = 9L;
             this.Secondo_ComboBox.setSelectedItem(DataOraMinutiSecondo.substring(12,14));
             this.Wallet_ComboBox.setSelectedItem(riga[3]);
             this.WalletDettaglio_ComboBox.setSelectedItem(riga[4]);           
+            AdattaDimensioni();
            // EvidenziaProblemi();
         } catch (ParseException ex) {
             Logger.getLogger(GUI_ModificaMovimento.class.getName()).log(Level.SEVERE, null, ex);
@@ -1590,6 +1656,7 @@ private static final long serialVersionUID = 9L;
             this.ValoreTransazione_TextField.setText(riga[15]);
             SincronizzaTipoOperazione();
             ApriAvanzateSeServono();
+            AdattaDimensioni();
            // EvidenziaProblemi();
         } catch (ParseException ex) {
             Logger.getLogger(GUI_ModificaMovimento.class.getName()).log(Level.SEVERE, null, ex);
@@ -1705,7 +1772,7 @@ private static final long serialVersionUID = 9L;
             String Fonte = P_TextFonte.getText();
             String MonetaFonte = P_TextMoneta.getText();
             String PUnitario = P_TextPU.getText();
-            String TimeSFonte = P_TextTimeFonte.getText();
+            String TimeSFonte = IstanteIso(P_TextTimeFonte.getText());
             BigDecimal BD_PUnitario = null;
             if (Funzioni.isNumeric(PUnitario, false)) {
                 BD_PUnitario = new BigDecimal(PUnitario);
@@ -1725,17 +1792,11 @@ private static final long serialVersionUID = 9L;
             //Oggetto 0 -> Prezzo
             //Oggetto 1 -> Token+"|"+TimeStamp+"|"+PrezzoU+"|"+Fonte;
 
-            progress.EseguiBloccante(new Runnable() {
-                /** Apre in background il dialogo {@link GUI_ModificaPrezzo} per la scelta/modifica del prezzo. */
-                public void run() {
-                    String Rete=null;
-                    if (ModificaMovimento) Rete=Funzioni.TrovaReteDaID(MovimentoRiportato[0]);
-                    GUI_ModificaPrezzo t = new GUI_ModificaPrezzo(MU, ME,IPr,DataLong,Rete,Ritorno,progress);
-                    //GUI_ModificaPrezzo t = new GUI_ModificaPrezzo(MU, ME,IPr,DataLong,Rete,Ritorno);
-                    t.setLocationRelativeTo(c);
-                    t.setVisible(true);
-                }
-            }, "la scelta del prezzo", this);
+            GUI_ModificaPrezzo.MostraDopoAttesa(progress, () -> {
+                String Rete=null;
+                if (ModificaMovimento) Rete=Funzioni.TrovaReteDaID(MovimentoRiportato[0]);
+                return new GUI_ModificaPrezzo(MU, ME,IPr,DataLong,Rete,Ritorno);
+            }, c, "la scelta del prezzo", this);
 
             
             
@@ -1760,7 +1821,7 @@ private static final long serialVersionUID = 9L;
                 if (IP.Fonte!=null) P_TextFonte.setText(IP.Fonte);else P_TextFonte.setText("");
                 if (IP.Moneta!=null)P_TextMoneta.setText(IP.Moneta);else P_TextMoneta.setText("");
                 if (IP.prezzoUnitario!=null)P_TextPU.setText(IP.prezzoUnitario.toPlainString());else P_TextPU.setText("");
-                if (IP.timestamp!=0)P_TextTimeFonte.setText(IP.RitornaStringData());else P_TextTimeFonte.setText("");
+                if (IP.timestamp!=0)P_TextTimeFonte.setText(FunzioniDate.DataItaliana(IP.RitornaStringData()));else P_TextTimeFonte.setText("");
                 
             }
             
@@ -1866,7 +1927,7 @@ private static final long serialVersionUID = 9L;
                 if (IPp[0].Fonte!=null) P_TextFonte.setText(IPp[0].Fonte);else P_TextFonte.setText("");
                 if (IPp[0].Moneta!=null)P_TextMoneta.setText(IPp[0].Moneta);else P_TextMoneta.setText("");
                 if (IPp[0].prezzoUnitario!=null)P_TextPU.setText(IPp[0].prezzoUnitario.toPlainString());else P_TextPU.setText("");
-                if (IPp[0].timestamp!=0)P_TextTimeFonte.setText(IPp[0].RitornaStringData());else P_TextTimeFonte.setText("");
+                if (IPp[0].timestamp!=0)P_TextTimeFonte.setText(FunzioniDate.DataItaliana(IPp[0].RitornaStringData()));else P_TextTimeFonte.setText("");
                 if (IPp[0].prezzoQta!=null)ValoreTransazione_TextField.setText(IPp[0].prezzoQta.setScale(2,RoundingMode.HALF_UP).toPlainString());
 
             }
@@ -2027,8 +2088,16 @@ private static final long serialVersionUID = 9L;
           }
     }
     
+    /**
+     * L'istante della fonte del prezzo com'è nel movimento ({@code yyyy-MM-dd ...}): il campo lo mostra in formato italiano, e quello che
+     * si salva si legge dal campo. Chi rilegge {@code P_TextTimeFonte} passa da qui, o l'istante si perde.
+     */
+    static String IstanteIso(String mostrato) {
+        return mostrato == null ? null : mostrato.replaceAll("\\b(\\d{2})/(\\d{2})/(\\d{4})\\b", "$3-$2-$1");
+    }
+
     private String CompilaRiga40(){
-    String TimeFonte=Prezzi.InfoPrezzo.ConvertiDataATimestamp(P_TextTimeFonte.getText());
+    String TimeFonte=Prezzi.InfoPrezzo.ConvertiDataATimestamp(IstanteIso(P_TextTimeFonte.getText()));
         if (TimeFonte==null)TimeFonte="";  
         String Riga40="";
         if (!(P_TextMoneta.getText()+TimeFonte+P_TextPU.getText()+P_TextFonte.getText()).isBlank())

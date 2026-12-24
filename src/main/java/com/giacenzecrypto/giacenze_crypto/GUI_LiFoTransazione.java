@@ -800,7 +800,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
 
     /** Sottotitolo, rilevanza e riquadri del riepilogo per il movimento mostrato. */
     private void AggiornaIntestazione(String[] v, boolean Rilevante) {
-        StringBuilder sb = new StringBuilder(FunzioniDate.DataOraAlSecondo(v[0], v[1]));
+        StringBuilder sb = new StringBuilder(FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v[0], v[1])));
         if (!v[3].isBlank()) sb.append("  ·  ").append(v[3]);
         if (!v[4].isBlank()) sb.append("  ·  wallet ").append(v[4]);
         if (v[6] != null && !v[6].isBlank()) sb.append("  ·  ").append(v[6]);

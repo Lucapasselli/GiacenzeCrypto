@@ -37,6 +37,25 @@ class Principale_QuadroRWTest {
         assertEquals(List.of(), Principale_QuadroRW.AnniDaAggiungere(2025, 2020), "un orologio sbagliato non toglie niente");
     }
 
+    /** Il pulsante SCAM del dettaglio: su quale moneta agisce, e se la marca o la toglie. */
+    @Test
+    void ilPulsanteScamAgisceSullaMonetaSenzaPrezzoOSuQuellaGiaScam() {
+        String avviso = "Avviso (Token iniziale SCAM)\n";
+        assertEquals(new Principale_QuadroRW.AzioneScam("TRUFFA **", "01", true),
+                Principale_QuadroRW.AzioneScam(avviso, "TRUFFA **", "01", "BTC", "02"), "una moneta già SCAM si può togliere");
+        assertEquals(new Principale_QuadroRW.AzioneScam("TRUFFA **", "02", true),
+                Principale_QuadroRW.AzioneScam("Avviso (Token finale SCAM)", "BTC", "01", "TRUFFA **", "02"));
+        assertEquals(new Principale_QuadroRW.AzioneScam("IGNOTO", "01", false),
+                Principale_QuadroRW.AzioneScam("Errore (Valore Iniziale non Valorizzato)", "IGNOTO", "01", "BTC", "02"));
+        assertEquals(new Principale_QuadroRW.AzioneScam("IGNOTO", "02", false),
+                Principale_QuadroRW.AzioneScam("Errore (Valore Finale non Valorizzato)", "BTC", "01", "IGNOTO", "02"));
+        for (String altro : new String[]{"", null, "Errore (Giacenza Negativa)"}) {
+            assertFalse(Principale_QuadroRW.AzioneScam(altro, "BTC", "01", "ETH", "02").Attiva(), String.valueOf(altro));
+        }
+        assertFalse(Principale_QuadroRW.AzioneScam("Errore (Valore Finale non Valorizzato)", "BTC", "01", "", "02").Attiva(), "senza moneta non c'è niente da marcare");
+        assertFalse(Principale_QuadroRW.AzioneScam(null, null, null, null, null).Attiva());
+    }
+
     private static List<String[]> annoIntero(String bollo) {
         return List.<String[]>of(tratto("2024-01-01", "2024-12-31", "", bollo));
     }

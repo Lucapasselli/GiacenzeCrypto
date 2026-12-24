@@ -68,7 +68,7 @@ Esempio completo. Hai versato sull'exchange cinque bonifici nel 2024 e hai l'est
    Ctrl o Maiusc.
 3. Premi *Allega un file* e scegli il PDF dell'estratto conto.
 4. Scrivi la descrizione, per esempio *Estratto conto banca 2024*, e il periodo che il documento copre, per esempio dal
-   2024-01-01 al 2024-12-31. Le date si scrivono nella forma aaaa-mm-gg.
+   01/01/2024 al 31/12/2024. Le date si scrivono nella forma gg/mm/aaaa.
 5. Conferma. Le cinque righe passano a *Coperto* e nella colonna *Documenti* compare *Estratto conto banca 2024*.
 6. Premi *Salva* nella scheda *Transazioni Crypto*: finché non salvi, il collegamento è provvisorio come ogni modifica ai movimenti.
 
@@ -95,7 +95,7 @@ Quando colleghi un file puoi indicare il **primo e l'ultimo giorno che il docume
 Il programma lo usa per un solo controllo: se la data di un movimento cade fuori dal periodo, la riga passa a *Coperto, ma
 fuori periodo*.
 
-Esempio. L'estratto conto copre dal 2024-01-01 al 2024-12-31 ed è collegato a un deposito del 15 marzo 2025. La riga mostra
+Esempio. L'estratto conto copre dal 01/01/2024 al 31/12/2024 ed è collegato a un deposito del 15 marzo 2025. La riga mostra
 *Coperto, ma fuori periodo*: o hai collegato il documento sbagliato, o il periodo del documento è scritto male.
 
 Se lasci vuoto il periodo il controllo non si fa, e il documento vale per qualunque data. Se una riga ha più documenti, basta che

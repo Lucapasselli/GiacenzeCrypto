@@ -306,7 +306,7 @@ public class GUI_Normativa_Pannello extends javax.swing.JPanel {
             html.append("<b>Identificativo:</b> ").append(Html(d.identificativo())).append("<br>");
         }
         if (d.dataDocumento() != null) {
-            html.append("<b>Data:</b> ").append(d.dataDocumento().format(FORMATO_DATA)).append("<br>");
+            html.append("<b>Data:</b> ").append(FunzioniDate.DataItaliana(d.dataDocumento().format(FORMATO_DATA))).append("<br>");
         }
         if (!d.argomenti().isEmpty()) {
             html.append("<b>Argomenti:</b> ").append(Html(String.join(", ", d.argomenti()))).append("<br>");
@@ -444,9 +444,9 @@ public class GUI_Normativa_Pannello extends javax.swing.JPanel {
         Label_Argomento = new javax.swing.JLabel();
         ComboBox_Argomento = new javax.swing.JComboBox();
         Label_Dal = new javax.swing.JLabel();
-        DataChooser_Dal = new com.toedter.calendar.JDateChooser();
+        DataChooser_Dal = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         Label_Al = new javax.swing.JLabel();
-        DataChooser_Al = new com.toedter.calendar.JDateChooser();
+        DataChooser_Al = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         TextField_Ricerca = new javax.swing.JTextField();
         CheckBox_CercaTesto = new javax.swing.JCheckBox();
         Bottone_AzzeraFiltri = new javax.swing.JButton();
@@ -467,11 +467,11 @@ public class GUI_Normativa_Pannello extends javax.swing.JPanel {
 
         Label_Dal.setText("Dal:");
 
-        DataChooser_Dal.setDateFormatString("yyyy-MM-dd");
+        DataChooser_Dal.setDateFormatString("dd/MM/yyyy");
 
         Label_Al.setText("Al:");
 
-        DataChooser_Al.setDateFormatString("yyyy-MM-dd");
+        DataChooser_Al.setDateFormatString("dd/MM/yyyy");
 
         CheckBox_CercaTesto.setText("Cerca anche nel testo");
 

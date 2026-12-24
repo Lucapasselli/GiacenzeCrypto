@@ -299,7 +299,7 @@ public class GUI_Prestiti_Pannello extends JPanel {
                 MQuote.addRow(new Object[]{c.Data(), c.Tipo(), c.Esce(), Q(q.Qta()), E(q.Valore()), E(c.Corrispettivo()), c.Id()});
             }
         }
-        TitoloQuote.setText("Chiusure del prestito del " + MPrestiti.getValueAt(TPrestiti.convertRowIndexToModel(r), 0) + ": " + MQuote.getRowCount());
+        TitoloQuote.setText("Chiusure del prestito del " + FunzioniDate.DataItaliana(String.valueOf(MPrestiti.getValueAt(TPrestiti.convertRowIndexToModel(r), 0))) + ": " + MQuote.getRowCount());
     }
 
     /** La tabella principale della scheda visibile. */
@@ -353,7 +353,7 @@ public class GUI_Prestiti_Pannello extends JPanel {
                 l.setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
                 add(l, BorderLayout.NORTH);
             } else {
-                JLabel t = new JLabel(d.Titolo());
+                JLabel t = new JLabel(FunzioniDate.DataItaliana(d.Titolo()));
                 t.setFont(t.getFont().deriveFont(java.awt.Font.BOLD, t.getFont().getSize2D() * 1.05f));
                 add(t, BorderLayout.NORTH);
                 JPanel Colonne = new JPanel(new java.awt.GridLayout(1, 2, 24, 0));
@@ -398,7 +398,7 @@ public class GUI_Prestiti_Pannello extends JPanel {
         }
 
         private static String Esc(String s) {
-            return Principale_FiltriMovimenti.EscapeHtml(s == null ? "" : s).replace("\n", "<br>");
+            return Principale_FiltriMovimenti.EscapeHtml(s == null ? "" : FunzioniDate.DataItaliana(s)).replace("\n", "<br>");
         }
 
         @Override

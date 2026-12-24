@@ -75,7 +75,7 @@ public class GUI_NuovaProceduraFallimento extends JDialog {
             Svuota();
         });
         NomeBreve.setText(Principale_Fallimenti.NomeBreveProposto((String) Piattaforma.getSelectedItem()));
-        DataDomanda.setToolTipText("Data della domanda di fallimento, aaaa-mm-gg: le giacenze sono quelle dei giorni precedenti");
+        DataDomanda.setToolTipText("Data della domanda di fallimento, gg/mm/aaaa: le giacenze sono quelle dei giorni precedenti");
         NomeBreve.setToolTipText("Prima parte del nome dei token credito: NOME.CREDITO.BTC");
         CreditoUSD.setToolTipText("Credito ammesso in dollari alla data della domanda (lista dei crediti del piano). "
                 + "Proposto dai valori in euro della tabella, finché non lo scrivi a mano");
@@ -96,7 +96,7 @@ public class GUI_NuovaProceduraFallimento extends JDialog {
         g.insets = new Insets(4, 4, 4, 4);
         g.anchor = GridBagConstraints.WEST;
         Riga(Campi, g, 0, "Piattaforma:", Piattaforma);
-        Riga(Campi, g, 1, "Data della domanda (aaaa-mm-gg):", DataDomanda);
+        Riga(Campi, g, 1, "Data della domanda (gg/mm/aaaa):", DataDomanda);
         Riga(Campi, g, 2, "Nome breve:", NomeBreve);
         g.gridx = 2;
         g.gridy = 1;
@@ -185,16 +185,13 @@ public class GUI_NuovaProceduraFallimento extends JDialog {
         Crea.setEnabled(false);
     }
 
-    private boolean DataValida(String d) {
-        return d.matches("\\d{4}-\\d{2}-\\d{2}") && FunzioniDate.ConvertiDatainLong(d) > 0;
-    }
-
     /** Somma le quantità alla data e cerca i prezzi (anche in rete) fuori dal thread della grafica. */
     private void LeggiGiacenze() {
-        String Data = DataDomanda.getText().trim();
+        //Nel campo si scrive all'italiana, dati e calcoli vogliono la forma ISO
+        String Data = FunzioniDate.GiornoDigitato(DataDomanda.getText());
         String Exchange = (String) Piattaforma.getSelectedItem();
-        if (Exchange == null || !DataValida(Data)) {
-            Avvisi.setText("<html><font color='red'>Scegli la piattaforma e scrivi la data come aaaa-mm-gg.</font></html>");
+        if (Exchange == null || Data.isEmpty() || FunzioniDate.ConvertiDatainLong(Data) <= 0) {
+            Avvisi.setText("<html><font color='red'>Scegli la piattaforma e scrivi la data come gg/mm/aaaa.</font></html>");
             return;
         }
         Svuota();
@@ -294,7 +291,7 @@ public class GUI_NuovaProceduraFallimento extends JDialog {
             Errore("Scrivi il nome breve della piattaforma.");
             return;
         }
-        if (!DataDomanda.getText().trim().equals(DataLetta) || !PiattaformaLetta.equals(Piattaforma.getSelectedItem())) {
+        if (!FunzioniDate.GiornoDigitato(DataDomanda.getText()).equals(DataLetta) || !PiattaformaLetta.equals(Piattaforma.getSelectedItem())) {
             Errore("Piattaforma o data sono cambiate dopo la lettura delle giacenze: rileggile.");
             return;
         }

@@ -191,9 +191,9 @@ public class GUI_ModificaPeriodoDetenzione extends javax.swing.JDialog {
         Label_Prog = new javax.swing.JLabel();
         Campo_Prog = new javax.swing.JTextField();
         Label_DataInizio = new javax.swing.JLabel();
-        Data_Inizio = new com.toedter.calendar.JDateChooser();
+        Data_Inizio = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         Label_DataFine = new javax.swing.JLabel();
-        Data_Fine = new com.toedter.calendar.JDateChooser();
+        Data_Fine = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
         Label_ModIni = new javax.swing.JLabel();
         Combo_ModIni = new javax.swing.JComboBox();
         Label_ModFin = new javax.swing.JLabel();

@@ -953,7 +953,7 @@ class FallimentiPiattaformeTest {
                 List.of(ricevuta("EUR", "FIAT", "2000", "2000", null))).Errore);
         String Errore = Principale_Fallimenti.PreparaTranche(P, "2024-15-01", BigDecimal.TEN, new BigDecimal("100"),
                 List.of(ricevuta("EUR", "FIAT", "2000", "2000", null))).Errore;
-        assertTrue(Errore.contains("aaaa-mm-gg"), Errore);
+        assertTrue(Errore.contains("gg/mm/aaaa"), Errore);
     }
 
     @Test

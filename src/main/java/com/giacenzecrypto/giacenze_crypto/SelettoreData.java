@@ -1,0 +1,72 @@
+package com.giacenzecrypto.giacenze_crypto;
+
+import com.toedter.calendar.JDateChooser;
+import com.toedter.calendar.JTextFieldDateEditor;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.util.Date;
+
+/**
+ * Il selettore di data del programma: mostra {@code gg/mm/aaaa} e, scrivendo a mano, legge tutte le forme di
+ * {@link FunzioniDate#GiornoDigitato(String)}.
+ *
+ * <p>Il campo di {@link JDateChooser} legge con un {@link SimpleDateFormat} e sbaglia in due modi: {@code 01/02/25} diventa l'anno
+ * 25 dopo Cristo, senza avvisi, e una data incollata nella forma {@code 2025-02-01} non viene letta. Qui cambia solo la lettura
+ * del testo: calendario, eventi, colori e {@code getDate()} restano quelli della libreria, quindi chi lo usa continua a leggere un
+ * {@link Date} e a convertirlo da sé in ISO per i dati.</p>
+ *
+ * <p>Un selettore nuovo si crea con questa classe, nel {@code .form} con {@code JavaCodeGenerator_CreateCodeCustom}, mai con
+ * {@code new JDateChooser()} (lo controlla {@code SelettoreDataTest}).</p>
+ */
+public class SelettoreData extends JDateChooser {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Come si vedono le date nei selettori. */
+    static final String FORMATO = "dd/MM/yyyy";
+
+    /** Un selettore senza data. */
+    public SelettoreData() {
+        super(null, FORMATO, new Campo());
+    }
+
+    /** Il campo di testo: resta un {@link JTextFieldDateEditor}, perché i colori del tema si impostano su quel tipo. */
+    private static final class Campo extends JTextFieldDateEditor {
+
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Con un formato nullo o non valido la libreria sostituisce il proprio lettore, quindi qui si rimette ogni volta il nostro.
+         * Il suggerimento del campo dice come si scrive la data con le lettere italiane.
+         */
+        @Override
+        public void setDateFormatString(String formato) {
+            if (!(dateFormatter instanceof Lettore)) dateFormatter = new Lettore();
+            super.setDateFormatString(formato == null ? FORMATO : formato);
+            if (FORMATO.equals(getDateFormatString())) setToolTipText("gg/mm/aaaa");
+        }
+    }
+
+    /** Scrive come {@link SimpleDateFormat}, legge con {@link FunzioniDate#GiornoDigitato(String)}. */
+    private static final class Lettore extends SimpleDateFormat {
+
+        private static final long serialVersionUID = 1L;
+
+        Lettore() {
+            super(FORMATO);
+            setLenient(false);
+        }
+
+        @Override
+        public Date parse(String testo, ParsePosition posizione) {
+            String giorno = testo == null ? "" : FunzioniDate.GiornoDigitato(testo.substring(posizione.getIndex()));
+            if (giorno.isEmpty()) {
+                posizione.setErrorIndex(posizione.getIndex());
+                return null;
+            }
+            posizione.setIndex(testo.length());
+            return Date.from(LocalDate.parse(giorno).atStartOfDay(getTimeZone().toZoneId()).toInstant());
+        }
+    }
+}

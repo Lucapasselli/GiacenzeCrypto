@@ -276,7 +276,7 @@ final class GUI_CommissioniManuali extends JPanel {
             JPanel colonne = MascheraUI.Riga(8,
                     new javax.swing.JComponent[]{
                         MascheraUI.Larghezza(MascheraUI.Campo("Tipo", tipo), 90),
-                        MascheraUI.Campo("Moneta", moneta),
+                        MascheraUI.CampoElenco("Moneta", moneta, 120, 240),
                         MascheraUI.Campo("Quantità", quantita),
                         MascheraUI.Larghezza(MascheraUI.Campo("Valore in euro", valore), 130),
                         calcola,
@@ -322,7 +322,7 @@ final class GUI_CommissioniManuali extends JPanel {
             info40 = daAnteprima && info != null ? info.Ritorna40() : "";
             if (daAnteprima && info != null) {
                 String pu = info.prezzoUnitario == null ? "" : info.prezzoUnitario.stripTrailingZeros().toPlainString();
-                String istante = info.timestamp == 0 ? "" : info.RitornaStringData();
+                String istante = info.timestamp == 0 ? "" : FunzioniDate.DataItaliana(info.RitornaStringData());
                 //Una moneta il cui valore è esatto (l'euro) non ha una fonte da citare
                 boolean conFonte = info.Fonte != null && !info.Fonte.isBlank();
                 origine.setText("<html>" + (pu.isEmpty() ? "" : Moneta().replace("<", "&lt;") + " a " + pu + " euro")

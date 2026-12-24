@@ -2286,7 +2286,8 @@ public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo
     
     /**
      * Scrive un array di valori come riga di un {@link Worksheet}, convertendo automaticamente in numero
-     * (double) le stringhe che rappresentano valori numerici e lasciando le altre come testo.
+     * (double) le stringhe che rappresentano valori numerici, in data quelle che sono una data ({@link DataExcel}) e lasciando le
+     * altre come testo.
      * @param Valori valori da scrivere, una cella per elemento dell'array
      * @param ws foglio Excel su cui scrivere
      * @param riga indice della riga di destinazione (0-based)
@@ -2298,7 +2299,7 @@ public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo
                 double val = Double.parseDouble(Valore);
                 ws.value(riga, colonna, val);
             } else {
-                ws.value(riga, colonna, Valore);
+                DataExcel.Scrivi(ws, riga, colonna, Valore);
             }
             colonna++;
         }

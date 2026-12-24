@@ -9,6 +9,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -89,6 +90,42 @@ final class MascheraUI {
     }
 
     /**
+     * Un campo con un elenco a tendina, largo quanto serve alla voce <b>scelta</b> e non alla più lunga dell'elenco. Un archivio con molti
+     * token e wallet ha sempre una voce lunghissima (un indirizzo, il nome di un NFT), che allargherebbe la maschera anche con BTC. L'elenco
+     * aperto resta largo quanto le sue voci: lo fa FlatLaf.
+     * @param minimo  la larghezza sotto cui il campo non scende, nemmeno quando la finestra è stretta
+     * @param massimo la larghezza oltre cui non cresce, anche se la voce scelta è più lunga
+     */
+    static JPanel CampoElenco(String etichetta, JComboBox<?> elenco, int minimo, int massimo) {
+        JPanel p = new JPanel(new BorderLayout(0, 3)) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(LarghezzaVoceScelta(elenco, minimo, massimo), super.getPreferredSize().height);
+            }
+
+            @Override
+            public Dimension getMinimumSize() {
+                return new Dimension(minimo, super.getMinimumSize().height);
+            }
+        };
+        p.setOpaque(false);
+        p.add(EtichettaPiccola(etichetta), BorderLayout.NORTH);
+        p.add(elenco, BorderLayout.CENTER);
+        //Cambiare la voce scelta non rifà da solo la disposizione: per Swing la larghezza dipende dall'elenco intero
+        elenco.addItemListener(e -> p.revalidate());
+        return p;
+    }
+
+    /** Il testo della voce scelta più la freccia (quadrata, alta quanto il campo) e i margini, fra i due limiti. */
+    private static int LarghezzaVoceScelta(JComboBox<?> elenco, int minimo, int massimo) {
+        Object voce = elenco.getSelectedItem();
+        int testo = voce == null ? 0 : elenco.getFontMetrics(elenco.getFont()).stringWidth(voce.toString());
+        return Math.max(minimo, Math.min(testo + elenco.getPreferredSize().height + 22, massimo));
+    }
+
+    /**
      * Una scheda con titolo in maiuscoletto, un'azione facoltativa a destra del titolo e il contenuto sotto.
      * @param azione componente da mettere a destra del titolo, può essere {@code null}
      */
@@ -147,9 +184,10 @@ final class MascheraUI {
         return p;
     }
 
-    /** Fissa la larghezza preferita di un componente, lasciando l'altezza al tema. */
+    /** Fissa la larghezza di un componente, lasciando l'altezza al tema. Vale anche come minima: in una riga stretta cedono le altre colonne. */
     static <T extends JComponent> T Larghezza(T c, int larghezza) {
         c.setPreferredSize(new Dimension(larghezza, c.getPreferredSize().height));
+        c.setMinimumSize(new Dimension(larghezza, c.getMinimumSize().height));
         return c;
     }
 }

@@ -54,18 +54,44 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
         CaricaTabellaPrezzi(ID);
         //Qui sono io a chiudere la finestra di attesa tanto non devo ritornare nulla, il cambiamento viene fatto direttamente sul movimento
         if (dow!=null)dow.ChiudiFinestra();
-        //Questa parteserve per forzare la finestra in primo piano
-        SwingUtilities.invokeLater(() -> {
-            this.toFront();
-            this.requestFocus();
-            this.requestFocusInWindow();
-            this.setAlwaysOnTop(true);
-            this.setAlwaysOnTop(false);
-        });
+        SwingUtilities.invokeLater(this::InPrimoPiano);
         
     }
+
+    /** Porta la finestra davanti alle altre: non ha una finestra proprietaria e alcuni desktop la aprirebbero dietro. */
+    private void InPrimoPiano() {
+        this.toFront();
+        this.requestFocus();
+        this.requestFocusInWindow();
+        this.setAlwaysOnTop(true);
+        this.setAlwaysOnTop(false);
+    }
+
+    /**
+     * Prepara la finestra dei prezzi mentre è aperta quella di attesa, poi chiude l'attesa e la mostra. Ritorna quando l'utente ha scelto o
+     * rinunciato, quindi chi la chiama può leggere subito il suo {@code Ritorno}.
+     * <p>La finestra dei prezzi <b>non si apre dentro il lavoro</b> di {@link Download#EseguiBloccante}: l'attesa resterebbe aperta, e a volte
+     * davanti, finché non si chiude anche quella dei prezzi.
+     *
+     * @param attesa la finestra di attesa, non ancora mostrata
+     * @param prepara crea la finestra (legge i prezzi, anche dalla rete): gira fuori dal thread della grafica
+     * @param c componente rispetto a cui centrare la finestra
+     * @param descrizione cosa si stava facendo, per il messaggio se la preparazione non riesce
+     * @param owner finestra proprietaria di quel messaggio
+     */
+    static void MostraDopoAttesa(Download attesa, java.util.function.Supplier<GUI_ModificaPrezzo> prepara, java.awt.Component c, String descrizione,
+            java.awt.Window owner) {
+        GUI_ModificaPrezzo[] pronta = new GUI_ModificaPrezzo[1];
+        attesa.EseguiBloccante(() -> pronta[0] = prepara.get(), descrizione, owner);
+        //Vuota se la preparazione non è riuscita o se l'utente ha chiuso l'attesa: in quel caso ha rinunciato
+        GUI_ModificaPrezzo t = pronta[0];
+        if (t == null) return;
+        t.setLocationRelativeTo(c);
+        SwingUtilities.invokeLater(t::InPrimoPiano);
+        t.setVisible(true);
+    }
     
-    public GUI_ModificaPrezzo(Moneta MU,Moneta ME, Prezzi.InfoPrezzo IPr, long TimeStamp,String Rete,String[] Ritorno,Download dow) {
+    public GUI_ModificaPrezzo(Moneta MU,Moneta ME, Prezzi.InfoPrezzo IPr, long TimeStamp,String Rete,String[] Ritorno) {
         this.MU=MU;
         this.ME=ME;
         this. TimeStamp=TimeStamp;
@@ -83,21 +109,6 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
         
         CaricaTabellaPrezzoAttualedaID(IPr); 
         CaricaTabellaPrezzi();
-       // avviaCaricamento(IPr,this.Ritorno,dow);
-        
-        
-        
-        //System.out.println(Ritorno[0]);
-       // if (dow!=null)dow.ChiudiFinestra();
-       //Questa parteserve per forzare la finestra in primo piano
-       SwingUtilities.invokeLater(() -> {
-            this.toFront();
-            this.requestFocus();
-            this.requestFocusInWindow();
-            this.setAlwaysOnTop(true);
-            this.setAlwaysOnTop(false);
-        });
-        
     }
     
 

@@ -25,7 +25,7 @@ La scheda **Le mie dichiarazioni**, dentro *Dichiarazioni*, è il posto da cui s
 
 È pensata per chi non conosce i righi della dichiarazione. Il programma chiede solo i dati che non può sapere da solo e che cambiano un numero, con domande in parole semplici. Il nome del rigo resta scritto accanto a ogni domanda e a ogni risultato, per chi lo deve ricopiare sul modulo, con l'icona *Info* che spiega che cosa contiene.
 
-Le schede *RT & Analisi P&L* e *RW/W* servono a guardare i numeri in dettaglio e a correggere gli errori. Da lì il pulsante **Vai alla dichiarazione** riporta qui, sull'anno che stavi guardando.
+Le schede *Plusvalenze (T/RT)* e *Valori e bollo (W/RW)* servono a guardare i numeri in dettaglio e a correggere gli errori. Da lì il pulsante **Vai alla dichiarazione** riporta qui, sull'anno che stavi guardando.
 
 La scheda non ha regole proprie: i calcoli dei crediti e dei versamenti sono quelli delle schede [Riporti](riporti.html) e [Versamenti](versamenti.html). Le risposte si scrivono negli stessi posti di quelle schede, e si possono [modificare](#modifica) da qui o da lì.
 
@@ -59,7 +59,7 @@ La dichiarazione resta **in preparazione** finché non la segni come presentata.
 
 C'è una sezione per ogni anno già chiuso, dal primo movimento all'anno scorso, con la più recente in cima. I numeri dei righi e i versamenti ci sono dal 2023 al 2025. Gli anni prima sono insieme nella sezione *Anni prima del 2023*, in fondo: per quelli il programma prepara solo i quadri, perché valevano regole diverse. Dal 1° gennaio 2027 compare anche la sezione *Anni dopo il 2025*, in cima: del 2026 si prepara solo il W/RW, finché il programma non avrà i moduli nuovi del T/RT.
 
-L'anno in corso non ha una sezione, perché i suoi numeri cambiano a ogni calcolo. Il T/RT si può comunque calcolare nella scheda *RT & Analisi P&L*. Il W/RW no, perché si valorizza ai prezzi del 31 dicembre: nella scheda *RW/W* l'anno compare dal 1° gennaio di quello dopo.
+L'anno in corso non ha una sezione, perché i suoi numeri cambiano a ogni calcolo. Il T/RT si può comunque calcolare nella scheda *Plusvalenze (T/RT)*. Il W/RW no, perché si valorizza ai prezzi del 31 dicembre: nella scheda *Valori e bollo (W/RW)* l'anno compare dal 1° gennaio di quello dopo.
 
 Nell'intestazione c'è lo stato:
 

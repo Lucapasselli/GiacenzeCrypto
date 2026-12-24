@@ -243,17 +243,6 @@ public final class Principale_Giustificativi {
         return p;
     }
 
-    /** @return {@code true} se la stringa è un giorno {@code yyyy-MM-dd} esistente */
-    public static boolean GiornoValido(String s) {
-        if (s == null || !s.matches("\\d{4}-\\d{2}-\\d{2}")) return false;
-        try {
-            java.time.LocalDate.parse(s);
-            return true;
-        } catch (java.time.format.DateTimeParseException e) {
-            return false;
-        }
-    }
-
     //=====================================================================================================
     //=== FASCICOLO PER IL CONTROLLO
     //=====================================================================================================
@@ -306,7 +295,7 @@ public final class Principale_Giustificativi {
             for (int c = 0; c < intestazioni.length; c++) ws.value(0, c, intestazioni[c]);
             int riga = 1;
             for (Riga r : dellAnno) {
-                ws.value(riga, 0, r.giorno());
+                DataExcel.Scrivi(ws, riga, 0, r.giorno());
                 ws.value(riga, 1, r.wallet());
                 ws.value(riga, 2, r.tipo());
                 ws.value(riga, 3, r.importo().doubleValue());
@@ -328,8 +317,8 @@ public final class Principale_Giustificativi {
                 wd.value(rigaDoc, 1, d.ENota() ? "Nota" : "Giustificativo");
                 wd.value(rigaDoc, 2, d.Descrizione);
                 wd.value(rigaDoc, 3, d.NomeOriginale);
-                wd.value(rigaDoc, 4, d.PeriodoDal);
-                wd.value(rigaDoc, 5, d.PeriodoAl);
+                DataExcel.Scrivi(wd, rigaDoc, 4, d.PeriodoDal);
+                DataExcel.Scrivi(wd, rigaDoc, 5, d.PeriodoAl);
                 wd.value(rigaDoc, 6, movimentiPerDocumento.getOrDefault(d.Id, 0));
                 wd.value(rigaDoc, 7, nomiScritti.getOrDefault(d.Id, ""));
                 rigaDoc++;

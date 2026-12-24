@@ -1029,7 +1029,7 @@ public class Principale_GruppiWalletRW {
         try {
             return LocalDate.parse(s, ISO);
         } catch (DateTimeParseException e) {
-            errori.add(etichetta + " : formato non valido, atteso yyyy-MM-dd (\"" + s + "\").");
+            errori.add(etichetta + " : la data non è valida (\"" + s + "\").");
             return null;
         }
     }

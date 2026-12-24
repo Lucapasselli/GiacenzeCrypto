@@ -477,7 +477,7 @@ public final class Principale_ISEE_Prospetto {
                     ws.value(riga, 0, pm.moneta.Moneta);
                     ws.value(riga, 1, pm.moneta.Rete == null ? "" : pm.moneta.Rete);
                     ws.value(riga, 2, pm.moneta.MonetaAddress == null ? "" : pm.moneta.MonetaAddress);
-                    ws.value(riga, 3, Principale_ISEE.data(pm.giorno));
+                    DataExcel.Scrivi(ws, riga, 3, Principale_ISEE.data(pm.giorno));
                     ws.value(riga, 4, pm.qta.stripTrailingZeros());
                     ws.value(riga, 5, String.join(", ", pm.gruppi));
                     riga++;
@@ -499,7 +499,7 @@ public final class Principale_ISEE_Prospetto {
     }
 
     /**
-     * Una riga dell'Excel: i {@code BigDecimal} come numeri, tutto il resto come testo. Non come
+     * Una riga dell'Excel: i {@code BigDecimal} come numeri, le date come date, tutto il resto come testo. Non come
      * {@code Principale_Dichiarazioni.ScriviRiga}, che trasforma in numero ogni testo fatto di cifre: un numero di
      * conto o la partita IVA di un operatore perderebbero gli zeri in testa.
      */
@@ -508,7 +508,7 @@ public final class Principale_ISEE_Prospetto {
             if (valori[c] instanceof BigDecimal b) {
                 ws.value(riga, c, b);
             } else {
-                ws.value(riga, c, valori[c] == null ? "" : valori[c].toString());
+                DataExcel.Scrivi(ws, riga, c, valori[c] == null ? "" : valori[c].toString());
             }
         }
     }

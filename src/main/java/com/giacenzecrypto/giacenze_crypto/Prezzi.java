@@ -2823,9 +2823,8 @@ public static List<InfoPrezzo> DammiListaPrezziDaDatabase(
 
  
 /**
- * Apre in un thread separato la finestra {@link GUI_ModificaPrezzo} per modificare il prezzo di una moneta,
- * mostrando nel frattempo una finestra di attesa mentre viene ricalcolato il prezzo originale tramite
- * {@link #DammiPrezzoInfoTransazione}. Se il prezzo ricalcolato non coincide con quello mostrato a video
+ * Apre la finestra {@link GUI_ModificaPrezzo} per modificare il prezzo di una moneta, dopo una finestra di attesa
+ * mentre viene ricalcolato il prezzo originale tramite {@link #DammiPrezzoInfoTransazione}. Se il prezzo ricalcolato non coincide con quello mostrato a video
  * (dati incompleti passati alla funzione, es. senza address/rete) mostra solo i dati essenziali basati su
  * {@code VecchioPrezzo}.
  * @param M moneta di cui modificare il prezzo
@@ -2845,9 +2844,7 @@ public static long GUI_ModificaPrezzoConAttesa(Moneta M,String[] Ritorno,Compone
                 progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
                 progress.setLocationRelativeTo(c);
                 //Prezzi.InfoPrezzo IPt=IPr;//creo una nuova variabile da passare al thread perchè questa deve essere final
-                progress.EseguiBloccante(new Runnable() {
-                    /** Ricalcola il prezzo e apre {@link GUI_ModificaPrezzo} in background. */
-                    public void run() {
+                GUI_ModificaPrezzo.MostraDopoAttesa(progress, () -> {
                         Prezzi.InfoPrezzo IPr;
                 IPr=Prezzi.DammiPrezzoInfoTransazione(M, null, dataL,M.Rete,"" );
                 
@@ -2870,11 +2867,8 @@ public static long GUI_ModificaPrezzoConAttesa(Moneta M,String[] Ritorno,Compone
                 else IPr = new Prezzi.InfoPrezzo(null, "", 0, new BigDecimal(VecchioPrezzo), null, M.Moneta);
                         
                         
-                        GUI_ModificaPrezzo t = new GUI_ModificaPrezzo(M, null,IPr,dataL,M.Rete,Ritorno,progress);                   
-                        t.setLocationRelativeTo(c);
-                        t.setVisible(true);
-                    }
-                }, "il calcolo del prezzo", c instanceof java.awt.Window ? (java.awt.Window) c : javax.swing.SwingUtilities.getWindowAncestor(c));
+                        return new GUI_ModificaPrezzo(M, null,IPr,dataL,M.Rete,Ritorno);
+                }, c, "il calcolo del prezzo", c instanceof java.awt.Window ? (java.awt.Window) c : javax.swing.SwingUtilities.getWindowAncestor(c));
                 //System.out.println("xxxxxxx"+timestampDaCancellare[0]);
                 return timestampDaCancellare[0];
 }

@@ -120,6 +120,20 @@ public final class Principale_DichiarazioneAnno {
         return VERSIONE_IMPRONTA_DATI + Long.toHexString(h[0]);
     }
 
+    /**
+     * Le opzioni del manifest non bastano per l'impronta: due voci ci sono solo se il calcolo, o la cache dei prezzi, dicono che contano per
+     * l'anno. Qui serve quello che ha scelto l'utente, altrimenti il quadro risulta da ricalcolare senza che nessuno abbia cambiato niente.
+     *
+     * @param opzioni le opzioni del quadro come nel manifest, cambiate sul posto
+     */
+    static void OpzioniDellImpronta(Dichiarazioni.Famiglia fam, Map<String, String> opzioni) {
+        //La soglia sta nel manifest solo quando azzera l'anno, e per saperlo bisogna calcolare
+        if (fam == Dichiarazioni.Famiglia.RT) opzioni.put("Soglia", String.valueOf(Principale_RT_Soglia.attiva()));
+        //Le pool DEX solo se la cache ha un loro prezzo dell'anno: ce lo può mettere il W/RW calcolato subito dopo il T/RT, o un'altra scheda
+        if (PrezziPoolDex.Attiva()) opzioni.put(Principale.NOME_OPZIONE_POOL_DEX, "Sì");
+        else opzioni.remove(Principale.NOME_OPZIONE_POOL_DEX);
+    }
+
     /** Aggiunge le righe di una tabella personale; con {@code solo} quelle il cui primo campo è nell'insieme. */
     private static void Righe(long[] h, Set<String> solo, String sql) {
         try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(sql); ResultSet r = ps.executeQuery()) {

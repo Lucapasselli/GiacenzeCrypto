@@ -241,7 +241,7 @@ public final class Principale_Versamenti {
         }
         boolean bozza = precedente.fonteRW() == null || !precedente.fonteRW().startsWith("definitiva");
         BigDecimal importo = rimborsoPrecedente == null ? credito : credito.subtract(rimborsoPrecedente).max(BigDecimal.ZERO);
-        String nota = "Il W/RW " + precedente.anno() + " (" + precedente.fonteRW() + ") chiude con un credito di " + credito.toPlainString()
+        String nota = "Il W/RW " + precedente.anno() + " (" + FunzioniDate.DataItaliana(precedente.fonteRW()) + ") chiude con un credito di " + credito.toPlainString()
                 + " euro in RW8 colonna 6, in RX27 colonna 2."
                 + (rimborsoPrecedente == null
                         ? " Il programma non sa se ne hai chiesto una parte a rimborso (RX27 colonna 4) né quanto ne hai compensato con il modello F24."

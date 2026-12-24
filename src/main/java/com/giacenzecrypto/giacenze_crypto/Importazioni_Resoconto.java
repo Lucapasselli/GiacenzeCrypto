@@ -188,14 +188,14 @@ private static final long serialVersionUID = 8L;
                     + "<center>I movimenti elencati qui sotto non sono riconosciuti dall'import del programma.<br>"
                     + "<center>Premi il pulsante <b>Invia segnalazione errori</b> per mandarli all'autore:"
                     + " verranno spediti solo queste righe, il tipo di importazione e la versione del programma."
-                    + (notaGiroconti.isEmpty() ? "" : "<br><br>" + notaGiroconti)
+                    + (notaGiroconti.isEmpty() ? "" : "<br><br>" + FunzioniDate.DataItaliana(notaGiroconti))
                     + "</p></body></html>");
         } else if (interrotto || !notaGiroconti.isEmpty()) {
             this.jScrollPane1.setVisible(true);
             this.TextPane_Attenzione.setVisible(true);
             String separatore = avvisoInterruzione.isEmpty() || notaGiroconti.isEmpty() ? "" : "<br><br>";
             this.TextPane_Attenzione.setText("<html><body><p style=\"margin-top:0\">" + avvisoInterruzione
-                    + separatore + notaGiroconti
+                    + separatore + FunzioniDate.DataItaliana(notaGiroconti)
                     + "</p></body></html>");
         }
         this.avvisoDerivati = Importazioni.TestoAvvisoDerivati();
@@ -246,7 +246,7 @@ private static final long serialVersionUID = 8L;
             this.jScrollPane2.setVisible(true);
             this.TextPane_Attenzione.setVisible(true);
             this.TextPane_Errori.setVisible(true);
-            this.TextPane_Errori.setText(this.movimentiSconosciuti);
+            this.TextPane_Errori.setText(FunzioniDate.DataItaliana(this.movimentiSconosciuti));
             this.TextPane_Attenzione.setText("<html><body><p style=\"margin-top:0\">"
                     + "<b><center>ATTENZIONE: alcuni contratti non sono stati abbinati automaticamente.</b><br><br>"
                     + "<center>I contratti elencati qui sotto sono ambigui oppure non sono stati trovati in archivio.<br>"
@@ -293,7 +293,7 @@ private static final long serialVersionUID = 8L;
             this.jScrollPane2.setVisible(true);
             this.TextPane_Attenzione.setVisible(true);
             this.TextPane_Errori.setVisible(true);
-            this.TextPane_Errori.setText(this.movimentiSconosciuti);
+            this.TextPane_Errori.setText(FunzioniDate.DataItaliana(this.movimentiSconosciuti));
             this.TextPane_Attenzione.setText("<html><body><p style=\"margin-top:0\">"
                     + "<b><center>ATTENZIONE: alcune righe non sono state abbinate a un movimento.</b><br><br>"
                     + "<center>Se mancano i movimenti, importa prima gli Asset Change Details dei conti Spot e Funding"
@@ -344,7 +344,7 @@ private static final long serialVersionUID = 8L;
             this.jScrollPane2.setVisible(true);
             this.TextPane_Attenzione.setVisible(true);
             this.TextPane_Errori.setVisible(true);
-            this.TextPane_Errori.setText(this.movimentiSconosciuti);
+            this.TextPane_Errori.setText(FunzioniDate.DataItaliana(this.movimentiSconosciuti));
             this.TextPane_Attenzione.setText("<html><body><p style=\"margin-top:0\">"
                     + "<b><center>ATTENZIONE: verificare le righe qui sotto.</b><br><br>"
                     + "<center>Se mancano i movimenti, importa prima il CSV delle transazioni Binance del periodo e poi"

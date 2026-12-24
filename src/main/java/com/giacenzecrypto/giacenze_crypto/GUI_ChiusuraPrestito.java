@@ -174,7 +174,7 @@ public class GUI_ChiusuraPrestito extends JDialog {
                 + "Lasciando la proposta, la riga segue le regole anche se cambiano i prestiti precedenti."
                 + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione definitiva.<br>Il corrispettivo può"
                         + " cambiare rispetto a quello dichiarato.</font>" : "");
-        JLabel Testo = new JLabel("<html><body style='width:760px'><b>" + (Liq ? "Liquidazione" : "Restituzione") + " del " + Esc(v[1]) + "</b>: escono "
+        JLabel Testo = new JLabel("<html><body style='width:760px'><b>" + (Liq ? "Liquidazione" : "Restituzione") + " del " + Esc(FunzioniDate.DataItaliana(v[1])) + "</b>: escono "
                 + Esc(Num(v[10]).abs().stripTrailingZeros().toPlainString()) + " " + Esc(v[8]) + ", valore di mercato " + Esc(v[15]) + " €.<br><br>"
                 + Corpo + "</body></html>");
         Testo.setBorder(BorderFactory.createEmptyBorder(10, 10, 6, 10));

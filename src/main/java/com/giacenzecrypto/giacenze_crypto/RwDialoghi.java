@@ -25,14 +25,13 @@ final class RwDialoghi {
     
 
     /**
-     * Applica a un {@link JDateChooser} già costruito (es. da {@code initComponents()} del GUI
-     * builder) il formato {@code yyyy-MM-dd} e l'adattamento al tema.
+     * Applica a un {@link SelettoreData} già costruito (es. da {@code initComponents()} del GUI
+     * builder) l'adattamento al tema. Il formato della data è quello del selettore.
      */
     static void configura(JDateChooser c) {
         if (c == null) {
             return;
         }
-        c.setDateFormatString("yyyy-MM-dd");
         try {
             c.getCalendarButton().setToolTipText("Scegli la data dal calendario");
             c.setBackground(Color.lightGray);

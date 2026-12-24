@@ -60,6 +60,7 @@ final class GUI_ConversioneNFT extends JDialog {
             }
         };
         JTable tabella = new JTable(modello);
+        Tabelle.PreparaDate(tabella);
         tabella.setAutoCreateRowSorter(false);
         tabella.getColumnModel().getColumn(0).setPreferredWidth(120);
         tabella.getColumnModel().getColumn(1).setPreferredWidth(140);

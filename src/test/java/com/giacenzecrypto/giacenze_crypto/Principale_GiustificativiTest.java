@@ -266,14 +266,6 @@ class Principale_GiustificativiTest {
         assertArrayEquals(new String[]{"", ""}, Principale_Giustificativi.PeriodoProposto(List.of()));
     }
 
-    @Test
-    void ilGiornoValido() {
-        assertTrue(Principale_Giustificativi.GiornoValido("2024-02-29"));
-        assertFalse(Principale_Giustificativi.GiornoValido("2023-02-29"));
-        assertFalse(Principale_Giustificativi.GiornoValido("29/02/2024"));
-        assertFalse(Principale_Giustificativi.GiornoValido(""));
-    }
-
     // ------------------------------------------------------------------
     // LA SCHEDA
     // ------------------------------------------------------------------
@@ -367,7 +359,14 @@ class Principale_GiustificativiTest {
         File cartella = new File(tempDir.toFile(), "fascicolo2024");
         int scritti = Principale_Giustificativi.EsportaFascicolo("2024", Principale_Giustificativi.Righe(), cartella);
         assertEquals(1, scritti);
-        assertTrue(new File(cartella, "Elenco acquisti 2024.xlsx").isFile());
+        File excel = new File(cartella, "Elenco acquisti 2024.xlsx");
+        assertTrue(excel.isFile());
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(excel)) {
+            //45332 è il 10/02/2024, 45292 e 45657 sono il primo e l'ultimo giorno del 2024: date vere, non testi
+            assertTrue(new String(z.getInputStream(z.getEntry("xl/worksheets/sheet1.xml")).readAllBytes()).contains("t=\"n\"><v>45332.00000</v>"));
+            String documenti = new String(z.getInputStream(z.getEntry("xl/worksheets/sheet2.xml")).readAllBytes());
+            assertTrue(documenti.contains("<v>45292.00000</v>") && documenti.contains("<v>45657.00000</v>"), documenti);
+        }
         File doc = new File(cartella, "Documenti/estratto24.pdf");
         assertTrue(doc.isFile());
         assertEquals("x24", Files.readString(doc.toPath()), "il documento è scompattato com'era");

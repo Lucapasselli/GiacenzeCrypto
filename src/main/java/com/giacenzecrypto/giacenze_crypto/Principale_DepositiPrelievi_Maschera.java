@@ -1,20 +1,18 @@
 package com.giacenzecrypto.giacenze_crypto;
 
+import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Point;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,7 +22,6 @@ import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.ButtonGroup;
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -38,7 +35,6 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.JViewport;
 import javax.swing.RowFilter;
-import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -317,7 +313,7 @@ final class Principale_DepositiPrelievi_Maschera {
         }
         Testuale(importo);
         aiuto.setForeground(MascheraUI.ColoreSecondario());
-        Primario(c.classifica);
+        Primario(c.classifica, "Classifica movimento", "Classifica", "Apre la finestra di classificazione sui movimenti selezionati");
         JPanel movimento = Riquadro(MascheraUI.Colonna(8, pastiglie, importo, valore, aiuto, griglia, c.classifica), 12);
 
         JTable t = c.correlati;
@@ -711,92 +707,7 @@ final class Principale_DepositiPrelievi_Maschera {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ mattoni
-
-    /** Un'etichetta tonda colorata. */
-    private static final class Pastiglia extends JLabel {
-        private static final long serialVersionUID = 1L;
-        private Color tinta = Color.GRAY;
-
-        Pastiglia() {
-            setBorder(BorderFactory.createEmptyBorder(2, 9, 2, 9));
-            setOpaque(false);
-            Testuale(this);
-        }
-
-        void Di(String testo, Color colore) {
-            tinta = colore == null ? Color.GRAY : colore;
-            Font f = UIManager.getFont("Label.font");
-            setFont(f.deriveFont(Font.BOLD, Math.max(10f, f.getSize2D() - 1.5f)));
-            setForeground(tinta);
-            setText(testo);
-            setToolTipText(null);
-            setVisible(true);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(new Color(tinta.getRed(), tinta.getGreen(), tinta.getBlue(), com.formdev.flatlaf.FlatLaf.isLafDark() ? 52 : 34));
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    /** La cella con la pastiglia: larga quanto il testo, accorciata con i puntini se la colonna è più stretta. */
-    private static final class CellaPastiglia extends JPanel {
-        private static final long serialVersionUID = 1L;
-        final Pastiglia pastiglia = new Pastiglia();
-
-        CellaPastiglia() {
-            super(null);
-            add(pastiglia);
-        }
-
-        @Override
-        public void doLayout() {
-            Dimension p = pastiglia.getPreferredSize();
-            int altezza = Math.min(p.height, getHeight());
-            pastiglia.setBounds(6, (getHeight() - altezza) / 2, Math.max(0, Math.min(p.width, getWidth() - 10)), altezza);
-        }
-    }
-
-    /** Segue la larghezza dello scorrimento: quando compare la barra verticale le schede si stringono invece di finirci sotto. */
-    private static final class Colonna extends JPanel implements Scrollable {
-        private static final long serialVersionUID = 1L;
-
-        Colonna() {
-            super(new BorderLayout());
-            setOpaque(false);
-        }
-
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visibile, int orientamento, int direzione) {
-            return 24;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle visibile, int orientamento, int direzione) {
-            return Math.max(24, visibile.height - 24);
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-    }
+    // ------------------------------------------------------------------------------------------------ colori
 
     private static Color Verso(boolean prelievo) {
         return prelievo ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde();
@@ -804,83 +715,5 @@ final class Principale_DepositiPrelievi_Maschera {
 
     private static Color Azzurro() {
         return SezioniUI.Colore.BLU.Da();
-    }
-
-    private static Color Accento() {
-        Color x = UIManager.getColor("Component.focusColor");
-        return x != null ? x : MascheraUI.ColoreBordo();
-    }
-
-    private static Color Misto(Color a, Color b, double pesoA) {
-        return new Color((int) (a.getRed() * pesoA + b.getRed() * (1 - pesoA)), (int) (a.getGreen() * pesoA + b.getGreen() * (1 - pesoA)),
-                (int) (a.getBlue() * pesoA + b.getBlue() * (1 - pesoA)));
-    }
-
-    private static String Esa(Color x) {
-        return String.format("#%02X%02X%02X", x.getRed(), x.getGreen(), x.getBlue());
-    }
-
-    /** Il pulsante principale della scheda, pieno e con l'icona bianca. */
-    private static void Primario(JButton b) {
-        Color fondo = com.formdev.flatlaf.FlatLaf.isLafDark() ? new Color(0x3D7DCA) : new Color(0x1F6FC4);
-        b.setText("Classifica movimento");
-        b.setToolTipText("Apre la finestra di classificazione sui movimenti selezionati");
-        b.setFont(UIManager.getFont("Button.font").deriveFont(Font.BOLD));
-        b.putClientProperty("FlatLaf.style", "background: " + Esa(fondo) + "; foreground: #FFFFFF; borderColor: " + Esa(fondo)
-                + "; hoverBackground: " + Esa(Misto(fondo, Color.WHITE, 0.88)) + "; hoverBorderColor: " + Esa(fondo));
-        Icon icona = Icone.Colorata("Classifica", Color.WHITE);
-        if (icona != null) b.setIcon(icona);
-        b.setPreferredSize(new Dimension(10, 38));
-        b.setMinimumSize(new Dimension(10, 38));
-        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-    }
-
-    private static JButton Piatto(JButton b, String testo, String suggerimento) {
-        b.setText(testo);
-        b.setToolTipText(suggerimento);
-        b.putClientProperty("JButton.buttonType", "toolBarButton");
-        return b;
-    }
-
-    /** Il testo viene dai dati (nomi di token, note): mai interpretarlo come HTML. */
-    private static JLabel Testuale(JLabel l) {
-        l.putClientProperty("html.disable", Boolean.TRUE);
-        return l;
-    }
-
-    /** Il testo intero di una cella o di un dato, a capo se è lungo e mai interpretato come HTML. */
-    private static String Suggerimento(String testo) {
-        if (testo == null || testo.isBlank()) return null;
-        String t = testo.trim();
-        if (t.length() <= 90 && !t.startsWith("<")) return t;
-        return "<html><div style='width:350px'>" + Principale_ReportHtml.Html(t) + "</div></html>";
-    }
-
-    private static JLabel Grande(String testo, float inPiu) {
-        JLabel l = new JLabel(testo);
-        l.setFont(l.getFont().deriveFont(Font.BOLD, UIManager.getFont("Label.font").getSize2D() + inPiu));
-        return l;
-    }
-
-    private static JPanel Bordo(int orizzontale, int verticale) {
-        JPanel p = new JPanel(new BorderLayout(orizzontale, verticale));
-        p.setOpaque(false);
-        return p;
-    }
-
-    private static JPanel Fila(int distanza, JComponent... componenti) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT, distanza, 0));
-        p.setOpaque(false);
-        for (JComponent x : componenti) p.add(x);
-        return p;
-    }
-
-    private static JPanel Riquadro(JComponent contenuto, int margine) {
-        JPanel s = new JPanel(new BorderLayout());
-        s.setBackground(MascheraUI.ColoreScheda());
-        s.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(MascheraUI.ColoreBordo()),
-                BorderFactory.createEmptyBorder(margine, margine + 2, margine, margine + 2)));
-        s.add(contenuto, BorderLayout.CENTER);
-        return s;
     }
 }

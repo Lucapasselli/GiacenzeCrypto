@@ -608,7 +608,7 @@ public final class Dichiarazioni {
     /**
      * Le differenze fra due fotografie degli stessi quadri: totali, righi (riconosciuti per nome, natura e
      * periodo, o per tipologia), errori e opzioni di calcolo. I numeri si confrontano come numeri, così
-     * {@code 2.0} e {@code 2.00} sono uguali.
+     * {@code 2.0} e {@code 2.00} sono uguali. Le voci di {@link #OPZIONI_SOLO_CON_I_VALORI} da sole non sono una differenza.
      *
      * @return una riga per differenza: {@code {voce, valore in A, valore in B}}, vuoto se coincidono
      */
@@ -639,9 +639,18 @@ public final class Dichiarazioni {
         Map<String, String> oa = new LinkedHashMap<>(A.Opzioni);
         Map<String, String> ob = new LinkedHashMap<>(B.Opzioni);
         OPZIONI_TOLTE.forEach(k -> { oa.remove(k); ob.remove(k); });
+        //diff ha solo i valori, a questo punto: totali, righi ed errori
+        if (diff.isEmpty()) OPZIONI_SOLO_CON_I_VALORI.forEach(k -> { oa.remove(k); ob.remove(k); });
         ConfrontaMappe("Opzione: ", oa, ob, diff);
         return diff;
     }
+
+    /**
+     * Voci che dipendono anche dalla cache dei prezzi e non solo da quello che ha scelto l'utente: {@code PrezziPoolDex.InfluisceSullAnno}
+     * diventa vero al primo prezzo delle pool scaricato per l'anno, da qualunque scheda e anche se il quadro non lo usa. Si riportano solo
+     * accanto a dei valori cambiati, che possono spiegare: da sole direbbero diversa una definitiva con gli stessi numeri.
+     */
+    static final java.util.Set<String> OPZIONI_SOLO_CON_I_VALORI = java.util.Set.of(Principale.NOME_OPZIONE_POOL_DEX);
 
     /**
      * Opzioni che il programma non ha più: restano scritte nei manifest delle dichiarazioni già archiviate, ma una
@@ -791,6 +800,8 @@ public final class Dichiarazioni {
         public final List<String> Differenze = new ArrayList<>();
         /** Righi presenti in uno solo dei due anni, o divisi per periodo (quindi non confrontabili). */
         public final List<String> NonConfrontati = new ArrayList<>();
+        /** Opzioni scritte in una sola delle due dichiarazioni: non fermano il confronto, ma possono spiegare una differenza. */
+        public final List<String> OpzioniInUnaSola = new ArrayList<>();
     }
 
     /**
@@ -799,7 +810,9 @@ public final class Dichiarazioni {
      *
      * <p>Il confronto si fa solo se le due dichiarazioni hanno <b>le stesse opzioni</b> e il metodo
      * {@link #METODO_RW_SOLO_VALORI_INIZIO_FINE}: con gli altri metodi, o con opzioni diverse, i due valori
-     * differiscono per costruzione e il confronto darebbe solo falsi allarmi. Si confrontano i righi crypto
+     * differiscono per costruzione e il confronto darebbe solo falsi allarmi. Un'opzione scritta in una sola delle due non è
+     * un'opzione diversa: molte voci (conto derivati, crediti da fallimento, pool DEX) stanno nel manifest solo negli anni in cui
+     * contano, e il primo anno che ne ha una non si potrebbe mai confrontare con quello prima. Si confrontano i righi crypto
      * interi del gruppo (non la liquidità FIAT, il cui valore finale può essere una giacenza media, né i
      * righi divisi per periodo), arrotondati all'euro come nel quadro.
      *
@@ -822,7 +835,13 @@ public final class Dichiarazioni {
         java.util.Set<String> chiavi = new java.util.TreeSet<>(Prec.Opzioni.keySet());
         chiavi.addAll(Succ.Opzioni.keySet());
         for (String k : chiavi) {
-            if (!Prec.Opzioni.getOrDefault(k, "").equals(Succ.Opzioni.getOrDefault(k, ""))) {
+            String a = Prec.Opzioni.getOrDefault(k, ""), b = Succ.Opzioni.getOrDefault(k, "");
+            if (a.equals(b)) {
+                continue;
+            }
+            if (a.isBlank() || b.isBlank()) {
+                c.OpzioniInUnaSola.add(k + " (solo nel " + (a.isBlank() ? Succ.Anno : Prec.Anno) + ")");
+            } else {
                 diverse.add(k);
             }
         }

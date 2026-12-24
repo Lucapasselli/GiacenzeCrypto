@@ -254,14 +254,7 @@ final class Principale_GiacenzeaData_Maschera {
      */
     static JToggleButton Pillola(JCheckBox origine) {
         JToggleButton b = new JToggleButton(origine.getText(), origine.isSelected());
-        b.putClientProperty("JButton.buttonType", "roundRect");
-        Color accento = Accento();
-        Color fondo = MascheraUI.ColoreScheda();
-        Color tinta = new Color((int) (fondo.getRed() * 0.78 + accento.getRed() * 0.22), (int) (fondo.getGreen() * 0.78 + accento.getGreen() * 0.22),
-                (int) (fondo.getBlue() * 0.78 + accento.getBlue() * 0.22));
-        b.putClientProperty("FlatLaf.style", "selectedBackground: " + Esadecimale(tinta) + "; selectedForeground: "
-                + Esadecimale(UIManager.getColor("Label.foreground") == null ? Color.BLACK : UIManager.getColor("Label.foreground"))
-                + "; selectedBorderColor: " + Esadecimale(accento) + ";");
+        StilePillola(b);
         b.setEnabled(origine.isEnabled());
         b.setToolTipText(origine.getToolTipText());
         b.addActionListener(e -> {
@@ -272,6 +265,18 @@ final class Principale_GiacenzeaData_Maschera {
         origine.addPropertyChangeListener("enabled", e -> b.setEnabled(origine.isEnabled()));
         origine.addPropertyChangeListener("text", e -> b.setText(origine.getText()));
         return b;
+    }
+
+    /** L'aspetto di una pillola, anche per un pulsante che non ha una casella dietro. */
+    static void StilePillola(JToggleButton b) {
+        b.putClientProperty("JButton.buttonType", "roundRect");
+        Color accento = Accento();
+        Color fondo = MascheraUI.ColoreScheda();
+        Color tinta = new Color((int) (fondo.getRed() * 0.78 + accento.getRed() * 0.22), (int) (fondo.getGreen() * 0.78 + accento.getGreen() * 0.22),
+                (int) (fondo.getBlue() * 0.78 + accento.getBlue() * 0.22));
+        b.putClientProperty("FlatLaf.style", "selectedBackground: " + Esadecimale(tinta) + "; selectedForeground: "
+                + Esadecimale(UIManager.getColor("Label.foreground") == null ? Color.BLACK : UIManager.getColor("Label.foreground"))
+                + "; selectedBorderColor: " + Esadecimale(accento) + ";");
     }
 
     private static String Esadecimale(Color c) {

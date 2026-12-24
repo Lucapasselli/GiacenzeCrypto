@@ -99,7 +99,7 @@ class Principale_GruppiWalletRWTest {
         List<String> err = Principale_GruppiWalletRW.validaPeriodi(lista(
                 riga("FIAT", "1", "01/01/2024", "", "", "", "", "", "", "")));
         assertEquals(1, err.size());
-        assertTrue(err.get(0).contains("yyyy-MM-dd"));
+        assertTrue(err.get(0).contains("la data non è valida (\"01/01/2024\")"), err.get(0));
     }
 
     @Test

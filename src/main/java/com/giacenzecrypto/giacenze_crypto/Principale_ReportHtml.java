@@ -146,7 +146,7 @@ final class Principale_ReportHtml {
 
         h.append("<header>\n<h1>").append(Html(r.titolo)).append("</h1>\n<dl class=\"intestazione\">\n");
         for (String[] c : r.intestazione) {
-            h.append("<div><dt>").append(Html(c[0])).append("</dt><dd>").append(Html(c[1])).append("</dd></div>\n");
+            h.append("<div><dt>").append(Html(c[0])).append("</dt><dd>").append(Testo(c[1])).append("</dd></div>\n");
         }
         h.append("</dl>\n</header>\n");
 
@@ -164,12 +164,12 @@ final class Principale_ReportHtml {
                 h.append("<p class=\"avviso\">").append(Html(s.nonDisponibile)).append("</p>\n");
             }
             for (String t : s.testi) {
-                h.append("<p>").append(Html(t)).append("</p>\n");
+                h.append("<p>").append(Testo(t)).append("</p>\n");
             }
             if (!s.coppie.isEmpty()) {
                 h.append("<dl class=\"coppie\">\n");
                 for (String[] c : s.coppie) {
-                    h.append("<div><dt>").append(Html(c[0])).append("</dt><dd>").append(Html(c[1])).append("</dd></div>\n");
+                    h.append("<div><dt>").append(Html(c[0])).append("</dt><dd>").append(Testo(c[1])).append("</dd></div>\n");
                 }
                 h.append("</dl>\n");
             }
@@ -178,7 +178,7 @@ final class Principale_ReportHtml {
                 tutte.add(t);
                 h.append("<div class=\"blocco\"><h3>").append(Html(t.titolo)).append("</h3>\n");
                 for (String n : t.note) {
-                    h.append("<p class=\"nota\">").append(Html(n)).append("</p>\n");
+                    h.append("<p class=\"nota\">").append(Testo(n)).append("</p>\n");
                 }
                 h.append("<div class=\"tabella\" data-indice=\"").append(indice).append("\"></div>\n<noscript>");
                 if (t.righe.size() <= RIGHE_SENZA_SCRIPT) {
@@ -206,7 +206,7 @@ final class Principale_ReportHtml {
         for (String[] riga : t.righe) {
             h.append("<tr>");
             for (int i = 0; i < t.colonne.size(); i++) {
-                h.append(t.colonne.get(i).numerica() ? "<td class=\"num\">" : "<td>").append(Html(i < riga.length ? riga[i] : "")).append("</td>");
+                h.append(t.colonne.get(i).numerica() ? "<td class=\"num\">" : "<td>").append(Testo(i < riga.length ? riga[i] : "")).append("</td>");
             }
             h.append("</tr>");
         }
@@ -239,7 +239,7 @@ final class Principale_ReportHtml {
             for (String[] riga : t.righe) {
                 JSONArray jr = new JSONArray();
                 for (int i = 0; i < t.colonne.size(); i++) {
-                    jr.put(i < riga.length && riga[i] != null ? riga[i] : "");
+                    jr.put(i < riga.length && riga[i] != null ? FunzioniDate.DataItaliana(riga[i]) : "");
                 }
                 righe.put(jr);
             }
@@ -256,7 +256,7 @@ final class Principale_ReportHtml {
                     for (String[] r : e.getValue()) {
                         JSONArray jr = new JSONArray();
                         for (int i = 0; i < t.colonneDettaglio.size(); i++) {
-                            jr.put(i < r.length && r[i] != null ? r[i] : "");
+                            jr.put(i < r.length && r[i] != null ? FunzioniDate.DataItaliana(r[i]) : "");
                         }
                         rr.put(jr);
                     }
@@ -284,6 +284,14 @@ final class Principale_ReportHtml {
             }
         }
         return s.toString();
+    }
+
+    /**
+     * Un testo dei dati nel codice HTML: le date si mostrano in formato italiano, come nel programma. Nelle tabelle lo script le ordina
+     * e le cerca come date (funzione {@code chiave} di {@code report.js}), quindi chi prepara i dati può scriverle nelle due forme.
+     */
+    private static String Testo(String testo) {
+        return Html(FunzioniDate.DataItaliana(testo));
     }
 
     /** Il testo come contenuto o valore di attributo HTML: ogni carattere speciale diventa un'entità. */

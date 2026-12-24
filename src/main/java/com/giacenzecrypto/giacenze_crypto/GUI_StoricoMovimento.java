@@ -11,7 +11,6 @@ import java.util.Objects;
 import java.util.Set;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -253,7 +252,7 @@ public class GUI_StoricoMovimento extends javax.swing.JDialog {
      * {@link #righeModificate} evidenziate in giallo come {@code Tabelle.GUI_ModificaPrezzo_ColoraTabellaGialla}.
      */
     private void ApplicaRendererDiff() {
-        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+        Tabelle.CellaConRipiegoFont renderer = new Tabelle.CellaConRipiegoFont() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
                     boolean isSelected, boolean hasFocus, int row, int col) {

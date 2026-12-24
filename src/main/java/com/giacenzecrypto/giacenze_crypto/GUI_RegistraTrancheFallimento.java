@@ -82,7 +82,7 @@ public class GUI_RegistraTrancheFallimento extends JDialog {
         BigDecimal Pagata = BigDecimal.ZERO;
         List<FallimentiPiattaforme.Tranche> Valide = FallimentiPiattaforme.TrancheValide(P);
         for (FallimentiPiattaforme.Tranche t : Valide) Pagata = Pagata.add(t.Percentuale);
-        JLabel Intestazione = new JLabel("<html>Piattaforma <b>" + P.Exchange + "</b>, domanda del " + P.DataDomanda
+        JLabel Intestazione = new JLabel("<html>Piattaforma <b>" + P.Exchange + "</b>, domanda del " + FunzioniDate.DataItaliana(P.DataDomanda)
                 + ", credito " + (P.CreditoUSD == null ? "non indicato" : P.CreditoUSD.toPlainString() + " USD")
                 + ". Tranche già registrate: " + Valide.size() + " (" + Pagata.stripTrailingZeros().toPlainString()
                 + "% del credito)."
@@ -91,7 +91,7 @@ public class GUI_RegistraTrancheFallimento extends JDialog {
                 + "</html>");
 
         Atteso.setText(P.RecuperoAtteso.stripTrailingZeros().toPlainString());
-        Data.setToolTipText("Data e ora del rimborso, aaaa-mm-gg hh:mm: prima dei depositi su cui è arrivato");
+        Data.setToolTipText("Data e ora del rimborso, gg/mm/aaaa hh:mm: prima dei depositi su cui è arrivato");
         Percentuale.setToolTipText("Percentuale del credito pagata da questa tranche (per esempio 57,65). Basta scrivere "
                 + "questa o i dollari: l'altra si ricava dal credito ammesso");
         USD.setToolTipText("Dollari pagati da questa tranche, come nella comunicazione della procedura. Basta scrivere "
@@ -124,7 +124,7 @@ public class GUI_RegistraTrancheFallimento extends JDialog {
         GridBagConstraints g = new GridBagConstraints();
         g.insets = new Insets(4, 4, 4, 4);
         g.anchor = GridBagConstraints.WEST;
-        Campo(Campi, g, 0, 0, "Data e ora (aaaa-mm-gg hh:mm):", Data);
+        Campo(Campi, g, 0, 0, "Data e ora (gg/mm/aaaa hh:mm):", Data);
         if (!Esaurito) {
             Campo(Campi, g, 0, 2, "Percentuale del credito pagata:", Percentuale);
             Campo(Campi, g, 1, 0, "Dollari pagati:", USD);
@@ -307,7 +307,7 @@ public class GUI_RegistraTrancheFallimento extends JDialog {
             public void removeUpdate(javax.swing.event.DocumentEvent e) { Tabelle.Tabelle_FiltroColonne(T, Cerca, Popup); }
             public void changedUpdate(javax.swing.event.DocumentEvent e) { Tabelle.Tabelle_FiltroColonne(T, Cerca, Popup); }
         });
-        JLabel Testo = new JLabel("<html>Depositi su altre piattaforme dal " + P.DataDomanda
+        JLabel Testo = new JLabel("<html>Depositi su altre piattaforme dal " + FunzioniDate.DataItaliana(P.DataDomanda)
                 + " in poi, non ancora classificati. Diventeranno l'arrivo di un trasferimento dalla piattaforma fallita.<br>"
                 + "Clic sull'intestazione per ordinare, clic destro per filtrare una colonna.</html>");
         JPanel Ricerca = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -354,10 +354,10 @@ public class GUI_RegistraTrancheFallimento extends JDialog {
         String[] v = Candidati.get(Scelto[0]);
         Depositi.add(v[0]);
         Ricevute.addRow(new Object[]{v[11], v[12], new BigDecimal(v[13]).abs().toPlainString(), v[15],
-            v[3] + " / " + v[4] + " del " + v[1], false});
+            v[3] + " / " + v[4] + " del " + FunzioniDate.DataItaliana(v[1]), false});
         if (Data.getText().isBlank()) {
             long Prima = FunzioniDate.ConvertiDataIDinLong(v[0].split("_")[0]) - 60000;
-            Data.setText(FunzioniDate.ConvertiDatadaLongAlSecondo(Prima).substring(0, 16));
+            Data.setText(Principale_Fallimenti.IstanteItaliano(Prima));
         }
     }
 
@@ -427,14 +427,14 @@ public class GUI_RegistraTrancheFallimento extends JDialog {
         if (Chiusa != null) {
             AppDialog.DialogResult Esito = AppDialog.builder(this)
                     .windowTitle("Rimborso")
-                    .bodyTitle("La procedura " + P.Id + " è chiusa il " + Chiusa)
+                    .bodyTitle("La procedura " + P.Id + " è chiusa il " + FunzioniDate.DataItaliana(Chiusa))
                     .showTitleInBody(true)
                     .theme()
                     .type(AppDialog.DialogType.WARNING)
                     .message("La chiusura viene tolta e rifatta subito dopo questo rimborso, con quello che resta del "
                             + "credito. Se non resta nulla, la procedura risulta con il credito esaurito.")
                     .details("Annulla ultima operazione toglierà poi la nuova chiusura e quindi questo rimborso: la "
-                            + "chiusura del " + Chiusa + " non torna.")
+                            + "chiusura del " + FunzioniDate.DataItaliana(Chiusa) + " non torna.")
                     .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
                     .action(AppDialog.DialogAction.builder("registra", "Registra e sposta la chiusura")
                             .role(AppDialog.ActionRole.PRIMARY).build())

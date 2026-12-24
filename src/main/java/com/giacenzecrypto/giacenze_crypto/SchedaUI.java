@@ -1,0 +1,542 @@
+package com.giacenzecrypto.giacenze_crypto;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.util.function.IntConsumer;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableModel;
+
+/**
+ * I pezzi delle schede <b>elenco a sinistra e riga scelta a destra</b> (Classificazione Depositi/Prelievi, Plusvalenze, Valori e bollo):
+ * pastiglie, riquadri, pulsante principale, etichette che non interpretano l'HTML dei dati. Le schede a sezioni usano {@link SezioniUI}.
+ */
+final class SchedaUI {
+
+    private SchedaUI() {
+    }
+
+    /** Un'etichetta tonda colorata. */
+    static final class Pastiglia extends JLabel {
+        private static final long serialVersionUID = 1L;
+        private Color tinta = Color.GRAY;
+
+        Pastiglia() {
+            setBorder(BorderFactory.createEmptyBorder(2, 9, 2, 9));
+            setOpaque(false);
+            Testuale(this);
+        }
+
+        void Di(String testo, Color colore) {
+            tinta = colore == null ? Color.GRAY : colore;
+            Font f = UIManager.getFont("Label.font");
+            setFont(f.deriveFont(Font.BOLD, Math.max(10f, f.getSize2D() - 1.5f)));
+            setForeground(tinta);
+            setText(testo);
+            setToolTipText(null);
+            setVisible(true);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(tinta.getRed(), tinta.getGreen(), tinta.getBlue(), com.formdev.flatlaf.FlatLaf.isLafDark() ? 52 : 34));
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    /** La cella con la pastiglia: larga quanto il testo, accorciata con i puntini se la colonna è più stretta. */
+    static final class CellaPastiglia extends JPanel {
+        private static final long serialVersionUID = 1L;
+        final Pastiglia pastiglia = new Pastiglia();
+
+        CellaPastiglia() {
+            super(null);
+            add(pastiglia);
+        }
+
+        @Override
+        public void doLayout() {
+            Dimension p = pastiglia.getPreferredSize();
+            int altezza = Math.min(p.height, getHeight());
+            pastiglia.setBounds(6, (getHeight() - altezza) / 2, Math.max(0, Math.min(p.width, getWidth() - 10)), altezza);
+        }
+    }
+
+    /** Segue la larghezza dello scorrimento: quando compare la barra verticale le schede si stringono invece di finirci sotto. */
+    static class Colonna extends JPanel implements Scrollable {
+        private static final long serialVersionUID = 1L;
+
+        Colonna() {
+            super(new BorderLayout());
+            setOpaque(false);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibile, int orientamento, int direzione) {
+            return 24;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibile, int orientamento, int direzione) {
+            return Math.max(24, visibile.height - 24);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
+    static Color Accento() {
+        Color x = UIManager.getColor("Component.focusColor");
+        return x != null ? x : MascheraUI.ColoreBordo();
+    }
+
+    static Color Misto(Color a, Color b, double pesoA) {
+        return new Color((int) (a.getRed() * pesoA + b.getRed() * (1 - pesoA)), (int) (a.getGreen() * pesoA + b.getGreen() * (1 - pesoA)),
+                (int) (a.getBlue() * pesoA + b.getBlue() * (1 - pesoA)));
+    }
+
+    static String Esa(Color x) {
+        return String.format("#%02X%02X%02X", x.getRed(), x.getGreen(), x.getBlue());
+    }
+
+    /** Il pulsante principale della scheda, pieno e con l'icona bianca. */
+    static void Primario(JButton b, String testo, String icona, String suggerimento) {
+        Color fondo = com.formdev.flatlaf.FlatLaf.isLafDark() ? new Color(0x3D7DCA) : new Color(0x1F6FC4);
+        b.setText(testo);
+        b.setToolTipText(suggerimento);
+        b.setFont(UIManager.getFont("Button.font").deriveFont(Font.BOLD));
+        b.putClientProperty("FlatLaf.style", "background: " + Esa(fondo) + "; foreground: #FFFFFF; borderColor: " + Esa(fondo)
+                + "; hoverBackground: " + Esa(Misto(fondo, Color.WHITE, 0.88)) + "; hoverBorderColor: " + Esa(fondo));
+        IconaPrimario(b, icona);
+        b.setPreferredSize(new Dimension(10, 38));
+        b.setMinimumSize(new Dimension(10, 38));
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+    }
+
+    /** L'icona bianca di un pulsante {@link #Primario}, che può cambiare con quello che il pulsante fa. */
+    static void IconaPrimario(JButton b, String icona) {
+        Icon bianca = Icone.Colorata(icona, Color.WHITE);
+        if (bianca != null) b.setIcon(bianca);
+    }
+
+    static JButton Piatto(JButton b, String testo, String suggerimento) {
+        b.setText(testo);
+        b.setToolTipText(suggerimento);
+        b.putClientProperty("JButton.buttonType", "toolBarButton");
+        return b;
+    }
+
+    /** Il testo viene dai dati (nomi di token, note): mai interpretarlo come HTML. */
+    static JLabel Testuale(JLabel l) {
+        l.putClientProperty("html.disable", Boolean.TRUE);
+        return l;
+    }
+
+    /** Il testo intero di una cella o di un dato, a capo se è lungo e mai interpretato come HTML. */
+    static String Suggerimento(String testo) {
+        if (testo == null || testo.isBlank()) return null;
+        String t = testo.trim();
+        if (t.length() <= 90 && !t.startsWith("<")) return t;
+        return "<html><div style='width:350px'>" + Principale_ReportHtml.Html(t) + "</div></html>";
+    }
+
+    static JLabel Grande(String testo, float inPiu) {
+        JLabel l = new JLabel(testo);
+        l.setFont(l.getFont().deriveFont(Font.BOLD, UIManager.getFont("Label.font").getSize2D() + inPiu));
+        return l;
+    }
+
+    static JPanel Bordo(int orizzontale, int verticale) {
+        JPanel p = new JPanel(new BorderLayout(orizzontale, verticale));
+        p.setOpaque(false);
+        return p;
+    }
+
+    static JPanel Fila(int distanza, JComponent... componenti) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT, distanza, 0));
+        p.setOpaque(false);
+        for (JComponent x : componenti) p.add(x);
+        return p;
+    }
+
+    static JPanel Riquadro(JComponent contenuto, int margine) {
+        JPanel s = new JPanel(new BorderLayout());
+        s.setBackground(MascheraUI.ColoreScheda());
+        s.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(MascheraUI.ColoreBordo()),
+                BorderFactory.createEmptyBorder(margine, margine + 2, margine, margine + 2)));
+        s.add(contenuto, BorderLayout.CENTER);
+        return s;
+    }
+
+    // ------------------------------------------------------------------------------------------------ strisce e colonne
+
+    /**
+     * Un avviso colorato a tutta larghezza: titolo, righe sotto e pulsanti a destra. Senza titolo non occupa spazio, purché il
+     * contenitore sia un {@code GridBagLayout} o un {@code BoxLayout}, che saltano i componenti nascosti.
+     */
+    static final class Striscia extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private final JLabel titolo = Testuale(Grande(" ", 0f));
+        private final JTextArea sotto = GUI_Dashboard.TestoACapo("");
+
+        Striscia(SezioniUI.Colore colore, JComponent... aDestra) {
+            super(new BorderLayout(12, 0));
+            Colora(this, colore);
+            titolo.setForeground(colore.Da());
+            sotto.setFont(sotto.getFont().deriveFont(Math.max(10f, sotto.getFont().getSize2D() - 1f)));
+            JPanel testi = Bordo(0, 1);
+            testi.add(titolo, BorderLayout.NORTH);
+            testi.add(sotto, BorderLayout.CENTER);
+            add(testi, BorderLayout.CENTER);
+            if (aDestra.length > 0) {
+                JPanel centrati = new JPanel(new GridBagLayout());
+                centrati.setOpaque(false);
+                centrati.add(Fila(8, aDestra));
+                add(centrati, BorderLayout.EAST);
+            }
+            setVisible(false);
+        }
+
+        /** @param testoTitolo vuoto per nascondere la striscia */
+        void Mostra(String testoTitolo, String righe) {
+            titolo.setText(testoTitolo);
+            sotto.setText(righe);
+            sotto.setVisible(!righe.isBlank());
+            setVisible(!testoTitolo.isBlank());
+        }
+
+        String Testo() {
+            return titolo.getText() + "\n" + sotto.getText();
+        }
+    }
+
+    /** Fondo appena colorato e bordo dello stesso colore. */
+    static void Colora(JComponent c, SezioniUI.Colore colore) {
+        c.setOpaque(true);
+        c.setBackground(Misto(MascheraUI.ColoreScheda(), colore.Da(), 0.90));
+        c.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Misto(MascheraUI.ColoreBordo(), colore.Da(), 0.5)),
+                BorderFactory.createEmptyBorder(7, 12, 7, 10)));
+    }
+
+    /** Un'etichetta del {@code .form} che si accende e si spegne da sola diventa una striscia: spenta non occupa spazio. */
+    static void ComeStriscia(JLabel l, SezioniUI.Colore colore) {
+        Colora(l, colore);
+        l.setForeground(colore.Da());
+        l.setFont(UIManager.getFont("Label.font").deriveFont(Font.BOLD));
+        l.setMinimumSize(new Dimension(120, l.getPreferredSize().height));
+    }
+
+    /** Pulsanti attaccati, uno solo acceso. {@code scelto} riceve la posizione a ogni clic. */
+    static JPanel Selettore(JToggleButton[] voci, IntConsumer scelto) {
+        JPanel s = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        s.setOpaque(false);
+        ButtonGroup gruppo = new ButtonGroup();
+        for (int i = 0; i < voci.length; i++) {
+            final int posto = i;
+            JToggleButton b = voci[i];
+            b.putClientProperty("JButton.buttonType", "square");
+            b.putClientProperty("JButton.segmentPosition", voci.length == 1 ? "only" : i == 0 ? "first" : i == voci.length - 1 ? "last" : "middle");
+            b.putClientProperty("FlatLaf.style", "selectedBackground: " + Esa(Misto(MascheraUI.ColoreScheda(), Accento(), 0.74)));
+            b.setPreferredSize(new Dimension(b.getPreferredSize().width, 30));
+            b.addActionListener(e -> scelto.accept(posto));
+            gruppo.add(b);
+            s.add(b);
+        }
+        return s;
+    }
+
+    /** Una colonna di schede a destra dell'elenco, che scorre in verticale se la finestra è bassa. */
+    static JScrollPane ColonnaDestra(JPanel pannello, JComponent... schede) {
+        JPanel colonna = new Colonna();
+        colonna.add(MascheraUI.Colonna(10, schede), BorderLayout.NORTH);
+        JScrollPane s = new JScrollPane(colonna, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        s.setBorder(BorderFactory.createEmptyBorder());
+        s.setOpaque(false);
+        s.getViewport().setOpaque(false);
+        s.getVerticalScrollBar().setUnitIncrement(24);
+        LarghezzaDestra(s, LARGHEZZA_SCHEDA);
+        //su un portatile piccolo l'elenco ha bisogno di spazio più della scheda
+        pannello.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                int serve = pannello.getWidth() < 1250 ? LARGHEZZA_STRETTA : LARGHEZZA_SCHEDA;
+                if (s.getPreferredSize().width != serve) {
+                    LarghezzaDestra(s, serve);
+                    SwingUtilities.invokeLater(pannello::revalidate);
+                }
+            }
+        });
+        return s;
+    }
+
+    private static final int LARGHEZZA_SCHEDA = 402, LARGHEZZA_STRETTA = 358;
+
+    private static void LarghezzaDestra(JScrollPane s, int larghezza) {
+        s.setPreferredSize(new Dimension(larghezza, 100));
+        s.setMinimumSize(new Dimension(larghezza, 100));
+    }
+
+    /** Un pulsante della scheda <i>Altre azioni</i>. */
+    static JButton Azione(JButton b, String testo, String suggerimento) {
+        b.setText(testo);
+        b.setToolTipText(suggerimento);
+        b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.setPreferredSize(null);
+        b.setPreferredSize(new Dimension(b.getPreferredSize().width, 34));
+        return b;
+    }
+
+    /** Un pulsante del {@code .form} torna alle misure e al carattere del tema. */
+    static void Pulisci(JButton... pulsanti) {
+        for (JButton b : pulsanti) {
+            b.setPreferredSize(null);
+            b.setMinimumSize(null);
+            b.setMaximumSize(null);
+            b.setBackground(UIManager.getColor("Button.background"));
+            b.setFont(UIManager.getFont("Button.font"));
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ tabelle
+
+    /** Il fondo di una riga non scelta, a righe alterne come nelle altre tabelle del programma. */
+    static Color SfondoRiga(int riga) {
+        if (com.formdev.flatlaf.FlatLaf.isLafDark()) return riga % 2 == 0 ? Tabelle.grigio : Tabelle.grigioScuro;
+        return riga % 2 == 0 ? Tabelle.grigioChiaro : Tabelle.bianco;
+    }
+
+    /** Come si disegna una colonna. */
+    enum Colonne {
+        TESTO, QUANTITA, EURO,
+        /** Importo verde o rosso secondo il segno. */
+        RISULTATO
+    }
+
+    /**
+     * Il disegno di una colonna: numeri italiani a destra, zero come trattino. <b>Solo resa a video</b>, il valore del modello non cambia
+     * mai: chi calcola, filtra, ordina ed esporta legge da lì. Il componente del renderer predefinito è uno solo per tutta la tabella e
+     * qui se ne cambiano allineamento e colore: in una tabella che la usa, la usano tutte le colonne che si vedono. Sta sulla colonna e chiede ogni volta il renderer predefinito della
+     * tabella, perché {@code Tabelle.Colora…} lo sostituisce a ogni riempimento.
+     */
+    static class Cella implements TableCellRenderer {
+        private final Colonne tipo;
+
+        Cella(Colonne tipo) {
+            this.tipo = tipo;
+        }
+
+        /** Il testo da mostrare, per chi ne vuole uno diverso dal valore. */
+        String Testo(JTable t, Object valore, int rigaModello) {
+            String grezzo = valore == null ? "" : valore.toString();
+            //un nome di token che comincia con <html> resta testo: lo spazio davanti basta a non farlo interpretare
+            if (tipo == Colonne.TESTO) return grezzo.regionMatches(true, 0, "<html", 0, 5) ? " " + grezzo : grezzo;
+            if (tipo == Colonne.QUANTITA) return Principale_RW_Vista.Quantita(grezzo);
+            String f = FormatoNumeri.Formatta(grezzo, FormatoNumeri.Tipo.EURO);
+            if (f == null) return grezzo;
+            return Principale_RT_Vista.Numero(grezzo).signum() == 0 ? "-" : f + " €";
+        }
+
+        String Suggerimento(JTable t, Object valore, int rigaModello, String testo) {
+            return SchedaUI.Suggerimento(testo);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object valore, boolean scelta, boolean fuoco, int riga, int colonna) {
+            int rigaModello = t.convertRowIndexToModel(riga);
+            String testo = Testo(t, valore, rigaModello);
+            Component c = t.getDefaultRenderer(Object.class).getTableCellRendererComponent(t, testo, scelta, false, riga, colonna);
+            if (!(c instanceof JLabel l)) return c;
+            l.setHorizontalAlignment(tipo == Colonne.TESTO ? SwingConstants.LEFT : SwingConstants.RIGHT);
+            l.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+            l.setToolTipText(Suggerimento(t, valore, rigaModello, testo));
+            if (scelta) {
+                l.setForeground(t.getSelectionForeground());
+                return l;
+            }
+            l.setBackground(SfondoRiga(riga));
+            int segno = tipo == Colonne.RISULTATO ? Principale_RT_Vista.Numero(valore).signum() : 0;
+            l.setForeground(segno > 0 ? Principale_GiacenzeaData_Maschera.Verde() : segno < 0 ? Principale_GiacenzeaData_Maschera.Rosso()
+                    : tipo != Colonne.TESTO && testo.equals("-") ? MascheraUI.ColoreSecondario() : UIManager.getColor("Label.foreground"));
+            return l;
+        }
+    }
+
+    /** Una colonna di pastiglie: {@link #Pastiglia} decide testo e colore, senza testo la cella resta vuota. */
+    abstract static class ColonnaPastiglie implements TableCellRenderer {
+        private final CellaPastiglia cella = new CellaPastiglia();
+
+        abstract Principale_RT_Vista.StatoAnno Stato(JTable t, int rigaModello);
+
+        String Suggerimento(JTable t, int rigaModello) {
+            return null;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object valore, boolean scelta, boolean fuoco, int riga, int colonna) {
+            int rigaModello = t.convertRowIndexToModel(riga);
+            Principale_RT_Vista.StatoAnno s = Stato(t, rigaModello);
+            boolean vuota = s == null || s.testo().isEmpty();
+            cella.pastiglia.Di(vuota ? "" : s.testo(), scelta ? t.getSelectionForeground() : vuota ? Color.GRAY : s.colore().Da());
+            cella.pastiglia.setVisible(!vuota);
+            cella.setBackground(scelta ? Tabelle.SfondoSelezione(riga) : SfondoRiga(riga));
+            cella.setToolTipText(vuota ? null : SchedaUI.Suggerimento(Suggerimento(t, rigaModello)));
+            return cella;
+        }
+    }
+
+    /** Righe alte quanto serve al carattere scelto, senza linee verticali. */
+    static void PreparaElenco(JTable t, int altezzaIntestazione) {
+        t.setRowHeight(Math.max(26, t.getFontMetrics(t.getFont()).getHeight() + 8));
+        t.setShowVerticalLines(false);
+        t.setIntercellSpacing(new Dimension(0, 1));
+        t.getTableHeader().setPreferredSize(new Dimension(t.getColumnModel().getTotalColumnWidth(), altezzaIntestazione));
+    }
+
+    /** La colonna del modello, dovunque sia a video. */
+    static TableColumn ColonnaDi(JTable t, int modello) {
+        return t.getColumnModel().getColumn(t.convertColumnIndexToView(modello));
+    }
+
+    /**
+     * Titolo, larghezza e disegno di una colonna. Le colonne nascoste restano nella vista con larghezza zero, mai tolte: l'esportazione in
+     * Excel conta le colonne della vista e legge quelle del modello.
+     */
+    static void Colonna(JTable t, int modello, String titolo, int minima, int preferita, TableCellRenderer disegno) {
+        TableColumn c = ColonnaDi(t, modello);
+        //prima il massimo: con quello del .form un minimo più grande verrebbe tagliato
+        c.setMaxWidth(Integer.MAX_VALUE);
+        c.setMinWidth(minima);
+        c.setPreferredWidth(preferita);
+        c.setHeaderValue(titolo);
+        if (disegno != null) c.setCellRenderer(disegno);
+    }
+
+    static void Nascondi(JTable t, int... modello) {
+        for (int m : modello) {
+            TableColumn c = ColonnaDi(t, m);
+            c.setMinWidth(0);
+            c.setPreferredWidth(0);
+            c.setMaxWidth(0);
+        }
+    }
+
+    /**
+     * Una tabella le cui colonne non stanno nemmeno alle larghezze minime scorre in orizzontale, invece di nascondere le ultime.
+     */
+    static void AdattaScorrimento(JTable t, JScrollPane scorri, int altezzaIntestazione) {
+        int minimo = 0, comodo = 0;
+        for (int i = 0; i < t.getColumnCount(); i++) {
+            minimo += t.getColumnModel().getColumn(i).getMinWidth();
+            comodo += t.getColumnModel().getColumn(i).getPreferredWidth();
+        }
+        int spazio = scorri.getViewport().getWidth();
+        if (spazio <= 0) return;
+        boolean scorre = minimo > spazio;
+        int modo = scorre ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+        if (t.getAutoResizeMode() != modo) t.setAutoResizeMode(modo);
+        //con le colonne strette la somma sotto il titolo va a capo: serve una riga in più
+        int alta = altezzaIntestazione + (spazio < 860 && t.getClientProperty("QtaPerToken") != null ? 14 : 0);
+        t.getTableHeader().setPreferredSize(new Dimension(scorre ? comodo : spazio, alta));
+        t.getTableHeader().revalidate();
+    }
+
+    static void SegueLarghezza(JTable t, JScrollPane scorri, int altezzaIntestazione) {
+        scorri.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                AdattaScorrimento(t, scorri, altezzaIntestazione);
+            }
+        });
+    }
+
+    /**
+     * Una tabella ridotta a un elenco breve di voci su più righe, disegnate da {@code disegno} nella prima colonna. Le altre restano con
+     * larghezza zero: il menu, la copia e l'esportazione della tabella continuano a vederle.
+     */
+    static void ComeElencoBreve(JTable t, TableCellRenderer disegno) {
+        for (int i = 1; i < t.getColumnCount(); i++) Nascondi(t, t.convertColumnIndexToModel(i));
+        Colonna(t, t.convertColumnIndexToModel(0), t.getColumnName(0), 100, 200, disegno);
+        t.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        t.setShowGrid(false);
+        t.setIntercellSpacing(new Dimension(0, 0));
+        t.setBackground(MascheraUI.ColoreScheda());
+    }
+
+    /** Una voce dell'elenco breve: in alto che cosa e quanto vale, sotto i dettagli in piccolo. */
+    abstract static class Voce extends JPanel implements TableCellRenderer {
+        private static final long serialVersionUID = 1L;
+        final JLabel cosa = Testuale(Grande(" ", 0f)), quanto = new JLabel(" "), dettaglio = Testuale(MascheraUI.EtichettaPiccola(" "));
+
+        Voce() {
+            super(new BorderLayout(8, 0));
+            setBorder(BorderFactory.createEmptyBorder(3, 2, 4, 2));
+            add(cosa, BorderLayout.CENTER);
+            add(quanto, BorderLayout.EAST);
+            add(dettaglio, BorderLayout.SOUTH);
+        }
+
+        /** Scrive le tre etichette per la riga; i colori di una riga non scelta li può cambiare. */
+        abstract void Riempi(TableModel m, int rigaModello);
+
+        int Altezza() {
+            return getPreferredSize().height;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object valore, boolean scelta, boolean fuoco, int riga, int colonna) {
+            setBackground(scelta ? t.getSelectionBackground() : MascheraUI.ColoreScheda());
+            Color testo = scelta ? t.getSelectionForeground() : UIManager.getColor("Label.foreground");
+            cosa.setForeground(testo);
+            quanto.setForeground(testo);
+            dettaglio.setForeground(scelta ? testo : MascheraUI.ColoreSecondario());
+            Color prima = quanto.getForeground();
+            Riempi(t.getModel(), t.convertRowIndexToModel(riga));
+            if (scelta) quanto.setForeground(prima);
+            setToolTipText(SchedaUI.Suggerimento(dettaglio.getText()));
+            return this;
+        }
+    }
+}

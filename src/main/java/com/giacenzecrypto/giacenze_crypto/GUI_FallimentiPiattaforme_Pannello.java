@@ -367,7 +367,7 @@ public class GUI_FallimentiPiattaforme_Pannello extends JPanel {
             return;
         }
         int m = TabellaRimborsi.convertRowIndexToModel(r);
-        TitoloMovimenti.setText("Movimenti del " + ModelloRimborsi.getValueAt(m, 0) + " (" + ModelloRimborsi.getValueAt(m, 1)
+        TitoloMovimenti.setText("Movimenti del " + FunzioniDate.DataItaliana(String.valueOf(ModelloRimborsi.getValueAt(m, 0))) + " (" + ModelloRimborsi.getValueAt(m, 1)
                 + "), compresi i depositi importati abbinati:");
         for (String ID : IDRimborsi.get(m)) {
             String[] v = Principale.MappaCryptoWallet.get(ID);
@@ -421,7 +421,7 @@ public class GUI_FallimentiPiattaforme_Pannello extends JPanel {
         FallimentiPiattaforme.Procedura P = ProceduraSelezionata();
         if (P == null) return;
         long Ultimo = Principale_Fallimenti.IstanteUltimoMovimento(P.Id);
-        String Proposta = FunzioniDate.ConvertiDatadaLongAlSecondo(Ultimo > 0 ? Ultimo + 60_000 : System.currentTimeMillis()).substring(0, 16);
+        String Proposta = Principale_Fallimenti.IstanteItaliano(Ultimo > 0 ? Ultimo + 60_000 : System.currentTimeMillis());
         AppDialog.DialogResult Data = AppDialog.builder(Finestra())
                 .windowTitle("Chiudi procedura")
                 .bodyTitle("Data della chiusura della procedura " + P.Id)
@@ -430,7 +430,7 @@ public class GUI_FallimentiPiattaforme_Pannello extends JPanel {
                 .type(AppDialog.DialogType.INFO)
                 .message("Il credito non rimborsato e i FIAT rimasti escono a questa data senza valore, senza "
                         + "minusvalenza. Dalla data indicata non compaiono più nel quadro W/RW né in Giacenze a data.")
-                .inputField("Data e ora (aaaa-mm-gg hh:mm):", Proposta)
+                .inputField("Data e ora (gg/mm/aaaa hh:mm):", Proposta)
                 .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
                 .action(AppDialog.DialogAction.builder("avanti", "Avanti").role(AppDialog.ActionRole.PRIMARY).build())
                 .showDialog();
@@ -443,7 +443,7 @@ public class GUI_FallimentiPiattaforme_Pannello extends JPanel {
         }
         AppDialog.DialogResult Esito = AppDialog.builder(Finestra())
                 .windowTitle("Chiudi procedura")
-                .bodyTitle("Chiudere la procedura " + P.Id + " il " + Quando + "?")
+                .bodyTitle("Chiudere la procedura " + P.Id + " il " + Principale_Fallimenti.IstanteItaliano(Principale_Fallimenti.IstanteDigitato(Quando)) + "?")
                 .showTitleInBody(true)
                 .theme()
                 .type(AppDialog.DialogType.WARNING)

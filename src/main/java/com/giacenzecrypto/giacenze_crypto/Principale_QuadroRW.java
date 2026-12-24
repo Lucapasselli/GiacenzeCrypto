@@ -27,7 +27,7 @@ public class Principale_QuadroRW {
     }
 
     /**
-     * Gli anni da aggiungere all'elenco della scheda RW/W, che nel {@code .form} si ferma a un anno fisso: quelli chiusi dopo. L'anno in
+     * Gli anni da aggiungere all'elenco della scheda <i>Valori e bollo (W/RW)</i>, che nel {@code .form} si ferma a un anno fisso: quelli chiusi dopo. L'anno in
      * corso non c'è, perché il quadro si valorizza ai prezzi del 31 dicembre, che non esistono ancora.
      *
      * @param Ultimo l'ultimo anno già nell'elenco
@@ -36,6 +36,37 @@ public class Principale_QuadroRW {
         List<String> anni = new ArrayList<>();
         for (int a = Ultimo + 1; a < AnnoInCorso; a++) anni.add(String.valueOf(a));
         return anni;
+    }
+
+    /**
+     * Dove lavora il pulsante SCAM del dettaglio per la riga selezionata.
+     *
+     * @param Moneta la moneta da cercare in <i>Giacenze a Data</i>, vuota se la riga non è un caso da SCAM (pulsante spento)
+     * @param Gruppo il gruppo wallet di quella moneta, come lo mostra la tabella
+     * @param Rimuovi {@code true} se la moneta è già SCAM e il pulsante serve a toglierla
+     */
+    record AzioneScam(String Moneta, String Gruppo, boolean Rimuovi) {
+        boolean Attiva() {
+            return !Moneta.isEmpty();
+        }
+    }
+
+    /**
+     * La moneta su cui agisce il pulsante SCAM. Una moneta già SCAM viene prima di tutto: la sua riga porta un avviso e non un errore,
+     * e senza pulsante non si potrebbe più tornare indietro. Altrimenti è la moneta che risulta non valorizzata.
+     *
+     * @param Errore il testo della colonna <i>Errore / Avvisi</i>
+     * @param MonetaIniziale moneta e gruppo wallet del valore iniziale della riga
+     * @param MonetaFinale moneta e gruppo wallet del valore finale
+     */
+    static AzioneScam AzioneScam(String Errore, String MonetaIniziale, String GruppoIniziale, String MonetaFinale, String GruppoFinale) {
+        String e = Errore == null ? "" : Errore.toLowerCase();
+        String Ini = MonetaIniziale == null ? "" : MonetaIniziale.trim(), Fin = MonetaFinale == null ? "" : MonetaFinale.trim();
+        if (Funzioni.isSCAM(Ini)) return new AzioneScam(Ini, GruppoIniziale, true);
+        if (Funzioni.isSCAM(Fin)) return new AzioneScam(Fin, GruppoFinale, true);
+        if (e.contains("iniziale non valorizzato") && !Ini.isEmpty()) return new AzioneScam(Ini, GruppoIniziale, false);
+        if (e.contains("non valorizzato") && !Fin.isEmpty()) return new AzioneScam(Fin, GruppoFinale, false);
+        return new AzioneScam("", "", false);
     }
 
     /**

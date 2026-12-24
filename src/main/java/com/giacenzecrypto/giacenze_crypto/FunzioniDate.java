@@ -268,6 +268,105 @@ public class FunzioniDate {
         return dataMinuto + ":" + id.substring(12, 14);
     }
 
+    /** Estensioni di file: una data nel nome di un file si lascia com'è, perché il file si cerca con quel nome. */
+    private static final String ESTENSIONE = "(?:csv|tsv|txt|xlsx?|ods|pdf|zip|gz|json|ndjson|log|db|html?|jpe?g|png)\\b";
+
+    /**
+     * Una data ISO in un testo, oppure un pezzo fra virgolette (che si salta intero: è il nome di un file, una nota o quello che ha
+     * scritto l'utente). Non è una data quella attaccata ad altro ({@code urn:nir:stato:legge:2022-12-29}, {@code 2026_RT_2026-12-23},
+     * {@code 2025-01-01/2025-12-31}, {@code 2026-12-23T10:00}) né quella seguita, nella stessa frase, dall'estensione di un file.
+     * <p>La ricerca dell'estensione va avanti con quantificatori possessivi ({@code ++}, {@code *+}): con {@code *?} Java scende di un livello
+     * per ogni carattere, e un testo di qualche migliaio di caratteri senza punteggiatura dopo la data finiva in {@code StackOverflowError}.
+     */
+    private static final java.util.regex.Pattern DATE_NEL_TESTO = java.util.regex.Pattern.compile(
+            "\"[^\"\\n]*\"|«[^»\\n]*»"
+            + "|(?<![\\w\\-/.:=#])(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])(?![\\w\\-/]|\\.\\w)"
+            + "(?!(?:[^\\n<>,;:.()\"«»]++|\\(\\d+\\)|\\.(?=\\w)(?!" + ESTENSIONE + "))*+\\." + ESTENSIONE + ")");
+
+    /**
+     * Un testo con le date come si mostrano a video: {@code 2026-12-23 14:02:31} diventa {@code 23/12/2026 14:02:31}, anche in mezzo a
+     * una frase ({@code Aperta il 2026-12-23}).
+     * <p><b>Solo per mostrare, mai dove il testo nasce</b>: nei model delle tabelle, nei movimenti e nei file le date restano ISO, perché
+     * si ordinano e si confrontano come testo, e lo stesso vale per opzioni e avvisi dei quadri, che si confrontano con le dichiarazioni
+     * già archiviate. Tabelle ({@link Tabelle}), dialoghi ({@link AppDialog}) e avanzamenti ({@link Download}) la chiamano già da soli.
+     *
+     * @param testo testo semplice o HTML
+     * @return il testo da mostrare, lo stesso oggetto se non contiene date
+     */
+    public static String DataItaliana(String testo) {
+        //Chiamata a ogni cella disegnata: quasi tutte si scartano qui, senza espressione regolare
+        if (testo == null || !ForseUnaData(testo)) return testo;
+        java.util.regex.Matcher m = DATE_NEL_TESTO.matcher(testo);
+        StringBuilder sb = null;
+        while (m.find()) {
+            if (m.group(1) == null) continue;
+            if (sb == null) sb = new StringBuilder(testo.length());
+            m.appendReplacement(sb, "$3/$2/$1");
+        }
+        return sb == null ? testo : m.appendTail(sb).toString();
+    }
+
+    /** C'è un {@code ....-..-..}: due trattini a tre caratteri l'uno dall'altro, con il posto per anno e giorno. */
+    private static boolean ForseUnaData(String testo) {
+        for (int i = testo.indexOf('-', 4); i >= 0 && i + 5 < testo.length(); i = testo.indexOf('-', i + 1)) {
+            if (testo.charAt(i + 3) == '-' && Character.isDigit(testo.charAt(i - 1))) return true;
+        }
+        return false;
+    }
+
+    /** Una data scritta a mano con l'anno davanti, con o senza ora. */
+    private static final java.util.regex.Pattern DIGITATA_ISO = java.util.regex.Pattern.compile(
+            "(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T]+(\\d{1,2})[:.](\\d{2})(?::\\d{2})?)?");
+
+    /** Una data scritta a mano all'italiana, con l'anno di quattro o di due cifre, con o senza ora. */
+    private static final java.util.regex.Pattern DIGITATA_ITALIANA = java.util.regex.Pattern.compile(
+            "(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})(?: +(\\d{1,2})[:.](\\d{2})(?::\\d{2})?)?");
+
+    /**
+     * Legge una data scritta dall'utente, l'unico punto dove si decide quali forme si accettano: {@code gg/mm/aaaa} (anche con il
+     * punto o il trattino), la stessa con l'anno di due cifre ({@code 01/02/25} è il 2025, mai l'anno 25) e {@code aaaa-mm-gg}.
+     * Dopo la data può esserci l'ora ({@code hh:mm}, anche {@code hh.mm}), i secondi si ignorano.
+     *
+     * @param testo il testo scritto
+     * @return il giorno e l'ora (mezzanotte se l'ora manca), {@code null} se non è una data esistente ({@code 30/02/2024} non diventa
+     *         un'altra data) o se l'anno è prima del 1900
+     */
+    public static LocalDateTime DataDigitata(String testo) {
+        if (testo == null) return null;
+        String s = testo.trim();
+        String anno, mese, giorno;
+        java.util.regex.Matcher m = DIGITATA_ISO.matcher(s);
+        if (m.matches()) {
+            anno = m.group(1);
+            mese = m.group(2);
+            giorno = m.group(3);
+        } else {
+            m = DIGITATA_ITALIANA.matcher(s);
+            if (!m.matches()) return null;
+            giorno = m.group(1);
+            mese = m.group(2);
+            anno = m.group(3).length() == 2 ? "20" + m.group(3) : m.group(3);
+        }
+        try {
+            LocalDateTime d = LocalDateTime.of(Integer.parseInt(anno), Integer.parseInt(mese), Integer.parseInt(giorno),
+                    m.group(4) == null ? 0 : Integer.parseInt(m.group(4)), m.group(5) == null ? 0 : Integer.parseInt(m.group(5)));
+            return d.getYear() < 1900 ? null : d;
+        } catch (java.time.DateTimeException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * Come {@link #DataDigitata(String)} per i campi che vogliono solo il giorno.
+     *
+     * @param testo il testo scritto
+     * @return il giorno {@code yyyy-MM-dd}, come si conserva nei dati, stringa vuota se non è un giorno valido o se c'è anche l'ora
+     */
+    public static String GiornoDigitato(String testo) {
+        LocalDateTime d = testo == null || testo.contains(":") || testo.trim().contains(" ") ? null : DataDigitata(testo);
+        return d == null ? "" : d.toLocalDate().toString();
+    }
+
     /** @see #DataOraAlSecondo(String, String) */
     public static String DataOraAlSecondo(String[] v) {
         return v == null || v.length < 2 ? "" : DataOraAlSecondo(v[0], v[1]);

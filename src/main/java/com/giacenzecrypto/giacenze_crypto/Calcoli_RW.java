@@ -878,7 +878,7 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                     //System.out.println("Sono qui "+lista[1]+" - "+lista[2]);
                     lista[5] = "0";
                     lista[15] = lista[15]+"Errore (Valore Iniziale non Valorizzato) <br>";
-                    lista[15] = lista[15]+"Bottone '<b>Modifica Valore Iniziale</b>' per correggere<br><br>";
+                    lista[15] = lista[15]+"Bottone '<b>Scrivi il valore iniziale</b>' per correggere<br><br>";
                 }
                 
                 //System.out.println(mf[0]);
@@ -902,7 +902,7 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                     lista[10]="0";
                     //System.out.println(lista[7]);
                     lista[15] = lista[15]+"Errore (Valore Finale non Valorizzato) <br>";
-                    lista[15] = lista[15]+"Bottone '<b>Modifica Valore Finale</b>' per correggere<br><br>";
+                    lista[15] = lista[15]+"Bottone '<b>Scrivi il valore finale</b>' per correggere<br><br>";
                 }
                                 
                                 
@@ -944,13 +944,13 @@ public static void StackLIFO_InserisciValoreFR(Map<String, ArrayDeque<ElementiSt
                 
                 //Se i token sono scam segnalo solo quello e non gli altri errori
                 if (Funzioni.isSCAM(lista[2])){
-                    lista[15] = "Avviso (Token iniziale SCAM)<br>";//Se Token SCAM non verrà considerato in nessun calcolo dell'RW, verrà solo mostrato
+                    lista[15] = "<html>Avviso (Token iniziale SCAM)<br>";//Se Token SCAM non verrà considerato in nessun calcolo dell'RW, verrà solo mostrato
                 }
                 if (Funzioni.isSCAM(lista[7])){
                     if (lista[15].contains("SCAM"))
                         lista[15] = lista[15]+"Avviso (Token finale SCAM)<br>";//Se Token SCAM non verrà considerato in nessun calcolo dell'RW, verrà solo mostrato
                     else
-                        lista[15] = "Avviso (Token finale SCAM)<br>";
+                        lista[15] = "<html>Avviso (Token finale SCAM)<br>";
                 }
                 
                 lista[15]=lista[15]+"</html>";

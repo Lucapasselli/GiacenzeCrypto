@@ -2855,7 +2855,7 @@
                     </Component>
                     <Component class="com.toedter.calendar.JDateChooser" name="GiacenzeaData_Data_DataChooser">
                       <Properties>
-                        <Property name="dateFormatString" type="java.lang.String" value="yyyy-MM-dd"/>
+                        <Property name="dateFormatString" type="java.lang.String" value="dd/MM/yyyy"/>
                         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                           <Font name="Noto Sans" size="14" style="1"/>
                         </Property>
@@ -2863,6 +2863,9 @@
                       <Events>
                         <EventHandler event="propertyChange" listener="java.beans.PropertyChangeListener" parameters="java.beans.PropertyChangeEvent" handler="GiacenzeaData_Data_DataChooserPropertyChange"/>
                       </Events>
+                      <AuxValues>
+                        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new com.giacenzecrypto.giacenze_crypto.SelettoreData()"/>
+                      </AuxValues>
                     </Component>
                     <Container class="javax.swing.JScrollPane" name="GiacenzeaData_ScrollPane">
                       <AuxValues>
@@ -3947,7 +3950,7 @@
                     </Component>
                     <Component class="javax.swing.JLabel" name="CDC_CardWallet_Label_GiacenzaIniziale">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="Inserire la giacenza inziale in euro al : "/>
+                        <Property name="text" type="java.lang.String" value="Inserire la giacenza iniziale in euro al : "/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JTextField" name="CDC_CardWallet_Text_GiacenzaIniziale">
@@ -4379,7 +4382,7 @@
                     </Component>
                     <Component class="javax.swing.JLabel" name="CDC_FiatWallet_Label_GiacenzaIniziale">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="Inserire la giacenza inziale in euro al : "/>
+                        <Property name="text" type="java.lang.String" value="Inserire la giacenza iniziale in euro al : "/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JTextField" name="CDC_FiatWallet_Text_GiacenzaIniziale">
@@ -4715,8 +4718,8 @@
                 <Container class="javax.swing.JPanel" name="RW">
                   <Constraints>
                     <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
-                      <JTabbedPaneConstraints tabName="RW/W (Met.LIFO vers. di test)">
-                        <Property name="tabTitle" type="java.lang.String" value="RW/W (Met.LIFO vers. di test)"/>
+                      <JTabbedPaneConstraints tabName="Valori e bollo (W/RW)">
+                        <Property name="tabTitle" type="java.lang.String" value="Valori e bollo (W/RW)"/>
                       </JTabbedPaneConstraints>
                     </Constraint>
                   </Constraints>
@@ -5367,8 +5370,8 @@
                 <Container class="javax.swing.JPanel" name="RT">
                   <Constraints>
                     <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
-                      <JTabbedPaneConstraints tabName="RT &amp; Analisi P&amp;L">
-                        <Property name="tabTitle" type="java.lang.String" value="RT &amp; Analisi P&amp;L"/>
+                      <JTabbedPaneConstraints tabName="Plusvalenze (T/RT)">
+                        <Property name="tabTitle" type="java.lang.String" value="Plusvalenze (T/RT)"/>
                       </JTabbedPaneConstraints>
                     </Constraint>
                   </Constraints>
@@ -8351,7 +8354,7 @@
                     </Container>
                     <Component class="com.toedter.calendar.JDateChooser" name="Opzioni_Pulizie_DataChooser_Iniziale">
                       <Properties>
-                        <Property name="dateFormatString" type="java.lang.String" value="yyyy-MM-dd"/>
+                        <Property name="dateFormatString" type="java.lang.String" value="dd/MM/yyyy"/>
                         <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.editors2.FontEditor">
                           <FontInfo relative="true">
                             <Font bold="true" component="Opzioni_Pulizie_DataChooser_Iniziale" property="font" relativeSize="true" size="0"/>
@@ -8369,10 +8372,13 @@
                         <EventHandler event="propertyChange" listener="java.beans.PropertyChangeListener" parameters="java.beans.PropertyChangeEvent" handler="Opzioni_Pulizie_DataChooser_InizialePropertyChange"/>
                         <EventHandler event="keyPressed" listener="java.awt.event.KeyListener" parameters="java.awt.event.KeyEvent" handler="Opzioni_Pulizie_DataChooser_InizialeKeyPressed"/>
                       </Events>
+                      <AuxValues>
+                        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new com.giacenzecrypto.giacenze_crypto.SelettoreData()"/>
+                      </AuxValues>
                     </Component>
                     <Component class="com.toedter.calendar.JDateChooser" name="Opzioni_Pulizie_DataChooser_Finale">
                       <Properties>
-                        <Property name="dateFormatString" type="java.lang.String" value="yyyy-MM-dd"/>
+                        <Property name="dateFormatString" type="java.lang.String" value="dd/MM/yyyy"/>
                         <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.editors2.FontEditor">
                           <FontInfo relative="true">
                             <Font bold="true" component="Opzioni_Pulizie_DataChooser_Finale" property="font" relativeSize="true" size="0"/>
@@ -8390,6 +8396,9 @@
                         <EventHandler event="propertyChange" listener="java.beans.PropertyChangeListener" parameters="java.beans.PropertyChangeEvent" handler="Opzioni_Pulizie_DataChooser_FinalePropertyChange"/>
                         <EventHandler event="keyPressed" listener="java.awt.event.KeyListener" parameters="java.awt.event.KeyEvent" handler="Opzioni_Pulizie_DataChooser_FinaleKeyPressed"/>
                       </Events>
+                      <AuxValues>
+                        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new com.giacenzecrypto.giacenze_crypto.SelettoreData()"/>
+                      </AuxValues>
                     </Component>
                     <Component class="javax.swing.JLabel" name="jLabel18">
                       <Properties>
@@ -9180,7 +9189,7 @@
     </Component>
     <Component class="com.toedter.calendar.JDateChooser" name="CDC_DataChooser_Iniziale">
       <Properties>
-        <Property name="dateFormatString" type="java.lang.String" value="yyyy-MM-dd"/>
+        <Property name="dateFormatString" type="java.lang.String" value="dd/MM/yyyy"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.editors2.FontEditor">
           <FontInfo relative="true">
             <Font bold="true" component="CDC_DataChooser_Iniziale" property="font" relativeSize="true" size="0"/>
@@ -9198,6 +9207,9 @@
         <EventHandler event="propertyChange" listener="java.beans.PropertyChangeListener" parameters="java.beans.PropertyChangeEvent" handler="CDC_DataChooser_InizialePropertyChange"/>
         <EventHandler event="keyPressed" listener="java.awt.event.KeyListener" parameters="java.awt.event.KeyEvent" handler="CDC_DataChooser_InizialeKeyPressed"/>
       </Events>
+      <AuxValues>
+        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new com.giacenzecrypto.giacenze_crypto.SelettoreData()"/>
+      </AuxValues>
     </Component>
     <Component class="javax.swing.JLabel" name="jLabel3">
       <Properties>
@@ -9206,7 +9218,7 @@
     </Component>
     <Component class="com.toedter.calendar.JDateChooser" name="CDC_DataChooser_Finale">
       <Properties>
-        <Property name="dateFormatString" type="java.lang.String" value="yyyy-MM-dd"/>
+        <Property name="dateFormatString" type="java.lang.String" value="dd/MM/yyyy"/>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="Noto Sans" size="12" style="1"/>
         </Property>
@@ -9220,6 +9232,9 @@
       <Events>
         <EventHandler event="propertyChange" listener="java.beans.PropertyChangeListener" parameters="java.beans.PropertyChangeEvent" handler="CDC_DataChooser_FinalePropertyChange"/>
       </Events>
+      <AuxValues>
+        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new com.giacenzecrypto.giacenze_crypto.SelettoreData()"/>
+      </AuxValues>
     </Component>
     <Component class="javax.swing.JLabel" name="CDC_Label_Giorni">
       <Properties>

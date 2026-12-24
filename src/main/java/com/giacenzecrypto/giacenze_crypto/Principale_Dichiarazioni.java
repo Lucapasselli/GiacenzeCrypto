@@ -745,7 +745,7 @@ public final class Principale_Dichiarazioni {
         ws.finish();
     }
 
-    /** Scrive una riga: i numeri come numeri, il resto come testo ripulito dall'HTML. */
+    /** Scrive una riga: i numeri come numeri, le date come date ({@link DataExcel}), il resto come testo ripulito dall'HTML. */
     private static void ScriviRiga(Worksheet ws, int Riga, Object[] Valori) {
         for (int c = 0; c < Valori.length; c++) {
             Object v = Valori[c];
@@ -758,7 +758,7 @@ public final class Principale_Dichiarazioni {
                 if (Funzioni.isNumeric(s, false)) {
                     ws.value(Riga, c, new BigDecimal(s));
                 } else {
-                    ws.value(Riga, c, s);
+                    DataExcel.Scrivi(ws, Riga, c, s);
                 }
             }
         }
@@ -1234,6 +1234,10 @@ public final class Principale_Dichiarazioni {
                 .append(": ").append(c.Confrontati).append(c.Confrontati == 1 ? " rigo." : " righi.");
         if (!c.Differenze.isEmpty()) {
             sb.append("<br><br><b>Valori che non coincidono:</b><br>").append(String.join("<br>", c.Differenze));
+            if (!c.OpzioniInUnaSola.isEmpty()) {
+                sb.append("<br><br><b>Opzioni scritte in una sola delle due dichiarazioni, possono spiegare la differenza:</b><br>")
+                        .append(String.join("<br>", c.OpzioniInUnaSola));
+            }
         }
         if (!c.NonConfrontati.isEmpty()) {
             sb.append("<br><br><b>Righi non confrontati:</b><br>").append(String.join("<br>", c.NonConfrontati));

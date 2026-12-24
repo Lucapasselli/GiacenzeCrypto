@@ -58,7 +58,7 @@ public class GUI_RientroMargine extends JDialog {
         StringBuilder rientri = new StringBuilder();
         for (String id : p.rientri) {
             String[] v = MappaCryptoWallet.get(id);
-            rientri.append("<br>&nbsp;&nbsp;").append(FunzioniDate.DataOraAlSecondo(v)).append(": ")
+            rientri.append("<br>&nbsp;&nbsp;").append(FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v))).append(": ")
                     .append(v[13]).append(' ').append(v[11]);
         }
         JLabel testo = new JLabel("<html><body style='width:600px'>La posizione su <b>" + Html(p.contratto) + "</b> è stata aperta con "
@@ -133,7 +133,7 @@ public class GUI_RientroMargine extends JDialog {
         if (scelti.isEmpty()) {
             anteprima.setText("Nessun prelievo scelto.");
         } else {
-            anteprima.setText(Principale_RientroMargine.TestoAnteprima(posizione, Principale_RientroMargine.Calcola(posizione, scelti)));
+            anteprima.setText(FunzioniDate.DataItaliana(Principale_RientroMargine.TestoAnteprima(posizione, Principale_RientroMargine.Calcola(posizione, scelti))));
         }
         anteprima.setCaretPosition(0);
     }

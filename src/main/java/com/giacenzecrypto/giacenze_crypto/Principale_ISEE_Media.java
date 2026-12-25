@@ -198,11 +198,35 @@ public final class Principale_ISEE_Media {
         }
     }
 
+    /**
+     * Le monete di un rapporto senza prezzo al 31/12, con la chiave che serve a scrivere il prezzo (rete e address). Si riconoscono per nome e
+     * quantità: di due token con lo stesso nome quello che un prezzo ce l'ha non si tocca.
+     */
+    public static List<Calcoli_ISEE.PrezzoMancante> SenzaPrezzoAFineAnno(Calcoli_ISEE.Risultato ris, Calcoli_ISEE.Rapporto r) {
+        LocalDate fine = LocalDate.of(ris.anno, 12, 31);
+        List<Calcoli_ISEE.PrezzoMancante> out = new ArrayList<>();
+        for (Calcoli_ISEE.GiornoConGiacenza g : Calcoli_ISEE.giorniConGiacenza(ris)) {
+            if (!g.giorno().equals(fine) || !g.gruppo().equals(r.gruppo)) {
+                continue;
+            }
+            if (r.posizioni.stream().anyMatch(p -> p.valoreFine == null && p.moneta.equals(g.moneta().Moneta) && p.qtaFine.compareTo(g.qta()) == 0)) {
+                Calcoli_ISEE.PrezzoMancante pm = new Calcoli_ISEE.PrezzoMancante(g.moneta(), fine, g.qta());
+                pm.gruppi.add(r.gruppo);
+                out.add(pm);
+            }
+        }
+        return out;
+    }
+
     /** I giorni senza prezzo dell'ultima media, raggruppati per moneta in tratti di giorni consecutivi. */
     public static List<Tratto> Tratti(Calcoli_ISEE.Risultato ris) {
+        return Tratti(ris.prezziMancanti);
+    }
+
+    static List<Tratto> Tratti(List<Calcoli_ISEE.PrezzoMancante> mancanti) {
         List<Tratto> out = new ArrayList<>();
         Tratto corrente = null;
-        for (Calcoli_ISEE.PrezzoMancante pm : ris.prezziMancanti) {
+        for (Calcoli_ISEE.PrezzoMancante pm : mancanti) {
             boolean continua = corrente != null
                     && corrente.giorni.get(0).chiaveMoneta().equals(pm.chiaveMoneta())
                     && corrente.al().plusDays(1).equals(pm.giorno);

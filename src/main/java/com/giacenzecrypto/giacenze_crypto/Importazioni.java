@@ -529,8 +529,8 @@ public class Importazioni {
                 + "quadro RW con un codice proprio.\n\n"
                 + "Il programma li gestisce come derivati (le opzioni non ancora). Profitti, perdite, funding, commissioni e bonus "
                 + "appena importati sono già <b>classificati come derivati</b> (salvo quelli di anni con una dichiarazione "
-                + "definitiva archiviata, per cui il programma chiede): il loro risultato va nella colonna "
-                + "<i>PnL Derivati in Euro</i> della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività. "
+                + "presentata, per cui il programma chiede): il loro risultato va nella colonna "
+                + "<i>Derivati</i> della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività. "
                 + "Il conto derivati è parte del derivato: il passaggio di cripto-attività dallo spot al conto è una cessione, "
                 + "per i perpetui e i futures di OKX il contratto è neutro e il reddito è calcolato in "
                 + "<b>LIFO</b>. Il risultato compare nel quadro <b>T/RT</b>, nella sezione dei redditi diversi di natura "
@@ -2629,6 +2629,10 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
        //movimenti eliminati insieme, vedi Principale_DocumentiFonte) diventa davvero cancellato solo
        //quando i movimenti smettono di essere provvisori, cioè qui.
        DocumentiFonte.SalvaBuffer(Mappa_Movimenti);
+       //E le letture dei wallet arrivate in fondo: valgono solo se i movimenti che hanno trovato sono stati salvati
+       ScarichiWallet.SalvaBuffer(Mappa_Movimenti);
+       //Da qui i movimenti in memoria sono quelli del file: l'avviso «da salvare» riparte da zero
+       MovimentiDaSalvare.Fotografa(Mappa_Movimenti.values());
     }catch (IOException ex) {
                    LoggerGC.ScriviErrore(ex);
                }
@@ -5320,6 +5324,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
             //(es. transazioni interne recenti non ancora elaborate): non è un errore bloccante,
             //ma il "result" ricevuto in questo giro potrebbe essere incompleto.
             else if (status != 1) {
+                DeFi_DatiParziali = true;
                 LoggerGC.logInfo("Attenzione: Explorer segnala dati parziali/non ancora indicizzati per '"+Tipo+"' ("+walletAddress+"): " + jsonObjectTxlist.getString("message"));
             }
             //conto le transazioni
@@ -5608,6 +5613,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
             //(es. transazioni interne recenti non ancora elaborate): non è un errore bloccante,
             //ma il "result" ricevuto in questo giro potrebbe essere incompleto.
             else if (status != 1) {
+                DeFi_DatiParziali = true;
                 LoggerGC.logInfo("Attenzione: Explorer segnala dati parziali/non ancora indicizzati per '"+Tipo+"' ("+walletAddress+"): " + jsonObjectTxlist.getString("message"));
             }
             //conto le transazioni
@@ -6290,6 +6296,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
      */
     public static Map<String, TransazioneDefi> DeFi_RitornaTransazioniMoralis(String walletAddress, String Rete, String Blocco,Component ccc,Download progressb) {
         Map<String, TransazioneDefi> MappaTransazioniDefi = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        DeFi_MoralisCompleto = false;
        // progressb.setDefaultCloseOperation(0);
        // progressb.Titolo("Importazione dati da Moralis getWalletHistory");
         //Tramite Moralis voglio scaricare solo BSC, BASE e Avalanche
@@ -6606,6 +6613,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     }
                 }
                 //Fine ciclo
+                DeFi_MoralisCompleto = contatore <= ciclimassimi && !progressb.FineThread();
             
         } catch (Exception e) {
            LoggerGC.ScriviErrore(e);
@@ -7217,6 +7225,18 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
      */
     static volatile long DeFi_BloccoFinale = 0;
 
+    /**
+     * I wallet ({@code indirizzo (RETE)}, come nel campo {@code [3]}) che l'ultima {@link #DeFi_RitornaTransazioni} ha letto <b>fino in fondo</b>.
+     * Un ramo nuovo aggiunge il suo solo quando sa di aver letto tutto: serve a {@link ScarichiWallet}, e chi manca resta com'era.
+     */
+    static final Set<String> DeFi_WalletLetti = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+
+    /** Un explorer ha risposto con dati che dichiara parziali: si importano, ma la lettura non è arrivata in fondo. */
+    private static volatile boolean DeFi_DatiParziali = false;
+
+    /** {@code false} se l'ultima lettura da Moralis si è fermata per un errore, un'interruzione o il tetto di pagine. */
+    private static volatile boolean DeFi_MoralisCompleto = false;
+
     /** {@code min(ultimo, DeFi_BloccoFinale)} quando il tetto è impostato. */
     static long DeFi_LimitaBlocco(long ultimo) {
         long tetto = DeFi_BloccoFinale;
@@ -7260,6 +7280,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         progressb.Titolo("Importazione dati da explorer");
 //  progressb.RipristinaStdout();
         AzzeraContatori();
+        DeFi_WalletLetti.clear();
         Map<String, TransazioneDefi> MappaTransazioniDefi = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         //Un avviso di ApiKey mancante/non valida va mostrato una sola volta per provider, non una volta
         //per ogni wallet di quel provider nella lista (altrimenti piu' wallet BSC senza chiave aprono
@@ -7355,6 +7376,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + String.join("\n", esito.avvisi()), "ether.fi", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_EtherFi.ComeTransazioniDefi(walletAddress, esito.transazioni()));
+                    DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     Trans_EtherFi.SegnaImportato(walletAddress);
                     //Il secondo conto di ether.fi (TradingSafe, Ethereum) dove arrivano gli swap verso un'altra catena: senza il suo
                     //wallet la gamba in arrivo non esiste. Si scopre dagli swap e dalle uscite del Safe, e si importa in questo stesso giro
@@ -7390,6 +7412,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + String.join("\n", esito.avvisi()), "X Layer", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_XLayer.ComeTransazioniDefi(walletAddress, esito.transazioni()));
+                    DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su X Layer:\n" + String.join("\n", esito.avvisi()),
                             "X Layer", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
@@ -7412,6 +7435,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + String.join("\n", esito.avvisi()), "Algorand", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_Algorand.ComeTransazioniDefi(walletAddress, esito));
+                    DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     //Gli avvisi di un'importazione completa sono saldi che non tornano (Trans_Algorand.VerificaSaldi)
                     if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su Algorand: la somma dei movimenti scaricati non coincide con il saldo"
@@ -7441,6 +7465,9 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             Trans_MiniPay.TestoRiconosciuto(walletAddress, esito.safe()), "MiniPay",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null);
                     MappaTransazioniDefi.putAll(Trans_MiniPay.ComeTransazioniDefi(esito.transazioni()));
+                    DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
+                    //La Safe della carta si legge insieme al wallet
+                    if (esito.safe() != null && !esito.safe().isBlank()) DeFi_WalletLetti.add(esito.safe() + " (" + Rete + ")");
                     if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su Celo:\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
@@ -7463,6 +7490,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + String.join("\n", esito.avvisi()), "Tron", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_Tron.ComeTransazioniDefi(walletAddress, esito));
+                    DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su Tron:\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
@@ -7485,6 +7513,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                             + String.join("\n", esito.avvisi()), "XRP Ledger", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
                 } else {
                     MappaTransazioniDefi.putAll(Trans_XRPL.ComeTransazioniDefi(walletAddress, esito));
+                    DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     if (ccc != null && !esito.avvisi().isEmpty()) Dialoghi.showConfirmDialog(ccc,
                             "Wallet " + walletAddress + " su XRP Ledger:\n" + String.join("\n", esito.avvisi())
                             + "\nI movimenti vengono importati comunque.",
@@ -7504,6 +7533,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                                 MappaTransazioniDefi.put(walletAddress + "." + T.HashTransazione, T);
                             }
                         }
+                        if (Trans_Solana.LetturaCompleta) DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     } else {
                         System.out.println("Non possono essere scaricate le transazioni del Wallet Solana " + walletAddress + " per mancaza di ApiKey");
                         System.out.println("Andare nella sezione 'Opzioni' - 'ApiKey' per inserire l'apiKey relativa ad Helius");
@@ -7538,6 +7568,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     for (String k : MappaTransazioniDefi2.keySet()) {
                         MappaTransazioniDefi.put(k, MappaTransazioniDefi2.get(k));
                     }
+                    if (DeFi_MoralisCompleto) DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                 }
             }
             else {
@@ -7573,6 +7604,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                     if (btcResult != null) {
                         MappaTransazioniDefi.putAll(btcResult);
                     }
+                    if (Trans_Bitcoin.LetturaCompleta) DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                 } catch (InterruptedException ex) {
                     LoggerGC.ScriviErrore(ex);
                 }
@@ -7669,6 +7701,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 int numeroTrans = 0;
 
                 //PARTE 1 : Recupero la lista delle transazioni
+                DeFi_DatiParziali = false;
                 progressb.SetMessaggioAvanzamento("Preparazione fase 1 di 5");
                 Object Risposta[];
                 Risposta = DeFi_ScaricaLista(Endpoint, Provider, Rete, walletAddress, "txlist", Blocco, ccc, progressb);
@@ -8104,6 +8137,8 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         t.StoriaCompleta = storiaCompleta;
                     }
                 }
+                //Ogni errore di questo ramo è uscito prima con null: qui le cinque liste sono state lette tutte
+                if (!DeFi_DatiParziali) DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
 
             }
         }

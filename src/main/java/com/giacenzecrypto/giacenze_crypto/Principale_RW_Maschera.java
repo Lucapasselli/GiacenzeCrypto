@@ -510,10 +510,7 @@ final class Principale_RW_Maschera {
     }
 
     private static JPanel Importo(String nome, BigDecimal importo) {
-        JPanel x = Bordo(0, 0);
-        x.add(MascheraUI.EtichettaPiccola(nome), BorderLayout.NORTH);
-        x.add(Grande(Principale_GiacenzeaData_Maschera.Euro(importo), 1f), BorderLayout.CENTER);
-        return x;
+        return Valore(nome, Principale_GiacenzeaData_Maschera.Euro(importo), null);
     }
 
     // ------------------------------------------------------------------------------------------------ rigo

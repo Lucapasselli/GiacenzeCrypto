@@ -26,6 +26,9 @@ public class Trans_Bitcoin {
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build();
+    /** {@code false} se l'ultima lettura si è fermata, o se una risposta non è arrivata: le pagine mancanti si saltano senza un avviso. */
+    static volatile boolean LetturaCompleta = false;
+    private static volatile boolean erroreLettura = false;
 
     // Numero massimo di indirizzi consecutivi non usati prima di fermare la scansione (BIP44 gap limit)
     static final int GAP_LIMIT = 20;
@@ -164,7 +167,9 @@ public class Trans_Bitcoin {
                     if (stats != null) return stats.optInt("tx_count", 0);
                 }
             }
+            erroreLettura = true;
         } catch (Exception e) {
+            erroreLettura = true;
             System.err.println("[BTC] Errore stats " + address + ": " + e.getMessage());
         }
         return 0;
@@ -201,6 +206,7 @@ public class Trans_Bitcoin {
                 }
             }
 
+            if (page == null) erroreLettura = true;
             if (page == null || page.length() == 0) break;
 
             boolean reachedOld = false;
@@ -393,6 +399,8 @@ public class Trans_Bitcoin {
     public static Map<String, TransazioneDefi> fetchAndParseTransactions(
             String walletEntry, int fromBlock, Component ccc, Download progressb) throws InterruptedException {
 
+        LetturaCompleta = false;
+        erroreLettura = false;
         Map<String, TransazioneDefi> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
         try {
@@ -452,6 +460,7 @@ public class Trans_Bitcoin {
                 progressb.SetAvanzamento(++done);
             }
 
+            LetturaCompleta = !erroreLettura;
             System.out.println("[BTC] === Completato: " + movimentiValidi + " movimenti importati su " + sorted.size() + " transazioni ===");
 
         } catch (InterruptedException ex) {
@@ -501,14 +510,14 @@ public class Trans_Bitcoin {
             Request req = new Request.Builder()
                     .url(url).addHeader("Authorization", "Bearer " + apiKey).build();
             try (Response r = httpClient.newCall(req).execute()) {
-                if (!r.isSuccessful()) break;
+                if (!r.isSuccessful()) { erroreLettura = true; break; }
                 String body = r.body() != null ? r.body().string() : "";
                 if (VarCondivise.LogJsonDefi) {
                     System.out.println(body);
                 }
-                if (!body.startsWith("{")) break;
+                if (!body.startsWith("{")) { erroreLettura = true; break; }
                 JSONObject json = new JSONObject(body);
-                if (json.optInt("code", -1) != 0) break;
+                if (json.optInt("code", -1) != 0) { erroreLettura = true; break; }
                 JSONObject data = json.optJSONObject("data");
                 if (data == null) break;
                 JSONArray detail = data.optJSONArray("detail");
@@ -547,14 +556,14 @@ public class Trans_Bitcoin {
             Request req = new Request.Builder()
                     .url(url).addHeader("Authorization", "Bearer " + apiKey).build();
             try (Response r = httpClient.newCall(req).execute()) {
-                if (!r.isSuccessful()) break;
+                if (!r.isSuccessful()) { erroreLettura = true; break; }
                 String body = r.body() != null ? r.body().string() : "";
                 if (VarCondivise.LogJsonDefi) {
                     System.out.println(body);
                 }
-                if (!body.startsWith("{")) break;
+                if (!body.startsWith("{")) { erroreLettura = true; break; }
                 JSONObject json = new JSONObject(body);
-                if (json.optInt("code", -1) != 0) break;
+                if (json.optInt("code", -1) != 0) { erroreLettura = true; break; }
                 JSONObject data = json.optJSONObject("data");
                 if (data == null) break;
                 JSONArray detail = data.optJSONArray("detail");
@@ -623,14 +632,14 @@ public class Trans_Bitcoin {
             Request req = new Request.Builder()
                     .url(url).addHeader("Authorization", "Bearer " + apiKey).build();
             try (Response r = httpClient.newCall(req).execute()) {
-                if (!r.isSuccessful()) break;
+                if (!r.isSuccessful()) { erroreLettura = true; break; }
                 String body = r.body() != null ? r.body().string() : "";
                 if (VarCondivise.LogJsonDefi) {
                     System.out.println(body);
                 }
-                if (!body.startsWith("{")) break;
+                if (!body.startsWith("{")) { erroreLettura = true; break; }
                 JSONObject json = new JSONObject(body);
-                if (json.optInt("code", -1) != 0) break;
+                if (json.optInt("code", -1) != 0) { erroreLettura = true; break; }
                 JSONObject data = json.optJSONObject("data");
                 if (data == null) break;
                 JSONArray detail = data.optJSONArray("detail");
@@ -669,14 +678,14 @@ public class Trans_Bitcoin {
             Request req = new Request.Builder()
                     .url(url).addHeader("Authorization", "Bearer " + apiKey).build();
             try (Response r = httpClient.newCall(req).execute()) {
-                if (!r.isSuccessful()) break;
+                if (!r.isSuccessful()) { erroreLettura = true; break; }
                 String body = r.body() != null ? r.body().string() : "";
                 if (VarCondivise.LogJsonDefi) {
                     System.out.println(body);
                 }
-                if (!body.startsWith("{")) break;
+                if (!body.startsWith("{")) { erroreLettura = true; break; }
                 JSONObject json = new JSONObject(body);
-                if (json.optInt("code", -1) != 0) break;
+                if (json.optInt("code", -1) != 0) { erroreLettura = true; break; }
                 JSONObject data = json.optJSONObject("data");
                 if (data == null) break;
                 JSONArray detail = data.optJSONArray("detail");
@@ -745,6 +754,8 @@ public class Trans_Bitcoin {
             String walletEntry, int fromBlock, String uniSatApiKey,
             Component ccc, Download progressb) throws InterruptedException {
 
+        LetturaCompleta = false;
+        erroreLettura = false;
         Map<String, TransazioneDefi> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
         try {
@@ -845,6 +856,7 @@ public class Trans_Bitcoin {
                 }
             }
 
+            LetturaCompleta = !erroreLettura;
             System.out.println("[BTC+UniSat] === Completato: " + result.size() + " movimenti totali per " + walletEntry + " ===");
 
         } catch (InterruptedException ex) {

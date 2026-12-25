@@ -591,6 +591,7 @@ final class Trans_XLayer {
             return new EsitoCarta(0, avvisi, true);
         }
         w = w.trim();
+        long inizio = System.currentTimeMillis();
         long ultimoBlocco = UltimoBloccoImportato(Principale.MappaCryptoWallet, w);
         int idDocumento = DocumentiFonte.ApriSessione("DeFi");
         Importazioni.DocumentoFonteCorrente = idDocumento;
@@ -629,6 +630,7 @@ final class Trans_XLayer {
             OKX_CartaAbbina.Abbina();
             Principale.TabellaCryptodaAggiornare = true;
         }
+        if (completo) ScarichiWallet.Registra(List.of(w + " (" + RETE + ")"), inizio, aggiunti);
         for (String a : avvisi) LoggerGC.ScriviErrore("X Layer " + w + ": " + a);
         return new EsitoCarta(aggiunti, avvisi, completo);
     }

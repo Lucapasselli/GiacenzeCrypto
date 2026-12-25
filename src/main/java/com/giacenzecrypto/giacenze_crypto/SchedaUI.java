@@ -9,10 +9,17 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -29,12 +36,13 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 
 /**
- * I pezzi delle schede <b>elenco a sinistra e riga scelta a destra</b> (Classificazione Depositi/Prelievi, Plusvalenze, Valori e bollo):
+ * I pezzi delle schede <b>elenco a sinistra e riga scelta a destra</b> (Classificazione Depositi/Prelievi, Plusvalenze, Valori e bollo, Giustificativi):
  * pastiglie, riquadri, pulsante principale, etichette che non interpretano l'HTML dei dati. Le schede a sezioni usano {@link SezioniUI}.
  */
 final class SchedaUI {
@@ -159,6 +167,18 @@ final class SchedaUI {
     static void IconaPrimario(JButton b, String icona) {
         Icon bianca = Icone.Colorata(icona, Color.WHITE);
         if (bianca != null) b.setIcon(bianca);
+    }
+
+    /** Un pulsante {@link #Primario} quando non è la prima cosa da fare, o uno che non lo è mai: normale e a tutta larghezza. */
+    static void Secondario(JButton b, String testo, String icona, String suggerimento) {
+        b.putClientProperty("FlatLaf.style", null);
+        b.setFont(UIManager.getFont("Button.font"));
+        b.setText(testo);
+        b.setToolTipText(suggerimento);
+        Icone.Imposta(b, icona);
+        b.setPreferredSize(new Dimension(10, 34));
+        b.setMinimumSize(new Dimension(10, 34));
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
     }
 
     static JButton Piatto(JButton b, String testo, String suggerimento) {
@@ -287,10 +307,61 @@ final class SchedaUI {
         return s;
     }
 
+    /**
+     * Componenti uno sotto l'altro, tutti a larghezza piena. A differenza di {@link MascheraUI#Colonna} quelli nascosti non lasciano il loro
+     * spazio, che fra due schede si vedrebbe come un buco.
+     */
+    static final class Pila implements java.awt.LayoutManager {
+        private final int spazio;
+
+        Pila(int spazio) {
+            this.spazio = spazio;
+        }
+
+        @Override
+        public void addLayoutComponent(String nome, Component c) {
+        }
+
+        @Override
+        public void removeLayoutComponent(Component c) {
+        }
+
+        @Override
+        public Dimension preferredLayoutSize(java.awt.Container k) {
+            int larga = 0, alta = 0;
+            for (Component c : k.getComponents()) {
+                if (!c.isVisible()) continue;
+                Dimension p = c.getPreferredSize();
+                larga = Math.max(larga, p.width);
+                alta += (alta > 0 ? spazio : 0) + p.height;
+            }
+            return new Dimension(larga, alta);
+        }
+
+        @Override
+        public Dimension minimumLayoutSize(java.awt.Container k) {
+            return preferredLayoutSize(k);
+        }
+
+        @Override
+        public void layoutContainer(java.awt.Container k) {
+            int y = 0;
+            for (Component c : k.getComponents()) {
+                if (!c.isVisible()) continue;
+                int alto = c.getPreferredSize().height;
+                c.setBounds(0, y, k.getWidth(), alto);
+                y += alto + spazio;
+            }
+        }
+    }
+
     /** Una colonna di schede a destra dell'elenco, che scorre in verticale se la finestra è bassa. */
     static JScrollPane ColonnaDestra(JPanel pannello, JComponent... schede) {
         JPanel colonna = new Colonna();
-        colonna.add(MascheraUI.Colonna(10, schede), BorderLayout.NORTH);
+        JPanel pila = new JPanel(new Pila(10));
+        pila.setOpaque(false);
+        for (JComponent x : schede) pila.add(x);
+        colonna.add(pila, BorderLayout.NORTH);
         JScrollPane s = new JScrollPane(colonna, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         s.setBorder(BorderFactory.createEmptyBorder());
@@ -338,6 +409,325 @@ final class SchedaUI {
             b.setBackground(UIManager.getColor("Button.background"));
             b.setFont(UIManager.getFont("Button.font"));
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------ carte degli anni
+
+    /**
+     * Le carte degli anni in cima a una scheda, dalla più recente. Larghe uguali: si dividono lo spazio, e quando sono troppe per la finestra
+     * scorrono di lato, senza che la barra le copra.
+     */
+    static final class CarteAnni extends JScrollPane {
+        private static final long serialVersionUID = 1L;
+        private static final int LARGHEZZA = 178;
+        private final int larghezza;
+        private final JPanel pannello;
+        private final Fila fila = new Fila();
+        private final Map<String, CartaAnno> perAnno = new HashMap<>();
+        private ButtonGroup gruppo = new ButtonGroup();
+
+        /** @param pannello la scheda, da ridisporre quando compare o sparisce la barra */
+        CarteAnni(JPanel pannello) {
+            this(pannello, LARGHEZZA);
+        }
+
+        /** @param larghezza quanto è larga almeno una carta */
+        CarteAnni(JPanel pannello, int larghezza) {
+            super(VERTICAL_SCROLLBAR_NEVER, HORIZONTAL_SCROLLBAR_AS_NEEDED);
+            this.pannello = pannello;
+            this.larghezza = larghezza;
+            setViewportView(fila);
+            setBorder(BorderFactory.createEmptyBorder());
+            setOpaque(false);
+            getViewport().setOpaque(false);
+            getHorizontalScrollBar().setUnitIncrement(LARGHEZZA);
+            setMinimumSize(new Dimension(120, 60));
+            getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent e) {
+                    Adatta();
+                }
+            });
+        }
+
+        /**
+         * @param dalPiuRecente gli anni da mostrare
+         * @param carta come si disegna un anno
+         * @param scelto che cosa fare quando se ne sceglie uno
+         */
+        void Riempi(List<String> dalPiuRecente, Function<String, CartaAnno> carta, Consumer<String> scelto) {
+            fila.removeAll();
+            perAnno.clear();
+            gruppo = new ButtonGroup();
+            for (String anno : dalPiuRecente) {
+                CartaAnno k = carta.apply(anno);
+                k.minima = larghezza;
+                k.addActionListener(e -> scelto.accept(anno));
+                gruppo.add(k);
+                perAnno.put(anno, k);
+                fila.add(k);
+            }
+            //con pochi anni le carte non diventano larghe mezzo schermo
+            for (int i = dalPiuRecente.size(); i < 4; i++) fila.add(Bordo(0, 0));
+            Adatta();
+        }
+
+        /** @param anno {@code null} per spegnerle tutte */
+        void Accendi(String anno) {
+            CartaAnno k = perAnno.get(anno);
+            if (k == null) {
+                gruppo.clearSelection();
+                return;
+            }
+            k.setSelected(true);
+            SwingUtilities.invokeLater(() -> k.scrollRectToVisible(new Rectangle(0, 0, k.getWidth(), k.getHeight())));
+        }
+
+        private void Adatta() {
+            int alte = fila.getPreferredSize().height;
+            boolean scorre = getViewport().getWidth() > 0 && fila.getPreferredSize().width > getViewport().getWidth();
+            int serve = alte + (scorre ? getHorizontalScrollBar().getPreferredSize().height + 4 : 0);
+            if (getPreferredSize().height != serve || !isPreferredSizeSet()) {
+                setPreferredSize(new Dimension(100, serve));
+                setMinimumSize(new Dimension(120, serve));
+                SwingUtilities.invokeLater(pannello::revalidate);
+            }
+        }
+
+        /** Per i test e le prove: le carte, dalla più recente. */
+        List<JToggleButton> Carte() {
+            List<JToggleButton> l = new ArrayList<>();
+            for (Component k : fila.getComponents()) if (k instanceof JToggleButton b) l.add(b);
+            return l;
+        }
+
+        private static final class Fila extends JPanel implements Scrollable {
+            private static final long serialVersionUID = 1L;
+
+            Fila() {
+                super(new GridLayout(1, 0, 10, 0));
+                setOpaque(false);
+            }
+
+            @Override
+            public Dimension getPreferredScrollableViewportSize() {
+                return getPreferredSize();
+            }
+
+            @Override
+            public int getScrollableUnitIncrement(Rectangle visibile, int orientamento, int direzione) {
+                return LARGHEZZA;
+            }
+
+            @Override
+            public int getScrollableBlockIncrement(Rectangle visibile, int orientamento, int direzione) {
+                return Math.max(LARGHEZZA, visibile.width - LARGHEZZA);
+            }
+
+            @Override
+            public boolean getScrollableTracksViewportWidth() {
+                return getParent() != null && getParent().getWidth() >= getPreferredSize().width;
+            }
+
+            @Override
+            public boolean getScrollableTracksViewportHeight() {
+                return true;
+            }
+        }
+    }
+
+    /** La carta di un anno: in alto lo stato, in grande l'importo, sotto il resto. È un pulsante: si sceglie anche da tastiera. */
+    static final class CartaAnno extends JToggleButton {
+        private static final long serialVersionUID = 1L;
+        private int minima = CarteAnni.LARGHEZZA;
+
+        /** Una carta che non è un anno, senza stato in alto. */
+        CartaAnno(String titolo, String importo, JComponent sotto) {
+            this(titolo, null, null, importo, null, sotto);
+        }
+
+        /**
+         * @param stato {@code null} se non c'è niente da dire
+         * @param coloreImporto {@code null} per il colore normale del testo
+         */
+        CartaAnno(String anno, String stato, SezioniUI.Colore coloreStato, String importo, Color coloreImporto, JComponent sotto) {
+            setLayout(new BorderLayout(0, 3));
+            JPanel su = Bordo(6, 0);
+            su.add(Grande(anno, 1f), BorderLayout.WEST);
+            if (stato != null) {
+                Pastiglia p = new Pastiglia();
+                p.Di(stato, coloreStato.Da());
+                su.add(p, BorderLayout.EAST);
+            }
+            add(su, BorderLayout.NORTH);
+            JLabel v = Grande(importo, 4f);
+            if (coloreImporto != null) v.setForeground(coloreImporto);
+            add(v, BorderLayout.CENTER);
+            add(sotto, BorderLayout.SOUTH);
+            Color acceso = com.formdev.flatlaf.FlatLaf.isLafDark() ? new Color(0x3D7DCA) : new Color(0x1F6FC4);
+            putClientProperty("JButton.buttonType", "square");
+            putClientProperty("FlatLaf.style", "background: " + Esa(MascheraUI.ColoreScheda()) + "; borderColor: " + Esa(MascheraUI.ColoreBordo())
+                    + "; selectedBackground: " + Esa(Misto(MascheraUI.ColoreScheda(), Accento(), 0.86)) + "; selectedBorderColor: " + Esa(acceso) + "; margin: 6,12,6,12");
+            getAccessibleContext().setAccessibleName(anno + (stato == null ? "" : ", " + stato) + ", " + importo);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension d = getLayout().preferredLayoutSize(this);
+            return new Dimension(Math.max(minima, d.width), d.height);
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return getPreferredSize();
+        }
+    }
+
+    /** Un numero del conto di un anno: il nome piccolo sopra, il valore sotto. */
+    static JPanel Valore(String nome, String valore, Color colore) {
+        JPanel x = Bordo(0, 0);
+        x.add(MascheraUI.EtichettaPiccola(nome), BorderLayout.NORTH);
+        JLabel v = Grande(valore, 1f);
+        if (colore != null) v.setForeground(colore);
+        x.add(v, BorderLayout.CENTER);
+        return x;
+    }
+
+    /**
+     * Due gruppi ai lati di una riga. Quando non ci stanno insieme il secondo va sotto e la riga cresce: con un {@code BorderLayout} il
+     * secondo coprirebbe il primo.
+     */
+    static final class DueEstremi extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final int SPAZIO = 10, SOTTO = 6;
+        private final JComponent uno, due;
+
+        DueEstremi(JComponent uno, JComponent due) {
+            super(null);
+            setOpaque(false);
+            this.uno = uno;
+            this.due = due;
+            add(uno);
+            add(due);
+        }
+
+        private boolean Impilati(int larghezza) {
+            return due.isVisible() && larghezza > 0 && uno.getPreferredSize().width + SPAZIO + due.getPreferredSize().width > larghezza;
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension a = uno.getPreferredSize(), b = due.isVisible() ? due.getPreferredSize() : new Dimension(0, 0);
+            if (Impilati(getWidth())) return new Dimension(Math.max(a.width, b.width), a.height + SOTTO + b.height);
+            return new Dimension(a.width + SPAZIO + b.width, Math.max(a.height, b.height));
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            int larga = Math.max(uno.getPreferredSize().width, due.isVisible() ? due.getPreferredSize().width : 0);
+            return new Dimension(larga, getPreferredSize().height);
+        }
+
+        @Override
+        public void setBounds(int x, int y, int larghezza, int altezza) {
+            boolean cambiata = larghezza != getWidth();
+            super.setBounds(x, y, larghezza, altezza);
+            //come SezioniUI.FilaACapo: l'altezza che serve si sa solo adesso, e durante la disposizione Swing non la guarderebbe
+            if (cambiata && getPreferredSize().height != altezza) SwingUtilities.invokeLater(this::revalidate);
+        }
+
+        @Override
+        public void doLayout() {
+            Dimension a = uno.getPreferredSize(), b = due.getPreferredSize();
+            int w = getWidth(), h = getHeight();
+            if (Impilati(w)) {
+                uno.setBounds(0, 0, Math.min(a.width, w), a.height);
+                //un FlowLayout lascia la sua distanza anche davanti al primo: senza toglierla la seconda riga parte più a destra
+                int prima = due.getLayout() instanceof FlowLayout f ? f.getHgap() : 0;
+                due.setBounds(-prima, a.height + SOTTO, Math.min(b.width, w + prima), b.height);
+            } else {
+                uno.setBounds(0, (h - a.height) / 2, Math.min(a.width, w), a.height);
+                due.setBounds(w - b.width, (h - b.height) / 2, b.width, b.height);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ dentro le schede di destra
+
+    /** Rimette le righe di una tabella. */
+    static void Metti(JTable t, List<Object[]> righe) {
+        DefaultTableModel m = (DefaultTableModel) t.getModel();
+        Tabelle.Funzioni_PulisciTabella(m);
+        for (Object[] r : righe) m.addRow(r);
+    }
+
+    /** Rimette il contenuto di una scheda, un componente sotto l'altro. */
+    static void Metti(JPanel dove, int distanza, List<? extends JComponent> che) {
+        dove.removeAll();
+        dove.add(MascheraUI.Colonna(distanza, che.toArray(JComponent[]::new)), BorderLayout.CENTER);
+        Icone.AdattaIconeAlTema(dove);
+    }
+
+    /** Una scheda di destra con dei fatti, che senza fatti non si vede. */
+    static final class Riquadri {
+        private final JPanel dentro = Bordo(0, 0);
+        final JPanel scheda;
+
+        Riquadri(String titolo) {
+            scheda = MascheraUI.Scheda(titolo, dentro, null);
+        }
+
+        void Mostra(List<Principale_SituazioneImport.Fatto> fatti) {
+            List<JComponent> l = new ArrayList<>();
+            for (Principale_SituazioneImport.Fatto f : fatti) {
+                JTextArea titolo = GUI_Dashboard.TestoACapo(f.titolo());
+                titolo.setFont(Grande("", 0f).getFont());
+                l.add(f.testo().isEmpty() ? titolo : MascheraUI.Colonna(1, titolo, GUI_Dashboard.TestoACapo(f.testo())));
+            }
+            Metti(dentro, 9, l);
+            scheda.setVisible(!l.isEmpty());
+        }
+    }
+
+    /** La pastiglia dello stato in cima alla scheda. */
+    static JPanel Pillola(Principale_RT_Vista.StatoAnno s) {
+        Pastiglia p = new Pastiglia();
+        p.Di(s.testo(), s.colore().Da());
+        return SezioniUI.Fila(FlowLayout.LEFT, 0, p);
+    }
+
+    /** Un avviso già pieno, vedi {@link Striscia}. */
+    static Striscia Avviso(SezioniUI.Colore colore, String titolo, String testo) {
+        Striscia s = new Striscia(colore);
+        s.Mostra(titolo, testo);
+        return s;
+    }
+
+    /** Il nome della riga scelta, più piccolo se è lungo. */
+    static JLabel Titolo(String testo) {
+        JLabel l = Testuale(Grande(" ", testo.length() > 24 ? 3f : 9f));
+        l.setText(testo);
+        return l;
+    }
+
+    /** Un file con i suoi pulsanti. {@code stato} {@code null} vale integro. */
+    static JPanel RigaFile(String nome, String tipo, Dichiarazioni.StatoFile stato, JButton... azioni) {
+        JLabel n = Testuale(new JLabel(" ")), sotto = Testuale(MascheraUI.EtichettaPiccola(" "));
+        n.setText(nome);
+        n.setToolTipText(Suggerimento(nome));
+        boolean integro = stato == null || stato == Dichiarazioni.StatoFile.INTEGRO;
+        sotto.setText(integro ? tipo : stato == Dichiarazioni.StatoFile.MANCANTE ? "Non c'è più" : "Cambiato dopo la generazione");
+        if (!integro) sotto.setForeground(SezioniUI.Colore.ARANCIO.Da());
+        JPanel testi = Bordo(0, 1);
+        testi.add(n, BorderLayout.NORTH);
+        testi.add(sotto, BorderLayout.CENTER);
+        JPanel destra = new JPanel(new GridBagLayout());
+        destra.setOpaque(false);
+        destra.add(SezioniUI.Fila(FlowLayout.RIGHT, 0, azioni));
+        JPanel r = Bordo(8, 0);
+        r.add(testi, BorderLayout.CENTER);
+        r.add(destra, BorderLayout.EAST);
+        return r;
     }
 
     // ------------------------------------------------------------------------------------------------ tabelle
@@ -454,6 +844,17 @@ final class SchedaUI {
         if (disegno != null) c.setCellRenderer(disegno);
     }
 
+    /** Una colonna che si vede solo se almeno una riga ha qualcosa. */
+    static void SoloSePiena(JTable t, int colonna, String titolo, int minima, int larga) {
+        for (int r = 0; r < t.getRowCount(); r++) {
+            if (!String.valueOf(t.getModel().getValueAt(r, colonna)).isBlank()) {
+                Colonna(t, colonna, titolo, minima, larga, null);
+                return;
+            }
+        }
+        Nascondi(t, colonna);
+    }
+
     static void Nascondi(JTable t, int... modello) {
         for (int m : modello) {
             TableColumn c = ColonnaDi(t, m);
@@ -462,6 +863,9 @@ final class SchedaUI {
             c.setMaxWidth(0);
         }
     }
+
+    /** Client property {@code Integer}: sotto questa larghezza la somma nell'intestazione va a capo, e serve una riga in più. */
+    static final String SOMMA_A_CAPO_SOTTO = "SchedaUI.sommaACapoSotto";
 
     /**
      * Una tabella le cui colonne non stanno nemmeno alle larghezze minime scorre in orizzontale, invece di nascondere le ultime.
@@ -478,7 +882,8 @@ final class SchedaUI {
         int modo = scorre ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
         if (t.getAutoResizeMode() != modo) t.setAutoResizeMode(modo);
         //con le colonne strette la somma sotto il titolo va a capo: serve una riga in più
-        int alta = altezzaIntestazione + (spazio < 860 && t.getClientProperty("QtaPerToken") != null ? 14 : 0);
+        int stretta = t.getClientProperty("QtaPerToken") != null ? 860 : t.getClientProperty(SOMMA_A_CAPO_SOTTO) instanceof Integer i ? i : 0;
+        int alta = altezzaIntestazione + (spazio < stretta ? 14 : 0);
         t.getTableHeader().setPreferredSize(new Dimension(scorre ? comodo : spazio, alta));
         t.getTableHeader().revalidate();
     }

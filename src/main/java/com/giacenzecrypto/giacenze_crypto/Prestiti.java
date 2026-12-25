@@ -226,6 +226,11 @@ final class Prestiti {
         final List<Incoerenza> Incoerenze = new ArrayList<>();
         /** Capitale aperto di ogni prestito tolto quello riservato alle scelte non ancora consumate, per ID (finestra di chiusura). */
         final Map<String, BigDecimal> Disponibili = new HashMap<>();
+        /**
+         * La fila di ogni prestito, anche chiuso (gruppo|token di debito o moneta, dopo i collegamenti): i prestiti aperti con la stessa si
+         * chiudono dal più vecchio. Le stesse chiavi di {@link #InteressiAperti}. Solo per la sezione Prestiti.
+         */
+        final Map<String, String> Fila = new HashMap<>();
     }
 
     /**
@@ -394,6 +399,7 @@ final class Prestiti {
                     continue;
                 }
                 Aperto a = new Aperto(v[0], Qta, Valore);
+                r.Fila.put(v[0], Debito.isEmpty() ? Chiave(Gr, v[11]) : Chiave(Gr, Debito));
                 a.Lignaggio = Lignaggio(v).isEmpty() ? null : Lignaggio(v);
                 p.Coda.addLast(a);
                 p.Ultimo = a;
@@ -426,6 +432,7 @@ final class Prestiti {
                     String Fondi = d.getOrDefault(CHIAVE_RINNOVO_FONDI, "").trim();
                     if (p.MonetaFondi == null && !Fondi.isEmpty()) p.MonetaFondi = Fondi;
                     Aperto a = new Aperto(v[0], Qta, ValoreNuovo);
+                    r.Fila.put(v[0], ChiaveNuovo);
                     p.Coda.addLast(a);
                     p.Ultimo = a;
                     p.UltimoHash = Hash(v);
@@ -535,6 +542,8 @@ final class Prestiti {
                 }
             }
         }
+        //un token di debito può essersi collegato alla moneta dopo il prestito
+        r.Fila.replaceAll((id, k) -> K.apply(k));
         for (Map.Entry<String, Pila> x : Pile.entrySet()) {
             r.Aperto.put(x.getKey(), x.getValue().Totale());
             BigDecimal Int = BigDecimal.ZERO;

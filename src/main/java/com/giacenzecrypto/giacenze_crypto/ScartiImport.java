@@ -178,6 +178,24 @@ public final class ScartiImport {
         }
     }
 
+    /** @return documento → quanti record scartati aspettano ancora di essere recuperati */
+    static Map<Integer, Integer> InAttesa() {
+        Map<Integer, Integer> m = new HashMap<>();
+        if (DatabaseH2.connectionPersonale == null) {
+            return m;
+        }
+        try (PreparedStatement ps = DatabaseH2.connectionPersonale.prepareStatement(
+                "SELECT IdDocumento, COUNT(*) FROM SCARTI_IMPORT WHERE Stato = ? GROUP BY IdDocumento")) {
+            ps.setString(1, STATO_ATTESA);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) m.put(rs.getInt(1), rs.getInt(2));
+            }
+        } catch (Exception e) {
+            System.out.println("ScartiImport.InAttesa : " + e.getMessage());
+        }
+        return m;
+    }
+
     /** @return chiave → stato di tutti i record registrati per quell'origine */
     static Map<String, String> Stati(String Origine) {
         Map<String, String> stati = new HashMap<>();

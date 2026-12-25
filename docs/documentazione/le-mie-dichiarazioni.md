@@ -216,7 +216,7 @@ I valori stampati con le risposte non entrano fra i totali della dichiarazione: 
 
 ## Dopo averla presentata {#presentata}
 
-Quando hai inviato la dichiarazione premi **Segna come presentata**. Il segno vale per il T/RT e il W/RW insieme, e il programma crea anche un backup dei dati di quel momento. Da lì i suoi PDF non cambiano più, qualunque risposta o movimento cambi dopo. Nell'*Archivio dichiarazioni* risulta *definitiva*.
+Quando hai inviato la dichiarazione premi **Segna come presentata**. Il segno vale per il T/RT e il W/RW insieme, e il programma crea anche un backup dei dati di quel momento. Da lì i suoi PDF non cambiano più, qualunque risposta o movimento cambi dopo. Nell'*Archivio dichiarazioni* risulta *Presentata*.
 
 **Per correggerla** usa *Prepara una nuova versione*. Quella presentata resta com'è, e la sezione continua a mostrare i suoi numeri finché non segni come presentata la nuova. Se poi cambiano dei movimenti o manca un dato, il quinto passo dice che la nuova versione è da ricalcolare o incompleta.
 

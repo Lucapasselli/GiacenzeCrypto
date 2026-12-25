@@ -22,10 +22,7 @@ import javax.swing.table.TableRowSorter;
  * Parte grafica del tab "Normative": elenca i documenti di {@code Normativa/fonti.csv}, li filtra
  * per categoria/data/testo, ne mostra il dettaglio e apre una copia del file o la fonte ufficiale.
  *
- * <p>Sul modello di {@link GUI_DocumentiFonte_Pannello}: {@code JPanel} senza dipendenza da
- * {@link Principale}, logica operativa in {@link Principale_Normativa}. A differenza di quel
- * pannello questo non è condiviso con un dialogo, quindi non ha un pulsante "Chiudi" né bisogno di
- * risolvere il proprietario più di una volta per operazione.
+ * <p>{@code JPanel} senza dipendenza da {@link Principale}, logica operativa in {@link Principale_Normativa}.
  *
  * <p>I filtri sono tutti {@link RowFilter} lato client: l'intero catalogo (poche centinaia di righe)
  * sta in memoria, quindi non serve il meccanismo a due livelli load-filter/RowFilter usato per la

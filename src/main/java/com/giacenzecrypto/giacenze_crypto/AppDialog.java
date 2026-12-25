@@ -29,6 +29,10 @@ public class AppDialog extends JDialog {
      */
     static volatile boolean TemaPronto = false;
 
+    /** Altezza sotto cui il riquadro dei dettagli non si accorcia. */
+    private static final int DETTAGLI_MINIMI = 100;
+    /** Il riquadro dei dettagli che scorre, {@code null} se i dettagli non ci sono o non scorrono. */
+    private JScrollPane detailsScroll;
     private JTextField inputField;
     private JTextArea textArea;
     private JComboBox<String> comboBox;
@@ -834,6 +838,7 @@ public class AppDialog extends JDialog {
         });
 
         pack();
+        FaiStareNelloSchermo();
         setMinimumSize(new Dimension(config.minWidth, getPreferredSize().height));
         setLocationRelativeTo(getOwner());
 
@@ -854,6 +859,22 @@ public class AppDialog extends JDialog {
                 refreshButtonStyles();
             }
         });
+    }
+
+    /**
+     * Con un messaggio lungo su uno schermo basso la metà concessa ai dettagli non basta e i pulsanti finivano fuori (768 pixel): se la
+     * finestra è più alta dello schermo si accorcia il riquadro che scorre, il resto non cambia.
+     */
+    private void FaiStareNelloSchermo() {
+        if (detailsScroll == null) return;
+        int barra = Math.max(getInsets().top, 40);
+        int troppo = getPreferredSize().height + barra - GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height;
+        if (troppo <= 0) return;
+        Dimension d = detailsScroll.getPreferredSize();
+        detailsScroll.setPreferredSize(new Dimension(d.width, Math.max(DETTAGLI_MINIMI, d.height - troppo)));
+        //setPreferredSize non basta: i contenitori tengono la misura calcolata dal primo pack()
+        detailsScroll.invalidate();
+        pack();
     }
 
     private JPanel buildTextPanel(UiTheme theme) {
@@ -885,7 +906,7 @@ public class AppDialog extends JDialog {
             detailsLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(Box.createVerticalStrut(10));
             if (config.detailsScrollable) {
-                JScrollPane detailsScroll = new JScrollPane(detailsLabel,
+                detailsScroll = new JScrollPane(detailsLabel,
                         ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
                 detailsScroll.setBorder(BorderFactory.createLineBorder(theme.border));
                 detailsScroll.setOpaque(false);
@@ -1112,7 +1133,7 @@ public class AppDialog extends JDialog {
         if (k.contains("aggiungi") || k.contains("add-") || k.contains("nuova")) return "Nuovo";
         if (k.contains("zero") || k.contains("cost0")) return "PrezzoZero";
         if (k.contains("dopo") || k.contains("later") || k.contains("non ora") || k.contains("più tardi") || i.equals("mai")) return "TraslaOrario";
-        if (k.contains("stampa") || k.contains("segna come definitiva")) return "PDF";
+        if (k.contains("stampa")) return "PDF";
         if (i.equals("ok") || i.equals("yes") || i.equals("si") || k.contains("conferma") || k.contains("confirm") || k.contains("procedi")
                 || k.contains("continua") || k.contains("prosegui") || k.contains("avanti") || k.contains("applica") || k.contains("attiva")
                 || k.contains("ho capito") || t.equals("sì") || t.equals("si") || k.contains("includ") || k.contains("sostituisci")

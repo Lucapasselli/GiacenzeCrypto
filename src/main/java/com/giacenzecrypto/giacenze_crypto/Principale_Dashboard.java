@@ -572,7 +572,7 @@ final class Principale_Dashboard {
         Map<Integer, String> testo = new TreeMap<>();
         stati.forEach((anno, famiglie) -> {
             Set<String> voci = new TreeSet<>();
-            famiglie.forEach((fam, definitiva) -> voci.add(fam.name() + (definitiva ? " definitiva" : " archiviata")));
+            famiglie.forEach((fam, definitiva) -> voci.add(fam.name() + (definitiva ? " presentata" : " archiviata")));
             testo.put(anno, String.join(" · ", voci));
         });
         return testo;

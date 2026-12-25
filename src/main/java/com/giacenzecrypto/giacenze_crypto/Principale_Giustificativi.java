@@ -52,6 +52,11 @@ public final class Principale_Giustificativi {
         Stato(String testo) {
             this.testo = testo;
         }
+
+        /** @return {@code true} se resta qualcosa da fare: nessun documento, o solo documenti di un altro periodo */
+        public boolean DaGiustificare() {
+            return this == NON_COPERTO || this == FUORI_PERIODO;
+        }
     }
 
     /** Un movimento da giustificare, con i documenti che ha adesso. */
@@ -67,9 +72,18 @@ public final class Principale_Giustificativi {
         }
     }
 
-    /** I numeri in testa alla scheda. */
-    public record Totali(int movimenti, BigDecimal euro, int coperti, BigDecimal euroCoperti, int fuoriPeriodo, int nonRichiesti,
-            int nonCoperti, BigDecimal euroNonCoperti) {
+    /** Conteggi e importi di un gruppo di acquisti, divisi per stato: un fuori periodo non è fra i coperti (24/12/2026). */
+    public record Totali(int movimenti, BigDecimal euro, int coperti, BigDecimal euroCoperti, int fuoriPeriodo, BigDecimal euroFuoriPeriodo,
+            int nonRichiesti, BigDecimal euroNonRichiesti, int nonCoperti, BigDecimal euroNonCoperti) {
+
+        /** @return quanti acquisti restano da giustificare ({@link Stato#DaGiustificare}) */
+        public int daGiustificare() {
+            return fuoriPeriodo + nonCoperti;
+        }
+
+        public BigDecimal euroDaGiustificare() {
+            return euroFuoriPeriodo.add(euroNonCoperti);
+        }
     }
 
     /** @return il testo con cui un documento si presenta all'utente: la descrizione se c'è, altrimenti il nome del file */
@@ -159,28 +173,18 @@ public final class Principale_Giustificativi {
 
     /** @return conteggi e importi delle righe date */
     public static Totali Somma(Collection<Riga> Righe) {
-        int n = 0, coperti = 0, fuori = 0, nonRichiesti = 0, nonCoperti = 0;
-        BigDecimal euro = BigDecimal.ZERO, euroCoperti = BigDecimal.ZERO, euroNonCoperti = BigDecimal.ZERO;
-        for (Riga r : Righe) {
-            n++;
-            euro = euro.add(r.importo());
-            switch (r.stato()) {
-                case COPERTO -> {
-                    coperti++;
-                    euroCoperti = euroCoperti.add(r.importo());
-                }
-                case FUORI_PERIODO -> {
-                    fuori++;
-                    euroCoperti = euroCoperti.add(r.importo());
-                }
-                case NON_RICHIESTO -> nonRichiesti++;
-                default -> {
-                    nonCoperti++;
-                    euroNonCoperti = euroNonCoperti.add(r.importo());
-                }
-            }
+        int[] quanti = new int[Stato.values().length];
+        BigDecimal[] euro = new BigDecimal[quanti.length];
+        java.util.Arrays.fill(euro, BigDecimal.ZERO);
+        BigDecimal totale = BigDecimal.ZERO;
+        for (Riga x : Righe) {
+            int i = x.stato().ordinal();
+            quanti[i]++;
+            euro[i] = euro[i].add(x.importo());
+            totale = totale.add(x.importo());
         }
-        return new Totali(n, euro, coperti, euroCoperti, fuori, nonRichiesti, nonCoperti, euroNonCoperti);
+        int c = Stato.COPERTO.ordinal(), f = Stato.FUORI_PERIODO.ordinal(), r = Stato.NON_RICHIESTO.ordinal(), n = Stato.NON_COPERTO.ordinal();
+        return new Totali(Righe.size(), totale, quanti[c], euro[c], quanti[f], euro[f], quanti[r], euro[r], quanti[n], euro[n]);
     }
 
     //=====================================================================================================
@@ -217,6 +221,36 @@ public final class Principale_Giustificativi {
             if (d.EGiustificativo() || d.ENota()) elenco.add(d);
         }
         return elenco;
+    }
+
+    /**
+     * I giustificativi già archiviati il cui periodo comprende il giorno di <b>tutte</b> le righe, dal periodo più corto (il più preciso).
+     * Guarda solo le date: può proporre l'estratto di un conto che non c'entra, quindi è un elenco da cui l'utente sceglie e non collega
+     * niente da solo. Un periodo mancante o a metà non dice che giorni copre, e resta fuori. Restano fuori anche i documenti che tutte le
+     * righe hanno già.
+     */
+    public static List<DocumentiFonte.Documento> CheComprendono(Collection<Riga> Righe, Collection<DocumentiFonte.Documento> Documenti) {
+        Map<DocumentiFonte.Documento, Long> durata = new LinkedHashMap<>();
+        for (DocumentiFonte.Documento d : Documenti) {
+            if (Righe.isEmpty() || !d.EGiustificativo()) continue;
+            Principale_CoperturaRapporti.Intervallo p = Principale_CoperturaRapporti.Periodo(d);
+            if (p == null || !Righe.stream().allMatch(r -> d.CopreIlGiorno(r.giorno()))) continue;
+            if (Righe.stream().allMatch(r -> r.giustificativi().stream().anyMatch(x -> x.Id == d.Id))) continue;
+            durata.put(d, p.giorni());
+        }
+        List<DocumentiFonte.Documento> elenco = new ArrayList<>(durata.keySet());
+        elenco.sort(Comparator.comparing((DocumentiFonte.Documento d) -> durata.get(d)).thenComparing(d -> d.PeriodoDal).thenComparingInt(d -> d.Id));
+        return elenco;
+    }
+
+    /** @return quanti acquisti usa ogni documento, giustificativo o nota, per id */
+    public static Map<Integer, Integer> Usi(Collection<Riga> Righe) {
+        Map<Integer, Integer> usi = new HashMap<>();
+        for (Riga r : Righe) {
+            for (DocumentiFonte.Documento d : r.giustificativi()) usi.merge(d.Id, 1, Integer::sum);
+            for (DocumentiFonte.Documento d : r.note()) usi.merge(d.Id, 1, Integer::sum);
+        }
+        return usi;
     }
 
     /** @return {@code {primo, ultimo}} giorno delle righe ({@code yyyy-MM-dd}), il periodo da proporre per un documento nuovo */

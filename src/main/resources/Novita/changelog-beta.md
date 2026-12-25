@@ -5,6 +5,60 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.02
+
+Questa versione rinnova altre otto schede con lo stesso schema: in alto i riquadri, a sinistra l'elenco e a destra quello che hai selezionato, con i pulsanti che servono in quel momento. Il calcolo delle plusvalenze e dei quadri non cambia. È una versione di prova: conviene fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Scheda Transazioni Crypto, rinnovata**: in alto un riquadro per ogni tipo di movimento, che con un clic filtra la tabella. Il movimento selezionato ha una scheda che dice come nasce la sua plusvalenza, da dove arriva e quali altri movimenti fanno parte della stessa operazione. La scheda si può mettere a destra o in basso, ridimensionare o nascondere, e il programma ricorda la scelta. La colonna *Da sistemare* dice che cosa manca a un movimento. Restano le colonne da scegliere, i filtri dalle intestazioni e il menu del tasto destro.
+
+- **Lettura della tabella dei movimenti**: i movimenti più recenti sono in cima, i numeri sono in formato italiano, la quantità ha accanto la sua moneta e i wallet sulla blockchain hanno il nome del gruppo e la rete. I filtri attivi stanno sopra la tabella, ognuno con la sua croce, e i totali sotto. Alcune colonne hanno un titolo più breve, per esempio *Derivati* al posto di *PnL Derivati in Euro*. Chi aveva scelto le sue colonne le ritrova.
+
+- **Che cosa c'è da salvare**: l'avviso delle modifiche non salvate dice quanti movimenti sono nuovi, modificati o eliminati, e *Mostrali* li fa vedere da soli, per esempio dopo un'importazione.
+
+- **Scheda Giustificativi acquisti, rinnovata**: ogni anno ha un riquadro con la somma versata e quanti acquisti restano da giustificare. Gli estratti già archiviati che comprendono quei giorni compaiono a destra e si collegano con un clic. Un acquisto con la data fuori dal periodo del documento ora conta fra quelli da giustificare anche nei totali.
+
+- **Copertura per rapporto dei giustificativi**: non è più una finestra a parte ma la vista *Conti ed estratti* della stessa scheda, con l'anno disegnato mese per mese e i periodi che mancano.
+
+- **Scheda Archivio dichiarazioni, rinnovata**: ogni anno dice se è presentato, in preparazione o solo in bozza. Sotto l'elenco ci sono i valori della dichiarazione scelta, e ogni file ha il suo pulsante per aprirlo. Selezionandone due dello stesso quadro si vede subito che cosa cambia.
+
+- **«Presentata» al posto di «Definitiva»**: la dichiarazione che hai presentato si chiama nello stesso modo in tutto il programma. Nell'archivio il segno si mette e si toglie solo con il pulsante. Le dichiarazioni già segnate restano segnate.
+
+- **Scheda ISEE, rinnovata**: ogni rapporto dice se è a posto, da completare o incompleto, e a destra si legge che cosa manca, con il pulsante per sistemarlo. Il prezzo al 31/12 di una moneta che non ce l'ha si scrive da lì. Un wallet in autocustodia non risulta più con dei dati mancanti. *Prepara il prospetto* crea insieme il PDF e l'Excel.
+
+- **Scheda Verifica saldi negativi, rinnovata**: l'elenco dice quanto manca, quanto vale circa e da quando. A destra si legge che cosa è successo, con un piccolo grafico del saldo. Gli arrotondamenti e i token SCAM sono nascosti e si vedono con un pulsante. C'è una pagina di manuale.
+
+- **Correggi la giacenza**: è il nuovo nome del pulsante *Sistema Qta Residua* in *Giacenze a data* e in *Verifica Saldi Negativi*. La funzione è la stessa.
+
+- **Scheda Situazione import crypto, rinnovata**: per ogni anno dice quali exchange e wallet hanno movimenti anche dopo e quali si fermano, da quando e con quali monete ancora dentro. Un clic su un mese apre i suoi movimenti, e un pulsante apre la finestra giusta per aggiornare quel wallet. C'è una pagina di manuale.
+
+- **Data dell'ultimo scarico**: il programma ricorda quando uno scarico da API o dalla blockchain è arrivato in fondo, anche se non ha trovato movimenti nuovi. Vale per gli scarichi fatti da questa versione in poi.
+
+- **Scheda Gestione documentale, rinnovata**: i documenti sono divisi per tipo, hanno un nome leggibile e il loro contenuto si legge senza aprire il file. A destra c'è scritto a che cosa serve il documento e che cosa succede eliminandolo. Il pulsante in *Opzioni – Export* porta a questa scheda. C'è una pagina di manuale.
+
+- **Movimenti senza documento**: un riquadro della *Gestione Documentale* mostra, per ogni exchange e wallet, quanti movimenti importati non hanno il file di origine e di che periodo sono.
+
+- **Scheda Prestiti, rinnovata**: di ogni prestito si legge la storia, con quanto restava aperto dopo ogni restituzione. Di ogni restituzione si vedono fianco a fianco il conto del corrispettivo e i lotti scaricati dal LiFo. La scheda mostra anche il collaterale bloccato e, per una chiusura che non trova il suo prestito, che cosa manca e il pulsante per correggerla.
+
+- **Scambi delle pool interne, finestra dedicata**: gli scambi che il programma ricava dalle pool, come il Liquid Swap di Binance, hanno una riga ciascuno, con le monete, il valore, l'effetto sul calcolo e come nascono. Se ne possono registrare anche solo alcuni. *Lasciali così* si chiama ora *Non registrare*.
+
+**Correzione di bug**
+
+- **La dichiarazione si prepara dalla nuova scheda Le mie dichiarazioni**: nella versione di prova precedente, su una finestra stretta, i pulsanti di un passo andavano a capo e la seconda riga non si vedeva.
+
+- **Quietanza di un versamento F24 eliminata**: eliminando la quietanza il programma non avvisava, e il versamento poteva poi aprire al suo posto il documento importato subito dopo. Ora la conferma lo dice e il versamento non cita più nessun documento. Per una quietanza eliminata in passato, controlla che *Quietanza* apra il file giusto.
+
+- **Maschera del movimento, data nel tema Scuro**: il campo della data restava bianco in mezzo agli altri campi scuri. Ora ha i colori del tema.
+
+- **Archivio dichiarazioni, eliminazione**: se una dichiarazione non si può eliminare, per esempio perché un suo file è aperto in un altro programma, ora il programma lo dice.
+
+- **Scambi delle pool interne, spiegazione del costo**: i testi dicevano che il costo di carico passa sempre alla moneta ricevuta, mentre vale solo per gli scambi non rilevanti. I calcoli erano già giusti, cambia la spiegazione.
+
+- **Classificazione, descrizione dello scambio differito**: per un deposito la finestra mostrava la spiegazione del prelievo, con le due parti invertite. Ora ogni verso ha la sua.
+
+- **Messaggi lunghi su uno schermo basso**: una finestra di messaggio con molto testo poteva avere i pulsanti fuori dallo schermo. Ora si accorcia la parte che scorre.
+
 ## Versione 1.0.67.01
 
 Questa versione cambia il modo di preparare le dichiarazioni: si parte dalla nuova scheda *Le mie dichiarazioni*, che accompagna anno per anno fino al modello F24. Ci sono anche i riporti delle minusvalenze, le schede dei calcoli rifatte e le date in formato italiano in tutto il programma. È una versione di prova: conviene fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.

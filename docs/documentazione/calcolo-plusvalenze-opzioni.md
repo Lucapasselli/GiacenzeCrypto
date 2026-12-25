@@ -470,12 +470,11 @@ Il programma divide le plusvalenze mostrate nella tabella dei movimenti in tre g
 | Dal 01/01/2026, plusvalenza che nasce da un token di moneta elettronica in euro | 26% |
 | Dal 01/01/2026, tutte le altre | 33% |
 
-Per aprire il dettaglio si **clicca il riquadro della plusvalenza** nella scheda *Transazioni Crypto* ("Plusvalenze della
-tabella"). Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
-filtri di colonna, e in testa dice quali sono. Anche i tre riquadri della tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
+Per aprire il dettaglio si preme **Dividi per aliquota**, sotto la tabella della scheda *Transazioni Crypto*, accanto ai totali. Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
+filtri di colonna, e in testa dice quali sono. Anche i totali sotto la tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
 (26% e 33%, senza divisione per anno). La tabella mostra il numero di movimenti, la somma delle **vendite**, dei **costi di carico**, della
 **plusvalenza**, la parte in **guadagno** e quella in **perdita**, e l'**imposta**. Il totale non è una riga ma la somma sotto il titolo delle
-colonne, come nelle altre tabelle, e coincide con i riquadri della tabella dei movimenti. Vendite e costi si contano come in quei riquadri.
+colonne, come nelle altre tabelle, e coincide con la plusvalenza scritta sotto la tabella dei movimenti.
 Scegliendo una riga, la tabella sotto elenca i **movimenti che hanno determinato quel calcolo**, con la data al secondo, le monete, le quantità,
 il corrispettivo, il costo di carico, la plusvalenza, l'aliquota e il motivo (le righe al 26% comprendono sia il periodo fino al 2025 sia i token
 in euro). Con Ctrl si toglie la riga scelta e si vedono i movimenti di tutte le aliquote.
@@ -595,12 +594,12 @@ Il programma gestisce i perpetui e i futures. Le opzioni non sono ancora gestite
 - Profitti, perdite, funding, commissioni e bonus dei derivati appena importati nascono già **classificati come
   derivati** (accredito o addebito da derivati).
 - Quelli già in archivio si classificano con la voce *Classifica come derivato* del menu dei movimenti.
-- Un movimento importato con la data in un anno che ha una dichiarazione definitiva archiviata resta da classificare,
+- Un movimento importato con la data in un anno che ha una dichiarazione presentata resta da classificare,
   per non cambiare i valori di quell'anno. Alla fine dell'importazione il programma chiede se classificarlo comunque.
 
 **Dove va il risultato.**
 
-- Nella colonna *PnL Derivati in Euro* della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività.
+- Nella colonna *Derivati* della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività.
 - Nel **quadro T/RT** (vedi [Derivati nei quadri T e RT](#derivati-quadri)).
 - Il valore del conto derivati va invece nel quadro W/RW, con il codice 9 (vedi [Il conto derivati](#conto-derivati)).
 
@@ -614,7 +613,7 @@ movimenti già importati.
 
 **Derivati regolati in valuta.** Un derivato regolato in euro o in un'altra valuta FIAT (il profitto o la perdita
 accreditati o addebitati direttamente in valuta) si classifica allo stesso modo. Il suo risultato è il valore in euro del
-movimento e va nella colonna *PnL Derivati in Euro* e nel quadro T/RT, senza nessun effetto sulle cripto-attività.
+movimento e va nella colonna *Derivati* e nel quadro T/RT, senza nessun effetto sulle cripto-attività.
 
 Per una valuta diversa dall'euro il valore è quello del giorno del movimento. Un eventuale guadagno sul cambio dopo
 l'accredito non fa parte dei derivati.
@@ -733,7 +732,7 @@ Il conto derivati conta come parte del derivato così:
 - una perdita, una commissione o un funding pagati dal conto derivati sono un onere da derivati pari al costo delle
   monete che escono dal conto, senza nessuna cessione cripto,
 - un movimento su derivati del conto ancora da classificare (per esempio uno importato in un anno con la dichiarazione
-  definitiva, che il programma lascia da classificare) conta già come accredito o addebito da derivati, perché il conto
+  presentata, che il programma lascia da classificare) conta già come accredito o addebito da derivati, perché il conto
   è parte del derivato e quello che vi entra o esce non è una cripto-attività.
 
 Per i movimenti ancora da classificare del conto:
@@ -836,7 +835,7 @@ I redditi da derivati vanno nella **sezione II-A del quadro RT** (modello Reddit
 del quadro T** (modello 730), insieme agli altri redditi diversi di natura finanziaria tassati al 26%. Il programma
 riporta i movimenti classificati come derivati. Quelli non classificati restano cripto-attività.
 
-**Il criterio: movimento per movimento.** Ogni movimento dell'anno con un valore nella colonna *PnL Derivati in Euro* va
+**Il criterio: movimento per movimento.** Ogni movimento dell'anno con un valore nella colonna *Derivati* va
 nella colonna 1 (differenziali positivi e altri proventi) se è positivo, e nella colonna 2 (costi) senza segno se è
 negativo. Il criterio è uguale per ogni exchange, perché le singole posizioni non sempre si possono individuare: gli
 export di alcuni exchange non riportano il contratto. Il risultato, cioè la somma algebrica di differenziali, proventi e
@@ -844,7 +843,7 @@ oneri, non dipende dal modo di raggruppare. Le due colonne sono arrotondate all'
 
 Esempio con cifre inventate, anno 2025:
 
-| Movimento | PnL Derivati in Euro |
+| Movimento | Derivati |
 |---|---|
 | OKX chiusura 1 (LIFO) | +300 |
 | OKX chiusura 2 (LIFO) | −100 |
@@ -898,7 +897,7 @@ movimenti, il doppio clic il dettaglio.
 
 Il dettaglio movimento per movimento è anche nel foglio *Derivati* dell'Excel archiviato con la dichiarazione, e la sua
 somma dà i righi del quadro. Nell'archivio delle dichiarazioni i redditi da derivati sono tre totali in più, scritti solo per
-gli anni che ne hanno: una definitiva di un anno con derivati stampata prima di questa versione risulta diversa, e il
+gli anni che ne hanno: una dichiarazione già presentata di un anno con derivati, stampata prima di questa versione, risulta diversa, e il
 confronto dice che non comprendeva i redditi da derivati.
 
 ## Situazione ante Legge di bilancio 2023 {#situazione-ante-legge-di-bilancio-2023}
@@ -1129,7 +1128,7 @@ usano i prezzi di adesso di Binance e DefiLlama, scaricati quando si preme **Cal
 e mai salvati fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, e le monete che non hanno un
 prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sul conto dell'anno si vede a
 che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, l'anno in
-corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. Spegnendo
+corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione presentata. Spegnendo
 **Anche l'anno in corso** l'anno resta fuori dal calcolo, e il programma non scarica i prezzi di tutte le monete in giacenza, che
 è la parte più lenta dell'elaborazione.
 
@@ -1175,7 +1174,7 @@ I controlli sono tre, uno per colonna:
 
 Ogni cessione ha un esito. *Quadra* vuol dire che i tre controlli coincidono. *Non quadra* vuol dire che almeno uno non coincide, e la colonna *Dettaglio* dice quale e di quanto. *Non verificabile* vuol dire che una parte della vendita non ha un lotto in pila (la stessa situazione segnalata come «parte del LiFo mancante») o che il motore non ha registrato i lotti. In quel caso la quantità non può quadrare e la cessione non è contata né fra quelle che quadrano né fra quelle che non quadrano.
 
-Il foglio è un riscontro e basta. Legge i lotti che il motore ha già registrato, non li ricalcola e non cambia nessun valore del quadro. Non entra nel confronto con le dichiarazioni definitive. Controlla che i numeri di una riga stiano in piedi con i suoi lotti, ma non può dire se il motore ha scelto i lotti giusti, perché li legge dal motore stesso.
+Il foglio è un riscontro e basta. Legge i lotti che il motore ha già registrato, non li ricalcola e non cambia nessun valore del quadro. Non entra nel confronto con le dichiarazioni presentate. Controlla che i numeri di una riga stiano in piedi con i suoi lotti, ma non può dire se il motore ha scelto i lotti giusti, perché li legge dal motore stesso.
 
 ## Note importanti {#note-importanti}
 

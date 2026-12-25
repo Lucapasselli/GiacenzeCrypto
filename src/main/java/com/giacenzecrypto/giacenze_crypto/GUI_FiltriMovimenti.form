@@ -55,7 +55,7 @@
         </Component>
         <Component class="javax.swing.JComboBox" name="ComboBox_Periodo">
           <Properties>
-            <Property name="toolTipText" type="java.lang.String" value="Imposta le due date in alto sull'intero anno scelto; &quot;Azzera Filtri&quot; le riporta come stavano prima"/>
+            <Property name="toolTipText" type="java.lang.String" value="Imposta le due date in alto sull'intero anno scelto; &quot;Azzera tutti&quot; le riporta come stavano prima"/>
           </Properties>
           <Constraints>
             <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignGridBagLayout" value="org.netbeans.modules.form.compat2.layouts.DesignGridBagLayout$GridBagConstraintsDescription">

@@ -6,14 +6,12 @@ import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.Rectangle;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.Year;
@@ -24,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
@@ -35,8 +32,6 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
-import javax.swing.Scrollable;
-import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableModel;
@@ -120,7 +115,6 @@ final class Principale_RT_Maschera {
 
     /** Ci sta il titolo con la somma su due righe. */
     static final int ALTEZZA_INTESTAZIONE = 46;
-    private static final int LARGHEZZA_CARTA = 178;
     /** Oltre questi lotti la scheda di destra si ferma: ci sono tutti nella tabella completa. */
     static final int MASSIMO_LOTTI = 12;
     private static final String VUOTO = "vuoto", DATI = "dati";
@@ -131,8 +125,7 @@ final class Principale_RT_Maschera {
     private final Azioni azioni;
 
     private final JLabel sottotitolo = MascheraUI.EtichettaPiccola(" ");
-    private final Carte carte = new Carte();
-    private final JScrollPane scrollCarte = new JScrollPane(carte, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+    private final CarteAnni carte;
     private final JPanel conto = Bordo(10, 0);
     private JPanel riquadroConto;
     private final Striscia soglia, errori;
@@ -169,6 +162,7 @@ final class Principale_RT_Maschera {
     private Principale_RT_Maschera(Componenti c, Azioni azioni) {
         this.c = c;
         this.azioni = azioni;
+        carte = new CarteAnni(c.pannello);
         soglia = new Striscia(SezioniUI.Colore.BLU, c.dettaglioSoglia, c.prezziSoglia);
         errori = new Striscia(SezioniUI.Colore.ARANCIO, c.correggiErrori);
         Object[] colonne = new Object[c.lotti.getModel().getColumnCount()];
@@ -256,17 +250,6 @@ final class Principale_RT_Maschera {
 
     /** Le carte degli anni, il conto dell'anno scelto e gli avvisi: quelli spenti non occupano spazio. */
     private JPanel Sopra() {
-        scrollCarte.setBorder(BorderFactory.createEmptyBorder());
-        scrollCarte.setOpaque(false);
-        scrollCarte.getViewport().setOpaque(false);
-        scrollCarte.getHorizontalScrollBar().setUnitIncrement(LARGHEZZA_CARTA);
-        scrollCarte.setMinimumSize(new Dimension(120, 60));
-        scrollCarte.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                AdattaCarte();
-            }
-        });
         riquadroConto = Riquadro(conto, 8);
         JPanel s = new JPanel(new GridBagLayout());
         s.setOpaque(false);
@@ -275,7 +258,7 @@ final class Principale_RT_Maschera {
         g.weightx = 1;
         g.fill = GridBagConstraints.HORIZONTAL;
         g.insets = new Insets(10, 0, 0, 0);
-        for (JComponent x : new JComponent[] {c.avviso, scrollCarte, riquadroConto, c.definitiva, soglia, errori}) s.add(x, g);
+        for (JComponent x : new JComponent[] {c.avviso, carte, riquadroConto, c.definitiva, soglia, errori}) s.add(x, g);
         return s;
     }
 
@@ -529,14 +512,16 @@ final class Principale_RT_Maschera {
         testoVuoto.setText(calcolato ? "Nessun anno da mostrare" : "Le plusvalenze non sono ancora calcolate");
         spiegaVuoto.setText(calcolato ? "Nell'archivio non ci sono movimenti da cui calcolare le plusvalenze."
                 : "Premi Calcola per vedere le plusvalenze di ogni anno, i token da cui vengono e gli errori da sistemare.");
-        scrollCarte.setVisible(pieno);
+        carte.setVisible(pieno);
         riquadroConto.setVisible(pieno);
         if (!pieno) {
             soglia.setVisible(false);
             errori.setVisible(false);
         }
-        carte.Riempi(anni);
-        AdattaCarte();
+        carte.Riempi(anni.reversed(), this::Carta, anno -> {
+            int riga = RigaAnno(anno);
+            if (riga >= 0) c.anni.setRowSelectionInterval(riga, riga);
+        });
         carteCentro.show(centro, pieno ? DATI : VUOTO);
         c.pannello.revalidate();
         c.pannello.repaint();
@@ -612,12 +597,7 @@ final class Principale_RT_Maschera {
     }
 
     private static JPanel Importo(String nome, BigDecimal importo, boolean colorato) {
-        JPanel x = Bordo(0, 0);
-        x.add(MascheraUI.EtichettaPiccola(nome), BorderLayout.NORTH);
-        JLabel v = Grande(Principale_GiacenzeaData_Maschera.Euro(importo), 1f);
-        if (colorato && importo.signum() != 0) v.setForeground(Segno(importo));
-        x.add(v, BorderLayout.CENTER);
-        return x;
+        return Valore(nome, Principale_GiacenzeaData_Maschera.Euro(importo), colorato && importo.signum() != 0 ? Segno(importo) : null);
     }
 
     private static Color Segno(BigDecimal b) {
@@ -769,7 +749,7 @@ final class Principale_RT_Maschera {
             Correzione(daClassificare.size() == 1 ? "Classifica il movimento" : "Classifica il più recente", "Classifica", () -> azioni.Classifica(daClassificare.get(0)));
         }
         String prezzo = (senzaPrezzo ? "Scrivi" : "Modifica") + " il prezzo al 31/12";
-        if (guida) Secondario(c.modificaPrezzo, prezzo);
+        if (guida) Secondario(c.modificaPrezzo, prezzo, "Prezzo", null);
         else Primario(c.modificaPrezzo, prezzo, "Prezzo", null);
         c.modificaPrezzo.setVisible(!inCorso);
         MostraLotti(quantita);
@@ -779,15 +759,6 @@ final class Principale_RT_Maschera {
         correggi.setText(testo);
         IconaPrimario(correggi, icona);
         correzione = azione;
-    }
-
-    /** Il pulsante del prezzo quando non è la prima cosa da fare. */
-    private static void Secondario(JButton b, String testo) {
-        b.putClientProperty("FlatLaf.style", null);
-        b.setFont(UIManager.getFont("Button.font"));
-        b.setText(testo);
-        Icone.Imposta(b, "Prezzo");
-        b.setPreferredSize(new Dimension(10, 34));
     }
 
     private void Dato(String nome, String testo, BigDecimal segno) {
@@ -837,119 +808,16 @@ final class Principale_RT_Maschera {
 
     // ------------------------------------------------------------------------------------------------ carte degli anni
 
-    /** Con troppi anni per la finestra le carte scorrono di lato, e la barra non le deve coprire. */
-    private void AdattaCarte() {
-        int alte = carte.getPreferredSize().height;
-        boolean scorre = scrollCarte.getViewport().getWidth() > 0 && carte.getPreferredSize().width > scrollCarte.getViewport().getWidth();
-        int serve = alte + (scorre ? scrollCarte.getHorizontalScrollBar().getPreferredSize().height + 4 : 0);
-        if (scrollCarte.getPreferredSize().height != serve || !scrollCarte.isPreferredSizeSet()) {
-            scrollCarte.setPreferredSize(new Dimension(100, serve));
-            scrollCarte.setMinimumSize(new Dimension(120, serve));
-            SwingUtilities.invokeLater(c.pannello::revalidate);
-        }
-    }
-
-    /** Le carte, dalla più recente. Larghe uguali: si dividono lo spazio, e sotto il minimo scorrono. */
-    private final class Carte extends JPanel implements Scrollable {
-        private static final long serialVersionUID = 1L;
-        private final Map<String, Carta> perAnno = new HashMap<>();
-
-        Carte() {
-            super(new GridLayout(1, 0, 10, 0));
-            setOpaque(false);
-        }
-
-        void Riempi(List<String> anni) {
-            removeAll();
-            perAnno.clear();
-            ButtonGroup gruppo = new ButtonGroup();
-            for (int i = anni.size() - 1; i >= 0; i--) {
-                String anno = anni.get(i);
-                Carta k = new Carta(anno, c.anni.convertRowIndexToModel(i));
-                k.addActionListener(e -> {
-                    int riga = RigaAnno(anno);
-                    if (riga >= 0) c.anni.setRowSelectionInterval(riga, riga);
-                });
-                gruppo.add(k);
-                perAnno.put(anno, k);
-                add(k);
-            }
-            //con pochi anni le carte non diventano larghe mezzo schermo
-            for (int i = anni.size(); i < 4; i++) add(Bordo(0, 0));
-        }
-
-        void Accendi(String anno) {
-            Carta k = perAnno.get(anno);
-            if (k == null) return;
-            k.setSelected(true);
-            SwingUtilities.invokeLater(() -> k.scrollRectToVisible(new Rectangle(0, 0, k.getWidth(), k.getHeight())));
-        }
-
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visibile, int orientamento, int direzione) {
-            return LARGHEZZA_CARTA;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle visibile, int orientamento, int direzione) {
-            return Math.max(LARGHEZZA_CARTA, visibile.width - LARGHEZZA_CARTA);
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return getParent() != null && getParent().getWidth() >= getPreferredSize().width;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return true;
-        }
-    }
-
-    /** La carta di un anno: il risultato in grande, lo stato, e sotto la plusvalenza latente. È un pulsante: si sceglie anche da tastiera. */
-    private final class Carta extends JToggleButton {
-        private static final long serialVersionUID = 1L;
-
-        Carta(String anno, int rigaModello) {
-            TableModel m = c.anni.getModel();
-            BigDecimal plus = Numero(m.getValueAt(rigaModello, PLUSVALENZA));
-            Principale_RT_Soglia.Risultato x = esito.soglie().get(anno);
-            StatoAnno s = Stato(InCorso(anno), x == null ? null : x.stato, esito.sistemare().getOrDefault(anno, DaSistemare.NIENTE));
-            setLayout(new BorderLayout(0, 3));
-            JPanel su = Bordo(6, 0);
-            su.add(Grande(anno, 1f), BorderLayout.WEST);
-            Pastiglia p = new Pastiglia();
-            p.Di(s.testo(), s.colore().Da());
-            su.add(p, BorderLayout.EAST);
-            add(su, BorderLayout.NORTH);
-            JLabel v = Grande(Principale_GiacenzeaData_Maschera.Euro(plus), 4f);
-            if (plus.signum() != 0) v.setForeground(Segno(plus));
-            add(v, BorderLayout.CENTER);
-            JLabel giu = MascheraUI.EtichettaPiccola(s.inPiu().isEmpty() ? "latente " + Principale_GiacenzeaData_Maschera.Euro(Numero(m.getValueAt(rigaModello, LATENTE))) : s.inPiu());
-            if (!s.inPiu().isEmpty()) giu.setForeground(SezioniUI.Colore.ARANCIO.Da());
-            add(giu, BorderLayout.SOUTH);
-            Color acceso = com.formdev.flatlaf.FlatLaf.isLafDark() ? new Color(0x3D7DCA) : new Color(0x1F6FC4);
-            putClientProperty("JButton.buttonType", "square");
-            putClientProperty("FlatLaf.style", "background: " + Esa(MascheraUI.ColoreScheda()) + "; borderColor: " + Esa(MascheraUI.ColoreBordo())
-                    + "; selectedBackground: " + Esa(Misto(MascheraUI.ColoreScheda(), Accento(), 0.86)) + "; selectedBorderColor: " + Esa(acceso) + "; margin: 6,12,6,12");
-            getAccessibleContext().setAccessibleName(anno + ", " + s.testo() + ", " + v.getText());
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            Dimension d = getLayout().preferredLayoutSize(this);
-            return new Dimension(Math.max(LARGHEZZA_CARTA, d.width), d.height);
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            return getPreferredSize();
-        }
+    /** La carta di un anno: il risultato in grande, lo stato, e sotto la plusvalenza latente. */
+    private CartaAnno Carta(String anno) {
+        TableModel m = c.anni.getModel();
+        int riga = c.anni.convertRowIndexToModel(RigaAnno(anno));
+        BigDecimal plus = Numero(m.getValueAt(riga, PLUSVALENZA));
+        Principale_RT_Soglia.Risultato x = esito.soglie().get(anno);
+        StatoAnno s = Stato(InCorso(anno), x == null ? null : x.stato, esito.sistemare().getOrDefault(anno, DaSistemare.NIENTE));
+        JLabel giu = MascheraUI.EtichettaPiccola(s.inPiu().isEmpty() ? "latente " + Principale_GiacenzeaData_Maschera.Euro(Numero(m.getValueAt(riga, LATENTE))) : s.inPiu());
+        if (!s.inPiu().isEmpty()) giu.setForeground(SezioniUI.Colore.ARANCIO.Da());
+        return new CartaAnno(anno, s.testo(), s.colore(), Principale_GiacenzeaData_Maschera.Euro(plus), plus.signum() == 0 ? null : Segno(plus), giu);
     }
 
     /** Per i test e le prove: la vista scelta come se si premesse il suo pulsante. */
@@ -959,8 +827,6 @@ final class Principale_RT_Maschera {
 
     /** Per i test e le prove: le carte degli anni, dalla più recente. */
     List<JToggleButton> CarteAnni() {
-        List<JToggleButton> l = new ArrayList<>();
-        for (Component k : carte.getComponents()) if (k instanceof JToggleButton b) l.add(b);
-        return l;
+        return carte.Carte();
     }
 }

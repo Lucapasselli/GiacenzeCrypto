@@ -378,45 +378,80 @@ la riga non compare negli *Errori*.
 La scheda *Analisi Crypto – Prestiti* mostra i prestiti ricavati dai movimenti, sia quelli classificati a mano sia quelli
 del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capire e correggere.
 
-- **Filtri**: gruppo wallet e prestiti aperti, chiusi o tutti. Sopra le tabelle, il capitale aperto per moneta e gli
-  interessi rimasti aperti.
-- **Scheda *Prestiti***: una riga per prestito.
-  - *Fondi ricevuti* e *Valore al prestito*: la quantità ricevuta e il suo valore di mercato quando è arrivata. È il
-    valore che il capitale ha quando si restituisce.
-  - *Capitale aperto*: il capitale non ancora restituito né liquidato.
-  - *Chiusure*: quante restituzioni, liquidazioni o rinnovi lo consumano.
-  - *Origine*: a mano, giro automatico di AAVE o rinnovo.
+![Un prestito restituito in parte, con la sua storia](immagini/prestiti/01.png)
 
-  Selezionando un prestito, sotto compaiono le chiusure che lo consumano, con il capitale chiuso e il suo valore al
-  prestito.
-- **Scheda *Restituzioni e liquidazioni***: una riga per chiusura.
-  - *Moneta del prestito* e *Debito estinto*: capitale più interessi, nella moneta del prestito.
-  - *Capitale chiuso* e *Valore al prestito*: la parte che chiude i prestiti e quanto valevano i fondi.
-  - *Interessi e oltre il capitale*: la parte che vale il valore di mercato.
-  - *Corrispettivo*: quello che usa il calcolo delle plusvalenze, accanto al *Valore di mercato* del movimento.
-  - *Costo di carico* e *Plusvalenza*: il costo dei lotti che il LiFo ha scaricato con il movimento e la differenza con il
-    corrispettivo, gli stessi numeri della riga in *Transazioni Crypto*. Il costo non è quello del prestito che la riga
-    chiude: lo decide il LiFo, vedi [Perché una restituzione ha una plusvalenza](#plus-restituzione).
-  - *Note*: prestiti scelti, interessi prima, interessi rimasti aperti, avvisi.
-- **Scheda *Problemi***: chiusure senza prestito o senza debito estinto, scelte non più valide (prestito scelto non più
-  presente, successivo alla restituzione, capitale oltre il residuo) e avvisi.
-- **Dettaglio della riga selezionata**: il riquadro in basso spiega la riga scelta in una delle tabelle, in due colonne.
-  - Per un prestito: a sinistra piattaforma, origine e fondi ricevuti con il loro valore, a destra capitale aperto, già
-    restituito e le chiusure che lo consumano.
-  - Per una restituzione o liquidazione: a sinistra cosa esce, moneta del prestito, debito estinto, note e problemi, a
-    destra i passi fino al corrispettivo (interessi, capitale di ogni prestito, parte oltre il capitale). Sotto, la parte
-    *Cosa scarica il LiFo*: i lotti scaricati dal più recente, con quantità, costo e il movimento da cui arrivano (un
-    prestito che la riga chiude, un altro prestito o un movimento che non è un prestito), poi il costo di carico e la
-    plusvalenza. Se il motore non ha ancora calcolato la riga, questa parte manca.
-  - Per un problema: in testa il problema e la sua gravità, poi i dati e il calcolo della chiusura.
+In alto ci sono cinque riquadri, e con un clic si sceglie che cosa vedere:
 
-  Il passaggio del mouse sulle intestazioni delle colonne dice cosa contengono.
-- **Correggi la chiusura**: riapre la [finestra di chiusura](#finestra-chiusura) per la riga selezionata, se è
-  classificata a mano. Le chiusure del giro automatico di AAVE si correggono annullando la classificazione della
-  transazione.
-- **Guida**: apre questa pagina.
+- **Prestiti aperti**: quelli con del capitale ancora da restituire, e quanto ne resta per moneta
+- **Prestiti chiusi**: quelli senza più niente da restituire
+- **Restituzioni e liquidazioni**: tutti i movimenti che chiudono dei prestiti, con la loro plusvalenza
+- **Da correggere**: le chiusure che non trovano il loro prestito, le scelte non più valide e gli avvisi
+- **Collaterale bloccato**: le cripto date a garanzia che non sono ancora tornate.
 
-Con il tasto destro su una riga si apre il menu dei movimenti.
+Il menu a destra mostra solo quello di un exchange o wallet. Sotto i riquadri c'è l'elenco, sotto l'elenco la spiegazione
+della riga scelta, e a destra i suoi numeri con i pulsanti. Con il tasto destro su una riga si apre il menu dei movimenti,
+con un doppio clic il dettaglio. Passando il mouse sul titolo di una colonna si legge che cosa contiene.
+
+Se nei movimenti non ci sono prestiti, la scheda spiega come farli comparire.
+
+### Un prestito {#scheda-prestito}
+
+- **Fondi ricevuti** e **Valevano**: la quantità ricevuta e il suo valore quando è arrivata.
+- **Capitale aperto** e **Al prestito valeva**: quello che resta da restituire e quanto valeva all'arrivo. È il
+  corrispettivo di chi lo chiuderà.
+- **Vale oggi**: il capitale aperto al prezzo di adesso. È solo un'informazione, non entra in nessun calcolo. Se il prezzo
+  non si trova c'è scritto *n.d.*.
+
+La **storia del prestito** ha una riga per ogni restituzione, liquidazione o rinnovo che lo ha chiuso, con quanto restava
+aperto dopo. Scegliendo una riga e premendo *Vedi il calcolo* si passa al suo corrispettivo.
+
+A destra, *Quando si chiude* dice se il prestito è il primo della fila o se prima ce ne sono altri, e quanti interessi
+maturati restano da pagare. Per un prestito chiuso c'è invece *Come si è chiuso*, con gli interessi pagati insieme al
+capitale.
+
+### Una restituzione o una liquidazione {#scheda-chiusura}
+
+![Una restituzione, con il conto del corrispettivo e i lotti del LiFo](immagini/prestiti/02.png)
+
+Sotto l'elenco ci sono due tabelle affiancate, e la differenza fra i loro totali è la plusvalenza:
+
+- **Come si arriva al corrispettivo**: gli interessi, il capitale di ogni prestito chiuso e la parte oltre il capitale. Il
+  capitale vale quanto valevano i fondi, il resto vale il mercato.
+- **Che cosa scarica il LiFo**: i lotti usciti, dal più recente, con il movimento da cui arrivano e il loro costo. Non sono
+  per forza quelli del prestito chiuso, vedi [Perché una restituzione ha una plusvalenza](#plus-restituzione). Se il
+  programma non ha ancora ricalcolato le plusvalenze la tabella è vuota.
+
+I pulsanti degli anni mostrano solo i movimenti di un anno, e accanto c'è la loro plusvalenza.
+
+- **Correggi la chiusura** riapre la [finestra di chiusura](#finestra-chiusura), se la riga è classificata a mano. Le
+  chiusure di AAVE riconosciute dal programma si cambiano annullando la classificazione della transazione.
+- **Dettaglio** apre il movimento.
+- **Movimenti** apre *Transazioni Crypto* sui movimenti di quel giorno. *Azzera tutti* riporta la tabella com'era.
+
+### Le chiusure da correggere {#scheda-da-correggere}
+
+| Stato | Che cosa vuol dire |
+|---|---|
+| *Senza prestito* | prima del movimento non c'è un prestito aperto in quella moneta |
+| *Manca il debito* | una liquidazione, o una restituzione in euro, senza il debito estinto |
+| *Scelta non valida* | un prestito scelto a mano non c'è più, viene dopo la restituzione o ha meno capitale di quello scelto |
+| *Da controllare* | la riga è calcolata come l'hai scelta, ma c'era anche un prestito aperto nella moneta restituita |
+
+A destra si legge che cosa manca, che effetto ha adesso sul corrispettivo e quali prestiti erano aperti quel giorno. Il
+pulsante apre la finestra per correggere. Le prime due sono le stesse del pulsante *Errori*, che porta qui.
+
+### Il collaterale bloccato {#scheda-collaterale}
+
+![Il collaterale, con una garanzia rimasta bloccata senza prestiti aperti](immagini/prestiti/03.png)
+
+Una riga per ogni moneta data a garanzia su un exchange o wallet: quanta ne è stata messa, quanta è tornata, quanta ne hanno
+preso le liquidazioni e quanta è ancora bloccata. Sotto ci sono i suoi movimenti.
+
+*Nessun prestito aperto* vuol dire che una parte è ancora bloccata, ma su quel wallet non ci sono più prestiti da
+restituire. Se la garanzia è tornata indietro, il suo deposito è ancora da classificare come *Sblocco collaterale* o non è
+stato importato.
+
+Il collaterale di AAVE non è qui, perché resta nel wallet sotto forma di aToken.
 
 ### Perché una restituzione ha una plusvalenza {#plus-restituzione}
 
@@ -429,8 +464,8 @@ di 2.625 € (1.050 € l'uno). Il 1° febbraio se ne restituisce 1.
 
 1. Il registro chiude il prestito del 1° gennaio: corrispettivo 1.000 €.
 2. Il LiFo scarica il lotto più recente, quello del 2 gennaio: costo di carico 1.050 €.
-3. Plusvalenza: 1.000 − 1.050 = −50 €. Nel dettaglio il lotto compare come *fondi del prestito del 2 gennaio, non fra
-   quelli che la riga chiude*.
+3. Plusvalenza: 1.000 − 1.050 = −50 €. Nella sezione *Prestiti* si vede accanto al
+   corrispettivo: il lotto scaricato dal LiFo è quello del prestito del 2 gennaio.
 
 Se di quella moneta non ci sono altri movimenti e alla fine tutti i prestiti sono chiusi, le differenze delle singole righe
 si annullano: il costo totale scaricato è la somma dei valori dei prestiti, come il corrispettivo totale. Con un solo
@@ -560,7 +595,7 @@ Il programma lascia i movimenti come sono, da classificare a mano, in questi cas
 - **AAVE versione 2** (token come `aUSDC` «Aave interest bearing USDC»): lì gli interessi non compaiono nei movimenti.
   Si classificano da soli solo i token di debito, come *MINT* e *BURN TOKEN DI DEBITO*.
 - **Altre piattaforme**, centralizzate o DeFi, comprese quelle simili ad AAVE con token di debito dal nome proprio.
-- **Anni con una dichiarazione definitiva**: le transazioni con la data in quegli anni non si toccano. Oggi questo si
+- **Anni con una dichiarazione presentata**: le transazioni con la data in quegli anni non si toccano. Oggi questo si
   vede solo nel log del programma.
 - **Transazioni con un movimento già classificato a mano**: il programma non sovrascrive una scelta dell'utente.
 - **Forme non riconosciute**, per esempio una transazione che fa più operazioni insieme.
@@ -619,13 +654,13 @@ Sotto, l'anteprima dice interessi pagati, capitale chiuso con il suo valore, par
 
 Con più movimenti classificati insieme la finestra si apre per ognuno, in ordine di data, e la casella *Usa le proposte
 per le altre righe* applica la proposta alle successive senza chiedere. Se il movimento è in un anno con una
-dichiarazione definitiva, la finestra lo dice.
+dichiarazione presentata, la finestra lo dice.
 
 **L'ordine.** Il registro si ricava dalle date dei movimenti, non dall'ordine in cui si classificano: un prestito
 classificato dopo la sua restituzione chiude comunque la restituzione, se questa segue le regole. Una scelta fatta nella
 finestra invece resta: se una restituzione in BTC chiude un debito in USDC e dopo si classifica un prestito in BTC
 precedente, la restituzione continua a chiudere il debito in USDC, il prestito in BTC resta aperto e la sezione
-*Prestiti* lo segnala fra gli avvisi. L'ordine conta solo per i collaterali: prima le messe a collaterale, poi gli
+*Prestiti* lo mostra fra quelle *Da controllare*. L'ordine conta solo per i collaterali: prima le messe a collaterale, poi gli
 sblocchi. Per più liquidazioni o restituzioni selezionate insieme la proposta tiene conto di quelle precedenti.
 
 ## Esempi di classificazione a mano {#esempi-a-mano}
@@ -708,7 +743,7 @@ plusvalenza di 1.100 − 960 = 140 €, e la liquidazione comparirebbe negli *Er
 4. 3 settembre, withdraw di 2,004 aWETH contro 2,004 WETH. Con la versione 2 gli interessi dell'aToken non compaiono nei
    movimenti: il programma conosce 2 aWETH e il withdraw ne fa uscire 2,004, quindi l'aWETH va in giacenza negativa di
    0,004.
-5. Per sistemare la giacenza si usa *Sistema Qta Residua* nella scheda *Giacenze a data* (vedi
+5. Per sistemare la giacenza si usa *Correggi la giacenza* nella scheda *Giacenze a data* (vedi
    [Correggere una giacenza](giacenze-a-data.html#rettifica)): si sceglie il wallet, il token aWETH, il movimento di
    supply del 1 marzo, e si scrive come giacenza finale 2,004. Il programma propone un deposito di 0,004 aWETH, da
    classificare come *Provento*. Se il movimento creato non ha un valore in euro, lo si indica a mano come per ogni
@@ -734,7 +769,7 @@ plusvalenza, quindi non cambia le plusvalenze.
 
 Con AAVE versione 3 il repay con aToken si classifica da solo e trova anche i prestiti classificati a mano (esempio H).
 Questo esempio serve quando la classificazione automatica non parte, per esempio su una piattaforma che il programma non
-conosce o in un anno con una dichiarazione definitiva.
+conosce o in un anno con una dichiarazione presentata.
 
 La restituzione a mano chiude i prestiti **nella moneta che esce**. Se si rimborsa un prestito in USDC con 290 aArbUSDCn,
 la moneta che esce è aArbUSDCn e non c'è un prestito in aArbUSDCn. Classificando il prelievo come *Restituzione*
@@ -776,7 +811,7 @@ Con rimborsi a più riprese si indica ogni volta la parte di debito vecchio che 
 ### Esempio H: prestito a mano e chiusure automatiche {#esempio-h-misto}
 
 Chi ha classificato a mano i fondi di un borrow AAVE versione 3 prima che esistesse la classificazione automatica (o li
-ha in un anno con una dichiarazione definitiva) ha un prestito nel registro **per moneta**. Le chiusure classificate da
+ha in un anno con una dichiarazione presentata) ha un prestito nel registro **per moneta**. Le chiusure classificate da
 sole lo trovano lo stesso, perché nella transazione del borrow c'è il conio del token di debito e il programma collega
 il token di debito alla pila della moneta (vedi [Il registro dei prestiti aperti](#registro)).
 
@@ -814,7 +849,7 @@ valore di mercato e compaiono negli *Errori*. Le due strade per sistemare:
 
 - **tutto automatico**: si annulla la classificazione a mano dei fondi (vedi [Annullare e rifare](#annullare)) e si
   preme *Assegnazione Automatica*. Il borrow si classifica da solo, se la sua transazione ha il conio. Non vale per gli
-  anni con una dichiarazione definitiva, che il programma non tocca.
+  anni con una dichiarazione presentata, che il programma non tocca.
 - **chiusura a mano**: si annulla la classificazione automatica della chiusura e la si classifica a mano con il debito
   estinto, per esempio `700 USDC`: *Restituzione* per un repay, *Liquidazione* per una
   liquidazione (esempi F e G).
@@ -842,7 +877,7 @@ Le modifiche vanno salvate dalla scheda *Transazioni Crypto*, come ogni altra.
   altre cripto, il debito non riduce le giacenze.
 - **Il corrispettivo a valore di prestito vale per restituzioni e liquidazioni.** Una vendita dei fondi presi in prestito
   è una vendita come le altre.
-- **Gli interessi degli aToken di AAVE versione 2** non compaiono nei movimenti: si recuperano con *Sistema Qta Residua*
+- **Gli interessi degli aToken di AAVE versione 2** non compaiono nei movimenti: si recuperano con *Correggi la giacenza*
   (esempio D).
 - **Gli interessi degli aToken di AAVE versione 3** seguono la casella *Interessi* delle *Opzioni Rewards*, spuntata di
   default: un provento, oppure costo zero. Per gli anni fino al 2022 conta anche l'opzione sulle rendite passive ante

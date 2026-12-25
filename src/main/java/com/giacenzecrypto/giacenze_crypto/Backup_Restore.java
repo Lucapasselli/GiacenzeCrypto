@@ -356,6 +356,8 @@ public class Backup_Restore {
         t.add(new Tabella("FALLIMENTI_TRANCHE", DB.PERSONALE, Gruppo.MOVIMENTI));
         //Categorie delle spese con carta scelte a mano: le chiavi "movimento:<ID>" citano gli ID dei movimenti
         t.add(new Tabella("CARTE_CATEGORIE", DB.PERSONALE, Gruppo.MOVIMENTI));
+        //Fino a quando i wallet sono stati letti (ScarichiWallet): vale solo insieme ai movimenti trovati da quella lettura
+        t.add(new Tabella("SITUAZIONE_IMPORT", DB.PERSONALE, Gruppo.MOVIMENTI));
         //Token LP/vault segnati a mano come di pool o no (sezione Pool di liquidità): una personalizzazione, come le opzioni
         t.add(new Tabella("TOKEN_POOL", DB.PERSONALE, Gruppo.OPZIONI_CALCOLO));
         //Record scartati dalle importazioni e documenti già riletti (ScartiImport): citano gli Id dei documenti di

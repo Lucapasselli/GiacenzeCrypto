@@ -23,16 +23,6 @@ public class Principale_DocumentiFonte {
     private static final String OPZIONE_CARTELLA_EXPORT = "DocumentiFonte_CartellaExport";
 
     /**
-     * Indice, nelle righe prodotte da {@link #RigheDiRiepilogo()}, della colonna con i movimenti agganciati.
-     * <p>Sta qui e non nella finestra perché è la colonna che decide se un documento sia eliminabile:
-     * chi la legge (il pannello) e chi la scrive (questa classe) devono usare la stessa costante.
-     */
-    public static final int COLONNA_MOVIMENTI = 7;
-
-    /** Indice della colonna con i movimenti di cui il documento è un supporto: eliminandolo perdono solo il collegamento. */
-    public static final int COLONNA_COLLEGATI = 8;
-
-    /**
      * Apre il documento da cui il movimento è stato importato.
      *
      * <p>La voce di menu è già disabilitata quando non c'è nulla da aprire ({@link Funzioni#PopUpMenu}), ma i
@@ -101,68 +91,6 @@ public class Principale_DocumentiFonte {
     // =================================================================================================
     // PANNELLO DI GESTIONE
     // =================================================================================================
-    /**
-     * Costruisce le righe della tabella del pannello di gestione, unendo il registro dei documenti al
-     * riepilogo dei movimenti che vi puntano <b>adesso</b>.
-     *
-     * <p>Il conteggio mostrato non è quello del registro: quello dice quanti movimenti il documento ha
-     * prodotto quando fu importato, e non cambia se poi l'utente ne cancella o ne separa qualcuno. Per
-     * decidere se un documento sia eliminabile serve il conteggio attuale, quindi è quello che si mostra.
-     *
-     * <p>Le dimensioni mostrate sono due: quella del file <b>originale</b> e quella che occupa <b>sul
-     * disco</b> compresso. Mostrare solo la seconda sarebbe fuorviante — un CSV da qualche centinaio di KB
-     * ne occupa poche decine — e solo la prima nasconderebbe quanto costa davvero conservarli.
-     *
-     * @return una riga per documento, nell'ordine del registro (dal più recente), con le colonne
-     *         id, nome, tipo, origine, data di importazione, dimensione, occupazione su disco,
-     *         movimenti importati, movimenti collegati, wallet, periodo
-     */
-    public static List<Object[]> RigheDiRiepilogo() {
-        Map<Integer, DocumentiFonte.Riepilogo> riepiloghi = DocumentiFonte.Riepiloghi();
-        List<Object[]> righe = new ArrayList<>();
-        for (DocumentiFonte.Documento d : DocumentiFonte.Elenco()) {
-            DocumentiFonte.Riepilogo r = riepiloghi.get(d.Id);
-            if (r == null) {
-                r = new DocumentiFonte.Riepilogo();
-            }
-            righe.add(new Object[]{
-                d.Id,
-                d.NomeOriginale,
-                d.Tipo,
-                d.Origine,
-                d.DataImport > 0 ? FunzioniDate.ConvertiDatadaLongAlSecondo(d.DataImport) : "",
-                DimensioneLeggibile(DocumentiFonte.DimensioneOriginale(d.Id)),
-                DimensioneLeggibile(DocumentiFonte.Dimensione(d.Id)),
-                r.Movimenti,
-                r.Collegati,
-                r.WalletInRiga(),
-                r.Periodo()
-            });
-        }
-        return righe;
-    }
-
-    /**
-     * @param Righe le righe ritornate da {@link #RigheDiRiepilogo()}
-     * @return la riga di riepilogo da mostrare in fondo al pannello
-     */
-    public static String TestoRiepilogo(List<Object[]> Righe) {
-        long dimensione = 0;
-        int senzaMovimenti = 0;
-        for (Object[] r : Righe) {
-            dimensione += DocumentiFonte.Dimensione((Integer) r[0]);
-            if ((Integer) r[COLONNA_MOVIMENTI] == 0 && (Integer) r[COLONNA_COLLEGATI] == 0) {
-                senzaMovimenti++;
-            }
-        }
-        String s = Righe.size() + " documenti conservati, " + DimensioneLeggibile(dimensione)
-                + " occupati sul disco";
-        if (senzaMovimenti > 0) {
-            s = s + " - " + senzaMovimenti + " senza movimenti agganciati";
-        }
-        return s;
-    }
-
     /**
      * Apre una copia del documento con l'applicazione predefinita del sistema.
      *
@@ -306,19 +234,15 @@ public class Principale_DocumentiFonte {
             return EliminaDocumentoConMovimenti(Ids.get(0), owner);
         }
 
-        //Un documento senza movimenti puo' essere quello di uno scaricamento che ha solo scartato dei record
-        //sconosciuti: e' l'unico posto in cui quei record esistono ancora (vedi ScartiImport)
-        boolean conScarti = false;
         Map<Integer, DocumentiFonte.Riepilogo> riepiloghi = DocumentiFonte.Riepiloghi();
         int collegati = 0;
         for (int Id : Ids) {
-            if (ScartiImport.HaScarti(Id)) conScarti = true;
             DocumentiFonte.Riepilogo r = riepiloghi.get(Id);
             if (r != null) collegati += r.Collegati;
         }
         String testoMovimenti = collegati == 0
-                ? "Nessun movimento vi fa più riferimento, ma l'operazione non è reversibile : "
-                + "il file originale non è più recuperabile dall'applicazione."
+                ? "Nessun movimento cambia.<br>" + (Ids.size() == 1 ? "Il file si cancella subito e il programma non può più recuperarlo."
+                        : "I file si cancellano subito e il programma non può più recuperarli.")
                 : "Nessun movimento nasce da " + (Ids.size() == 1 ? "questo documento" : "questi documenti") + ", ma "
                 + collegati + (collegati == 1 ? " movimento ne è collegato e perderà" : " movimenti ne sono collegati e perderanno")
                 + " il collegamento, restando per il resto come sono. Fino a <b>Salva</b> nella sezione "
@@ -331,13 +255,8 @@ public class Principale_DocumentiFonte {
                 .theme()
                 .type(AppDialog.DialogType.WARNING)
                 .message("")
-                .details("Stai per eliminare " + Ids.size()
-                        + (Ids.size() == 1 ? " documento" : " documenti")
-                        + ", copia del file e riga di registro.<br><br>"
-                        + testoMovimenti
-                        + (conScarti ? "<br><br><b>Attenzione</b> : contiene movimenti che all'importazione erano "
-                                + "sconosciuti e sono stati scartati. Finché il documento resta, il programma può "
-                                + "recuperarli quando saprà riconoscerli, eliminandolo non più." : ""))
+                .details("Stai per eliminare " + (Ids.size() == 1 ? "<b>" + NomeHtml(Ids.get(0)) + "</b>" : Ids.size() + " documenti") + ".<br><br>"
+                        + testoMovimenti + PerditeHtml(Ids))
                 .action(AppDialog.DialogAction.builder("cancel", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY)
                         .build())
@@ -358,6 +277,21 @@ public class Principale_DocumentiFonte {
             scollegati += n;
         }
         return new EsitoEliminazione(Ids.size(), 0, scollegati);
+    }
+
+    private static String NomeHtml(int Id) {
+        DocumentiFonte.Documento d = DocumentiFonte.Leggi(Id);
+        return Principale_FiltriMovimenti.EscapeHtml(d == null ? "documento " + Id : d.NomeOriginale);
+    }
+
+    /** Che cosa si perde oltre ai movimenti (una quietanza, un estratto conto, uno scarico ancora letto): le stesse frasi della scheda. */
+    private static String PerditeHtml(List<Integer> Ids) {
+        List<DocumentiFonte.Documento> documenti = new ArrayList<>();
+        for (int Id : Ids) {
+            DocumentiFonte.Documento d = DocumentiFonte.Leggi(Id);
+            if (d != null) documenti.add(d);
+        }
+        return Principale_GestioneDocumentale.PerditeHtml(documenti, Principale_GestioneDocumentale.Usi.Leggi());
     }
 
     /**
@@ -388,8 +322,7 @@ public class Principale_DocumentiFonte {
      * @return quanto è stato eliminato
      */
     private static EsitoEliminazione EliminaDocumentoConMovimenti(int Id, Window owner) {
-        DocumentiFonte.Documento d = DocumentiFonte.Leggi(Id);
-        String Nome = d == null ? "documento " + Id : d.NomeOriginale;
+        String Nome = NomeHtml(Id);
         DocumentiFonte.Riepilogo r = DocumentiFonte.Riepiloghi().get(Id);
         if (r == null || r.Movimenti == 0) {
             //La selezione era stata fatta su una tabella caricata prima : non c'è più niente da
@@ -397,6 +330,9 @@ public class Principale_DocumentiFonte {
             return EliminaDocumenti(List.of(Id), owner);
         }
 
+        //i nomi della scheda: con gli indirizzi per esteso una lettura di cinque reti riempirebbe la finestra
+        String wallet = Principale_GestioneDocumentale.Calcola().documenti().stream().filter(x -> x.Id() == Id).findFirst()
+                .map(Principale_GestioneDocumentale.Doc::Wallet).orElse(r.WalletInRiga());
         AppDialog.DialogResult primo = AppDialog.builder(owner)
                 .windowTitle("Conferma eliminazione")
                 .bodyTitle("Eliminare anche i movimenti importati?")
@@ -405,7 +341,7 @@ public class Principale_DocumentiFonte {
                 .type(AppDialog.DialogType.WARNING)
                 .message("A " + Nome + " sono ancora agganciati " + r.Movimenti
                         + (r.Movimenti == 1 ? " movimento." : " movimenti."))
-                .details("Wallet / exchange : " + (r.WalletInRiga().isEmpty() ? "-" : r.WalletInRiga())
+                .details("Wallet / exchange : " + (wallet.isEmpty() ? "-" : Principale_FiltriMovimenti.EscapeHtml(wallet))
                         + "<br>Periodo dei movimenti : " + (r.Periodo().isEmpty() ? "-" : r.Periodo())
                         + "<br><br>Eliminando il documento verranno eliminati <b>anche quei movimenti</b>, "
                         + "insieme agli eventuali movimenti generati automaticamente a partire da loro "
@@ -413,7 +349,7 @@ public class Principale_DocumentiFonte {
                         + "a questi verranno riportati alla situazione precedente alla classificazione."
                         + (r.Collegati > 0 ? "<br><br>Il documento è anche collegato ad altri " + r.Collegati
                                 + (r.Collegati == 1 ? " movimento, che resta e perde" : " movimenti, che restano e perdono")
-                                + " solo il collegamento." : ""))
+                                + " solo il collegamento." : "") + PerditeHtml(List.of(Id)))
                 .action(AppDialog.DialogAction.builder("cancel", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY)
                         .build())

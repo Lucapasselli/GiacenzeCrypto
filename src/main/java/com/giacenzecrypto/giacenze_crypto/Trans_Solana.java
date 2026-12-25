@@ -23,6 +23,9 @@ public class Trans_Solana {
     private static final String HELIUS_RPC_URL2 = "https://mainnet.helius-rpc.com/";
     private static final OkHttpClient httpClient = new OkHttpClient();
     private static final Map<String, String> tokenNameCache = new HashMap<>();
+    /** {@code false} se l'ultima lettura si è fermata per un errore o un'interruzione: senza transazioni non si distinguerebbe da «niente di nuovo». */
+    static volatile boolean LetturaCompleta = false;
+    private static volatile boolean erroreLettura = false;
     //Il log verboso è ora governato da VarCondivise.LogJsonDefi (checkbox in Opzioni -> Varie).
 
 
@@ -37,8 +40,11 @@ public class Trans_Solana {
     public static Map<String, TransazioneDefi> fetchAndParseTransactions(String walletAddress, int afterBlock) throws InterruptedException {
         try {
             
+            LetturaCompleta = false;
+            erroreLettura = false;
             //JSONArray transactions = getParsedTransactions(walletAddress, afterSignature);
             JSONArray transactions =  getAllTransactions(walletAddress, afterBlock);
+            LetturaCompleta = transactions != null && !erroreLettura;
             
             if (transactions != null) {
                 return parseTransactions(transactions, walletAddress);
@@ -112,6 +118,7 @@ public class Trans_Solana {
                     //Se trovo un errore devo pulire tutte le transazioni e interrompere il ciclo
                     //Siccome le transazioni vengono prese a ritroso poi si rischierebbe di non importare quelle vecchie
                     Principale.InterrompiCiclo=false;
+                    erroreLettura = true;
                     allTransactions.clear();
                     hasMore = false;
                     break;

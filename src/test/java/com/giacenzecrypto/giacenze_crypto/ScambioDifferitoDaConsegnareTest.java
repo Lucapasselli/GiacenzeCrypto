@@ -365,6 +365,32 @@ class ScambioDifferitoDaConsegnareTest {
         assertEquals(List.of(), Funzioni.ControllaSaldiNegativi().stream().filter(x -> !x.toString().endsWith(";EUR")).toList());
     }
 
+    /**
+     * Quello che dice la finestra di classificazione ({@link ClassificazioneVoci}): 10 ETH pagati 20.000 escono, entrano 30.000 euro
+     * di un'altra moneta. Contro una cripto-attività il costo passa, contro un E-Money token c'è la plusvalenza e un costo nuovo.
+     */
+    @Test
+    void costo_passaSoloSeLoScambioNonERilevante() throws Exception {
+        Principale.Mappa_EMoney.put("USDC", "2000-01-01");
+        for (boolean rilevante : new boolean[] {false, true}) {
+            MappaCryptoWallet.clear();
+            Calcoli_PlusvalenzeNew.InvalidaStatoIncrementale();
+            riga("2024-06-01 10:00", "AC", "WalletA", "ACQUISTO", "EUR", "FIAT", "-20000", "ETH", "Crypto", "10", "20000");
+            String[] pre = riga("2024-12-28 12:00", "PC", "WalletA", "PRELIEVO CRYPTO", "ETH", "Crypto", "-10", "", "", "", "30000");
+            String[] dep = riga("2025-01-02 12:00", "DC", "WalletA", "DEPOSITO CRYPTO", "", "", "", rilevante ? "USDC" : "BTC", "Crypto", rilevante ? "30000" : "0.5", "30000");
+            seedPrezzi(DATE_PREZZI);
+            assertTrue(GUI_ClassificazioneMovimento.CreaMovimentiScambioCryptoDifferito(pre[0], dep[0]));
+            String idScambio = pre[20].split(",")[1];
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            String[] ms = MappaCryptoWallet.get(idScambio);
+            assertEquals("S".equals(ms[33]), rilevante, "rilevanza dello scambio: " + ms[33]);
+            assertEquals(0, new BigDecimal(rilevante ? "30000" : "20000").compareTo(new BigDecimal(ms[17])), "costo della moneta entrata: " + ms[17]);
+            BigDecimal plus = BigDecimal.ZERO;
+            for (String[] v : MappaCryptoWallet.values()) if (v[19] != null && !v[19].isBlank()) plus = plus.add(new BigDecimal(v[19]));
+            assertEquals(0, new BigDecimal(rilevante ? "10000" : "0").compareTo(plus), "plusvalenza dell'intera operazione: " + plus);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Quando non si usa il token: forma con la piattaforma, MT1 comunque alla data del deposito
     // ------------------------------------------------------------------

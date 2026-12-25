@@ -555,30 +555,25 @@ class DocumentiFonteTest {
         Principale.MappaCryptoWallet.put(ID, v);
     }
 
-    /**
-     * Un documento di supporto (2026-11-06): nella sua colonna "Collegati", non fra i movimenti importati. Costruisce il
-     * pannello vero, così un array di {@code initComponents} più corto delle colonne (l'app non partirebbe) si vede qui.
-     */
+    /** L'unico documento del registro, come lo mostra la scheda. */
+    private Principale_GestioneDocumentale.Doc nellaScheda() {
+        return Principale_GestioneDocumentale.Calcola().documenti().get(0);
+    }
+
+    /** Un documento di supporto (2026-11-06): fra i collegati, non fra i movimenti importati. */
     @Test
-    void pannello_documentoDiSupporto_contatoFraICollegati() throws Exception {
-        org.junit.jupiter.api.Assumptions.assumeFalse(java.awt.GraphicsEnvironment.isHeadless(), "headless");
+    void scheda_documentoDiSupporto_contatoFraICollegati() throws Exception {
         DocumentiFonte.Registrazione R = DocumentiFonte.Registra(
                 fileConContenuto("dual.csv", "contratti\n"), DocumentiFonte.TIPO_CSV, "Binance Dual Investment");
         movimentoInMappa("20210105120000_A_001_1_DC", "Binance", "3|" + R.Id);
         movimentoInMappa("20210106120000_A_002_1_PC", "Binance", "3|" + R.Id);
 
-        Object[] riga = Principale_DocumentiFonte.RigheDiRiepilogo().get(0);
-        assertEquals(R.Id, riga[0]);
-        assertEquals(0, riga[Principale_DocumentiFonte.COLONNA_MOVIMENTI]);
-        assertEquals(2, riga[Principale_DocumentiFonte.COLONNA_COLLEGATI]);
-        assertEquals("2021-01-05 / 2021-01-06", riga[10]);
+        Principale_GestioneDocumentale.Doc d = nellaScheda();
+        assertEquals(R.Id, d.Id());
+        assertEquals(0, d.movimenti);
+        assertEquals(2, d.collegati);
         assertTrue(Principale_DocumentiFonte.NonEliminabili(List.of(R.Id)).isEmpty(),
                 "i soli collegamenti non impediscono l'eliminazione in una selezione multipla");
-
-        javax.swing.SwingUtilities.invokeAndWait(() -> {
-            GUI_DocumentiFonte_Pannello p = new GUI_DocumentiFonte_Pannello();
-            p.Ricarica();
-        });
     }
 
     @Test
@@ -613,7 +608,7 @@ class DocumentiFonteTest {
     }
 
     @Test
-    void righeDiRiepilogo_mostranoIlConteggioATTUALE_nonQuelloDelRegistro() throws Exception {
+    void scheda_mostraIlConteggioATTUALE_nonQuelloDelRegistro() throws Exception {
         //È la differenza che rende il pannello utile: il registro ricorda quanti movimenti il documento ha
         //prodotto all'import, ma se poi l'utente li cancella quel numero resta fermo. Eliminare un documento
         //si può decidere solo sul conteggio attuale.
@@ -624,27 +619,23 @@ class DocumentiFonteTest {
 
         assertEquals(5, DocumentiFonte.Leggi(R.Id).Movimenti, "il registro conserva il dato storico");
 
-        Object[] riga = Principale_DocumentiFonte.RigheDiRiepilogo().get(0);
-        assertEquals(R.Id, riga[0]);
-        assertEquals("storico.csv", riga[1]);
-        assertEquals(1, riga[Principale_DocumentiFonte.COLONNA_MOVIMENTI],
-                "il pannello deve mostrare i movimenti che ci sono adesso");
-        assertEquals(0, riga[Principale_DocumentiFonte.COLONNA_COLLEGATI]);
-        assertEquals("Binance", riga[9]);
-        assertEquals("2021-01-05 / 2021-01-05", riga[10]);
+        Principale_GestioneDocumentale.Doc d = nellaScheda();
+        assertEquals("storico.csv", d.nome);
+        assertEquals(1, d.movimenti, "la scheda deve mostrare i movimenti che ci sono adesso");
+        assertEquals(0, d.collegati);
+        assertEquals("Binance", d.Wallet());
     }
 
     @Test
-    void righeDiRiepilogo_documentoSenzaMovimenti_mostraZero() throws Exception {
+    void scheda_documentoSenzaMovimenti_mostraZero() throws Exception {
         DocumentiFonte.Registrazione R = DocumentiFonte.Registra(
                 fileConContenuto("orfano.csv", "riga\n"), DocumentiFonte.TIPO_CSV, "Prova");
         DocumentiFonte.ChiudiRegistrazione(R, 3);
 
-        Object[] riga = Principale_DocumentiFonte.RigheDiRiepilogo().get(0);
-        assertEquals(0, riga[Principale_DocumentiFonte.COLONNA_MOVIMENTI]);
-        assertEquals(0, riga[Principale_DocumentiFonte.COLONNA_COLLEGATI]);
-        assertEquals("", riga[9]);
-        assertEquals("", riga[10], "senza movimenti non c'è nessun periodo da mostrare");
+        Principale_GestioneDocumentale.Doc d = nellaScheda();
+        assertTrue(d.SenzaMovimenti());
+        assertEquals("", d.Wallet());
+        assertEquals("", d.Dal() + d.Al(), "senza movimenti non c'è nessun periodo da mostrare");
     }
 
     @Test

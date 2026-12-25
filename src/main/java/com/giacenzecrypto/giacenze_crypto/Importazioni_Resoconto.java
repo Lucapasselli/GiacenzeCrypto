@@ -517,7 +517,7 @@ private static final long serialVersionUID = 8L;
             avvisoDerivatiMostrato = true;
             if (!avvisoDerivati.isBlank()) MostraAvvisoDerivati();
             ChiediDerivatiAnniDichiarati();
-            ChiediScambiPool();
+            GUI_ScambiPool.ChiediDopoImportazione(this);
             ChiediAbbinamentoRientriMargine();
         }
         super.dispose();
@@ -542,22 +542,22 @@ private static final long serialVersionUID = 8L;
         String notaConto = sulConto == 0 ? ""
                 : "\n\n" + (sulConto == n ? (n == 1 ? "Questo movimento sta" : "Questi movimenti stanno")
                 : sulConto + " di questi movimenti stanno") + " sul conto derivati e contano già come derivati anche da classificare: "
-                + "il loro risultato va nella colonna PnL Derivati in Euro e la classificazione non lo cambia.";
+                + "il loro risultato va nella colonna Derivati e la classificazione non lo cambia.";
         AppDialog.DialogResult r = AppDialog.builder(this)
                 .windowTitle("Derivati in anni già dichiarati")
-                .bodyTitle("Movimenti su derivati in anni con una dichiarazione definitiva")
+                .bodyTitle("Movimenti su derivati in anni con una dichiarazione presentata")
                 .showTitleInBody(true)
                 .theme()
                 .type(AppDialog.DialogType.WARNING)
                 .message((n == 1 ? "1 movimento su derivati appena importato ha" : n + " movimenti su derivati appena importati hanno")
-                        + " la data in anni con una dichiarazione definitiva archiviata (" + anni + "). "
+                        + " la data in anni con una dichiarazione presentata (" + anni + "). "
                         + (n == 1 ? "È rimasto" : "Sono rimasti") + " da classificare, per non cambiare i valori di quegli anni.")
                 .details("Da classificare sono trattati come cripto-attività: concorrono a plusvalenze e giacenze cripto, e il loro "
-                        + "risultato non va nella colonna PnL Derivati in Euro.\n\n"
+                        + "risultato non va nella colonna Derivati.\n\n"
                         + "Classificandoli adesso nascono come gli altri movimenti su derivati importati: il loro risultato esce dalle "
                         + "plusvalenze delle cripto-attività e cambiano le plusvalenze e le giacenze di quegli anni e dei successivi. "
-                        + "Il confronto con la dichiarazione definitiva segnalerà la differenza. Ha senso, per esempio, se la "
-                        + "dichiarazione di quegli anni non è ancora stata presentata.\n\n"
+                        + "Il confronto con la dichiarazione presentata segnalerà la differenza. Ha senso, per esempio, se la "
+                        + "dichiarazione di quegli anni è segnata come presentata ma non è ancora stata inviata.\n\n"
                         + "Lasciandoli da classificare si possono classificare anche dopo, con la voce Classifica come derivato del "
                         + "menu dei movimenti." + notaConto)
                 .action(AppDialog.DialogAction.builder("classifica", "Classificali adesso")
@@ -570,66 +570,6 @@ private static final long serialVersionUID = 8L;
             if (Principale_Derivati.ClassificaInAttesa() > 0) Principale.TabellaCryptodaAggiornare = true;
         } else {
             Principale_Derivati.ScartaInAttesa();
-        }
-    }
-
-    /**
-     * Scambi delle pool interne ({@link PoolInterne}) calcolati dall'importazione: nessuno è stato scritto, perché sono movimenti
-     * ricavati dal programma e non dal file (decisione dell'utente del 12/12/2026). Si elencano e si chiede se registrarli, con un
-     * avviso a parte per quelli in anni con una dichiarazione definitiva. Né il pulsante principale né la X creano movimenti.
-     */
-    private void ChiediScambiPool() {
-        java.util.List<PoolInterne.Scambio> inAttesa = PoolInterne.InAttesa();
-        if (inAttesa.isEmpty()) return;
-        int n = inAttesa.size();
-        String dichiarati = String.join(", ", PoolInterne.AnniDichiaratiInAttesa());
-        StringBuilder elenco = new StringBuilder();
-        int mostrati = 0;
-        for (PoolInterne.Scambio s : inAttesa) {
-            if (mostrati == 100) {
-                elenco.append("e altri ").append(n - mostrati).append(".\n");
-                break;
-            }
-            elenco.append(PoolInterne.Descrizione(s)).append("\n");
-            mostrati++;
-        }
-        String avvisoDichiarati = dichiarati.isEmpty() ? ""
-                : "\nAlcuni scambi hanno la data in anni con una dichiarazione definitiva archiviata (" + dichiarati + ").\n"
-                + "Registrandoli cambiano le plusvalenze e le giacenze di quegli anni e il confronto con la definitiva segnalerà la differenza.";
-        AppDialog.DialogResult r = AppDialog.builder(this)
-                .windowTitle("Scambi delle pool interne")
-                .bodyTitle(n == 1 ? "Uno scambio di una pool interna da confermare" : n + " scambi delle pool interne da confermare")
-                .showTitleInBody(true)
-                .theme()
-                .type(dichiarati.isEmpty() ? AppDialog.DialogType.INFO : AppDialog.DialogType.WARNING)
-                .message("La pool interna dell'exchange restituisce le due monete in proporzioni diverse da quelle versate, perché nel "
-                        + "frattempo ne scambia una parte.\n"
-                        + "Il programma ha ricavato questo scambio dalle quantità versate e ritirate, uno per ogni ritiro, ma non "
-                        + (n == 1 ? "lo ha registrato" : "li ha registrati") + ".\n"
-                        + "Registrandoli il sotto-wallet della pool torna a zero e il costo di carico passa dalla moneta data a quella "
-                        + "ricevuta."
-                        + avvisoDichiarati)
-                .detailsScrollable()
-                .details("Scambi calcolati (data del ritiro, pool, moneta data e ricevuta):\n" + elenco
-                        + "\nSenza lo scambio la differenza resta sul sotto-wallet della pool: una moneta risulta negativa e compare fra le "
-                        + "giacenze negative, la moneta ricevuta in più non ha costo di carico e quella data conserva il suo.\n\n"
-                        + "Più tardi: non si registra niente e la domanda torna alla prossima importazione di questo exchange.\n"
-                        + "Lasciali così: non si registra niente e questi ritiri non vengono più proposti all'importazione.\n"
-                        + "Si possono riprendere da Analisi Crypto, Verifica Saldi Negativi, pulsante Scambi delle pool.")
-                .action(AppDialog.DialogAction.builder("registra", n == 1 ? "Registralo" : "Registrali")
-                        .role(AppDialog.ActionRole.SECONDARY).build())
-                .action(AppDialog.DialogAction.builder("lascia", "Lasciali così")
-                        .role(AppDialog.ActionRole.NEUTRAL).build())
-                //Il pulsante principale e la X non registrano e non marcano niente: la domanda torna alla prossima importazione
-                .action(AppDialog.DialogAction.builder("dopo", "Più tardi")
-                        .role(AppDialog.ActionRole.PRIMARY).build())
-                .showDialog();
-        if (r != null && r.isAction("registra")) {
-            PoolInterne.ScriviInAttesa();
-        } else if (r != null && r.isAction("lascia")) {
-            PoolInterne.LasciaInAttesa();
-        } else {
-            PoolInterne.ScartaInAttesa();
         }
     }
 

@@ -76,7 +76,9 @@ public class GUI_ColonneMovimenti extends JDialog {
                 lista.add(titolo);
                 prossimaSezione = sezioni.hasNext() ? sezioni.next() : null;
             }
-            String nome = Jsoup.parse(String.valueOf(model.getColumnName(m))).text().trim();
+            //la tabella dei movimenti ha titoli brevi suoi, qui gli stessi: con il nome del model non si riconoscerebbero
+            String breve = profilo == LayoutColonneMovimenti.PROFILO_MOVIMENTI ? LayoutColonneMovimenti.TITOLI_MOVIMENTI.get(m) : null;
+            String nome = breve != null ? breve : Jsoup.parse(String.valueOf(model.getColumnName(m))).text().trim();
             if (nome.isEmpty() || "null".equalsIgnoreCase(nome)) continue;
             boolean fissa = profilo.fisse.contains(m);
             JCheckBox cb = new JCheckBox(fissa ? nome + "  (sempre visibile)" : nome);

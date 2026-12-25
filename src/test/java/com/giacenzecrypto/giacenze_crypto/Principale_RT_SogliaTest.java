@@ -131,15 +131,6 @@ class Principale_RT_SogliaTest {
     }
 
     @Test
-    void vociDaEvidenziare_soloSeLaDichiarazioneHaLaNotaDellaSoglia() {
-        var con = Principale_RT_Soglia.VociDaEvidenziare(List.of("Dichiarazione", "Plusvalenze realizzate",
-                Principale_RT_Soglia.TOTALE_NOTA, "Rigo 1 - VENDITA CRYPTO"));
-        assertEquals(java.util.Set.of("Plusvalenze realizzate", Principale_RT_Soglia.TOTALE_NOTA), con);
-        assertTrue(Principale_RT_Soglia.VociDaEvidenziare(List.of("Dichiarazione", "Plusvalenze realizzate", "Rigo 1 - VENDITA CRYPTO")).isEmpty(),
-                "un anno normale non ha nulla in giallo");
-    }
-
-    @Test
     void leNote_vannoACapoDopoOgniFrase_eHtmlLeConvertePerGliAvvisi() {
         var e = esito(2021, gamba("2021-03-01", "BTC", "100"), gamba("2021-03-20", "BTC", "-100"));
         var ris = Principale_RT_Soglia.Applica(riga("2021"), e, true);
@@ -166,12 +157,12 @@ class Principale_RT_SogliaTest {
 
         Dichiarazioni.Dichiarazione d = new Dichiarazioni.Dichiarazione();
         d.Totali.putAll(totali);
-        assertEquals("Soglia 51.645,69 euro non superata, minusvalenza non riportata in RT", Principale_Dichiarazioni.NotaElenco(d));
+        assertEquals("Soglia 51.645,69 euro non superata, minusvalenza non riportata in RT", Principale_ArchivioVista.NotaElenco(d));
         d.Nota = "Presentata col\ncommercialista";
         assertEquals("Soglia 51.645,69 euro non superata, minusvalenza non riportata in RT - Presentata col commercialista",
-                Principale_Dichiarazioni.NotaElenco(d));
+                Principale_ArchivioVista.NotaElenco(d));
         d.Totali.remove(Principale_RT_Soglia.TOTALE_NOTA);
-        assertEquals("Presentata col commercialista", Principale_Dichiarazioni.NotaElenco(d), "senza soglia resta la nota dell'utente");
+        assertEquals("Presentata col commercialista", Principale_ArchivioVista.NotaElenco(d), "senza soglia resta la nota dell'utente");
     }
 
     @Test

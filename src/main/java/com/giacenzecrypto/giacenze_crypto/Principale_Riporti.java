@@ -485,14 +485,14 @@ public final class Principale_Riporti {
         }
         BigDecimal credito = r.creditoRt112();
         BigDecimal importo = rimborsoDellAnnoPrima == null ? credito : credito.subtract(rimborsoDellAnnoPrima).max(BigDecimal.ZERO);
-        String nota = "Nel T/RT " + prima + " (" + (rt.Definitiva ? "definitiva" : "bozza") + ") l'eccedenza non usata è di " + credito.toPlainString()
+        String nota = "Nel T/RT " + prima + " (" + (rt.Definitiva ? "presentata" : "bozza") + ") l'eccedenza non usata è di " + credito.toPlainString()
                 + " euro, in " + Nomi(prima).credito() + "."
                 + (rimborsoDellAnnoPrima == null
                         ? " Il programma non sa se ne hai chiesto una parte a rimborso nel rigo RX21 colonna 4: quella parte non si riporta."
                         : " Dell'eccedenza " + rimborsoDellAnnoPrima.toPlainString() + " euro sono stati chiesti a rimborso nel rigo RX21 colonna 4 e non si riportano.")
                 + " " + NotaCompensazione(anno)
                 + " Non conta un versamento in eccedenza rispetto all'RT90."
-                + (rt.Definitiva ? "" : " Quella non è una dichiarazione definitiva.");
+                + (rt.Definitiva ? "" : " Quella non è una dichiarazione presentata.");
         return new PropostaRt45(importo, !rt.Definitiva, nota);
     }
 

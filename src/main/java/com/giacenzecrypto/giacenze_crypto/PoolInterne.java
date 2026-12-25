@@ -30,7 +30,7 @@ import java.util.function.Supplier;
  * <p><b>Nessuno scambio si scrive senza la conferma dell'utente</b> (decisione del 12/12/2026: è un movimento ricavato dal
  * programma, non dal file). L'importazione li calcola e li tiene in attesa ({@link #InAttesa}), il resoconto li elenca e chiede
  * se registrarli, e ogni scelta finisce nel log con la chiave di ogni ritiro ({@code [PoolInterne]}). Il ripiego guidato
- * ({@link #CalcolaRipiego}, {@link GUI_RipiegoPool}, dalla scheda delle giacenze negative) ripropone i ritiri senza scambio,
+ * ({@link #CalcolaRipiego}, dalla scheda delle giacenze negative, stessa finestra {@link GUI_ScambiPool}) ripropone i ritiri senza scambio,
  * anche quelli lasciati, e mostra quelli che non si ricostruiscono, senza inventare niente per loro.</p>
  *
  * <p><b>Le pool si riconoscono dalle righe.</b> Le gambe del sotto-wallet dello stesso secondo e dello stesso verso sono una
@@ -52,7 +52,7 @@ import java.util.function.Supplier;
  * un ritiro marcato non si ripropone, quindi uno scambio cancellato a mano non torna. Nessuno dei due entra nell'impronta del
  * ricalcolo. Gira sull'intero archivio dell'exchange a ogni importazione, come {@link GirocontiFiat}, quindi reimportare il file
  * propone anche le righe entrate prima. Per uno scambio con la data in un anno con una dichiarazione definitiva la domanda lo
- * dice a parte ({@link #AnniDichiaratiInAttesa}). Lo scambio eredita l'origine del
+ * dice a parte ({@link Principale_ScambiPool#Avviso}). Lo scambio eredita l'origine del
  * ritiro ({@link DocumentiFonte#SoloOrigine}): cancellando il documento si cancella anche lui.</p>
  */
 public final class PoolInterne {
@@ -99,8 +99,12 @@ public final class PoolInterne {
         final String chiave;
         final String[] riga;
         final List<String> gambeRitiro;
+        /** Quanto è uscito dalla pool con il ritiro, della moneta data e di quella ricevuta con lo scambio. */
+        final BigDecimal ritirataData, ritirataRicevuta;
 
-        Scambio(String chiave, String[] riga, List<String> gambeRitiro) {
+        Scambio(String chiave, String[] riga, List<String> gambeRitiro, BigDecimal ritirataData, BigDecimal ritirataRicevuta) {
+            this.ritirataData = ritirataData;
+            this.ritirataRicevuta = ritirataRicevuta;
             this.chiave = chiave;
             this.riga = riga;
             this.gambeRitiro = gambeRitiro;
@@ -348,7 +352,7 @@ public final class PoolInterne {
                 }
                 List<String> gambe = new ArrayList<>();
                 for (String[] g : op.gambe.values()) gambe.add(g[0]);
-                esito.scambi.add(new Scambio(chiave, riga, gambe));
+                esito.scambi.add(new Scambio(chiave, riga, gambe, daA ? a : b, daA ? b : a));
             }
         }
         //Nel ripiego si mostrano solo i ritiri da sistemare che lasciano il sotto-wallet negativo in una delle loro monete
@@ -375,7 +379,7 @@ public final class PoolInterne {
     /**
      * Il ripiego guidato, senza scrivere niente: per ogni sotto-wallet di pool (dalle configurazioni di importazione e da quelli che
      * hanno già righe delle pool) gli scambi che mancano, compresi quelli lasciati e quelli cancellati, e i ritiri che non si
-     * ricostruiscono. Lo legge {@link GUI_RipiegoPool}, che chiede la conferma prima di {@link #ScriviRipiego}.
+     * ricostruiscono. Lo legge {@link GUI_ScambiPool}, che scrive con {@link #ScriviRipiego} solo gli scambi spuntati dall'utente.
      */
     static Ripiego CalcolaRipiego() {
         return CalcolaRipiego(Principale_PoolLiquidita.SottoWalletDalleConfigurazioni());
@@ -568,7 +572,7 @@ public final class PoolInterne {
     }
 
     /** Saldo di ogni moneta del sotto-wallet dopo tutti i movimenti. */
-    private static Map<String, BigDecimal> SaldiSottoWallet(String exchange, String sottoWallet) {
+    static Map<String, BigDecimal> SaldiSottoWallet(String exchange, String sottoWallet) {
         Map<String, BigDecimal> s = new TreeMap<>();
         for (String[] v : MappaCryptoWallet.values()) {
             if (v == null || v[3] == null || !v[3].trim().equalsIgnoreCase(exchange)) continue;
@@ -611,26 +615,11 @@ public final class PoolInterne {
         }
     }
 
-    /** @return gli anni degli scambi in attesa, in ordine */
-    static Set<String> AnniInAttesa() {
-        Set<String> anni = new TreeSet<>();
-        for (Scambio s : InAttesa()) anni.add(s.riga[1].substring(0, 4));
-        return anni;
-    }
-
-    /** @return gli anni degli scambi in attesa che hanno una dichiarazione definitiva archiviata, in ordine */
-    static Set<String> AnniDichiaratiInAttesa() {
-        Set<String> anni = AnniInAttesa();
-        if (anni.isEmpty()) return anni;
-        anni.retainAll(AnniConDefinitiva.get());
-        return anni;
-    }
-
     /**
-     * Una riga leggibile per scambio, per l'anteprima della domanda e per il log: data, pool, moneta data e ricevuta.
+     * Una riga leggibile per scambio, per il log: data, pool, moneta data e ricevuta.
      *
      * @param s lo scambio
-     * @return per esempio {@code 02/03/2022 10:00:00, pool DOT/BUSD: dà 1 BUSD, riceve 0.1 DOT}
+     * @return per esempio {@code 02/03/2022 10:00:00, pool DOT/BUSD: dà 1 BUSD, riceve 0,1 DOT}
      */
     static String Descrizione(Scambio s) {
         return Data(s) + ", pool " + Pool(s) + ": dà " + Da(s) + ", riceve " + Riceve(s);
@@ -651,14 +640,15 @@ public final class PoolInterne {
         return Assoluta(s.riga[10]) + " " + s.riga[8];
     }
 
-    /** Quantità e moneta ricevute dalla pool ({@code 0.1 DOT}). */
+    /** Quantità e moneta ricevute dalla pool ({@code 0,1 DOT}). */
     static String Riceve(Scambio s) {
         return Assoluta(s.riga[13]) + " " + s.riga[11];
     }
 
+    /** Senza segno, in formato italiano e con tutte le cifre: è solo testo, la riga dello scambio resta col punto. */
     private static String Assoluta(String q) {
         BigDecimal b = Positiva(q);
-        return b == null ? String.valueOf(q) : b.stripTrailingZeros().toPlainString();
+        return b == null ? String.valueOf(q) : Principale_RW_Vista.Quantita(b);
     }
 
     /** Scrive nel log la scelta dell'utente con la chiave e le quantità di ogni scambio, per ricostruire la storia. */
@@ -668,16 +658,26 @@ public final class PoolInterne {
         for (Scambio s : scambi) LoggerGC.logInfo("[PoolInterne]   " + s.chiave + " - " + Descrizione(s));
     }
 
+    /** Scrive tutti gli scambi in attesa, vedi {@link #ScriviInAttesa(Collection)}. */
+    static int ScriviInAttesa() {
+        return ScriviInAttesa(InAttesa());
+    }
+
     /**
-     * Scrive gli scambi in attesa, dopo la conferma dell'utente. Chi chiama fa ricalcolare.
+     * Scrive gli scambi in attesa scelti dall'utente. Gli altri si dimenticano senza marcare niente, come con {@link #ScartaInAttesa}:
+     * ogni ritiro si calcola per conto suo, quindi alla prossima importazione si ripropongono solo loro. Chi chiama fa ricalcolare.
      *
      * @return quanti scambi sono stati scritti
      */
-    static int ScriviInAttesa() {
+    static int ScriviInAttesa(Collection<Scambio> scelti) {
         List<Scambio> scambi = InAttesa();
+        List<Scambio> rimandati = new ArrayList<>(scambi);
+        scambi.retainAll(scelti);
+        rimandati.removeAll(scelti);
         synchronized (IN_ATTESA) {
             IN_ATTESA.clear();
         }
+        Registra("rimandati alla prossima importazione", rimandati);
         if (scambi.isEmpty()) return 0;
         Registra("registrati", scambi);
         int scritti = Scrivi(scambi);

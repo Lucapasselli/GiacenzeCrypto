@@ -190,8 +190,8 @@ class Principale_RT_DerivatiTest {
         List<String[]> diff = Dichiarazioni.Confronta(def, ora);
         assertEquals(3, diff.size());
         String testo = Principale_Dichiarazioni.TestoDifferenze("2025", def, diff);
-        assertTrue(testo.contains("la definitiva non comprendeva i redditi da derivati"), testo);
-        assertFalse("la definitiva non comprendeva i redditi da derivati".contains(";"));
+        assertTrue(testo.contains("quella presentata non comprendeva i redditi da derivati"), testo);
+        assertFalse("quella presentata non comprendeva i redditi da derivati".contains(";"));
     }
 
     @Test

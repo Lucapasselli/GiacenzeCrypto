@@ -1,743 +1,762 @@
 package com.giacenzecrypto.giacenze_crypto;
 
+import static com.giacenzecrypto.giacenze_crypto.Principale_ArchivioVista.*;
+import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
+
+import com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Dichiarazione;
+import com.giacenzecrypto.giacenze_crypto.Dichiarazioni.Famiglia;
+import com.giacenzecrypto.giacenze_crypto.Dichiarazioni.StatoFile;
+import com.giacenzecrypto.giacenze_crypto.Principale_RT_Vista.StatoAnno;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Window;
 import java.io.File;
+import java.math.BigDecimal;
+import java.time.Year;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
-import javax.swing.JMenuItem;
-import javax.swing.JPopupMenu;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 
 /**
- * Parte grafica di "Archivio dichiarazioni" (tab <i>Dichiarazioni</i>): elenca le dichiarazioni W/RW,
- * T/RT e i prospetti DSU generati, mostra sotto il dettaglio della riga selezionata e offre le azioni (aprire i file,
- * segnare la definitiva, la nota, gli allegati, la verifica di continuità, il confronto fra due
- * dichiarazioni, esportare, eliminare).
+ * La scheda <i>Archivio dichiarazioni</i> di Dichiarazioni, scritta a mano (disposizione del 24/12/2026): gli anni in alto, a sinistra le
+ * dichiarazioni dell'anno e sotto i valori di quella scelta, a destra i suoi file, la nota, gli allegati e le azioni. Scelte due dello stesso
+ * quadro, sotto c'è il confronto. I testi e le righe sono in {@link Principale_ArchivioVista}, le azioni in {@link Principale_Dichiarazioni},
+ * l'archivio in {@link Dichiarazioni}.
  *
- * <p>Stesso schema di {@link GUI_Backup_Pannello}: un {@link javax.swing.JPanel} montato pigramente da
- * {@code Principale}, la finestra dei dialoghi risolta a ogni chiamata con {@link #Proprietario()}, la
- * logica in {@link Principale_Dichiarazioni} e l'archivio in {@link Dichiarazioni}.
+ * <p>Regole da non rompere:</p>
+ * <ul>
+ * <li>Il segno di presentata si mette e si toglie <b>solo con il pulsante</b>, mai con un clic sulla tabella.</li>
+ * <li>La continuità si calcola <b>solo quando si apre la sua vista</b> ({@link Principale_ArchivioVista#Continuita}).</li>
+ * <li>Le dichiarazioni scelte si ritrovano dal nome della cartella dopo ogni rilettura, mai per indice di riga.</li>
+ * <li>Importi, date e pastiglie sono solo disegno, i modelli tengono i valori del manifest.</li>
+ * </ul>
  */
-public class GUI_ArchivioDichiarazioni_Pannello extends javax.swing.JPanel {
+public class GUI_ArchivioDichiarazioni_Pannello extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    /** Le dichiarazioni nell'ordine in cui compaiono nella tabella superiore (indici del model). */
-    private List<Dichiarazioni.Dichiarazione> Elenco = new ArrayList<>();
+    private static final int NOME = 0, STATO = 1, DATA = 2, BREVE = 3, FILE = 4, NOTA = 5, ID = 6;
+    private static final int ALTEZZA_INTESTAZIONE = 30;
+    private static final int[] STRETTE_DSU = {110, 58, 44, 80, 78, 98, 98, 112, 80, 80, 70}, COMODE_DSU = {190, 64, 50, 150, 90, 110, 110, 125, 88, 88, 110};
+    /** Le viste sotto l'elenco. */
+    static final int VISTA_RIGHI = 0, VISTA_TOTALI = 1, VISTA_OPZIONI = 2, VISTA_DOCUMENTI = 3, VISTA_CONTINUITA = 4;
+    private static final String VUOTO = "vuoto", DATI = "dati", RT = "rt", RW = "rw", DSU = "dsu", TOTALI = "totali", OPZIONI = "opzioni", DOCUMENTI = "documenti",
+            CONTINUITA = "continuita", CONFRONTO = "confronto", NIENTE = "niente";
 
-    /** Colonna "Definitiva" della tabella superiore: un clic la mette o la toglie. */
-    private static final int COLONNA_DEFINITIVA = 2;
+    private final Consumer<String> vaiAllaDichiarazione;
 
-    /** Crea il pannello e lo riempie. */
-    public GUI_ArchivioDichiarazioni_Pannello() {
-        initComponents();
+    private final CarteAnni carte = new CarteAnni(this);
+    private final CardLayout carteCentro = new CardLayout(), carteDettaglio = new CardLayout();
+    private final JPanel centro = new JPanel(carteCentro), dettaglio = new JPanel(carteDettaglio);
+    private final JToggleButton[] periodo = {new JToggleButton("Anno", true), new JToggleButton("Tutti gli anni")};
+    private final JToggleButton soloPresentate = new JToggleButton("Solo presentate");
+    private final JToggleButton[] viste = {new JToggleButton("Righi", true), new JToggleButton("Totali"), new JToggleButton("Opzioni"), new JToggleButton("Documenti"), new JToggleButton("Continuità")};
+    private JPanel selettoreViste;
+    private JScrollPane colonnaDestra;
+    private final JLabel titoloDettaglio = Testuale(Grande(" ", 1f)), notaDettaglio = Testuale(MascheraUI.EtichettaPiccola(" "));
 
-        //Come GUI_Backup_Pannello: nasce al primo componentShown del tab, dopo la visita alle icone
+    private final DefaultTableModel modello = Modello("Dichiarazione", "Stato", "Data", "In breve", "File", "Nota e allegati", "Id");
+    private final JTable elenco = new JTable(modello);
+    //Un sorter solo per tutta la vita della tabella: il filtro per colonna di Tabelle si aggancia al primo che trova
+    private final TableRowSorter<DefaultTableModel> ordine = new TableRowSorter<>(modello);
+    private final JScrollPane scorriElenco = new JScrollPane(elenco);
+    private Tabelle_PopupSelezioneMultipla popup;
+
+    private final JTable righiRT = Tabella("Da dove viene", "Plusvalenza");
+    private final JTable righiRW = Tabella("Rigo", "Che cosa", "Periodo", "Valore iniziale", "Valore finale", "Giorni", "Bollo", "Stato estero", "Errori");
+    private final JTable righiDSU = Tabella("Rapporto", "Sezione", "Tipo", "Identificativo", "Operatore", "Valore al 31/12", "Giacenza media", "Media informativa", "Dal", "Al", "Da sapere");
+    private final JTable totali = Tabella("Voce", "Valore"), opzioni = Tabella("Opzione", "Scelta");
+    private final JTable documenti = Tabella("Documento", "Cartella", "Stato", "Percorso");
+    private final JTable continuita = Tabella("Rigo", "Finale", "Iniziale", "Differenza", "Esito");
+    private final JTable confronto = Tabella("Che cosa cambia", "Prima", "Dopo");
+    private final JTextArea testoDocumenti = GUI_Dashboard.TestoACapo("");
+    private final JPanel avvisoContinuita = Bordo(0, 0);
+    private final JScrollPane scorriContinuita = new JScrollPane(continuita);
+    private final JTextArea testoNiente = GUI_Dashboard.TestoACapo("");
+
+    private final JPanel dentroScelta = Bordo(0, 0), dentroFile = Bordo(0, 0), dentroNota = Bordo(0, 0), dentroAzioni = Bordo(0, 0);
+    private final JPanel schedaFile = MascheraUI.Scheda("File della dichiarazione", dentroFile, null), schedaNota = MascheraUI.Scheda("Nota e allegati", dentroNota, null),
+            schedaAzioni = MascheraUI.Scheda("Altre azioni", dentroAzioni, null);
+
+    private List<Dichiarazione> tutte = new ArrayList<>();
+    /** Le dichiarazioni del modello, nello stesso ordine. */
+    private List<Dichiarazione> righe = new ArrayList<>();
+    private final Map<String, Map<String, StatoFile>> integrita = new HashMap<>();
+    private String anno;
+    private boolean diTutti;
+    private int vista = VISTA_RIGHI;
+    private final Set<String> scelte = new LinkedHashSet<>();
+    private boolean riempimento;
+
+    /** @param vaiAllaDichiarazione porta a <i>Le mie dichiarazioni</i>, sull'anno dato */
+    public GUI_ArchivioDichiarazioni_Pannello(Consumer<String> vaiAllaDichiarazione) {
+        this.vaiAllaDichiarazione = vaiAllaDichiarazione;
+        PreparaTabelle();
+        setLayout(new BorderLayout(0, 10));
+        setBorder(BorderFactory.createEmptyBorder(14, 18, 12, 18));
+        JPanel alto = Bordo(0, 12);
+        alto.add(Testata(), BorderLayout.NORTH);
+        alto.add(carte, BorderLayout.CENTER);
+        add(alto, BorderLayout.NORTH);
+        add(Centro(), BorderLayout.CENTER);
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                AltezzaElenco();
+            }
+        });
+        //Nasce al primo componentShown della scheda, dopo la visita alle icone
         Icone.AdattaIconeAlTema(this);
-
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Elenco);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Dettaglio);
-        Tabelle.ColoraTabellaSemplice(Tabella_Elenco);
-        Tabelle.ColoraTabellaSemplice(Tabella_Dettaglio);
-        InstallaRendererDettaglio();
-        InstallaRendererElenco();
-
-        //Scritto a mano: il GUI Builder non modella gli eventi del modello di selezione di una JTable
-        Tabella_Elenco.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                MostraDettaglio();
-                AggiornaStatoPulsanti();
-            }
-        });
-
         Ricarica();
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
+    // ------------------------------------------------------------------------------------------------ costruzione
 
-        ScrollPane_Elenco = new javax.swing.JScrollPane();
-        Tabella_Elenco = new javax.swing.JTable();
-        Label_Dettaglio = new javax.swing.JLabel();
-        ScrollPane_Dettaglio = new javax.swing.JScrollPane();
-        Tabella_Dettaglio = new javax.swing.JTable();
-        Label_Riepilogo = new javax.swing.JLabel();
-        Bottone_ApriPdf = new javax.swing.JButton();
-        Bottone_ApriExcel = new javax.swing.JButton();
-        Bottone_ApriReport = new javax.swing.JButton();
-        Bottone_ApriCartella = new javax.swing.JButton();
-        Bottone_Definitiva = new javax.swing.JButton();
-        Bottone_Nota = new javax.swing.JButton();
-        Bottone_Allegati = new javax.swing.JButton();
-        Bottone_Confronta = new javax.swing.JButton();
-        Bottone_Continuita = new javax.swing.JButton();
-        Bottone_Esporta = new javax.swing.JButton();
-        Bottone_Elimina = new javax.swing.JButton();
-        Bottone_Aggiorna = new javax.swing.JButton();
-
-        Tabella_Elenco.setAutoCreateRowSorter(true);
-        Tabella_Elenco.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Anno", "Quadri", "Definitiva", "Generata il", "Valore finale / Plusvalenze", "Imposta / Corrispettivi", "Errori", "File", "Versione", "Nota"
+    private static DefaultTableModel Modello(String... colonne) {
+        return new DefaultTableModel(colonne, 0) {
+            @Override
+            public boolean isCellEditable(int riga, int colonna) {
+                return false;
             }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.String.class, java.lang.String.class, java.lang.Boolean.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false
-            };
+        };
+    }
 
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
+    private static JTable Tabella(String... colonne) {
+        JTable t = new JTable(Modello(colonne));
+        t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(t);
+        Tabelle.ColoraTabellaSemplice(t);
+        PreparaElenco(t, ALTEZZA_INTESTAZIONE);
+        return t;
+    }
+
+    private JPanel Testata() {
+        JPanel titoli = Bordo(0, 2);
+        titoli.add(Grande("Archivio dichiarazioni", 6f), BorderLayout.NORTH);
+        titoli.add(MascheraUI.EtichettaPiccola("Quello che hai presentato e quello che stai preparando, con i file, la ricevuta e le note."), BorderLayout.CENTER);
+        JButton mie = SezioniUI.Bottone("Le mie dichiarazioni", "Documento", null), aggiorna = SezioniUI.Bottone("Aggiorna", "Aggiorna", null), guida = SezioniUI.Bottone("Guida", "Libro", null);
+        mie.addActionListener(e -> {
+            if (anno != null) vaiAllaDichiarazione.accept(anno);
+        });
+        aggiorna.addActionListener(e -> Ricarica());
+        guida.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.OPZIONI_CALCOLO_RW, "archivio-delle-dichiarazioni"));
+        JPanel t = Bordo(12, 0);
+        t.add(titoli, BorderLayout.CENTER);
+        t.add(Fila(6, Piatto(mie, "Le mie dichiarazioni", "Porta alla scheda in cui si prepara la dichiarazione, sull'anno scelto"),
+                Piatto(aggiorna, "Aggiorna", "Rilegge l'archivio delle dichiarazioni"), Piatto(guida, "Guida", "Apre il manuale dell'archivio")), BorderLayout.EAST);
+        return t;
+    }
+
+    private JPanel Centro() {
+        JPanel vuoto = new JPanel(new GridBagLayout());
+        vuoto.setOpaque(false);
+        JTextArea spiega = GUI_Dashboard.TestoACapo("Ogni dichiarazione che prepari in Le mie dichiarazioni resta qui, con i suoi file.");
+        spiega.setForeground(MascheraUI.ColoreSecondario());
+        JPanel testi = MascheraUI.Colonna(6, Grande("L'archivio è vuoto", 2f), spiega);
+        testi.setPreferredSize(new Dimension(520, 90));
+        vuoto.add(testi);
+        //un testo che va a capo, prima di avere una larghezza, chiede un'altezza enorme: senza questo la pagina scorrerebbe
+        vuoto.setMinimumSize(new Dimension(200, 90));
+
+        Principale_GiacenzeaData_Maschera.StilePillola(soloPresentate);
+        soloPresentate.setPreferredSize(new Dimension(soloPresentate.getPreferredSize().width, 30));
+        soloPresentate.setToolTipText("Nasconde le bozze e quelle in preparazione");
+        soloPresentate.addActionListener(e -> ApplicaFiltri());
+        JPanel su = Bordo(0, 6);
+        su.add(new DueEstremi(Selettore(periodo, i -> {
+            diTutti = i == 1;
+            Riempi();
+        }), Fila(6, soloPresentate)), BorderLayout.NORTH);
+        su.add(scorriElenco, BorderLayout.CENTER);
+
+        String[] aiuti = {"I righi del quadro con i loro valori", "I totali e i dati della dichiarazione", "Le opzioni con cui è stata calcolata",
+            "Le copie dei documenti da cui nascono i movimenti", "Confronta i valori iniziali con quelli finali presentati l'anno prima"};
+        for (int i = 0; i < viste.length; i++) viste[i].setToolTipText(aiuti[i]);
+        selettoreViste = Selettore(viste, i -> {
+            vista = i;
+            MostraDettaglio();
+        });
+        JPanel titolo = SezioniUI.Fila(FlowLayout.LEFT, 8, titoloDettaglio, notaDettaglio);
+        titolo.setBorder(BorderFactory.createEmptyBorder(0, -8, 0, 0));
+        JPanel giu = Bordo(0, 6);
+        giu.add(new DueEstremi(titolo, selettoreViste), BorderLayout.NORTH);
+        giu.add(Dettaglio(), BorderLayout.CENTER);
+
+        JPanel sinistra = Bordo(0, 12);
+        sinistra.add(su, BorderLayout.NORTH);
+        sinistra.add(giu, BorderLayout.CENTER);
+        colonnaDestra = ColonnaDestra(this, Riquadro(dentroScelta, 12), schedaFile, schedaNota, schedaAzioni);
+        JPanel pieno = Bordo(14, 0);
+        pieno.add(sinistra, BorderLayout.CENTER);
+        pieno.add(colonnaDestra, BorderLayout.EAST);
+        centro.setOpaque(false);
+        centro.add(vuoto, VUOTO);
+        centro.add(pieno, DATI);
+        return centro;
+    }
+
+    private JPanel Dettaglio() {
+        JPanel doc = Bordo(0, 8), testaDoc = Bordo(10, 0), sud = new JPanel(new GridBagLayout());
+        sud.setOpaque(false);
+        sud.add(SezioniUI.Leggero("Apri la cartella", "ApriLink", "Apre la cartella con le copie dei documenti", () -> {
+            Dichiarazione d = Scelta();
+            if (d != null) Principale_Dichiarazioni.ApriFile(new File(d.Cartella, d.Documenti.isEmpty() ? "" : Dichiarazioni.CARTELLA_DOCUMENTI), Finestra());
+        }));
+        testaDoc.add(testoDocumenti, BorderLayout.CENTER);
+        testaDoc.add(sud, BorderLayout.EAST);
+        doc.add(testaDoc, BorderLayout.NORTH);
+        doc.add(new JScrollPane(documenti), BorderLayout.CENTER);
+        JPanel cont = Bordo(0, 8);
+        cont.add(avvisoContinuita, BorderLayout.NORTH);
+        cont.add(scorriContinuita, BorderLayout.CENTER);
+        testoNiente.setForeground(MascheraUI.ColoreSecondario());
+        JPanel niente = Bordo(0, 0);
+        niente.add(testoNiente, BorderLayout.NORTH);
+        dettaglio.setOpaque(false);
+        dettaglio.add(new JScrollPane(righiRT), RT);
+        dettaglio.add(ConScorrimento(righiRW), RW);
+        dettaglio.add(ConScorrimento(righiDSU), DSU);
+        dettaglio.add(new JScrollPane(totali), TOTALI);
+        dettaglio.add(new JScrollPane(opzioni), OPZIONI);
+        dettaglio.add(doc, DOCUMENTI);
+        dettaglio.add(cont, CONTINUITA);
+        dettaglio.add(new JScrollPane(confronto), CONFRONTO);
+        dettaglio.add(niente, NIENTE);
+        dettaglio.setMinimumSize(new Dimension(200, 90));
+        return dettaglio;
+    }
+
+    /** Una tabella che scorre di lato quando le colonne non ci stanno nemmeno strette. */
+    private static JScrollPane ConScorrimento(JTable t) {
+        JScrollPane s = new JScrollPane(t);
+        SegueLarghezza(t, s, ALTEZZA_INTESTAZIONE);
+        return s;
+    }
+
+    private void PreparaTabelle() {
+        elenco.setRowSorter(ordine);
+        elenco.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        elenco.putClientProperty("ColonneSenzaSomma", Set.of(NOME, STATO, DATA, BREVE, FILE, NOTA, ID));
+        Tabelle.Tabelle_InizializzaHeader(elenco);
+        Tabelle.ColoraTabellaSemplice(elenco);
+        PreparaElenco(elenco, ALTEZZA_INTESTAZIONE);
+        Colonna(elenco, NOME, "Dichiarazione", 80, 112, new Cella(Colonne.TESTO));
+        Colonna(elenco, STATO, "Stato", 114, 126, new ColonnaPastiglie() {
+            @Override
+            StatoAnno Stato(JTable t, int r) {
+                return Principale_ArchivioVista.Stato(righe.get(r));
             }
 
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
+            @Override
+            String Suggerimento(JTable t, int r) {
+                return Principale_ArchivioVista.Stato(righe.get(r)).inPiu();
             }
         });
-        Tabella_Elenco.setToolTipText("Un clic sulla colonna Definitiva la mette o la toglie");
-        Tabella_Elenco.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Tabella_ElencoMouseClicked(evt);
+        Colonna(elenco, DATA, "Data", 80, 92, new Cella(Colonne.TESTO));
+        Colonna(elenco, BREVE, "In breve", 92, 180, new Cella(Colonne.TESTO));
+        Colonna(elenco, FILE, "File", 74, 116, new ColonnaPastiglie() {
+            @Override
+            StatoAnno Stato(JTable t, int r) {
+                return Principale_ArchivioVista.Integrita(Integrita(righe.get(r)));
+            }
+
+            @Override
+            String Suggerimento(JTable t, int r) {
+                return Principale_ArchivioVista.Integrita(Integrita(righe.get(r))).inPiu();
             }
         });
-        ScrollPane_Elenco.setViewportView(Tabella_Elenco);
-
-        Label_Dettaglio.setText("Dettaglio della dichiarazione selezionata (doppio clic su un file per aprirlo)");
-
-        Tabella_Dettaglio.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Voce", "Valore"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.String.class, java.lang.String.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        Tabella_Dettaglio.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Tabella_DettaglioMouseClicked(evt);
-            }
-        });
-        ScrollPane_Dettaglio.setViewportView(Tabella_Dettaglio);
-
-        Bottone_ApriPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_PDF.png"))); // NOI18N
-        Bottone_ApriPdf.setText("Apri PDF");
-        Bottone_ApriPdf.setToolTipText("Apre uno dei PDF della dichiarazione selezionata");
-        Bottone_ApriPdf.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ApriPdfActionPerformed(evt);
-            }
+        Colonna(elenco, NOTA, "Nota e allegati", 0, 360, new Cella(Colonne.TESTO));
+        Nascondi(elenco, ID);
+        SegueLarghezza(elenco, scorriElenco, ALTEZZA_INTESTAZIONE);
+        Tabelle.TooltipHeaderColonne(elenco, "Il quadro e l'anno d'imposta, per la DSU l'anno in cui si presenta", "Presentata, in preparazione o bozza",
+                "Quando è stata presentata, o l'ultima volta che è cambiata", "Il risultato della dichiarazione", "Se i file sono ancora quelli scritti dal programma",
+                "Quanti allegati ha, e la nota", null);
+        elenco.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting() || riempimento) return;
+            RicordaScelte();
+            MostraScelte();
         });
 
-        Bottone_ApriExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Tabella.png"))); // NOI18N
-        Bottone_ApriExcel.setText("Apri Excel");
-        Bottone_ApriExcel.setToolTipText("Apre l'Excel di dettaglio della dichiarazione selezionata");
-        Bottone_ApriExcel.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ApriExcelActionPerformed(evt);
-            }
-        });
-
-        Bottone_ApriReport.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_ApriLink.png"))); // NOI18N
-        Bottone_ApriReport.setText("Apri report");
-        Bottone_ApriReport.setToolTipText("Apre il report HTML della dichiarazione selezionata. Se non c'è, lo crea con i dati di adesso e lo salva dove scegli");
-        Bottone_ApriReport.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ApriReportActionPerformed(evt);
-            }
-        });
-
-        Bottone_ApriCartella.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Documento.png"))); // NOI18N
-        Bottone_ApriCartella.setText("Cartella");
-        Bottone_ApriCartella.setToolTipText("Apre la cartella con i file della dichiarazione selezionata");
-        Bottone_ApriCartella.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ApriCartellaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Definitiva.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Classifica.png"))); // NOI18N
-        Bottone_Definitiva.setText("Definitiva");
-        Bottone_Definitiva.setToolTipText("Segna (o toglie) la dichiarazione presentata per quell'anno: una sola per anno e per quadro");
-        Bottone_Definitiva.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_DefinitivaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Nota.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
-        Bottone_Nota.setText("Nota");
-        Bottone_Nota.setToolTipText("Una nota libera, ad esempio data di invio o protocollo telematico");
-        Bottone_Nota.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_NotaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Allegati.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Incolla.png"))); // NOI18N
-        Bottone_Allegati.setText("Allegati");
-        Bottone_Allegati.setToolTipText("Allega un file alla dichiarazione, per esempio la ricevuta di presentazione, o ne toglie uno");
-        Bottone_Allegati.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_AllegatiActionPerformed(evt);
-            }
-        });
-
-        Bottone_Confronta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecceContrapposte.png"))); // NOI18N
-        Bottone_Confronta.setText("Confronta");
-        Bottone_Confronta.setToolTipText("Mostra le differenze fra due dichiarazioni dello stesso quadro (selezionarne due)");
-        Bottone_Confronta.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ConfrontaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Continuita.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Catena.png"))); // NOI18N
-        Bottone_Continuita.setText("Continuità");
-        Bottone_Continuita.setToolTipText("Confronta i valori finali della definitiva W/RW dell'anno prima con i valori iniziali di quella selezionata");
-        Bottone_Continuita.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ContinuitaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Esporta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
-        Bottone_Esporta.setText("Esporta");
-        Bottone_Esporta.setToolTipText("Salva in uno zip i file della dichiarazione selezionata, ad esempio per il commercialista");
-        Bottone_Esporta.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_EsportaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Elimina.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Bottone_Elimina.setText("Elimina");
-        Bottone_Elimina.setToolTipText("Cancella le dichiarazioni selezionate e i loro file");
-        Bottone_Elimina.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_EliminaActionPerformed(evt);
-            }
-        });
-
-        Bottone_Aggiorna.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Bottone_Aggiorna.setText("Aggiorna");
-        Bottone_Aggiorna.setToolTipText("Rilegge l'archivio delle dichiarazioni");
-        Bottone_Aggiorna.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_AggiornaActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
-        this.setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(ScrollPane_Elenco, javax.swing.GroupLayout.DEFAULT_SIZE, 1160, Short.MAX_VALUE)
-                    .addComponent(ScrollPane_Dettaglio, javax.swing.GroupLayout.DEFAULT_SIZE, 1160, Short.MAX_VALUE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(Label_Dettaglio)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(Label_Riepilogo))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(Bottone_ApriPdf, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_ApriExcel, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_ApriReport, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_ApriCartella, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Definitiva, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Nota, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Allegati, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Continuita, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Confronta, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Esporta, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Elimina, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap())
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(ScrollPane_Elenco, javax.swing.GroupLayout.DEFAULT_SIZE, 280, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Label_Dettaglio)
-                    .addComponent(Label_Riepilogo))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(ScrollPane_Dettaglio, javax.swing.GroupLayout.PREFERRED_SIZE, 420, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Bottone_ApriPdf, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_ApriExcel, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_ApriReport, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_ApriCartella, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Definitiva, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Nota, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Allegati, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Continuita, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Confronta, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Esporta, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Elimina, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap())
-        );
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void Tabella_ElencoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Tabella_ElencoMouseClicked
-        int riga = Tabella_Elenco.rowAtPoint(evt.getPoint());
-        int colonna = Tabella_Elenco.columnAtPoint(evt.getPoint());
-        if (riga < 0 || colonna < 0 || Tabella_Elenco.convertColumnIndexToModel(colonna) != COLONNA_DEFINITIVA) {
-            return;
+        Colonna(righiRT, 0, "Da dove viene", 120, 600, new Cella(Colonne.TESTO));
+        Colonna(righiRT, 1, "Plusvalenza", 100, 170, new Cella(Colonne.RISULTATO));
+        int[] minime = {90, 90, 140, 96, 96, 54, 80, 50, 70}, larghe = {170, 120, 170, 125, 125, 70, 100, 90, 200};
+        Colonne[] tipi = {Colonne.TESTO, Colonne.TESTO, Colonne.TESTO, Colonne.EURO, Colonne.EURO, Colonne.QUANTITA, Colonne.EURO, Colonne.TESTO, Colonne.TESTO};
+        for (int i = 0; i < tipi.length; i++) Colonna(righiRW, i, righiRW.getModel().getColumnName(i), minime[i], larghe[i], new Cella(tipi[i]));
+        for (int i = 0; i < STRETTE_DSU.length; i++) {
+            Colonna(righiDSU, i, righiDSU.getModel().getColumnName(i), STRETTE_DSU[i], COMODE_DSU[i], new Cella(i < 5 || i > 7 ? Colonne.TESTO : Colonne.EURO));
         }
-        int indice = Tabella_Elenco.convertRowIndexToModel(riga);
-        if (indice >= 0 && indice < Elenco.size()) {
-            CambiaDefinitiva(Elenco.get(indice));
+        for (JTable t : new JTable[] {totali, opzioni}) {
+            Colonna(t, 0, t.getModel().getColumnName(0), 120, 380, new Cella(Colonne.TESTO));
+            Colonna(t, 1, t.getModel().getColumnName(1), 120, 460, new Cella(Colonne.TESTO));
         }
-    }//GEN-LAST:event_Tabella_ElencoMouseClicked
-
-    private void Tabella_DettaglioMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Tabella_DettaglioMouseClicked
-        if (evt.getClickCount() != 2) {
-            return;
-        }
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        int riga = Tabella_Dettaglio.rowAtPoint(evt.getPoint());
-        if (d == null || riga < 0) {
-            return;
-        }
-        String voce = String.valueOf(Tabella_Dettaglio.getModel().getValueAt(Tabella_Dettaglio.convertRowIndexToModel(riga), 0));
-        if (voce.startsWith("File ")) {
-            Principale_Dichiarazioni.ApriFile(new File(d.Cartella, voce.substring(5)), Proprietario());
-        } else if (voce.equals(Principale_Dichiarazioni.RIGA_DOCUMENTI)) {
-            Principale_Dichiarazioni.ApriFile(new File(d.Cartella, Dichiarazioni.CARTELLA_DOCUMENTI), Proprietario());
-        }
-    }//GEN-LAST:event_Tabella_DettaglioMouseClicked
-
-    private void Bottone_ApriPdfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ApriPdfActionPerformed
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        if (d == null) {
-            return;
-        }
-        //Le dichiarazioni hanno due PDF (W e RW, T e RT): si sceglie quale da un piccolo menu
-        JPopupMenu menu = new JPopupMenu();
-        for (String nome : d.File.keySet()) {
-            if (nome.toLowerCase().endsWith(".pdf")) {
-                JMenuItem voce = new JMenuItem(nome);
-                voce.addActionListener(e -> Principale_Dichiarazioni.ApriFile(new File(d.Cartella, nome), Proprietario()));
-                menu.add(voce);
-            }
-        }
-        if (menu.getComponentCount() > 0) {
-            menu.show(Bottone_ApriPdf, 0, Bottone_ApriPdf.getHeight());
-        }
-    }//GEN-LAST:event_Bottone_ApriPdfActionPerformed
-
-    private void Bottone_ApriExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ApriExcelActionPerformed
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        if (d == null) {
-            return;
-        }
-        for (String nome : d.File.keySet()) {
-            if (nome.toLowerCase().endsWith(".xlsx")) {
-                Principale_Dichiarazioni.ApriFile(new File(d.Cartella, nome), Proprietario());
-                return;
-            }
-        }
-    }//GEN-LAST:event_Bottone_ApriExcelActionPerformed
-
-    private void Bottone_ApriReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ApriReportActionPerformed
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        if (d == null) {
-            return;
-        }
-        this.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
-        try {
-            Principale_Dichiarazioni.ApriReport(d, Proprietario());
-        } finally {
-            this.setCursor(java.awt.Cursor.getDefaultCursor());
-        }
-    }//GEN-LAST:event_Bottone_ApriReportActionPerformed
-
-    private void Bottone_ApriCartellaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ApriCartellaActionPerformed
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        if (d != null) {
-            Principale_Dichiarazioni.ApriFile(d.Cartella, Proprietario());
-        }
-    }//GEN-LAST:event_Bottone_ApriCartellaActionPerformed
-
-    private void Bottone_DefinitivaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_DefinitivaActionPerformed
-        CambiaDefinitiva(Selezionata());
-    }//GEN-LAST:event_Bottone_DefinitivaActionPerformed
-
-    private void Bottone_NotaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_NotaActionPerformed
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        if (Principale_Dichiarazioni.ModificaNota(d, Proprietario())) {
-            RicaricaMantenendoSelezione(d);
-        }
-    }//GEN-LAST:event_Bottone_NotaActionPerformed
-
-    private void Bottone_AllegatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AllegatiActionPerformed
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        if (d == null) {
-            return;
-        }
-        JPopupMenu menu = new JPopupMenu();
-        JMenuItem aggiungi = new JMenuItem("Aggiungi un allegato...");
-        aggiungi.addActionListener(e -> {
-            if (Principale_Dichiarazioni.AggiungiAllegato(d, Proprietario())) {
-                RicaricaMantenendoSelezione(d);
+        Colonna(documenti, 0, "Documento", 140, 560, new Cella(Colonne.TESTO));
+        Colonna(documenti, 1, "Cartella", 80, 150, new Cella(Colonne.TESTO));
+        Colonna(documenti, 2, "Stato", 80, 130, new ColonnaPastiglie() {
+            @Override
+            StatoAnno Stato(JTable t, int r) {
+                String s = String.valueOf(t.getModel().getValueAt(r, 2));
+                return s.equals(StatoFile.INTEGRO.Descrizione) ? new StatoAnno("Integro", SezioniUI.Colore.VERDE, "")
+                        : new StatoAnno(s.equals(StatoFile.MANCANTE.Descrizione) ? "Mancante" : "Cambiato", SezioniUI.Colore.ARANCIO, s);
             }
         });
-        menu.add(aggiungi);
-        if (!d.Allegati.isEmpty()) {
-            menu.addSeparator();
-        }
-        for (String nome : d.Allegati.keySet()) {
-            JMenuItem togli = new JMenuItem("Togli " + nome);
-            togli.addActionListener(e -> {
-                if (Principale_Dichiarazioni.RimuoviAllegato(d, nome, Proprietario())) {
-                    RicaricaMantenendoSelezione(d);
+        Nascondi(documenti, 3);
+        documenti.setToolTipText("Doppio clic per aprire il documento");
+        documenti.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                int r = documenti.rowAtPoint(e.getPoint());
+                Dichiarazione d = Scelta();
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e) && r >= 0 && d != null) {
+                    Principale_Dichiarazioni.ApriFile(new File(d.Cartella, documenti.getModel().getValueAt(r, 3).toString()), Finestra());
                 }
-            });
-            menu.add(togli);
-        }
-        menu.show(Bottone_Allegati, 0, Bottone_Allegati.getHeight());
-    }//GEN-LAST:event_Bottone_AllegatiActionPerformed
-
-    private void Bottone_ConfrontaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ConfrontaActionPerformed
-        int[] righe = Tabella_Elenco.getSelectedRows();
-        if (righe.length != 2) {
-            return;
-        }
-        Principale_Dichiarazioni.MostraConfronto(Elenco.get(Tabella_Elenco.convertRowIndexToModel(righe[0])),
-                Elenco.get(Tabella_Elenco.convertRowIndexToModel(righe[1])), Proprietario());
-    }//GEN-LAST:event_Bottone_ConfrontaActionPerformed
-
-    private void Bottone_ContinuitaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ContinuitaActionPerformed
-        Principale_Dichiarazioni.VerificaContinuita(Selezionata(), Proprietario());
-    }//GEN-LAST:event_Bottone_ContinuitaActionPerformed
-
-    private void Bottone_EsportaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_EsportaActionPerformed
-        Principale_Dichiarazioni.Esporta(Selezionata(), Proprietario());
-    }//GEN-LAST:event_Bottone_EsportaActionPerformed
-
-    private void Bottone_EliminaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_EliminaActionPerformed
-        List<Dichiarazioni.Dichiarazione> scelte = new ArrayList<>();
-        for (int riga : Tabella_Elenco.getSelectedRows()) {
-            scelte.add(Elenco.get(Tabella_Elenco.convertRowIndexToModel(riga)));
-        }
-        if (Principale_Dichiarazioni.Elimina(scelte, Proprietario())) {
-            Ricarica();
-        }
-    }//GEN-LAST:event_Bottone_EliminaActionPerformed
-
-    private void Bottone_AggiornaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiornaActionPerformed
-        Ricarica();
-    }//GEN-LAST:event_Bottone_AggiornaActionPerformed
-
-    /** Mette o toglie il segno di definitiva, con le conferme di {@link Principale_Dichiarazioni}. */
-    private void CambiaDefinitiva(Dichiarazioni.Dichiarazione d) {
-        if (d == null) {
-            return;
-        }
-        boolean cambiata = d.Definitiva
-                ? Principale_Dichiarazioni.TogliDefinitiva(d, Proprietario())
-                : Principale_Dichiarazioni.SegnaDefinitiva(d, Proprietario());
-        if (cambiata) {
-            RicaricaMantenendoSelezione(d);
-        }
+            }
+        });
+        Colonna(continuita, 0, "Rigo", 100, 200, new Cella(Colonne.TESTO));
+        for (int i = 1; i < 4; i++) Colonna(continuita, i, continuita.getModel().getColumnName(i), 84, 130, new Cella(Colonne.EURO));
+        Colonna(continuita, 4, "Esito", 84, 170, new ColonnaPastiglie() {
+            @Override
+            StatoAnno Stato(JTable t, int r) {
+                String s = String.valueOf(t.getModel().getValueAt(r, 4));
+                return new StatoAnno(s, s.equals("Coincide") ? SezioniUI.Colore.VERDE : s.equals("Diverso") ? SezioniUI.Colore.ARANCIO : SezioniUI.Colore.GRIGIO, "");
+            }
+        });
+        Colonna(confronto, 0, "Che cosa cambia", 130, 330, new Cella(Colonne.TESTO));
+        for (int i = 1; i < 3; i++) Colonna(confronto, i, "", 100, 300, new Cella(Colonne.TESTO));
     }
 
-    /** Rilegge l'archivio e ricostruisce le due tabelle. */
+    // ------------------------------------------------------------------------------------------------ riempimento
+
+    /** Rilegge l'archivio e verifica i file, tenendo l'anno, la vista e le dichiarazioni scelte se ci sono ancora. */
     public final void Ricarica() {
-        Component c = Proprietario() != null ? Proprietario() : this;
+        Component c = Finestra() != null ? Finestra() : this;
         c.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
             //I PDF di quelle in preparazione seguono le risposte: chi li apre da qui deve trovarli già riscritti
             Principale_DichiarazioneAnno.AggiornaPdf(Principale_MieDichiarazioni.Leggi(java.time.LocalDate.now()));
-            Elenco = Dichiarazioni.Elenco();
-            ModelloElenco().setRowCount(0);
-            for (Object[] r : Principale_Dichiarazioni.RigheElenco(Elenco)) {
-                ModelloElenco().addRow(r);
-            }
-            Label_Riepilogo.setText(TestoRiepilogo());
-            AdattaLarghezzaColonne(Tabella_Elenco);
+            tutte = Ordina(Dichiarazioni.Elenco());
+            integrita.clear();
+            for (Dichiarazione d : tutte) integrita.put(d.Id(), Dichiarazioni.VerificaIntegrita(d));
         } finally {
             c.setCursor(Cursor.getDefaultCursor());
         }
-        MostraDettaglio();
-        AggiornaStatoPulsanti();
+        List<String> anni = Anni(tutte);
+        anno = Principale_RT_Vista.AnnoDaMostrare(anni, anno, Year.now().getValue());
+        carte.Riempi(anni.reversed(), this::Carta, this::ScegliAnno);
+        carte.setVisible(!anni.isEmpty());
+        carteCentro.show(centro, anni.isEmpty() ? VUOTO : DATI);
+        Riempi();
     }
 
-    private void RicaricaMantenendoSelezione(Dichiarazioni.Dichiarazione d) {
-        String id = d == null ? "" : d.Id();
-        Ricarica();
-        for (int i = 0; i < Elenco.size(); i++) {
-            if (Elenco.get(i).Id().equals(id)) {
-                int vista = Tabella_Elenco.convertRowIndexToView(i);
-                if (vista >= 0) {
-                    Tabella_Elenco.setRowSelectionInterval(vista, vista);
+    private Map<String, StatoFile> Integrita(Dichiarazione d) {
+        return integrita.getOrDefault(d.Id(), Map.of());
+    }
+
+    private CartaAnno Carta(String a) {
+        Principale_ArchivioVista.Anno x = RiassuntoAnno(DellAnno(tutte, a));
+        return new CartaAnno(a, x.stato().testo(), x.stato().colore(), x.quadri(), null, MascheraUI.EtichettaPiccola(x.quando()));
+    }
+
+    /** Un anno scelto dalle carte: da «Tutti gli anni» si torna alle sue dichiarazioni. */
+    void ScegliAnno(String a) {
+        anno = a;
+        diTutti = false;
+        periodo[0].setSelected(true);
+        scelte.clear();
+        Riempi();
+    }
+
+    private void Riempi() {
+        carte.Accendi(diTutti ? null : anno);
+        if (anno != null) {
+            periodo[0].setText("Anno " + anno);
+            periodo[0].setPreferredSize(null);
+            periodo[0].setPreferredSize(new Dimension(periodo[0].getPreferredSize().width, 30));
+        }
+        List<Dichiarazione> nuove = anno == null ? List.of() : diTutti ? tutte : DellAnno(tutte, anno);
+        riempimento = true;
+        try {
+            GUI_CoperturaRapporti.Riempi(ordine, modello, () -> {
+                righe = nuove;
+                for (Dichiarazione d : righe) {
+                    modello.addRow(new Object[] {Nome(d), Stato(d).testo(), Quando(d), InBreve(d), Principale_ArchivioVista.Integrita(Integrita(d)).testo(), NotaEAllegati(d), d.Id()});
                 }
-                return;
-            }
+            });
+        } finally {
+            riempimento = false;
         }
+        AltezzaElenco();
+        ApplicaFiltri();
     }
 
-    /** Corta di proposito: sta nella stessa riga dei pulsanti (vedi {@code GUI_Backup_Pannello.TestoRiepilogo}). */
-    private String TestoRiepilogo() {
-        if (Elenco.isEmpty()) {
-            return "Nessuna dichiarazione";
-        }
-        int definitive = 0;
-        for (Dichiarazioni.Dichiarazione d : Elenco) {
-            if (d.Definitiva) {
-                definitive++;
-            }
-        }
-        return Elenco.size() + (Elenco.size() == 1 ? " dichiarazione, " : " dichiarazioni, ")
-                + definitive + (definitive == 1 ? " definitiva" : " definitive");
+    /** L'elenco è alto quanto le sue righe, ma lascia sempre posto al dettaglio: oltre, scorre. */
+    private void AltezzaElenco() {
+        int alta = elenco.getRowHeight(), ciStanno = getHeight() <= 0 ? 6 : Math.max(3, Math.min(9, (getHeight() - 400) / (2 * alta)));
+        int alte = ALTEZZA_INTESTAZIONE + Math.max(1, Math.min(ciStanno, righe.size())) * alta + 3;
+        if (scorriElenco.isPreferredSizeSet() && scorriElenco.getPreferredSize().height == alte) return;
+        scorriElenco.setPreferredSize(new Dimension(100, alte));
+        scorriElenco.setMinimumSize(new Dimension(100, ALTEZZA_INTESTAZIONE + 2 * alta));
+        SwingUtilities.invokeLater(this::revalidate);
     }
 
+    /** Applica i filtri per colonna e <i>Solo presentate</i>, poi rimette le dichiarazioni scelte, o la prima. */
+    private void ApplicaFiltri() {
+        riempimento = true;
+        try {
+            Map<Integer, javax.swing.RowFilter<DefaultTableModel, Integer>> filtri = Tabelle.tableFilters.computeIfAbsent(elenco, k -> new HashMap<>());
+            if (soloPresentate.isSelected()) {
+                filtri.put(-1, new javax.swing.RowFilter<>() {
+                    @Override
+                    public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> riga) {
+                        return righe.get(riga.getIdentifier()).Definitiva;
+                    }
+                });
+            } else filtri.remove(-1);
+            if (popup == null && Finestra() != null) popup = new Tabelle_PopupSelezioneMultipla(Finestra());
+            GUI_CoperturaRapporti.Filtra(elenco, null, popup);
+            elenco.clearSelection();
+            for (int i = 0; i < elenco.getRowCount(); i++) {
+                if (scelte.contains(righe.get(elenco.convertRowIndexToModel(i)).Id())) elenco.addRowSelectionInterval(i, i);
+            }
+            if (elenco.getSelectedRow() < 0 && elenco.getRowCount() > 0) elenco.setRowSelectionInterval(0, 0);
+            if (elenco.getSelectedRow() >= 0) elenco.scrollRectToVisible(elenco.getCellRect(elenco.getSelectedRow(), 0, true));
+        } finally {
+            riempimento = false;
+        }
+        AdattaScorrimento(elenco, scorriElenco, ALTEZZA_INTESTAZIONE);
+        RicordaScelte();
+        MostraScelte();
+    }
+
+    private void RicordaScelte() {
+        scelte.clear();
+        for (Dichiarazione d : Scelte()) scelte.add(d.Id());
+    }
+
+    private List<Dichiarazione> Scelte() {
+        List<Dichiarazione> l = new ArrayList<>();
+        for (int r : elenco.getSelectedRows()) l.add(righe.get(elenco.convertRowIndexToModel(r)));
+        return l;
+    }
+
+    /** @return la dichiarazione scelta, {@code null} se non è una sola */
+    private Dichiarazione Scelta() {
+        List<Dichiarazione> l = Scelte();
+        return l.size() == 1 ? l.get(0) : null;
+    }
+
+    // ------------------------------------------------------------------------------------------------ dettaglio
+
+    private void MostraScelte() {
+        MostraDettaglio();
+        MostraSchede();
+        revalidate();
+        repaint();
+        //di una dichiarazione si guarda per primo che cos'è
+        if (colonnaDestra != null) SwingUtilities.invokeLater(() -> colonnaDestra.getVerticalScrollBar().setValue(0));
+    }
+
+    /** Quello che sta sotto l'elenco: la vista scelta di una dichiarazione, o il confronto fra due. */
     private void MostraDettaglio() {
-        ModelloDettaglio().setRowCount(0);
-        List<String> etichette = new ArrayList<>();
-        for (Object[] r : Principale_Dichiarazioni.RigheDettaglio(Selezionata())) {
-            ModelloDettaglio().addRow(r);
-            etichette.add(String.valueOf(r[0]));
-        }
-        vociEvidenziate = Principale_RT_Soglia.VociDaEvidenziare(etichette);
-        AdattaLarghezzaColonne(Tabella_Dettaglio);
-        //Il testo lungo (la nota della soglia) va a capo nella colonna del valore: le altezze si calcolano dopo il layout,
-        //quando la colonna ha la larghezza che avrà davvero (e di nuovo a ogni ridimensionamento, vedi InstallaRendererDettaglio)
-        RicalcolaAltezzeDettaglio();
-    }
-
-    private boolean altezzeInAttesa = false;
-
-    private void RicalcolaAltezzeDettaglio() {
-        if (altezzeInAttesa) {
+        List<Dichiarazione> l = Scelte();
+        Dichiarazione d = l.size() == 1 ? l.get(0) : null;
+        selettoreViste.setVisible(d != null);
+        notaDettaglio.setText("");
+        if (d == null) {
+            MostraConfronto(l);
             return;
         }
-        altezzeInAttesa = true;
-        SwingUtilities.invokeLater(() -> {
-            altezzeInAttesa = false;
-            Tabelle.updateRowHeights(Tabella_Dettaglio);
-        });
-    }
-
-    /**
-     * Nell'elenco in alto la cella della plusvalenza di una dichiarazione con la nota della soglia è in giallo, come la
-     * voce «Plusvalenze realizzate» del dettaglio: il valore c'è, ma nel quadro RT stampato è a zero.
-     */
-    private void InstallaRendererElenco() {
-        javax.swing.table.TableCellRenderer base = Tabella_Elenco.getDefaultRenderer(Object.class);
-        Tabella_Elenco.setDefaultRenderer(Object.class, (tabella, valore, selezionata, fuoco, riga, colonna) -> {
-            Component c = base.getTableCellRendererComponent(tabella, valore, selezionata, fuoco, riga, colonna);
-            int modello = tabella.convertRowIndexToModel(riga);
-            if (colonna == COLONNA_PLUSVALENZE && !selezionata && modello >= 0 && modello < Elenco.size()
-                    && Elenco.get(modello).Fam == Dichiarazioni.Famiglia.RT
-                    && Elenco.get(modello).Totali.containsKey(Principale_RT_Soglia.TOTALE_NOTA)) {
-                c.setBackground(GIALLO_EVIDENZIA);
-                c.setForeground(java.awt.Color.BLACK);
-            }
-            return c;
-        });
-    }
-
-    /** Colonna «Valore finale / Plusvalenze» dell'elenco. */
-    private static final int COLONNA_PLUSVALENZE = 4;
-
-    /** Voci del dettaglio da evidenziare in giallo ({@link Principale_RT_Soglia#VociDaEvidenziare}). */
-    private java.util.Set<String> vociEvidenziate = java.util.Set.of();
-
-    /** Vero mentre {@link #AdattaLarghezzaColonne} misura il testo intero: in quel momento nessuna cella va a capo. */
-    private boolean misuraInCorso = false;
-
-    /** Renderer della cella con testo a capo: una sola istanza, riconfigurata a ogni cella. */
-    private final javax.swing.JTextArea areaACapo = CreaAreaACapo();
-
-    private static javax.swing.JTextArea CreaAreaACapo() {
-        javax.swing.JTextArea a = new javax.swing.JTextArea();
-        a.setLineWrap(true);
-        a.setWrapStyleWord(true);
-        a.setOpaque(true);
-        a.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 5, 2, 5));
-        return a;
-    }
-
-    private static final java.awt.Color GIALLO_EVIDENZIA = new java.awt.Color(255, 240, 150);
-
-    /**
-     * Sopra il renderer a righe alternate di {@code ColoraTabellaSemplice}: la colonna del valore manda a capo il testo
-     * che non sta nella colonna (HTML con la larghezza della colonna, così l'altezza della riga si calcola) e le voci legate
-     * alla soglia dei 51.645,69 euro sono in giallo con testo scuro, se la riga non è selezionata.
-     */
-    private void InstallaRendererDettaglio() {
-        Tabella_Dettaglio.getColumnModel().addColumnModelListener(new javax.swing.event.TableColumnModelListener() {
-            @Override
-            public void columnMarginChanged(javax.swing.event.ChangeEvent e) {
-                RicalcolaAltezzeDettaglio();
-            }
-            @Override
-            public void columnAdded(javax.swing.event.TableColumnModelEvent e) { }
-            @Override
-            public void columnRemoved(javax.swing.event.TableColumnModelEvent e) { }
-            @Override
-            public void columnMoved(javax.swing.event.TableColumnModelEvent e) { }
-            @Override
-            public void columnSelectionChanged(javax.swing.event.ListSelectionEvent e) { }
-        });
-        javax.swing.table.TableCellRenderer base = Tabella_Dettaglio.getDefaultRenderer(Object.class);
-        Tabella_Dettaglio.setDefaultRenderer(Object.class, (tabella, valore, selezionata, fuoco, riga, colonna) -> {
-            Component c = base.getTableCellRendererComponent(tabella, valore, selezionata, fuoco, riga, colonna);
-            if (c instanceof javax.swing.JLabel etichetta) {
-                int modello = tabella.convertRowIndexToModel(riga);
-                String testo = valore == null ? "" : valore.toString();
-                if (!selezionata && vociEvidenziate.contains(String.valueOf(tabella.getModel().getValueAt(modello, 0)))) {
-                    etichetta.setBackground(GIALLO_EVIDENZIA);
-                    etichetta.setForeground(java.awt.Color.BLACK);
-                }
-                int larghezza = tabella.getColumnModel().getColumn(colonna).getWidth();
-                if (colonna == 1 && !misuraInCorso && larghezza > 50
-                        && (testo.contains("\n") || etichetta.getFontMetrics(etichetta.getFont()).stringWidth(testo) > larghezza - 12)) {
-                    //Testo che non sta nella colonna: un'area di testo con ritorno a capo, stessi colori e font della cella
-                    areaACapo.setText(testo);
-                    areaACapo.setFont(etichetta.getFont());
-                    areaACapo.setForeground(etichetta.getForeground());
-                    areaACapo.setBackground(etichetta.getBackground());
-                    areaACapo.setSize(larghezza, Short.MAX_VALUE);
-                    areaACapo.setSize(larghezza, areaACapo.getPreferredSize().height);
-                    return areaACapo;
-                }
-            }
-            return c;
-        });
-    }
-
-    /** @return la dichiarazione della riga selezionata, {@code null} se la selezione non è di una sola riga */
-    private Dichiarazioni.Dichiarazione Selezionata() {
-        if (Tabella_Elenco.getSelectedRowCount() != 1) {
-            return null;
+        titoloDettaglio.setText(Nome(d));
+        viste[VISTA_CONTINUITA].setVisible(d.Fam == Famiglia.RW);
+        if (vista == VISTA_CONTINUITA && d.Fam != Famiglia.RW) {
+            vista = VISTA_RIGHI;
+            viste[vista].setSelected(true);
         }
-        int riga = Tabella_Elenco.convertRowIndexToModel(Tabella_Elenco.getSelectedRow());
-        return riga >= 0 && riga < Elenco.size() ? Elenco.get(riga) : null;
+        viste[VISTA_RIGHI].setText(d.Fam == Famiglia.RW ? "Righi" : d.Fam == Famiglia.RT ? "Tipologie" : "Rapporti");
+        viste[VISTA_RIGHI].setPreferredSize(null);
+        viste[VISTA_RIGHI].setPreferredSize(new Dimension(viste[VISTA_RIGHI].getPreferredSize().width, 30));
+        switch (vista) {
+            case VISTA_TOTALI -> {
+                Metti(totali, Dati(d));
+                carteDettaglio.show(dettaglio, TOTALI);
+            }
+            case VISTA_OPZIONI -> {
+                Metti(opzioni, Principale_ArchivioVista.Opzioni(d));
+                carteDettaglio.show(dettaglio, OPZIONI);
+            }
+            case VISTA_DOCUMENTI -> {
+                testoDocumenti.setText(TestoDocumenti(d, Integrita(d)));
+                Metti(documenti, Documenti(d, Integrita(d)));
+                carteDettaglio.show(dettaglio, DOCUMENTI);
+            }
+            case VISTA_CONTINUITA -> MostraContinuita(d);
+            default -> MostraRighi(d);
+        }
+        dettaglio.revalidate();
+        dettaglio.repaint();
     }
 
-    private void AggiornaStatoPulsanti() {
-        int selezionate = Tabella_Elenco.getSelectedRowCount();
-        Dichiarazioni.Dichiarazione d = Selezionata();
-        Bottone_ApriPdf.setEnabled(selezionate == 1);
-        Bottone_ApriExcel.setEnabled(selezionate == 1);
-        Bottone_ApriReport.setEnabled(selezionate == 1 && Principale_ReportHtml_Dati.Previsto(d));
-        Bottone_ApriCartella.setEnabled(selezionate == 1);
-        Bottone_Definitiva.setEnabled(selezionate == 1);
-        Bottone_Definitiva.setToolTipText(d != null && d.Definitiva
-                ? "Toglie il segno di definitiva dalla dichiarazione selezionata"
-                : "Segna la dichiarazione presentata per quell'anno: una sola per anno e per quadro");
-        Bottone_Nota.setEnabled(selezionate == 1);
-        Bottone_Allegati.setEnabled(selezionate == 1);
-        Bottone_Confronta.setEnabled(selezionate == 2);
-        Bottone_Continuita.setEnabled(d != null && d.Fam == Dichiarazioni.Famiglia.RW);
-        Bottone_Esporta.setEnabled(selezionate == 1);
-        Bottone_Elimina.setEnabled(selezionate > 0);
+    private void MostraRighi(Dichiarazione d) {
+        if (d.Righi.isEmpty()) {
+            testoNiente.setText("Questa dichiarazione non ha " + (d.Fam == Famiglia.RW ? "righi" : d.Fam == Famiglia.RT ? "plusvalenze divise per tipologia" : "rapporti") + ".\nI suoi numeri sono in Totali.");
+            carteDettaglio.show(dettaglio, NIENTE);
+            return;
+        }
+        if (d.Fam == Famiglia.RT) {
+            Metti(righiRT, RighiRT(d));
+            carteDettaglio.show(dettaglio, RT);
+            return;
+        }
+        boolean rw = d.Fam == Famiglia.RW;
+        JTable t = rw ? righiRW : righiDSU;
+        Metti(t, rw ? RighiRW(d) : RighiDSU(d));
+        if (rw) {
+            //periodo, stato estero ed errori solo se qualche rigo li ha
+            SoloSePiena(t, 2, "Periodo", 140, 170);
+            SoloSePiena(t, 7, "Stato estero", 50, 90);
+            SoloSePiena(t, 8, "Errori", 70, 200);
+        } else {
+            //giacenza media solo per i conti, media informativa solo per i rapporti 99
+            for (int i = 4; i < STRETTE_DSU.length; i++) if (i != 5) SoloSePiena(t, i, t.getModel().getColumnName(i), STRETTE_DSU[i], COMODE_DSU[i]);
+        }
+        JScrollPane s = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, t);
+        AdattaScorrimento(t, s, ALTEZZA_INTESTAZIONE);
+        carteDettaglio.show(dettaglio, rw ? RW : DSU);
     }
 
-    /** La finestra dei dialoghi, risolta a ogni chiamata: montato in un tab, l'antenato all'inizio non c'è. */
-    private Window Proprietario() {
+    private void MostraContinuita(Dichiarazione d) {
+        Continuo c = Continuita(d, tutte);
+        Striscia s = new Striscia(c.colore());
+        s.Mostra(c.titolo(), c.testo());
+        avvisoContinuita.removeAll();
+        avvisoContinuita.add(s, BorderLayout.CENTER);
+        Metti(continuita, c.righe());
+        ColonnaDi(continuita, 1).setHeaderValue("Finale " + AnnoPrima(d.Anno));
+        ColonnaDi(continuita, 2).setHeaderValue("Iniziale " + d.Anno);
+        scorriContinuita.setVisible(!c.righe().isEmpty());
+        carteDettaglio.show(dettaglio, CONTINUITA);
+    }
+
+    private void MostraConfronto(List<Dichiarazione> l) {
+        titoloDettaglio.setText(l.isEmpty() ? " " : "Confronto");
+        if (l.size() == 2 && l.get(0).Fam == l.get(1).Fam) {
+            Dichiarazione[] x = InOrdine(l);
+            List<Object[]> diff = Differenze(x[0], x[1]);
+            if (!diff.isEmpty()) {
+                notaDettaglio.setText("solo quello che cambia");
+                Metti(confronto, diff);
+                ColonnaDi(confronto, 1).setHeaderValue(Principale_ArchivioVista.Colonna(x[0]));
+                ColonnaDi(confronto, 2).setHeaderValue(Principale_ArchivioVista.Colonna(x[1]));
+                carteDettaglio.show(dettaglio, CONFRONTO);
+                return;
+            }
+            testoNiente.setText("Le due dichiarazioni hanno gli stessi valori, opzioni ed errori.");
+        } else if (l.isEmpty()) {
+            testoNiente.setText("Seleziona una dichiarazione per vedere i suoi valori.\nCon Ctrl ne selezioni due dello stesso quadro e vedi che cosa cambia.");
+        } else {
+            testoNiente.setText(l.size() == 2 ? "Si confrontano solo dichiarazioni dello stesso quadro.\nUna è " + l.get(0).Fam.Etichetta + ", l'altra " + l.get(1).Fam.Etichetta + "."
+                    : "Per il confronto selezionane due dello stesso quadro.");
+        }
+        carteDettaglio.show(dettaglio, NIENTE);
+    }
+
+    /** La più vecchia prima, per anno e poi per data di preparazione. */
+    private static Dichiarazione[] InOrdine(List<Dichiarazione> due) {
+        Dichiarazione a = due.get(0), b = due.get(1);
+        return (a.Anno + a.Creata).compareTo(b.Anno + b.Creata) <= 0 ? new Dichiarazione[] {a, b} : new Dichiarazione[] {b, a};
+    }
+
+    // ------------------------------------------------------------------------------------------------ schede di destra
+
+    private void MostraSchede() {
+        List<Dichiarazione> l = Scelte();
+        Dichiarazione d = l.size() == 1 ? l.get(0) : null;
+        schedaFile.setVisible(d != null);
+        schedaNota.setVisible(d != null);
+        schedaAzioni.setVisible(!l.isEmpty());
+        if (d == null) {
+            MostraPiuScelte(l);
+            return;
+        }
+        Metti(dentroScelta, 8, CheCosE(d));
+        Metti(dentroFile, 8, RigheFile(d));
+        Metti(dentroNota, 8, RigheNota(d));
+        JButton segno = SezioniUI.Bottone(d.Definitiva ? "Togli il segno" : "Segna presentata", "Conferma", null), elimina = SezioniUI.Bottone("Elimina", "Cestino", null);
+        segno.addActionListener(e -> {
+            if (d.Definitiva ? Principale_Dichiarazioni.TogliDefinitiva(d, Finestra()) : Principale_Dichiarazioni.SegnaDefinitiva(d, Finestra())) Ricarica();
+        });
+        elimina.addActionListener(e -> Elimina(List.of(d)));
+        Metti(dentroAzioni, 0, List.of(SezioniUI.Affiancati(2, 8, Azione(segno, segno.getText(), d.Definitiva ? "Toglie il segno di presentata, se l'hai messo per errore"
+                : "Segna questa come la dichiarazione presentata per l'anno, una sola per quadro"), Azione(elimina, "Elimina", "Cancella la dichiarazione e i suoi file"))));
+    }
+
+    /** Che cos'è: stato, date, quello che c'è da sapere, i numeri principali. */
+    private List<JComponent> CheCosE(Dichiarazione d) {
+        boolean inCorso = Principale_DichiarazioneAnno.InPreparazione(d);
+        List<JComponent> l = new ArrayList<>(List.of(Pillola(Stato(d)), Titolo(Nome(d)), GUI_Dashboard.TestoACapo(Storia(d))));
+        if (Dichiarazioni.DaAltroProfilo(d)) l.add(Avviso(SezioniUI.Colore.ARANCIO, "È di un altro profilo", "È stata preparata nel profilo " + NomeProfilo(d) + "."));
+        if (inCorso) l.add(Avviso(SezioniUI.Colore.BLU, "I PDF seguono le tue risposte", d.Aggiornata.isEmpty() ? "" : "Riscritti il " + Istante(d.Aggiornata) + "."));
+        String[] file = AvvisoFile(Integrita(d));
+        if (!file[0].isEmpty()) l.add(Avviso(SezioniUI.Colore.ARANCIO, file[0], file[1]));
+        if (!d.Errori.isBlank()) l.add(Avviso(SezioniUI.Colore.ARANCIO, "Preparata con degli errori", TestoErrori(d)));
+        String soglia = Principale_RT_Soglia.NotaElenco(d.Totali);
+        if (!soglia.isEmpty()) l.add(Avviso(SezioniUI.Colore.BLU, "Sotto la soglia dei 51.645,69 euro", Maiuscola(soglia.substring(soglia.lastIndexOf(", ") + 2)) + "."));
+        String avviso = d.Totali.getOrDefault(Principale_Dichiarazioni.TOT_AVVISO, "");
+        if (!avviso.isBlank()) l.add(Avviso(SezioniUI.Colore.BLU, "Avviso", avviso));
+        JPanel numeri = new JPanel(new GridLayout(0, 2, 14, 6));
+        numeri.setOpaque(false);
+        for (String[] x : InEvidenza(d)) {
+            JLabel v = Testuale(new JLabel(" "));
+            v.setText(x[1]);
+            BigDecimal b = x[2] == null ? null : Numero(x[2]);
+            if (b != null && b.signum() != 0) v.setForeground(b.signum() > 0 ? Principale_GiacenzeaData_Maschera.Verde() : Principale_GiacenzeaData_Maschera.Rosso());
+            numeri.add(MascheraUI.Campo(x[0], v));
+        }
+        l.add(numeri);
+        if (inCorso) {
+            JButton vai = SezioniUI.Bottone("Vai a Le mie dichiarazioni", "Documento", null);
+            Primario(vai, "Vai a Le mie dichiarazioni", "Documento", "La scheda in cui si completa e si segna come presentata");
+            vai.addActionListener(e -> vaiAllaDichiarazione.accept(d.Anno));
+            l.add(vai);
+        }
+        return l;
+    }
+
+    private List<JComponent> RigheFile(Dichiarazione d) {
+        List<JComponent> l = new ArrayList<>();
+        Map<String, StatoFile> stato = Integrita(d);
+        for (String f : d.File.keySet()) {
+            l.add(RigaFile(NomeFile(f), TipoFile(f), stato.get(f), SezioniUI.Leggero("Apri", "Documento", "Apre " + f, () -> Principale_Dichiarazioni.ApriFile(new File(d.Cartella, f), Finestra()))));
+        }
+        if (Principale_ReportHtml_Dati.Previsto(d) && !d.File.containsKey(Principale_ReportHtml_Dati.NomeFile(d))) {
+            l.add(RigaFile("Report", "Non archiviato, si crea con i dati di adesso", StatoFile.INTEGRO,
+                    SezioniUI.Leggero("Crea", "Avvia", "Crea il report con i dati di adesso e lo salva dove scegli, la dichiarazione archiviata non cambia", () -> Principale_Dichiarazioni.ApriReport(d, Finestra()))));
+        }
+        JPanel piede = SezioniUI.FilaACapo(2, SezioniUI.Leggero("Esporta in uno zip", "Condividi", "Salva in uno zip tutti i file, per esempio per il commercialista", () -> Principale_Dichiarazioni.Esporta(d, Finestra())),
+                SezioniUI.Leggero("Apri la cartella", "ApriLink", "Apre la cartella con i file della dichiarazione", () -> Principale_Dichiarazioni.ApriFile(d.Cartella, Finestra())));
+        piede.setBorder(BorderFactory.createEmptyBorder(0, -8, 0, 0));
+        l.add(piede);
+        return l;
+    }
+
+    private List<JComponent> RigheNota(Dichiarazione d) {
+        List<JComponent> l = new ArrayList<>();
+        if (!d.Nota.isBlank()) l.add(GUI_Dashboard.TestoACapo(d.Nota));
+        Map<String, StatoFile> stato = Integrita(d);
+        for (String f : d.Allegati.keySet()) {
+            l.add(RigaFile(NomeFile(f), TipoFile(f), stato.get(f), SezioniUI.Leggero("Apri", "Documento", "Apre l'allegato", () -> Principale_Dichiarazioni.ApriFile(new File(d.Cartella, f), Finestra())),
+                    SezioniUI.Leggero("Togli", "Cestino", "Cancella l'allegato dalla dichiarazione", () -> {
+                        if (Principale_Dichiarazioni.RimuoviAllegato(d, f, Finestra())) Ricarica();
+                    })));
+        }
+        if (l.isEmpty()) l.add(MascheraUI.EtichettaPiccola("Per esempio la ricevuta di presentazione o il protocollo"));
+        JPanel piede = SezioniUI.FilaACapo(2, SezioniUI.Leggero(d.Nota.isBlank() ? "Scrivi una nota" : "Modifica la nota", "Modifica", "Un testo libero, per esempio la data di invio o il protocollo", () -> {
+            if (Principale_Dichiarazioni.ModificaNota(d, Finestra())) Ricarica();
+        }), SezioniUI.Leggero("Allega un file", "Carica", "Conserva un file con la dichiarazione, per esempio la ricevuta di presentazione", () -> {
+            if (Principale_Dichiarazioni.AggiungiAllegato(d, Finestra())) Ricarica();
+        }));
+        piede.setBorder(BorderFactory.createEmptyBorder(0, -8, 0, 0));
+        l.add(piede);
+        return l;
+    }
+
+    private void MostraPiuScelte(List<Dichiarazione> l) {
+        if (l.isEmpty()) {
+            JTextArea aiuto = GUI_Dashboard.TestoACapo("Seleziona una dichiarazione per aprire i suoi file, scrivere una nota o allegare la ricevuta.");
+            aiuto.setForeground(MascheraUI.ColoreSecondario());
+            Metti(dentroScelta, 8, List.of(Titolo("Nessuna dichiarazione selezionata"), aiuto));
+            return;
+        }
+        List<JComponent> k = new ArrayList<>(List.of(Pillola(new StatoAnno(l.size() + " dichiarazioni scelte", SezioniUI.Colore.BLU, ""))));
+        if (l.size() == 2 && l.get(0).Fam == l.get(1).Fam) {
+            Dichiarazione[] x = InOrdine(l);
+            int n = Dichiarazioni.Confronta(x[0], x[1]).size();
+            k.add(Titolo(x[0].Anno.equals(x[1].Anno) ? Nome(x[0]) : Nome(x[0]) + " e " + Nome(x[1]).replaceAll(".* ", "")));
+            k.add(new JLabel(n == 0 ? "Sono uguali" : "Cambia" + (n == 1 ? " una voce" : "no " + n + " voci") + " fra valori, righi e opzioni"));
+        }
+        for (Dichiarazione d : l) {
+            JPanel r = Bordo(8, 1);
+            JLabel breve = new JLabel(Nome(d) + ", " + InBreve(d).toLowerCase());
+            r.add(breve, BorderLayout.CENTER);
+            Pastiglia p = new Pastiglia();
+            p.Di(Stato(d).testo(), Stato(d).colore().Da());
+            r.add(p, BorderLayout.EAST);
+            r.add(MascheraUI.EtichettaPiccola("Preparata il " + Istante(d.Creata) + ", versione " + d.Versione), BorderLayout.SOUTH);
+            k.add(r);
+        }
+        Metti(dentroScelta, 8, k);
+        JButton elimina = SezioniUI.Bottone("Elimina", "Cestino", null);
+        elimina.addActionListener(e -> Elimina(l));
+        Metti(dentroAzioni, 0, List.of(SezioniUI.Affiancati(2, 8, Azione(elimina, "Elimina tutte e " + l.size(), "Cancella le dichiarazioni scelte e i loro file"))));
+    }
+
+    // ------------------------------------------------------------------------------------------------ azioni
+
+    private Window Finestra() {
         return SwingUtilities.getWindowAncestor(this);
     }
 
-    private DefaultTableModel ModelloElenco() {
-        return (DefaultTableModel) Tabella_Elenco.getModel();
+    private void Elimina(List<Dichiarazione> l) {
+        if (Principale_Dichiarazioni.Elimina(l, Finestra())) Ricarica();
     }
 
-    private DefaultTableModel ModelloDettaglio() {
-        return (DefaultTableModel) Tabella_Dettaglio.getModel();
+    // ------------------------------------------------------------------------------------------------ prova
+
+    /** Per i test e le prove: la tabella delle dichiarazioni. */
+    JTable Elenco() {
+        return elenco;
     }
 
-    /** Porta ogni colonna alla larghezza del suo contenuto più lungo, con un tetto. */
-    private void AdattaLarghezzaColonne(javax.swing.JTable t) {
-        misuraInCorso = true;
-        try {
-            AdattaLarghezzaColonneMisura(t);
-        } finally {
-            misuraInCorso = false;
+    /** Per i test e le prove: le carte degli anni, dalla più recente. */
+    List<JToggleButton> CarteDegliAnni() {
+        return carte.Carte();
+    }
+
+    /** Per i test e le prove: la vista sotto l'elenco, come se si premesse il suo pulsante. */
+    void ScegliVista(int quale) {
+        viste[quale].doClick(0);
+    }
+
+    /** Per i test e le prove: anno scelto o tutti gli anni. */
+    void TuttiGliAnni(boolean si) {
+        periodo[si ? 1 : 0].doClick(0);
+    }
+
+    /** Per i test e le prove: accende o spegne <i>Solo presentate</i>. */
+    void SoloPresentate(boolean si) {
+        if (soloPresentate.isSelected() != si) soloPresentate.doClick(0);
+    }
+
+    /** Per i test e le prove: la tabella sotto l'elenco che si vede adesso, {@code null} se c'è un testo. */
+    JTable TabellaDettaglio() {
+        for (JTable t : new JTable[] {righiRT, righiRW, righiDSU, totali, opzioni, documenti, continuita, confronto}) {
+            boolean siVede = true;
+            for (Component c = t; c != null && c != dettaglio; c = c.getParent()) siVede &= c.isVisible();
+            if (siVede) return t;
         }
+        return null;
     }
-
-    private void AdattaLarghezzaColonneMisura(javax.swing.JTable t) {
-        DefaultTableModel modello = (DefaultTableModel) t.getModel();
-        for (int c = 0; c < t.getColumnCount(); c++) {
-            int larghezza = t.getTableHeader().getDefaultRenderer()
-                    .getTableCellRendererComponent(t, modello.getColumnName(c), false, false, 0, c)
-                    .getPreferredSize().width;
-            for (int r = 0; r < t.getRowCount(); r++) {
-                larghezza = Math.max(larghezza,
-                        t.prepareRenderer(t.getCellRenderer(r, c), r, c).getPreferredSize().width);
-            }
-            t.getColumnModel().getColumn(c).setPreferredWidth(Math.min(larghezza + 20, 900));
-        }
-    }
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton Bottone_Aggiorna;
-    private javax.swing.JButton Bottone_Allegati;
-    private javax.swing.JButton Bottone_ApriCartella;
-    private javax.swing.JButton Bottone_ApriExcel;
-    private javax.swing.JButton Bottone_ApriReport;
-    private javax.swing.JButton Bottone_ApriPdf;
-    private javax.swing.JButton Bottone_Confronta;
-    private javax.swing.JButton Bottone_Continuita;
-    private javax.swing.JButton Bottone_Definitiva;
-    private javax.swing.JButton Bottone_Elimina;
-    private javax.swing.JButton Bottone_Esporta;
-    private javax.swing.JButton Bottone_Nota;
-    private javax.swing.JLabel Label_Dettaglio;
-    private javax.swing.JLabel Label_Riepilogo;
-    private javax.swing.JScrollPane ScrollPane_Dettaglio;
-    private javax.swing.JScrollPane ScrollPane_Elenco;
-    private javax.swing.JTable Tabella_Dettaglio;
-    private javax.swing.JTable Tabella_Elenco;
-    // End of variables declaration//GEN-END:variables
 }

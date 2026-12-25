@@ -67,11 +67,14 @@ public class JTableConTooltipIcone extends JTable {
         }
 
         Component comp = prepareRenderer(getCellRenderer(viewRow, viewCol), viewRow, viewCol);
-        if (comp instanceof JLabel label) {
-            Icon icon = label.getIcon();
-            if (icon != null) {
+        //La colonna «Da sistemare» spiega lo stesso problema dell'icona, su tutta la cella
+        boolean stato = modelCol == LayoutColonneMovimenti.COLONNA_DA_SISTEMARE;
+        int causa = stato ? Principale_TransazioniVista.ColonnaDelProblema(String.valueOf(getModel().getValueAt(convertRowIndexToModel(viewRow), modelCol))) : modelCol;
+        if (stato || comp instanceof JLabel) {
+            Icon icon = comp instanceof JLabel label ? label.getIcon() : null;
+            if (stato ? causa >= 0 : icon != null) {
                 Rectangle cellRect = getCellRect(viewRow, viewCol, false);
-                Insets insets = label.getInsets();
+                Insets insets = ((JComponent) comp).getInsets();
                 //Con filtri/ordinamento attivi la riga della vista non coincide con quella del model
                 String ID = this.getModel().getValueAt(convertRowIndexToModel(viewRow), 0).toString();
                 String mov[]=Principale.MappaCryptoWallet.get(ID);
@@ -104,16 +107,16 @@ public class JTableConTooltipIcone extends JTable {
                     }
                     //if (QtaMancanteLiFo==null)
                 }
-                int iconWidth = icon.getIconWidth();
-                int iconHeight = icon.getIconHeight();
+                int iconWidth = stato ? 0 : icon.getIconWidth();
+                int iconHeight = stato ? 0 : icon.getIconHeight();
                 int iconX = cellRect.x + insets.left;
                 int iconY = cellRect.y + (cellRect.height - iconHeight) / 2;
 
-                if (e.getX() >= iconX && e.getX() <= iconX + iconWidth &&
+                if (stato || e.getX() >= iconX && e.getX() <= iconX + iconWidth &&
                     e.getY() >= iconY && e.getY() <= iconY + iconHeight) {
                     
                     boolean opzioneNCAttiva = "NO".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi("PL_CosiderareMovimentiNC", "SI"));
-                    return switch (modelCol) {
+                    return switch (causa) {
                         case 5 -> {
                             //Il movimento è escluso dal calcolo delle plusvalenze finché resta non classificato
                             //solo se l'opzione è attiva: lo segnaliamo qui, alla fonte, e non solo nel messaggio
@@ -137,7 +140,7 @@ public class JTableConTooltipIcone extends JTable {
 <html>
     <b>TRANSAZIONE SENZA PREZZO</b><br><br>
     Per sistemarla:<br>
-    &nbsp;• Premi su <i><b>'Modifica Movimento'</b></i> e assegna un prezzo.<br>
+    &nbsp;• Premi su <i><b>'Scrivi il prezzo'</b></i> nella scheda del movimento.<br>
     &nbsp;• Oppure clicca col tasto destro e seleziona <i><b>'Modifica Prezzo'</b></i><br>
     &nbsp;• Oppure classifica il movimento come Scam dalla funzione <i><b>'Classificazione Depositi/Prelievi'</b></i>
 </html>
@@ -181,10 +184,12 @@ public class JTableConTooltipIcone extends JTable {
             }
         }
 
-        return null;
+        //Il testo intero di una cella accorciata, se chi la disegna lo dà
+        return comp instanceof JComponent c ? c.getToolTipText() : null;
     }
     
-    private String RecuperaQtaMancante(String ID){
+    /** La quantità ceduta di cui il LiFo non trova l'arrivo, vuota se non manca niente, {@code null} se il movimento non ha un LiFo. */
+    static String RecuperaQtaMancante(String ID){
         Calcoli_PlusvalenzeNew.LifoXID lifoID=Calcoli_PlusvalenzeNew.getIDLiFo(ID);
         if (lifoID==null)return null;
         ArrayDeque<String[]> StackUscito=lifoID.Get_CryptoStackUscito();
@@ -214,7 +219,7 @@ public class JTableConTooltipIcone extends JTable {
      * @param Moneta moneta la cui cronologia va controllata (quella coinvolta nell'anomalia "A")
      * @return {@code true} se esiste almeno un movimento non classificato della stessa moneta e gruppo wallet
      */
-    private static boolean EsistonoMovimentiNonClassificatiAMonte(String[] mov, String Moneta) {
+    static boolean EsistonoMovimentiNonClassificatiAMonte(String[] mov, String Moneta) {
         if (Moneta == null || Moneta.isBlank() || mov == null || mov[1] == null) return false;
         boolean PlusXWallet = "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet"));
         String GruppoWallet = PlusXWallet ? DatabaseH2.Pers_GruppoWallet_Leggi(mov[3], true) : "Wallet 01";

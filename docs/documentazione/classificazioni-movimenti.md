@@ -216,7 +216,7 @@ Può capitare che un token cambi contratto e venga chiesto agli utenti di carica
 per poi ricevere il token nuovo nel proprio wallet. A livello di movimenti si vedrà, ad esempio, un
 prelievo di TOKEN_OLD e un deposito di TOKEN_NEW.
 
-Quello che interessa è indicare al programma che deve passare il costo di carico di TOKEN_OLD su
+Quello che interessa è indicare al programma che TOKEN_OLD è stato scambiato con
 TOKEN_NEW: per farlo bisogna scegliere il movimento di controparte da associare, come nell'
 [Opzione 3 – Trasferimento tra wallet](#opzione-3--trasferimento-tra-wallet-di-proprietà).
 Anche qui i movimenti con valore vicino sono in verde e i più probabili per data e valore hanno la riga
@@ -226,8 +226,14 @@ come probabile.
 
 Il programma simulerà quindi il caricamento del token su una piattaforma DeFi che si occupa dello
 scambio e del trasferimento sul wallet di destinazione. Scambio e trasferimento avranno la stessa data
-del movimento di deposito, e sarà quello il momento in cui il costo di carico passerà dal token di
-origine a quello di destinazione.
+del movimento di deposito.
+
+Lo scambio segue le stesse regole di ogni altro scambio:
+- se **non è fiscalmente rilevante**, il costo di carico passa dal token di origine a quello di destinazione. È il
+  caso di un token che cambia contratto, quando i due token sono dello stesso tipo e le *Opzioni di Calcolo* non
+  rendono rilevante lo scambio.
+- se **è rilevante**, per esempio quando si riceve un E-Money token, il programma calcola la plusvalenza o la
+  minusvalenza e il token ricevuto prende come costo di carico il valore dello scambio.
 
 La finestra propone i movimenti entro i giorni indicati in *Finestra di ricerca (giorni)*, sia dopo
 sia prima del movimento che si classifica. Quando il deposito viene prima del prelievo la riga lo dice accanto
@@ -237,12 +243,12 @@ solito il deposito segue il prelievo.
 
 Se il deposito è anteriore al prelievo (per esempio uno scambio OTC in cui la controparte paga per primo
 e le cripto vengono spedite dopo), lo scambio resta alla data del deposito, cioè al momento in cui si
-incassa e si realizza la plusvalenza. Fra le due date la moneta ceduta è però ancora nel wallet, e il
+incassa. Se lo scambio è rilevante, la plusvalenza è a quella data. Fra le due date la moneta ceduta è però ancora nel wallet, e il
 programma la tiene in vista con un token di possesso, per esempio `ETH.DA_CONSEGNARE`:
 - all'ingresso della moneta ricevuta, alla data del deposito, entra il token `ETH.DA_CONSEGNARE` con la
-  quantità ceduta, mentre lo scambio scarica gli ETH veri con la loro plusvalenza
-- il prelievo originale esce come `ETH.DA_CONSEGNARE` alla sua data, senza altra plusvalenza, perché lo
-  scambio l'ha già realizzata
+  quantità ceduta, mentre lo scambio scarica gli ETH veri, con la plusvalenza se è rilevante
+- il prelievo originale esce come `ETH.DA_CONSEGNARE` alla sua data, senza plusvalenza, perché quella
+  dell'operazione è già sullo scambio
 - scambio, uscita e ingresso stanno sul wallet del prelievo e portano una nota che spiega il token, e i cinque
   movimenti sono collegati fra loro come in ogni scambio differito.
 
@@ -432,7 +438,7 @@ sugli aArbUSDCn già depositati: il programma crea la reward di 0,10 aArbUSDCn e
 spuntata, come è di default, è un provento, senza spunta entra a costo di carico zero.
 
 Non si toccano le transazioni di AAVE versione 2 (lì gli interessi non compaiono nei movimenti), quelle con
-la data in un anno che ha una dichiarazione definitiva, quelle con un movimento già classificato a mano e
+la data in un anno che ha una dichiarazione presentata, quelle con un movimento già classificato a mano e
 quelle che non hanno una delle forme descritte. Su X Layer gli interessi degli aToken della carta OKX li
 scrive già l'importazione del wallet, quindi lì il programma non aggiunge altre reward.
 
@@ -513,7 +519,7 @@ della liquidità: escono 0,75 quote. Con il LIFO escono prima le 0,5 quote dell'
 dell'apertura (125 €), in tutto 375 €. Restano 0,75 quote, 375 €. Il ritiro finale fa uscire l'NFT con i 375 €
 rimasti. In totale esce il costo di 750 €, quanto si era versato.
 
-Non si toccano le transazioni con la data in un anno che ha una dichiarazione definitiva, quelle con un
+Non si toccano le transazioni con la data in un anno che ha una dichiarazione presentata, quelle con un
 movimento già classificato, quelle che toccano più posizioni insieme e quelle per cui la blockchain non
 risponde: restano da classificare a mano. L'annullamento funziona come per AAVE: annullando uno dei movimenti
 della transazione tutti tornano com'erano all'importazione. Su uno scambio nato da questa classificazione
@@ -764,7 +770,7 @@ indietro rispetto alla blockchain finché il token non si muove.
   essere un interesse (oltre il 25% annuo del saldo, o con saldo zero nell'archivio) non si scrive: sarebbe un movimento mancante. Un saldo
   che non si riesce a leggere non scrive niente e viene detto nel log.
 - **Solo per le importazioni da adesso in poi**, sulle reti con i nodi che conservano lo storico, e mai negli anni con una dichiarazione
-  definitiva. I token sono in `config/varie/TokenRebasing.json` (oggi stETH e AMPL su Ethereum), che si può completare.
+  presentata. I token sono in `config/varie/TokenRebasing.json` (oggi stETH e AMPL su Ethereum), che si può completare.
 - Non sono qui i token che non cambiano quantità (wstETH, rETH) né gli aToken di AAVE.
 - Il resoconto dell'importazione di una transazione dice quanti movimenti sono interessi o cali di questi token.
 
@@ -842,7 +848,7 @@ transazione, con le quantità esatte (serve la chiave Helius e la rete).
   DI LIQUIDITA'*, campo 18 *DAI - Reward da Piattaforma Defi*, che segue la casella *Reward*). Il capitale resta sullo scambio
   dell'NFT con quantità e valore ridotti delle commissioni, e l'NFT si divide fra le gambe in proporzione ai valori nuovi. Una
   raccolta senza ritiro trasforma il deposito che porta esattamente quelle commissioni. Tutto o niente per transazione: senza
-  chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione definitiva
+  chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione presentata
   le righe restano come l'importazione le ha scritte.
 - **Movimenti già in archivio**: non si toccano. La scheda legge le commissioni dalla blockchain e le sposta a video da *Ritirato* a
   *Commissioni*, valutate al prezzo della transazione. *Risultato* e *Rispetto al tenere* non cambiano, cambia come si dividono

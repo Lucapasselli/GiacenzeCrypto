@@ -30,7 +30,7 @@ class Principale_VersamentiTest {
 
     private static Principale_Versamenti.Dati dati(int anno, String rw8, String rt90, String plus) {
         return new Principale_Versamenti.Dati(anno, rw8 == null ? null : b(rw8), rt90 == null ? null : b(rt90),
-                plus == null ? null : b(plus), "definitiva del 2026-05-01", "bozza del 2026-05-01");
+                plus == null ? null : b(plus), "presentata del 2026-05-01", "bozza del 2026-05-01");
     }
 
     private static Principale_Versamenti.Versamento pagato(String codice, int annoRiferimento, String importo) {
@@ -286,7 +286,7 @@ class Principale_VersamentiTest {
         var d = Principale_Versamenti.LeggiDati(2025, null, elenco);
         uguali("500", d.rw8Colonna1());
         uguali("20", d.plusvalenzaRT());
-        assertTrue(d.fonteRW().startsWith("definitiva"));
+        assertTrue(d.fonteRW().startsWith("presentata"));
         assertTrue(d.fonteRT().startsWith("bozza"));
     }
 
@@ -533,7 +533,7 @@ class Principale_VersamentiTest {
         var p = Principale_Versamenti.ProponiColonna2(bozza, List.of(pagato("1728", 2024, "150")));
         uguali("50", p.importo());
         assertTrue(p.daConfermare());
-        assertTrue(p.nota().contains("non è una dichiarazione definitiva"), p.nota());
+        assertTrue(p.nota().contains("non è una dichiarazione presentata"), p.nota());
     }
 
     @Test

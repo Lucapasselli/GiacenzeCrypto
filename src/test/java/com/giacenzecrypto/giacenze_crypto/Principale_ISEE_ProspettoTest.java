@@ -22,8 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Il prospetto DSU ({@link Principale_ISEE_Prospetto}) e le tre schede del dettaglio del tab ISEE
- * ({@link Principale_ISEE#Dettaglio}, {@link Principale_ISEE#Monete}, {@link Principale_ISEE#Avvisi}): bozza del
+ * Il prospetto DSU ({@link Principale_ISEE_Prospetto}) e le sue tabelle delle monete
+ * ({@link Principale_ISEE#Monete}): bozza del
  * manifest, PDF ed Excel, archiviazione nella famiglia {@link Dichiarazioni.Famiglia#ISEE}. I rapporti nascono da
  * {@link Calcoli_ISEE} con le fonti iniettate, il database è temporaneo (alias e opzioni).
  */
@@ -181,10 +181,10 @@ class Principale_ISEE_ProspettoTest {
         return null;
     }
 
-    // --- schede del dettaglio -------------------------------------------------------
+    // --- monete nel prospetto -------------------------------------------------------
 
     @Test
-    void schedaMonete_unaRigaPerMonetaEIlTotaleDelRapporto_eIlDettaglioNonLeRipete() {
+    void moneteDelProspetto_unaRigaPerMonetaEIlTotaleDelRapporto() {
         Calcoli_ISEE.Risultato ris = dueGruppi();
         Calcoli_ISEE.Rapporto binance = delTipo(ris, "Binance", "99");
 
@@ -199,16 +199,11 @@ class Principale_ISEE_ProspettoTest {
         assertEquals("150.000,60", monete.get(2)[2]);
         assertEquals("incompleto", monete.get(2)[3]);
 
-        for (Object[] riga : Principale_ISEE.Dettaglio(binance)) {
-            assertFalse(riga[0].toString().startsWith("Moneta "), "le monete stanno nella loro scheda");
-            assertNotEquals("Avviso", riga[0], "gli avvisi stanno nella loro scheda");
-        }
-        assertEquals(binance.note.size(), Principale_ISEE.Avvisi(binance).size());
         assertFalse(binance.note.isEmpty(), "senza periodo FIAT e senza identificativo ci sono avvisi");
     }
 
     @Test
-    void schedaMonete_ilContoCorrenteHaUnaRigaCheDicePerche() {
+    void moneteDelProspetto_ilContoCorrenteHaUnaRigaCheDicePerche() {
         Calcoli_ISEE.Rapporto conto = delTipo(dueGruppi(), "Crypto.com", "01");
         List<Object[]> monete = Principale_ISEE.Monete(conto);
         assertEquals(1, monete.size());
@@ -399,11 +394,11 @@ class Principale_ISEE_ProspettoTest {
         assertEquals(Dichiarazioni.Famiglia.ISEE, letta.Fam);
         assertEquals(bozza.Impronta(), letta.Impronta());
 
-        List<Object[]> elenco = Principale_Dichiarazioni.RigheElenco(List.of(letta));
-        assertEquals("DSU", elenco.get(0)[1]);
-        assertEquals("153101", elenco.get(0)[4]);
-        assertEquals("", elenco.get(0)[5], "la DSU non ha un'imposta");
-        assertEquals("DSU 2027 (patrimonio al 31/12/2025)", Principale_Dichiarazioni.RigheDettaglio(letta).get(0)[1]);
+        assertEquals("DSU 2027", Principale_ArchivioVista.Nome(letta));
+        assertEquals("Patrimonio 153.101,00 €", Principale_ArchivioVista.InBreve(letta));
+        assertTrue(Principale_ArchivioVista.Storia(letta).startsWith("Patrimonio al 31/12/2025\n"), Principale_ArchivioVista.Storia(letta));
+        assertEquals(letta.Righi.size(), Principale_ArchivioVista.RighiDSU(letta).size());
+        assertFalse(Principale_ArchivioVista.RighiDSU(letta).get(0)[5].toString().isEmpty(), "il valore al 31/12 sta nella sua colonna");
     }
 
     @Test

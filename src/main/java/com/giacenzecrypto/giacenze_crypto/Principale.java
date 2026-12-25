@@ -174,17 +174,6 @@ private static final long serialVersionUID = 3L;
     private String FiltriMovimenti_DataIniziale_Precedente = null;
     private String FiltriMovimenti_DataFinale_Precedente = null;
 
-    //Aspetto "a riposo" del pulsante Filtri e della label del conteggio righe, letto una volta subito
-    //dopo initComponents() e ripristinato quando non ci sono filtri attivi (vedi
-    //FiltriMovimenti_AggiornaIndicatori). Senza salvarlo, il primo passaggio allo stato evidenziato
-    //renderebbe irreversibile l'aspetto neutro.
-    private java.awt.Font  filtriFontDefault;
-    private java.awt.Color filtriBgDefault;
-    private java.awt.Color filtriFgDefault;
-    private java.awt.Font  righeLabelFontDefault;
-    private java.awt.Color righeLabelBgDefault;
-    private java.awt.Color righeLabelFgDefault;
-    private javax.swing.border.Border righeLabelBorderDefault;
 
     /**
      * Elenchi dei wallet e dei token su cui si puo' filtrare.
@@ -208,14 +197,6 @@ private static final long serialVersionUID = 3L;
      */
     private volatile java.util.List<Principale_FiltriMovimenti.MovimentoFiltrabile> FiltriMovimenti_Movimenti = new ArrayList<>();
     static public boolean GestioneTokenScamDaAggiornare=true;
-    /**
-     * Segnala che il tab "Gestione Documentale" mostra dati vecchi e va riletto quando torna visibile.
-     * <p>Si alza sia da {@link #AccendiLabelRicalcolo()}, perché il conteggio dei movimenti agganciati a
-     * ogni documento si ricava da {@code MappaCryptoWallet}, sia alla chiusura del dialogo
-     * {@link GUI_DocumentiFonte}, che è una <b>seconda istanza</b> dello stesso pannello e può aver
-     * eliminato dei documenti mentre il tab li mostrava ancora.
-     */
-    static public boolean GestioneDocumentaleDaAggiornare=true;
     static public boolean TransazioniCrypto_DaSalvare=false;//implementata per uso futuro attualmente non ancora utilizzata
     
     
@@ -450,16 +431,6 @@ private static final long serialVersionUID = 3L;
         SplashAvvio.fase(SplashAvvio.Fase.INTERFACCIA);
         initComponents();
         RW_AggiungiAnni();
-        //Il riquadro della plusvalenza si clicca: apre il dialogo con le plusvalenze divise per aliquota (26% e 33%)
-        //e le somme di vendite e costi di ciascun gruppo. Dopo initComponents, quindi non lo tocca il generatore.
-        TransazioniCrypto_Text_Plusvalenza.setToolTipText("Clicca per vedere le plusvalenze divise per aliquota (26% e 33%)");
-        TransazioniCrypto_Text_Plusvalenza.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        TransazioniCrypto_Text_Plusvalenza.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                TransazioniCrypto_ApriDettaglioAliquote();
-            }
-        });
         //Le ApiKey delle Opzioni a pallini, in chiaro solo con l'occhio dentro la casella
         CampiSegreti.AggiungiOcchio(Opzioni_ApiKey_Helius_TextField, Opzioni_ApiKey_Etherscan_TextField,
                 Opzioni_ApiKey_Coingecko_TextField, Opzioni_ApiKey_Moralis_TextField, Opzioni_ApiKey_Cronos_TextField,
@@ -474,23 +445,6 @@ private static final long serialVersionUID = 3L;
         //e si memorizzerebbe null, cioè si perderebbe il suggerimento anche quando gli errori ci sono.
         SuggerimentoErrori = Bottone_Errori.getToolTipText();
         Bottone_Errori.setToolTipText(null);
-        //Stesso motivo del blocco qui sopra: l'aspetto "a riposo" del pulsante Filtri e della label del
-        //conteggio righe va letto ADESSO, prima che un caricamento possa averlo alterato, altrimenti
-        //FiltriMovimenti_AggiornaIndicatori memorizzerebbe lo stato evidenziato come se fosse il neutro.
-        filtriFontDefault  = TransazioniCrypto_Bottone_Filtri.getFont();
-        filtriBgDefault    = TransazioniCrypto_Bottone_Filtri.getBackground();
-        filtriFgDefault    = TransazioniCrypto_Bottone_Filtri.getForeground();
-        righeLabelFontDefault = TransazioniCrypto_RigheTabella_Label.getFont();
-        righeLabelBgDefault   = TransazioniCrypto_RigheTabella_Label.getBackground();
-        righeLabelFgDefault   = TransazioniCrypto_RigheTabella_Label.getForeground();
-        righeLabelBorderDefault = TransazioniCrypto_RigheTabella_Label.getBorder();
-        //La label del conteggio righe fa anche da "banda filtri attivi": quando è evidenziata (opaca)
-        //un clic azzera tutti i filtri, come il pulsante omonimo.
-        TransazioniCrypto_RigheTabella_Label.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (TransazioniCrypto_RigheTabella_Label.isOpaque()) FiltriMovimenti_AzzeraTutti();
-            }
-        });
         // Tabelle con filtri: header completo applicato subito, Tabelle_FiltroColonne non lo rieseguirà
         Tabelle.Tabelle_InizializzaHeader(TransazioniCryptoTabella);
         //Blocco (23) e Timestamp (29) sono numeri ma non si sommano. Le quantità (10, 13) si sommano solo se le righe
@@ -502,10 +456,75 @@ private static final long serialVersionUID = 3L;
         //gestori restano quelli di prima. La scelta salvata dell'utente si sovrappone in AggiornaSpunte()
         Tabelle.Tabelle_InizializzaHeader(DepositiPrelievi_Tabella);
         LayoutColonneMovimenti.applica(DepositiPrelievi_Tabella, null, LayoutColonneMovimenti.PROFILO_DEPOSITI_PRELIEVI);
-        Tabelle.Tabelle_InizializzaHeader(SaldiNegativi_TabellaDettaglioMovimenti);
-        //Qta Residua (7) e le tre Rimanenze (10-12) sono saldi progressivi dopo ogni movimento: sommarli non ha senso
-        SaldiNegativi_TabellaDettaglioMovimenti.putClientProperty("ColonneSenzaSomma", java.util.Set.of(7, 10, 11, 12));
-        SaldiNegativi_CostruisciPannelloPool();
+        //Analisi Crypto, scheda "Verifica Saldi Negativi" (scritta a mano, 24/12/2026): l'elenco glielo porta ogni aggiornamento delle
+        //tabelle secondarie, con i saldi già calcolati fuori dall'EDT
+        SaldiNegativi_Pannello = new GUI_SaldiNegativi_Pannello(new GUI_SaldiNegativi_Pannello.Azioni() {
+            @Override
+            public void ModificaMovimento(String ID, Component da) {
+                Funzione_ModificaMovimento(ID, da);
+            }
+
+            @Override
+            public void MovimentiCambiati() {
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent evento, int colonnaID) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, evento, colonnaID);
+            }
+        });
+        SaldiNegativi.add(SaldiNegativi_Pannello, java.awt.BorderLayout.CENTER);
+        //Analisi Crypto, scheda "Situazione Import Crypto" (scritta a mano, 25/12/2026): come la precedente. Le finestre di importazione sono
+        //quelle di Transazioni Crypto, aperte già sull'exchange o sul wallet scelto
+        SituazioneImport_Pannello = new GUI_SituazioneImport_Pannello(new GUI_SituazioneImport_Pannello.Azioni() {
+            @Override
+            public void CaricaCsv(String exchange) {
+                Importazioni_Gestione gest = new Importazioni_Gestione();
+                gest.ProponiFornitore(exchange);
+                SituazioneImport_Apri(gest);
+            }
+
+            @Override
+            public void ExchangeApi(String exchange) {
+                GUI_ExchangeAPI gui = new GUI_ExchangeAPI();
+                gui.setTitle("Gestione API Exchange");
+                gui.ProponiExchange(exchange);
+                SituazioneImport_Apri(gui);
+            }
+
+            @Override
+            public void Portafogli(String wallet) {
+                GUI_GestioneWallets gui = new GUI_GestioneWallets();
+                gui.setTitle("Gestione Portafogli");
+                gui.ProponiWallet(wallet);
+                SituazioneImport_Apri(gui);
+            }
+
+            @Override
+            public void NuovoMovimento(String wallet) {
+                GUI_ModificaMovimento gui = new GUI_ModificaMovimento();
+                gui.ProponiWallet(wallet);
+                SituazioneImport_Apri(gui);
+            }
+
+            @Override
+            public void ApriMovimenti(String wallet, java.time.LocalDate dal, java.time.LocalDate al) {
+                Funzioni_ApriTransazioni(wallet, Principale_FiltriMovimenti.DOC_TUTTI, dal, al);
+            }
+
+            @Override
+            public void GestioneDocumentale() {
+                SchedeAdattabili.Seleziona(AnalisiCrypto, GestioneDocumentale);
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent evento, int colonnaID) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, evento, colonnaID);
+            }
+        });
+        SituazioneImport.add(SituazioneImport_Pannello, java.awt.BorderLayout.CENTER);
         Tabelle.Tabelle_InizializzaHeader(RW_Tabella_Dettagli);
         //L'anno (0) e' un numero ma non si somma. Le quantità (3 e 8) si sommano solo se le righe visibili hanno la stessa
         //moneta (2 e 7): il quadro mescola token diversi, una somma di LINK e BTC non e' una quantità
@@ -568,7 +587,31 @@ private static final long serialVersionUID = 3L;
         AnalisiCrypto.insertTab("Fallimenti piattaforme", null, AnalisiCrypto_Fallimenti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, GiacenzeaData) + 1);
         //Analisi Crypto, scheda "Prestiti" (scritta a mano): prestiti, chiusure e problemi ricavati dai movimenti (05/12/2026)
-        AnalisiCrypto_Prestiti_Pannello = new GUI_Prestiti_Pannello(this::Funzioni_AggiornaTutto);
+        AnalisiCrypto_Prestiti_Pannello = new GUI_Prestiti_Pannello(new GUI_Prestiti_Pannello.Azioni() {
+            @Override
+            public void Dettaglio(String id) {
+                if (MappaCryptoWallet.get(id) != null) Funzione_ApriDettaglioMovimento(id, Principale.this, false);
+            }
+
+            @Override
+            public void ApriMovimenti(String wallet, String sottoWallet, String moneta, java.time.LocalDate dal, java.time.LocalDate al) {
+                Funzioni_ApriTransazioni(new Principale_FiltriMovimenti.FiltriMovimenti(wallet, sottoWallet, moneta, Principale_FiltriMovimenti.DOC_TUTTI, 0, 0,
+                        false, false, false, false), dal, al);
+            }
+
+            @Override
+            public void Classificazione() {
+                SchedeAdattabili.Seleziona(AnalisiCrypto, DepositiPrelievi);
+                DepositiPrelievi.requestFocus();
+            }
+
+            @Override
+            public void MovimentiCambiati() {
+                //Il flag si spegne subito dopo, altrimenti la ripresa del fuoco lasciata dalla finestra di chiusura rifarebbe lo stesso lavoro
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+            }
+        });
         AnalisiCrypto.insertTab("Prestiti", null, AnalisiCrypto_Prestiti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Fallimenti_Pannello) + 1);
         //Analisi Crypto, scheda "Pool di liquidità" (scritta a mano, informativa): posizioni, operazioni e risultati ricavati dai movimenti (12/12/2026)
@@ -581,8 +624,8 @@ private static final long serialVersionUID = 3L;
         Dichiarazioni_Giustificativi_Pannello = new GUI_Giustificativi_Pannello(() -> {
             TransazioniCrypto_DaSalvare = true;
             TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
-            GestioneDocumentaleDaAggiornare = true;
         });
+        Dichiarazioni_Giustificativi_Pannello.AggiungiSalvataggio(TransazioniCrypto_Bottone_Salva);
         Dichiarazioni_TabbedPane.insertTab("Giustificativi acquisti", null, Dichiarazioni_Giustificativi_Pannello, null,
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, ArchivioDichiarazioni) + 1);
         //Dichiarazioni, scheda "Versamenti" (scritta a mano, informativa): i righi del modello F24 delle imposte sulle cripto-attività, i
@@ -679,8 +722,6 @@ private static final long serialVersionUID = 3L;
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TransazioniCrypto_Tabella_Dettagli);
         FiltriMovimenti_InizializzaSchedaFiltriEDettaglio();
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(DepositiPrelievi_TabellaCorrelati);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(SaldiNegativi_TabPrincipale);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(SituazioneImport_Tabella1);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(RW_Tabella);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(RW_Tabella_DettaglioMovimenti);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(RT_Tabella_Principale);
@@ -795,6 +836,7 @@ private static final long serialVersionUID = 3L;
         DepositiPrelievi_CostruisciMaschera();
         RT_CostruisciMaschera();
         RW_CostruisciMaschera();
+        Transazioni_CostruisciMaschera();
         //Gruppo, wallet e sotto-wallet si influenzano a vicenda (la regola e i listener sono in SelettoriWallet,
         //la stessa classe della finestra Filtri dei movimenti). Ogni cambio lascia la tabella com'era e lo segnala.
         GiacenzeaData_Selettori = new SelettoriWallet(GiacenzeaData_Gruppo_ComboBox, GiacenzeaData_Wallet_ComboBox,
@@ -1037,19 +1079,7 @@ private static final long serialVersionUID = 3L;
         DepositiPrelievi_Bottone_Colonne = new javax.swing.JButton();
         DepositiPrelievi_Bottone_ScamAuto = new javax.swing.JButton();
         SaldiNegativi = new javax.swing.JPanel();
-        jScrollPane15 = new javax.swing.JScrollPane();
-        SaldiNegativi_TabPrincipale = new javax.swing.JTable();
-        SaldiNegativi_LabelSpiegazioni = new javax.swing.JLabel();
-        SaldiNegativi_CheckBox_NascondiScam = new javax.swing.JCheckBox();
-        SaldiNegativi_ScrollPaneDettaglioMovimenti = new javax.swing.JScrollPane();
-        SaldiNegativi_TabellaDettaglioMovimenti = new javax.swing.JTable();
-        SaldiNegativi_Dettaglio_Label = new javax.swing.JLabel();
-        SaldiNegativi_Bottone_RettificaQta = new javax.swing.JButton();
-        SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative = new javax.swing.JCheckBox();
-        SaldiNegativi_PannelloPool = new javax.swing.JPanel();
         SituazioneImport = new javax.swing.JPanel();
-        jScrollPane3 = new javax.swing.JScrollPane();
-        SituazioneImport_Tabella1 = new javax.swing.JTable();
         GiacenzeaData = new javax.swing.JPanel();
         GiacenzeaData_Gruppo_Label = new javax.swing.JLabel();
         GiacenzeaData_Gruppo_ComboBox = new javax.swing.JComboBox<>();
@@ -1749,14 +1779,14 @@ private static final long serialVersionUID = 3L;
 
             },
             new String [] {
-                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>", "<html><center>Corrispettivo<br>fiscale</html>"
+                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>", "<html><center>Corrispettivo<br>fiscale</html>", "Da sistemare"
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
+                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
             };
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -2761,184 +2791,7 @@ private static final long serialVersionUID = 3L;
 
         AnalisiCrypto.addTab("Classificazione Depositi/Prelievi", DepositiPrelievi);
 
-        SaldiNegativi_TabPrincipale.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Exchange/Wallet", "Dettaglio Wallet", "Moneta"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        SaldiNegativi_TabPrincipale.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                SaldiNegativi_TabPrincipaleMouseClicked(evt);
-            }
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                SaldiNegativi_TabPrincipaleMouseReleased(evt);
-            }
-        });
-        SaldiNegativi_TabPrincipale.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                SaldiNegativi_TabPrincipaleKeyReleased(evt);
-            }
-        });
-        jScrollPane15.setViewportView(SaldiNegativi_TabPrincipale);
-        Tabelle.ColoraTabellaSemplice(SaldiNegativi_TabPrincipale);
-
-        SaldiNegativi_LabelSpiegazioni.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-        SaldiNegativi_LabelSpiegazioni.setText("<html>\nIn questa sezione vengono elencati tutti i token che, anche una sola volta nell’intero storico di un singolo wallet, hanno registrato un <b>Saldo Negativo</b>.<br><br>\nSelezionando una riga nella tabella, sarà possibile visualizzare nel dettaglio le transazioni corrispondenti e i saldi associati, così da poter analizzare e, se necessario, correggere la posizione.\n</html>");
-
-        SaldiNegativi_CheckBox_NascondiScam.setSelected(true);
-        SaldiNegativi_CheckBox_NascondiScam.setText("Nascondi Token Scam");
-        SaldiNegativi_CheckBox_NascondiScam.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                SaldiNegativi_CheckBox_NascondiScamActionPerformed(evt);
-            }
-        });
-
-        SaldiNegativi_TabellaDettaglioMovimenti.setFont(new java.awt.Font("Noto Sans", 0, 12)); // NOI18N
-        SaldiNegativi_TabellaDettaglioMovimenti.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Data", "Wallet", "Moneta", "Address Moneta", "Tipo Movimento", "Quantita'", "Valore in Euro", "Qta Residua", "ID", "SaldiNegativiPrecedenti", "Rimanenze Wallet", "Rimanenze Gruppo", "Rimanenze Totali"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        SaldiNegativi_TabellaDettaglioMovimenti.setName("SaldiNegativi_Movimenti"); // NOI18N
-        SaldiNegativi_TabellaDettaglioMovimenti.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                SaldiNegativi_TabellaDettaglioMovimentiMouseReleased(evt);
-            }
-        });
-        SaldiNegativi_TabellaDettaglioMovimenti.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                SaldiNegativi_TabellaDettaglioMovimentiKeyReleased(evt);
-            }
-        });
-        SaldiNegativi_ScrollPaneDettaglioMovimenti.setViewportView(SaldiNegativi_TabellaDettaglioMovimenti);
-        if (SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumnCount() > 0) {
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(0).setMinWidth(130);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(0).setPreferredWidth(130);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(0).setMaxWidth(130);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(2).setPreferredWidth(50);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(3).setMinWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(3).setPreferredWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(3).setMaxWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(6).setMinWidth(100);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(6).setPreferredWidth(100);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(6).setMaxWidth(100);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(8).setMinWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(8).setPreferredWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(8).setMaxWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(9).setMinWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(9).setPreferredWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(9).setMaxWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(10).setMinWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(10).setPreferredWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(10).setMaxWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(11).setMinWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(11).setPreferredWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(11).setMaxWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(12).setMinWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(12).setPreferredWidth(0);
-            SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getColumn(12).setMaxWidth(0);
-        }
-        SaldiNegativi_TabellaDettaglioMovimenti.getTableHeader().setPreferredSize(new Dimension(SaldiNegativi_TabellaDettaglioMovimenti.getColumnModel().getTotalColumnWidth(), 42));
-        Tabelle.ColoraRigheTabella1GiacenzeaData(SaldiNegativi_TabellaDettaglioMovimenti);
-
-        SaldiNegativi_Dettaglio_Label.setText("Tabella dettaglio movimenti :");
-
-        SaldiNegativi_Bottone_RettificaQta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Numeri.png"))); // NOI18N
-        SaldiNegativi_Bottone_RettificaQta.setText("Sistema Qta Residua");
-        SaldiNegativi_Bottone_RettificaQta.setEnabled(false);
-        SaldiNegativi_Bottone_RettificaQta.setMaximumSize(new java.awt.Dimension(137, 27));
-        SaldiNegativi_Bottone_RettificaQta.setMinimumSize(new java.awt.Dimension(137, 27));
-        SaldiNegativi_Bottone_RettificaQta.setPreferredSize(new java.awt.Dimension(137, 27));
-        SaldiNegativi_Bottone_RettificaQta.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                SaldiNegativi_Bottone_RettificaQtaMouseReleased(evt);
-            }
-        });
-        SaldiNegativi_Bottone_RettificaQta.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                SaldiNegativi_Bottone_RettificaQtaActionPerformed(evt);
-            }
-        });
-
-        SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative.setText("Mostra solo Qta residue negative");
-        SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                SaldiNegativi_CheckBox_DettaglioFiltraQtaNegativeActionPerformed(evt);
-            }
-        });
-
-        SaldiNegativi_PannelloPool.setLayout(new java.awt.BorderLayout());
-
-        javax.swing.GroupLayout SaldiNegativiLayout = new javax.swing.GroupLayout(SaldiNegativi);
-        SaldiNegativi.setLayout(SaldiNegativiLayout);
-        SaldiNegativiLayout.setHorizontalGroup(
-            SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(SaldiNegativiLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(SaldiNegativi_LabelSpiegazioni, javax.swing.GroupLayout.DEFAULT_SIZE, 1389, Short.MAX_VALUE)
-                    .addComponent(jScrollPane15)
-                    .addComponent(SaldiNegativi_ScrollPaneDettaglioMovimenti)
-                    .addGroup(SaldiNegativiLayout.createSequentialGroup()
-                        .addGroup(SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(SaldiNegativiLayout.createSequentialGroup()
-                                .addComponent(SaldiNegativi_CheckBox_NascondiScam, javax.swing.GroupLayout.PREFERRED_SIZE, 176, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(0, 0, Short.MAX_VALUE))
-                            .addGroup(SaldiNegativiLayout.createSequentialGroup()
-                                .addComponent(SaldiNegativi_Dettaglio_Label, javax.swing.GroupLayout.PREFERRED_SIZE, 163, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative, javax.swing.GroupLayout.PREFERRED_SIZE, 213, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addContainerGap())))
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, SaldiNegativiLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(SaldiNegativi_PannelloPool, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(SaldiNegativi_Bottone_RettificaQta, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap())
-        );
-        SaldiNegativiLayout.setVerticalGroup(
-            SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(SaldiNegativiLayout.createSequentialGroup()
-                .addComponent(SaldiNegativi_LabelSpiegazioni, javax.swing.GroupLayout.PREFERRED_SIZE, 71, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane15, javax.swing.GroupLayout.PREFERRED_SIZE, 183, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(SaldiNegativi_CheckBox_NascondiScam)
-                .addGap(13, 13, 13)
-                .addGroup(SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(SaldiNegativi_Dettaglio_Label)
-                    .addComponent(SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(SaldiNegativi_ScrollPaneDettaglioMovimenti, javax.swing.GroupLayout.DEFAULT_SIZE, 496, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(SaldiNegativiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(SaldiNegativi_PannelloPool, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(SaldiNegativi_Bottone_RettificaQta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap())
-        );
-
+        SaldiNegativi.setLayout(new java.awt.BorderLayout());
         AnalisiCrypto.addTab("Verifica Saldi Negativi", SaldiNegativi);
 
         SituazioneImport.addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -2946,57 +2799,7 @@ private static final long serialVersionUID = 3L;
                 SituazioneImportComponentShown(evt);
             }
         });
-
-        SituazioneImport_Tabella1.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Exchange / Wallet", "Data Primo Movimento", "Data Ultimo Movimento", "Numero Movimenti"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        SituazioneImport_Tabella1.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                SituazioneImport_Tabella1MouseReleased(evt);
-            }
-        });
-        jScrollPane3.setViewportView(SituazioneImport_Tabella1);
-        if (SituazioneImport_Tabella1.getColumnModel().getColumnCount() > 0) {
-            SituazioneImport_Tabella1.getColumnModel().getColumn(1).setPreferredWidth(180);
-            SituazioneImport_Tabella1.getColumnModel().getColumn(1).setMaxWidth(180);
-            SituazioneImport_Tabella1.getColumnModel().getColumn(2).setPreferredWidth(180);
-            SituazioneImport_Tabella1.getColumnModel().getColumn(2).setMaxWidth(180);
-            SituazioneImport_Tabella1.getColumnModel().getColumn(3).setPreferredWidth(150);
-            SituazioneImport_Tabella1.getColumnModel().getColumn(3).setMaxWidth(150);
-        }
-        SituazioneImport_Tabella1.getTableHeader().setPreferredSize(new Dimension(SituazioneImport_Tabella1.getColumnModel().getTotalColumnWidth(), 48));
-
-        javax.swing.GroupLayout SituazioneImportLayout = new javax.swing.GroupLayout(SituazioneImport);
-        SituazioneImport.setLayout(SituazioneImportLayout);
-        SituazioneImportLayout.setHorizontalGroup(
-            SituazioneImportLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(SituazioneImportLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jScrollPane3, javax.swing.GroupLayout.DEFAULT_SIZE, 1389, Short.MAX_VALUE))
-        );
-        SituazioneImportLayout.setVerticalGroup(
-            SituazioneImportLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, SituazioneImportLayout.createSequentialGroup()
-                .addComponent(jScrollPane3, javax.swing.GroupLayout.DEFAULT_SIZE, 858, Short.MAX_VALUE)
-                .addContainerGap())
-        );
-
+        SituazioneImport.setLayout(new java.awt.BorderLayout());
         AnalisiCrypto.addTab("Situazione Import Crypto", SituazioneImport);
 
         GiacenzeaData.addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -3244,7 +3047,7 @@ private static final long serialVersionUID = 3L;
         });
 
         GiacenzeaData_Bottone_RettificaQta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Numeri.png"))); // NOI18N
-        GiacenzeaData_Bottone_RettificaQta.setText("Sistema Qta Residua");
+        GiacenzeaData_Bottone_RettificaQta.setText("Correggi la giacenza");
         GiacenzeaData_Bottone_RettificaQta.setEnabled(false);
         GiacenzeaData_Bottone_RettificaQta.setMaximumSize(new java.awt.Dimension(137, 27));
         GiacenzeaData_Bottone_RettificaQta.setMinimumSize(new java.awt.Dimension(137, 27));
@@ -4642,7 +4445,7 @@ private static final long serialVersionUID = 3L;
 
         RW_Label_Definitiva.setFont(new java.awt.Font("Noto Sans", 1, 13)); // NOI18N
         RW_Label_Definitiva.setForeground(Tabelle.rosso);
-        RW_Label_Definitiva.setText("Valori diversi dalla dichiarazione definitiva");
+        RW_Label_Definitiva.setText("Valori diversi dalla dichiarazione presentata");
         RW_Label_Definitiva.setToolTipText("Clic per aprire l'archivio delle dichiarazioni");
         RW_Label_Definitiva.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -5092,7 +4895,7 @@ private static final long serialVersionUID = 3L;
 
         RT_Label_Definitiva.setFont(new java.awt.Font("Noto Sans", 1, 13)); // NOI18N
         RT_Label_Definitiva.setForeground(Tabelle.rosso);
-        RT_Label_Definitiva.setText("Valori diversi dalla dichiarazione definitiva");
+        RT_Label_Definitiva.setText("Valori diversi dalla dichiarazione presentata");
         RT_Label_Definitiva.setToolTipText("Clic per aprire l'archivio delle dichiarazioni");
         RT_Label_Definitiva.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -5495,7 +5298,7 @@ private static final long serialVersionUID = 3L;
 
         Opzioni_Bottone_DocumentiFonte.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Documento.png"))); // NOI18N
         Opzioni_Bottone_DocumentiFonte.setText("Gestione dei documenti di origine dei movimenti");
-        Opzioni_Bottone_DocumentiFonte.setToolTipText("Elenca i file da cui i movimenti sono stati importati: movimenti agganciati, wallet, periodo, apertura di una copia, esportazione ed eliminazione");
+        Opzioni_Bottone_DocumentiFonte.setToolTipText("Apre la scheda Gestione Documentale di Analisi Crypto");
         Opzioni_Bottone_DocumentiFonte.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 Opzioni_Bottone_DocumentiFonteActionPerformed(evt);
@@ -7509,7 +7312,7 @@ private void SettaIcone(){
             final int versioneCorrente = versioneTabelleSecondarie.incrementAndGet();
 
             //Copia della sola collezione: i riferimenti alle righe restano condivisi, ed è sicuro
-            //perché i tre calcoli leggono i campi 0,1,3,4,5,7,8,10,11,13,15,18,30 mentre il motore
+            //perché i tre calcoli leggono i campi 0,1,3,4,5,7,8,10,11,13,15,18,22,23,30,41 mentre il motore
             //delle plusvalenze scrive esclusivamente 16,17,19,33,38. Serve invece a evitare la
             //ConcurrentModificationException che si avrebbe iterando la mappa viva da un altro thread.
             final List<String[]> movimenti = new ArrayList<>(MappaCryptoWallet.values());
@@ -7522,7 +7325,10 @@ private void SettaIcone(){
                 long tempoOperazione = System.currentTimeMillis();
 
                 List<String> saldiNegativi = Funzioni.ControllaSaldiNegativi(movimenti);
-                Map<String, String[]> situazioneImport = SituazioneImport_Calcola(movimenti);
+                List<Principale_SaldiNegativi.Serie> serieNegative = Principale_SaldiNegativi.Calcola(movimenti, saldiNegativi,
+                        w -> DatabaseH2.Pers_GruppoWallet_Leggi(w, true));
+                List<Principale_SituazioneImport.Wallet> situazioneImport = Principale_SituazioneImport.Calcola(movimenti, DocumentiFonte.Elenco(),
+                        w -> DatabaseH2.Pers_GruppoWallet_Leggi(w, true), Calcoli_ISEE::aliasDi, Principale_GiacenzeaData_Microsaldi.Leggi());
                 List<String> daCategorizzare = new ArrayList<>();
                 Principale_DepositiPrelievi_Vista.Conteggi conteggiDP = new Principale_DepositiPrelievi_Vista.Conteggi();
                 List<String[]> righeDP = DepositiPrelievi_Calcola(movimenti, parDP, daCategorizzare, conteggiDP);
@@ -7539,14 +7345,14 @@ private void SettaIcone(){
                 //--- FASE 3: di nuovo sull'EDT, il solo riempimento delle tabelle ---
                 SwingUtilities.invokeLater(() -> {
                     if (versioneTabelleSecondarie.get() != versioneCorrente) return;
-                    SaldiNegativi_Applica(saldiNegativi);
+                    SaldiNegativi_Pannello.Mostra(serieNegative);
                     DepositiPrelievi_Applica(righeDP, daCategorizzare, conteggiDP);
-                    SituazioneImport_Applica(situazioneImport);
+                    SituazioneImport_Pannello.Mostra(situazioneImport);
                     //Il conteggio arriva solo adesso: il pulsante degli errori va riscritto qui,
                     //perché il ciclo di caricamento della tabella movimenti è già finito da un pezzo.
-                    //I token SCAM non si contano, a prescindere dalla spunta "Nascondi Token Scam":
+                    //I token SCAM non si contano, a prescindere da quello che la scheda mostra:
                     //un saldo negativo su un token già dichiarato SCAM non è un errore da correggere.
-                    //La spunta resta un filtro di sola vista della tabella, il contatore no.
+                    //Quello che la scheda nasconde (SCAM e arrotondamenti) è un filtro di sola vista, il contatore no.
                     NumErroriGiacenzeNegative = (int) saldiNegativi.stream()
                             .filter(s -> !Funzioni.isSCAM(s.split(";")[2]))
                             .count();
@@ -7590,130 +7396,6 @@ private void SettaIcone(){
         return p;
     }
 
-    /**
-     * L'avviso sotto il dettaglio dei saldi negativi quando uno è sul sotto-wallet di una pool interna ({@link PoolInterne}): per una
-     * pool la rettifica di <i>Sistema Qta Residua</i> non descrive quello che è successo, il ripiego guidato ({@link GUI_RipiegoPool})
-     * sì. Si mostra da {@link #SaldiNegativi_Applica}, nascosto finché non serve.
-     */
-    private void SaldiNegativi_CostruisciPannelloPool() {
-        javax.swing.JTextArea Testo = GUI_Dashboard.TestoACapo("Alcune giacenze negative sono sul sotto-wallet di una pool interna dell'exchange (come il Liquid Swap di Binance).\n"
-                + "Per queste Sistema Qta Residua aggiunge una rettifica di giacenza, che non corrisponde a quello che la pool ha fatto.\n"
-                + "Scambi delle pool mostra i ritiri senza scambio, propone quelli che si possono ricostruire e li registra solo dopo la conferma.");
-        Testo.setFont(Testo.getFont().deriveFont(Font.BOLD));
-        javax.swing.JButton Bottone = new javax.swing.JButton("Scambi delle pool");
-        Icone.Imposta(Bottone, "Cerca");
-        Bottone.addActionListener(e -> {
-            if (GUI_RipiegoPool.Apri(this)) {
-                Funzioni_AggiornaTutto();
-                TabellaCryptodaAggiornare = false;
-            }
-        });
-        javax.swing.JPanel Destra = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
-        Destra.setOpaque(false);
-        Destra.add(Bottone);
-        SaldiNegativi_PannelloPool.add(Testo, java.awt.BorderLayout.CENTER);
-        SaldiNegativi_PannelloPool.add(Destra, java.awt.BorderLayout.EAST);
-        SaldiNegativi_PannelloPool.setVisible(false);
-    }
-
-    private void SaldiNegativi_CompilaTabellaPrincipale(){
-        //Percorso sincrono, usato dai chiamanti diretti: calcola e applica in un colpo solo.
-        //Il percorso asincrono (Funzione_CaricaTabelleSecondarieInBackgroud) chiama invece
-        //Funzioni.ControllaSaldiNegativi fuori dall'EDT e poi solo SaldiNegativi_Applica.
-        SaldiNegativi_Applica(Funzioni.ControllaSaldiNegativi());
-    }
-
-    /**
-     * Riempie le tabelle dei saldi negativi con il risultato già calcolato, ripristinando la
-     * selezione precedente. Tocca solo Swing: <b>va eseguita sull'EDT</b>.
-     * @param SaldiNegativit righe {@code exchange;wallet;token} da mostrare
-     */
-    private void SaldiNegativi_Applica(List<String> SaldiNegativit){
-
-
-          //  System.out.println("Ricalcolo Saldi Negativi");
-        //Il bottone  dei saldi le metto a false
-        //Verrà rimesso a true solo se ci sono righe selezionate
-
-
-        SaldiNegativi_Bottone_RettificaQta.setEnabled(false);
-        
-        //Se c'è una riga selezionata sulla tabella la salvo in modo da poter ripristinare la posizione una volta ricaricata
-        //Recupero i dati del Wallet Selezionato prima di cancellare tutto per ripristinare poi la selezione
-        int rigaSelTabPrincipale=SaldiNegativi_TabPrincipale.getSelectedRow();
-        String WalletToken="";      
-        if (rigaSelTabPrincipale!=-1){
-            WalletToken=SaldiNegativi_TabPrincipale.getValueAt(rigaSelTabPrincipale, 0).toString()+SaldiNegativi_TabPrincipale.getValueAt(rigaSelTabPrincipale, 1).toString()+SaldiNegativi_TabPrincipale.getValueAt(rigaSelTabPrincipale, 2).toString();
-        }
-       /* JScrollPane scrollPane1 = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, SaldiNegativi_TabPrincipale);
-        int scrollValuePrincipale = (scrollPane1 != null) ? scrollPane1.getVerticalScrollBar().getValue() : 0;*/
-        
-        //Recupero i dati del Wallet Selezionato prima di cancellare tutto per ripristinare poi la selezione
-        int rigaSelTabMov=SaldiNegativi_TabellaDettaglioMovimenti.getSelectedRow();
-        String MovSelezionato="";        
-        if (rigaSelTabMov!=-1){
-            MovSelezionato=SaldiNegativi_TabellaDettaglioMovimenti.getValueAt(rigaSelTabMov, 8).toString();
-        }
-        //Salvo posizione scrollbar
-      /*  JScrollPane scrollPaneMovimenti = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, SaldiNegativi_TabellaDettaglioMovimenti);
-        int scrollValueMovimenti = (scrollPaneMovimenti != null) ? scrollPaneMovimenti.getVerticalScrollBar().getValue() : 0;*/
-        
-        DepositiPrelieviDaCategorizzare = new ArrayList<>();
-        DefaultTableModel ModelloPrincipale = (DefaultTableModel) this.SaldiNegativi_TabPrincipale.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModelloPrincipale);
-        
-        DefaultTableModel ModelloMovimenti = (DefaultTableModel) this.SaldiNegativi_TabellaDettaglioMovimenti.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModelloMovimenti);
-        
-        
-        
-        //I saldi sono già stati calcolati dal chiamante (eventualmente fuori dall'EDT)
-        boolean NascondiScam=SaldiNegativi_CheckBox_NascondiScam.isSelected();
-        boolean SuPool=false;
-        for (String v : SaldiNegativit) {
-            String riga[]=v.split(";");
-            if (!NascondiScam||!Funzioni.isSCAM(riga[2])){
-                ModelloPrincipale.addRow(riga);
-                if (!SuPool && riga.length > 1 && PoolInterne.IsSottoWalletPool(riga[0], riga[1])) SuPool=true;
-            }
-        }
-        SaldiNegativi_PannelloPool.setVisible(SuPool);
-        
-        
-        //SEZIONE RIPRISTINO SELEZIONI SU TABELLE
-        //Ripristino la selezione sulla tabella principale se ancora valida (controllo anche se i valori corrispondono altrimenti non seleziono nulla)
-        if (rigaSelTabPrincipale!=-1){
-            //Cerco i valori esatti nella tabella
-            for(int i=0;i<SaldiNegativi_TabPrincipale.getRowCount();i++){
-                String temp=SaldiNegativi_TabPrincipale.getValueAt(i, 0).toString()+SaldiNegativi_TabPrincipale.getValueAt(i, 1).toString()+SaldiNegativi_TabPrincipale.getValueAt(i, 2).toString();
-                if (temp.equals(WalletToken)){
-                   // Tabelle.Funzioni_RipristinaSelezioneEPosizione(SaldiNegativi_TabPrincipale, i,scrollValuePrincipale);
-                    Tabelle.Funzioni_PosizionaTabellasuRiga(SaldiNegativi_TabPrincipale, i,false);
-                    SaldiNegativi_CompilaTabellaMovimenti();
-                    if (rigaSelTabMov!=-1){
-                        //Adesso cerco di ripristinare la selezione sulla tabella movimenti se ancora disponibile
-                        for(int k=0;k<SaldiNegativi_TabellaDettaglioMovimenti.getRowCount();k++){
-                            if (MovSelezionato.equals(SaldiNegativi_TabellaDettaglioMovimenti.getValueAt(k, 8).toString())){
-                                //Riseleziono la riga
-                                //System.out.println("Riga = "+k);
-                                //Tabelle.Funzioni_PosizionaTabellasuRiga(SaldiNegativi_TabellaDettaglioMovimenti, k,true);
-                                //Tabelle.Funzioni_RipristinaSelezioneEPosizione(SaldiNegativi_TabellaDettaglioMovimenti, k,scrollValueMovimenti);
-                                Tabelle.Funzioni_PosizionaTabellasuRiga(SaldiNegativi_TabellaDettaglioMovimenti, k,true);
-                                break;
-                            }
-                        }
-                    }
-                    break;
-                }
-                
-            }
-            
-        }
-        
-    }
-    
-    
-    
     private void AggiornaSpunte() throws ParseException{
         
    
@@ -8002,22 +7684,11 @@ private void SettaIcone(){
         //riparte comunque dal default e poi sovrappone le scelte salvate. Valore assente o di schema
         //diverso -> resta il default.
         try {
-            String jsonLayoutColonne = DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE);
-            LayoutColonneMovimenti layoutColonne = LayoutColonneMovimenti.fromJson(jsonLayoutColonne);
-            if (layoutColonne != null) {
-                //"PnL Derivati in Euro" (44) e' in vista di default: a chi ha gia' un layout salvato la si aggiunge una volta
-                //sola, subito dopo il PnL Crypto (19). Se poi la toglie, il segno resta e non torna
-                if (!"SI".equals(DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI))) {
-                    layoutColonne = layoutColonne.conColonna(44, 19);
-                    DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE, layoutColonne.toJson());
-                    DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI, "SI");
-                }
-                LayoutColonneMovimenti.applica(TransazioniCryptoTabella, layoutColonne);
-            } else if (!"SI".equals(DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI))) {
-                //Nessun layout salvato: si vede il default, che ha gia' la colonna 44. Il segno va scritto lo stesso, altrimenti chi la
-                //toglie e salva il suo primo layout la rivedrebbe una volta al riavvio successivo
-                DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI, "SI");
-            }
+            LayoutColonneMovimenti layoutColonne = LayoutColonneMovimenti.MovimentiSalvato(
+                    DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE),
+                    DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_PRECEDENTE),
+                    "SI".equals(DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI)));
+            if (layoutColonne != null) Transazioni_ApplicaColonne(layoutColonne);
         } catch (Exception eLayoutColonne) {
             System.out.println("AggiornaSpunte: layout colonne movimenti non applicato : " + eLayoutColonne.getMessage());
         }
@@ -8113,7 +7784,7 @@ private void SettaIcone(){
      * {@code personale.mv.db}. Chiamata una volta in costruzione, e da "Ripristina predefinito".
      */
     public void TransazioniCrypto_Funzioni_NascondiColonneTabellaCrypto(){
-        LayoutColonneMovimenti.applica(TransazioniCryptoTabella, null);
+        Transazioni_ApplicaColonne(null);
     }
 
 
@@ -9075,126 +8746,6 @@ private void SettaIcone(){
     }//GEN-LAST:event_CDC_CardWallet_Bottone_StampaRapportoActionPerformed
 
     
-    
-    private void SaldiNegativi_CompilaTabellaMovimenti(){
-            //Gestisco i bottoni
-       
-
-        //PULIZIA TABELLA
-        DefaultTableModel SaldiNegativi_ModelloTabella = (DefaultTableModel) this.SaldiNegativi_TabellaDettaglioMovimenti.getModel();
-        Tabelle.Funzioni_PulisciTabella(SaldiNegativi_ModelloTabella);
-        Tabelle.Tabelle_FiltroColonne(SaldiNegativi_TabellaDettaglioMovimenti,null,popup);
-        
-        //ANALISI E PROPOSTA
-        if (SaldiNegativi_TabPrincipale.getSelectedRow() >= 0) {
-            SaldiNegativi_Bottone_RettificaQta.setEnabled(true);
-            int rigaselezionata = Tabelle.Funzioni_getRigaSelezionata(SaldiNegativi_TabPrincipale);
-          //  int rigaselezionata = SaldiNegativi_TabPrincipale.getRowSorter().convertRowIndexToModel(SaldiNegativi_TabPrincipale.getSelectedRow());
-            String mon = SaldiNegativi_TabPrincipale.getModel().getValueAt(rigaselezionata, 2).toString();
-            String Wallet = SaldiNegativi_TabPrincipale.getModel().getValueAt(rigaselezionata, 0).toString();
-            String SottoWallet = SaldiNegativi_TabPrincipale.getModel().getValueAt(rigaselezionata, 1).toString();
-
-
-
-            //Adesso compilo i movimenti
-            BigDecimal TotaleQta = new BigDecimal(0);
-            BigDecimal TotaleQtaWallet = new BigDecimal(0);
-            BigDecimal TotaleQtaGruppo = new BigDecimal(0);
-            BigDecimal TotaleQtaTotale = new BigDecimal(0);
-            boolean MostraSoloGiacNegative=SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative.isSelected();
-            // do una sequenza alle giacenze negative trovate
-            int NumNegativi=0;
-            for (String[] movimento : MappaCryptoWallet.values()) {
-                if (movimento[8].equals(mon)) {
-                    //Rimanenze Globali del token
-                    TotaleQtaTotale = TotaleQtaTotale.add(new BigDecimal(movimento[10])).stripTrailingZeros();
-                    //Rimanenze relative al Wallet
-                    if (Wallet.equalsIgnoreCase(movimento[3].trim())) {
-                        TotaleQtaWallet = TotaleQtaWallet.add(new BigDecimal(movimento[10])).stripTrailingZeros();
-                    }
-                    //Rimanenze relative al Gruppo Wallet
-                    if (DatabaseH2.Pers_GruppoWallet_Leggi(Wallet,true).equalsIgnoreCase(DatabaseH2.Pers_GruppoWallet_Leggi(movimento[3].trim(),true))) {
-                        TotaleQtaGruppo = TotaleQtaGruppo.add(new BigDecimal(movimento[10])).stripTrailingZeros();
-                    }
-                    
-                    //Rimanenze relative al SottoWallet
-                    if (Wallet.equalsIgnoreCase(movimento[3].trim()) && SottoWallet.equalsIgnoreCase(movimento[4].trim())) {
-                        TotaleQta = TotaleQta.add(new BigDecimal(movimento[10])).stripTrailingZeros();
-                        String riga[] = new String[13];
-                        riga[0] = Funzioni.getOradaID(movimento[0]);
-                        riga[1] = movimento[3] + " (" + movimento[4] + ")";
-                        riga[2] = movimento[8];
-                        riga[3] = "";
-                        riga[4] = movimento[5];
-                        riga[5] = movimento[10];
-                        riga[6] = movimento[15];
-                        riga[7] = TotaleQta.toPlainString();
-                        riga[8] = movimento[0];
-                        riga[9] = "";
-                        riga[10]=TotaleQtaWallet.toPlainString();
-                        riga[11]=TotaleQtaGruppo.toPlainString();
-                        riga[12]=TotaleQtaTotale.toPlainString();
-                        if (NumNegativi > 0) {
-                            riga[9] = "S";//Questo significa che ci sono movimenti con giacenza negativa prima di questo
-                        }
-                        if (riga[7].contains("-")) {
-                            NumNegativi++;
-                        }
-                        if (!MostraSoloGiacNegative || riga[7].contains("-")) {
-                            SaldiNegativi_ModelloTabella.addRow(riga);
-                        }
-                        
-                    }
-                }
-                if (movimento[11].equals(mon)) {
-                    //Rimanenze Globali del token
-                    TotaleQtaTotale = TotaleQtaTotale.add(new BigDecimal(movimento[13])).stripTrailingZeros();
-                    
-                    //Rimanenze relative al Wallet
-                    if (Wallet.equalsIgnoreCase(movimento[3].trim())) {
-                        TotaleQtaWallet = TotaleQtaWallet.add(new BigDecimal(movimento[13])).stripTrailingZeros();
-                    }
-                    
-                    //Rimanenze relative al Gruppo Wallet
-                    if (DatabaseH2.Pers_GruppoWallet_Leggi(Wallet,true).equalsIgnoreCase(DatabaseH2.Pers_GruppoWallet_Leggi(movimento[3].trim(),true))) {
-                        TotaleQtaGruppo = TotaleQtaGruppo.add(new BigDecimal(movimento[13])).stripTrailingZeros();
-                    }
-                    
-                    //Rimanenze relative al SottoWallet
-                    if (Wallet.equalsIgnoreCase(movimento[3].trim()) && SottoWallet.equalsIgnoreCase(movimento[4].trim())) {
-                        TotaleQta = TotaleQta.add(new BigDecimal(movimento[13])).stripTrailingZeros();
-                        String riga[] = new String[13];
-                        riga[0] = Funzioni.getOradaID(movimento[0]);
-                        riga[1] = movimento[3] + " (" + movimento[4] + ")";
-                        riga[2] = movimento[11];
-                        riga[3] = "";
-                        riga[4] = movimento[5];
-                        riga[5] = movimento[13];
-                        riga[6] = movimento[15];
-                        riga[7] = TotaleQta.toPlainString();
-                        riga[8] = movimento[0];
-                        riga[9] = "";
-                        riga[10]=TotaleQtaWallet.toPlainString();
-                        riga[11]=TotaleQtaGruppo.toPlainString();
-                        riga[12]=TotaleQtaTotale.toPlainString();
-                        if (NumNegativi > 0) {
-                            riga[9] = "S";//Questo significa che ci sono movimenti con giacenza negativa prima di questo
-                        }
-                        if (riga[7].contains("-")) {
-                            NumNegativi++;
-                        }
-                        if (!MostraSoloGiacNegative || riga[7].contains("-")) {
-                            SaldiNegativi_ModelloTabella.addRow(riga);
-                        }
-                        
-                    }
-                }
-
-            }
-            
-        }
-        
-    }
     
     /**
      * Numero della costruzione corrente della tabella dettaglio movimenti. Il completamento dei prezzi in background
@@ -10375,57 +9926,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
 
     }
     
-
-
-    /**
-     * Riepiloga per wallet il primo movimento, l'ultimo e quanti ne sono stati importati.
-     * Non tocca Swing: <b>può girare fuori dall'EDT</b>.
-     * @param movimenti movimenti da riepilogare (in ordine cronologico)
-     * @return mappa wallet → riga {@code {wallet, primaData, ultimaData, conteggio}}
-     */
-    private static Map<String, String[]> SituazioneImport_Calcola(java.util.Collection<String[]> movimenti) {
-        Map<String, String[]> SituazioneImport_Mappa = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (String[] v : movimenti) {
-
-          String riga[]=new String[4];
-        if (SituazioneImport_Mappa.get(v[3])==null)
-        {
-            riga[0]=v[3];
-            riga[1]=v[1];
-            riga[2]=v[1];
-            riga[3]="1";
-            SituazioneImport_Mappa.put(v[3], riga);
-        }
-        else
-          {
-             riga= SituazioneImport_Mappa.get(v[3]);
-             riga[2]=v[1];
-             riga[3]=String.valueOf(Integer.parseInt(riga[3])+1);
-             SituazioneImport_Mappa.put(v[3], riga);
-          }
-       }
-        return SituazioneImport_Mappa;
-    }
-
-    /**
-     * Riempie la tabella della situazione import con il riepilogo già calcolato.
-     * Tocca solo Swing: <b>va eseguita sull'EDT</b>.
-     * @param SituazioneImport_Mappa riepilogo prodotto da {@link #SituazioneImport_Calcola}
-     */
-    private void SituazioneImport_Applica(Map<String, String[]> SituazioneImport_Mappa) {
-        DefaultTableModel ModelloTabella1SituazioneImport = (DefaultTableModel) this.SituazioneImport_Tabella1.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModelloTabella1SituazioneImport);
-        Tabelle.ColoraRigheTabellaCrypto(SituazioneImport_Tabella1);
-        for (String[] v : SituazioneImport_Mappa.values()) {
-            ModelloTabella1SituazioneImport.addRow(v);
-
-        }
-
-    }
-    
-    
-
-    
     /**
      * Classificazione automatica di depositi/prelievi (bottone "Assegnazione Automatica").
      * <p>La FASE 1 (abbinamento diretto di due righe della tabella) considera sia le coppie crypto
@@ -10511,7 +10011,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
         //abbinamento automatico e' meglio di uno con tolleranze inventate
         ParametriAbbinamento.Parametri ParAbb=ParametriAbbinamento.Carica();
         DefaultTableModel ModelloTabella1DepositiPrelievi = (DefaultTableModel) this.DepositiPrelievi_Tabella.getModel();
-        //SituazioneImport_Tabella1.
         int numeroRighe=ModelloTabella1DepositiPrelievi.getRowCount();
         //int numeroRighe=Principale.DepositiPrelieviDaCategorizzare.size();
         for (int i=0;ParAbb!=null&&i<numeroRighe;i++){
@@ -10877,7 +10376,8 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     }
 
     private void SituazioneImportComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_SituazioneImportComponentShown
-        // TODO add your handling code here:    
+        //Gli scarichi senza novità non fanno ripartire il calcolo delle tabelle: qui si rileggono fino a quando sono arrivati
+        SituazioneImport_Pannello.Rileggi();
     }//GEN-LAST:event_SituazioneImportComponentShown
 
     
@@ -10893,9 +10393,9 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     }//GEN-LAST:event_formWindowGainedFocus
 
     private void ScriviNumeroRigheTabellaPrincipaleinLabel(){
-        //Il testo della label (e la banda "filtri attivi") li compone FiltriMovimenti_AggiornaIndicatori,
-        //che rilegge il conteggio righe da solo: così digitare nel campo di ricerca aggiorna anche la banda.
-        FiltriMovimenti_AggiornaIndicatori();
+        //Conteggi, totali e filtri attivi li compone FiltriMovimenti_AggiornaIndicatori, che rilegge le righe da solo: così digitare
+        //nel campo di ricerca aggiorna anche quelli. Con la scheda non a video non serve: si rifanno quando torna
+        if (TransazioniCryptoTabella.isShowing()) FiltriMovimenti_AggiornaIndicatori();
     }
     
     
@@ -10924,14 +10424,18 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
 
     /**
      * Il pannello del tab "ISEE", creato alla prima apertura: all'avvio {@code MappaCryptoWallet} non è ancora
-     * caricata e gli anni della tendina partono dal primo movimento. Il calcolo lo avvia il suo pulsante (scarica
+     * caricata e gli anni delle DSU partono dal primo movimento. Il calcolo lo avvia il suo pulsante (scarica
      * prezzi), quindi tornando sul tab non si rifà nulla.
      */
     private GUI_ISEE_Pannello ISEE_Pannello = null;
 
+    /** Il pannello della scheda "Verifica Saldi Negativi" di Analisi Crypto. */
+    private GUI_SaldiNegativi_Pannello SaldiNegativi_Pannello;
+    private GUI_SituazioneImport_Pannello SituazioneImport_Pannello;
+
     private void ISEEComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_ISEEComponentShown
         if (ISEE_Pannello == null) {
-            ISEE_Pannello = new GUI_ISEE_Pannello();
+            ISEE_Pannello = new GUI_ISEE_Pannello(this::Dichiarazioni_ApriArchivio);
             ISEE.setLayout(new java.awt.BorderLayout());
             ISEE.add(ISEE_Pannello, java.awt.BorderLayout.CENTER);
             ISEE.revalidate();
@@ -10947,7 +10451,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
 
     private void ArchivioDichiarazioniComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_ArchivioDichiarazioniComponentShown
         if (ArchivioDichiarazioni_Pannello == null) {
-            ArchivioDichiarazioni_Pannello = new GUI_ArchivioDichiarazioni_Pannello();
+            ArchivioDichiarazioni_Pannello = new GUI_ArchivioDichiarazioni_Pannello(this::Dichiarazione_Mostra);
             ArchivioDichiarazioni.setLayout(new java.awt.BorderLayout());
             ArchivioDichiarazioni.add(ArchivioDichiarazioni_Pannello, java.awt.BorderLayout.CENTER);
             ArchivioDichiarazioni.revalidate();
@@ -10968,9 +10472,10 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
      * Il pannello della gestione documentale montato nel tab, creato alla prima apertura.
      * <p>Non si costruisce insieme alla finestra perché il suo costruttore legge già il registro e conta i
      * movimenti agganciati percorrendo {@code MappaCryptoWallet} : all'avvio quella mappa non è ancora
-     * caricata, quindi il lavoro sarebbe sia inutile sia sbagliato.
+     * caricata, quindi il lavoro sarebbe sia inutile sia sbagliato. Si rilegge ogni volta che la scheda torna visibile: i
+     * documenti e chi li usa cambiano da tante parti, e la lettura costa pochi millisecondi.
      */
-    private GUI_DocumentiFonte_Pannello GestioneDocumentale_Pannello = null;
+    private GUI_GestioneDocumentale_Pannello GestioneDocumentale_Pannello = null;
     //Scheda "Fallimenti piattaforme" di Analisi Crypto, aggiunta nel costruttore dopo initComponents
     private GUI_FallimentiPiattaforme_Pannello AnalisiCrypto_Fallimenti_Pannello;
     private GUI_Prestiti_Pannello AnalisiCrypto_Prestiti_Pannello;
@@ -10986,32 +10491,57 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private GUI_Profili Opzioni_Profili_Pannello;
 
     private void GestioneDocumentaleComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_GestioneDocumentaleComponentShown
-        if (GestioneDocumentale_Pannello == null) {
-            //Il tab è un contenitore vuoto lato Designer : il contenuto è il pannello condiviso con il
-            //dialogo GUI_DocumentiFonte, e si riempie da solo nel proprio costruttore.
-            GestioneDocumentale_Pannello = new GUI_DocumentiFonte_Pannello();
-            //Eliminando un documento si possono eliminare anche i suoi movimenti : il ricalcolo resta qui,
-            //il pannello si limita a chiederlo. Il flag si spegne subito dopo, altrimenti la ripresa del
-            //fuoco lasciata dal dialogo di conferma rifarebbe una seconda volta lo stesso lavoro.
-            GestioneDocumentale_Pannello.ImpostaAzioneRicalcolo(() -> {
+        if (GestioneDocumentale_Pannello != null) {
+            GestioneDocumentale_Pannello.Ricarica();
+            return;
+        }
+        //Il tab è un contenitore vuoto lato Designer : il pannello si riempie da solo nel proprio costruttore
+        GestioneDocumentale_Pannello = new GUI_GestioneDocumentale_Pannello(new GUI_GestioneDocumentale_Pannello.Azioni() {
+            @Override
+            public void ApriMovimenti(String documento, String wallet, java.time.LocalDate dal, java.time.LocalDate al) {
+                Funzioni_ApriTransazioni(wallet == null ? Principale_FiltriMovimenti.TUTTI : wallet, documento, dal, al);
+            }
+
+            @Override
+            public void Raccorda(String exchange) {
+                GUI_RaccordoDocumentale gui = new GUI_RaccordoDocumentale(Principale.this, Principale.this::Funzioni_DocumentiCollegati);
+                gui.ProponiExchange(exchange);
+                gui.setVisible(true);
+            }
+
+            @Override
+            public void Versamenti() {
+                SchedeAdattabili.Seleziona(CDC, Dichiarazioni);
+                SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Versamenti_Pannello);
+            }
+
+            @Override
+            public void Giustificativi() {
+                SchedeAdattabili.Seleziona(CDC, Dichiarazioni);
+                SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, Dichiarazioni_Giustificativi_Pannello);
+            }
+
+            @Override
+            public void MovimentiCambiati() {
+                //Il flag si spegne subito dopo, altrimenti la ripresa del fuoco lasciata dal dialogo di conferma rifarebbe lo stesso lavoro
                 Funzioni_AggiornaTutto();
                 TabellaCryptodaAggiornare = false;
-            });
-            GestioneDocumentale_Pannello.ImpostaAzioneDopoCollegamento(this::Funzioni_DocumentiCollegati);
-            GestioneDocumentale.setLayout(new java.awt.BorderLayout());
-            GestioneDocumentale.add(GestioneDocumentale_Pannello, java.awt.BorderLayout.CENTER);
-            GestioneDocumentale.revalidate();
-            GestioneDocumentale.repaint();
-        } else if (GestioneDocumentaleDaAggiornare) {
-            //Rileggo solo se qualcosa è cambiato : il conteggio dei movimenti percorre tutta la mappa
-            GestioneDocumentale_Pannello.Ricarica();
-        }
-        GestioneDocumentaleDaAggiornare = false;
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent evento, int colonnaID) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, evento, colonnaID);
+            }
+        });
+        GestioneDocumentale.setLayout(new java.awt.BorderLayout());
+        GestioneDocumentale.add(GestioneDocumentale_Pannello, java.awt.BorderLayout.CENTER);
+        GestioneDocumentale.revalidate();
+        GestioneDocumentale.repaint();
     }//GEN-LAST:event_GestioneDocumentaleComponentShown
 
     /**
      * Il pannello del tab "Normative", creato alla prima apertura.
-     * <p>A differenza di {@link #GestioneDocumentale_Pannello} non serve un flag "da aggiornare":
+     * <p>A differenza di {@link #GestioneDocumentale_Pannello} non va riletto quando torna visibile:
      * nulla al di fuori del pannello stesso scrive dentro {@code Normativa/}, l'aggiornamento parte
      * solo dal suo pulsante "Aggiorna da GitHub" e si ricarica da sé.
      */
@@ -12715,9 +12245,7 @@ if (result.isAction("delete-all")) {
         if (Opzioni_GruppoWallet_CheckBox_PlusManuali.isSelected()){
             Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
             this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-            TransazioniCrypto_RicalcolaPlusvalenze_Label.setVisible(false);
-            TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setVisible(false);
-            TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setEnabled(false);
+            TransazioniCrypto_MostraRicalcolo(false);
         }    
     
     }
@@ -12744,9 +12272,7 @@ if (result.isAction("delete-all")) {
      */
     private void Funzioni_SegnalaPlusvalenzeDaRicalcolare() {
         if (Opzioni_GruppoWallet_CheckBox_PlusManuali.isSelected()) {
-            TransazioniCrypto_RicalcolaPlusvalenze_Label.setVisible(true);
-            TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setVisible(true);
-            TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setEnabled(true);
+            TransazioniCrypto_MostraRicalcolo(true);
         }
     }
     
@@ -13632,6 +13158,7 @@ if (result.isAction("delete-all")) {
         try {
             DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE,
                     LayoutColonneMovimenti.daTabella(TransazioniCryptoTabella).toJson());
+            Transazioni_Maschera.SalvaMisure();
         } catch (Exception eLayoutColonne) {
             System.out.println("formWindowClosing: salvataggio layout colonne movimenti fallito : " + eLayoutColonne.getMessage());
         }
@@ -13843,9 +13370,6 @@ if (result.isAction("delete-all")) {
         if(RW_Tabella.getRowCount()>0)RW_Label_SegnalaRicalcolo.setVisible(true); 
         //inoltre metto a true tutti i booleani affinchè attivino il ricalcolo una volta selezionato il tab
         GestioneTokenScamDaAggiornare=true;
-        //I documenti di origine mostrano quanti movimenti vi puntano adesso : cambiata la mappa, il conteggio
-        //è vecchio. È anche la via da cui passa un'importazione, che è proprio quando il tab va riletto.
-        GestioneDocumentaleDaAggiornare=true;
     }
     
     private void Opzioni_GruppoWallet_TabellaPropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_TabellaPropertyChange
@@ -15724,6 +15248,34 @@ if (result.isAction("delete-all")) {
         });
     }
 
+    /** Apre una finestra di importazione dalla scheda Situazione Import e, quando si chiude, rilegge gli scarichi. */
+    private void SituazioneImport_Apri(java.awt.Dialog finestra) {
+        finestra.setLocationRelativeTo(this);
+        finestra.setVisible(true);
+        SituazioneImport_Pannello.Rileggi();
+    }
+
+    /**
+     * Dalle schede Situazione Import e Gestione Documentale: Transazioni Crypto con i soli movimenti di un wallet, o di un documento, in un
+     * periodo. Gli altri filtri si tolgono, o la tabella ne mostrerebbe meno di quelli contati dalla scheda. Il periodo di prima si salva come
+     * per la combo "Periodo".
+     */
+    private void Funzioni_ApriTransazioni(String wallet, String documento, java.time.LocalDate dal, java.time.LocalDate al) {
+        Funzioni_ApriTransazioni(new Principale_FiltriMovimenti.FiltriMovimenti(wallet, Principale_FiltriMovimenti.TUTTI, documento, 0, 0,
+                false, false, false, false), dal, al);
+    }
+
+    /** Come l'altra, con dei filtri scelti da chi chiama (la scheda Prestiti chiede anche moneta e sotto-wallet). */
+    private void Funzioni_ApriTransazioni(Principale_FiltriMovimenti.FiltriMovimenti filtri, java.time.LocalDate dal, java.time.LocalDate al) {
+        SchedeAdattabili.Seleziona(CDC, TransazioniCrypto);
+        FiltriCorrenti = filtri;
+        TransazioniCryptoFiltro_Text.setText("");
+        Tabelle.Tabella_RimuoviFiltri(TransazioniCryptoTabella);
+        FiltriMovimenti_ImpostaPeriodo(dal.toString(), al.toString());
+        FiltriMovimenti_AggiornaPulsante();
+        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
+    }
+
     /** Dalla Dashboard: imposta il periodo (salvando quello di prima, come la combo "Periodo") e passa a Transazioni Crypto. */
     private void Dashboard_ApriTransazioni(String iniziale, String finale) {
         //Prima la scheda, poi il periodo: con la tabella a video il ricaricamento ne costruisce subito le righe.
@@ -15834,7 +15386,7 @@ if (erroreScelto != null) {
                                 }
                             }
                             else if (Principale_Errori.ID_PRESTITI_SENZA_ABBINAMENTO.equals(erroreScelto)) {
-                                //La sezione Prestiti, scheda dei problemi: da lì "Correggi la chiusura" apre la finestra della classificazione
+                                //La sezione Prestiti, riquadro «Da correggere»: da lì "Correggi la chiusura" apre la finestra della classificazione
                                 SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
                                 SchedeAdattabili.Seleziona(AnalisiCrypto, AnalisiCrypto_Prestiti_Pannello);
                                 AnalisiCrypto_Prestiti_Pannello.MostraProblemi();
@@ -16355,13 +15907,6 @@ if (erroreScelto != null) {
         Funzioni.simulaCtrlC();
     }//GEN-LAST:event_MenuItem_CopiaActionPerformed
 
-    private void SituazioneImport_Tabella1MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_SituazioneImport_Tabella1MouseReleased
-        // TODO add your handling code here:
-         //Funzione che apre il popupmenu se premuto il tasto destro
-        //Funzioni.PopUpMenu(this, evt, PopupMenu,null);
-        Funzioni_RichiamaPopUpdaTabella(SituazioneImport_Tabella1,evt,-1);
-    }//GEN-LAST:event_SituazioneImport_Tabella1MouseReleased
-
     private void RW_Tabella_DettaglioMovimentiMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RW_Tabella_DettaglioMovimentiMouseReleased
         // TODO add your handling code here:
         //Funzione che apre il popupmenu se premuto il tasto destro
@@ -16467,7 +16012,8 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_MenuItem_DocumentoFonteActionPerformed
 
     private void Opzioni_Bottone_DocumentiFonteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_DocumentiFonteActionPerformed
-        GUI_DocumentiFonte.Mostra(this, this::Funzioni_DocumentiCollegati);
+        SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+        SchedeAdattabili.Seleziona(AnalisiCrypto, GestioneDocumentale);
     }//GEN-LAST:event_Opzioni_Bottone_DocumentiFonteActionPerformed
 
     private void MenuItem_EsportaTabellaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_EsportaTabellaActionPerformed
@@ -16645,6 +16191,7 @@ if (erroreScelto != null) {
             if (!chiave.equals(attuale == null ? "" : attuale.toString())) modello.setValueAt(chiave, r, 42);
         }
         FiltriMovimenti_AggiornaIndicatori();
+        Transazioni_Maschera.AggiornaScheda();
     }
 
     private void MenuItem_TraslaOrarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_TraslaOrarioActionPerformed
@@ -17040,53 +16587,6 @@ if (erroreScelto != null) {
         GiacenzeaData_CompilaTabellaMovimenti();
     }//GEN-LAST:event_GiacenzeaData_CheckBox_DettaglioFiltraQtaNegativeActionPerformed
 
-    private void SaldiNegativi_CheckBox_NascondiScamActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_SaldiNegativi_CheckBox_NascondiScamActionPerformed
-        // TODO add your handling code here:
-        
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        SaldiNegativi_CompilaTabellaPrincipale();
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_SaldiNegativi_CheckBox_NascondiScamActionPerformed
-
-    private void SaldiNegativi_TabellaDettaglioMovimentiMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_SaldiNegativi_TabellaDettaglioMovimentiMouseReleased
-        // TODO add your handling code here:
-        Funzioni_RichiamaPopUpdaTabella(SaldiNegativi_TabellaDettaglioMovimenti,evt,8);
-    }//GEN-LAST:event_SaldiNegativi_TabellaDettaglioMovimentiMouseReleased
-
-    private void SaldiNegativi_TabellaDettaglioMovimentiKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SaldiNegativi_TabellaDettaglioMovimentiKeyReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_SaldiNegativi_TabellaDettaglioMovimentiKeyReleased
-
-    private void SaldiNegativi_Bottone_RettificaQtaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_SaldiNegativi_Bottone_RettificaQtaMouseReleased
-        // TODO add your handling code here:
-        Principale_GiacenzeaData.GiacenzeaData_Funzione_SistemaQta(SaldiNegativi_TabellaDettaglioMovimenti,null,this);
-    }//GEN-LAST:event_SaldiNegativi_Bottone_RettificaQtaMouseReleased
-
-    private void SaldiNegativi_Bottone_RettificaQtaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_SaldiNegativi_Bottone_RettificaQtaActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_SaldiNegativi_Bottone_RettificaQtaActionPerformed
-
-    private void SaldiNegativi_TabPrincipaleKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SaldiNegativi_TabPrincipaleKeyReleased
-        // TODO add your handling code here:
-        SaldiNegativi_CompilaTabellaMovimenti();
-    }//GEN-LAST:event_SaldiNegativi_TabPrincipaleKeyReleased
-
-    private void SaldiNegativi_TabPrincipaleMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_SaldiNegativi_TabPrincipaleMouseClicked
-        // TODO add your handling code here:
-        //SaldiNegativi_CompilaTabellaMovimenti();
-    }//GEN-LAST:event_SaldiNegativi_TabPrincipaleMouseClicked
-
-    private void SaldiNegativi_TabPrincipaleMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_SaldiNegativi_TabPrincipaleMouseReleased
-        // TODO add your handling code here:
-        Funzioni_RichiamaPopUpdaTabella(SaldiNegativi_TabPrincipale,evt,-1);
-        SaldiNegativi_CompilaTabellaMovimenti();
-    }//GEN-LAST:event_SaldiNegativi_TabPrincipaleMouseReleased
-
-    private void SaldiNegativi_CheckBox_DettaglioFiltraQtaNegativeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_SaldiNegativi_CheckBox_DettaglioFiltraQtaNegativeActionPerformed
-        // TODO add your handling code here:
-        SaldiNegativi_CompilaTabellaMovimenti();
-    }//GEN-LAST:event_SaldiNegativi_CheckBox_DettaglioFiltraQtaNegativeActionPerformed
-
     private void Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementaleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementaleActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         DatabaseH2.Pers_Opzioni_Scrivi(Calcoli_PlusvalenzeNew.OPZIONE_INCREMENTALE,
@@ -17265,9 +16765,7 @@ if (erroreScelto != null) {
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
             this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-            TransazioniCrypto_RicalcolaPlusvalenze_Label.setVisible(false);
-            TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setVisible(false);
-            TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setEnabled(false);
+            TransazioniCrypto_MostraRicalcolo(false);
             this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         }
       //  this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -18455,21 +17953,13 @@ if (erroreScelto != null) {
             return;
         }
         if (dlg.isRipristino()) {
-            LayoutColonneMovimenti.applica(TransazioniCryptoTabella, null);
+            Transazioni_ApplicaColonne(null);
             DatabaseH2.Pers_Opzioni_CancellaOpzione(LayoutColonneMovimenti.OPZIONE);
         } else {
             LayoutColonneMovimenti risultato = dlg.getRisultato();
-            LayoutColonneMovimenti.applica(TransazioniCryptoTabella, risultato);
+            Transazioni_ApplicaColonne(risultato);
             DatabaseH2.Pers_Opzioni_Scrivi(LayoutColonneMovimenti.OPZIONE, risultato.toJson());
         }
-
-        TransazioniCryptoTabella.getTableHeader().setPreferredSize(new Dimension(
-                TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 100));
-        Tabelle.Tabelle_getSommeColonne(TransazioniCryptoTabella);
-        TransazioniCryptoTabella.getTableHeader().revalidate();
-        TransazioniCryptoTabella.getTableHeader().repaint();
-        TransazioniCryptoTabella.revalidate();
-        TransazioniCryptoTabella.repaint();
     }//GEN-LAST:event_TransazioniCrypto_Bottone_ColonneActionPerformed
 
     private void TransazioniCrypto_Bottone_FiltriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_FiltriActionPerformed
@@ -18614,28 +18104,6 @@ if (erroreScelto != null) {
         return Principale_PlusvalenzeAliquote.InOrdineDiVista(caricati, idInVista);
     }
 
-    /**
-     * Scrive i riquadri della plusvalenza cripto e del reddito da derivati sulle righe mostrate dalla tabella
-     * ({@link #TransazioniCrypto_MovimentiMostrati()}), quindi con periodo, filtri di caricamento <b>e</b> filtri di
-     * riga. La chiama {@link #FiltriMovimenti_AggiornaIndicatori()}, da dove passa ogni cambio di filtro (anche un
-     * tasto nel campo di ricerca o un filtro di colonna dal popup). La regola di somma è
-     * {@link Principale_PlusvalenzeAliquote#Totali}, la stessa del dialogo.
-     */
-    private void TransazioniCrypto_AggiornaRiquadriTotali() {
-        java.util.List<String[]> mostrati = TransazioniCrypto_MovimentiMostrati();
-        Principale_PlusvalenzeAliquote.Riga t = Principale_PlusvalenzeAliquote.Totali(mostrati);
-        TransazioniCrypto_Text_Plusvalenza.setText("€ " + Funzioni.formattaBigDecimal(t.plusvalenza, true));
-        TransazioniCrypto_Text_Plusvalenza.setForeground(t.plusvalenza.signum() < 0 ? Tabelle.rosso : Tabelle.verde);
-        //Redditi da derivati (c-quater) delle stesse righe: stanno in [46], mai in v[19], quindi non sono nel totale qui sopra
-        Object[] der = Derivati.TotaleRisultato(mostrati);
-        java.math.BigDecimal totaleDerivati = der[0] == null ? java.math.BigDecimal.ZERO : (java.math.BigDecimal) der[0];
-        TransazioniCrypto_Text_Derivati.setText("€ " + Funzioni.formattaBigDecimal(totaleDerivati, true));
-        TransazioniCrypto_Text_Derivati.setForeground(totaleDerivati.signum() < 0 ? Tabelle.rosso : Tabelle.verde);
-        TransazioniCrypto_Text_Derivati.setToolTipText(der[0] == null
-                ? "Nessuna riga mostrata ha un risultato da derivati"
-                : "Reddito da derivati delle righe mostrate (" + der[1] + " movimenti), a parte dalle plusvalenze delle cripto-attività");
-    }
-
     private void TransazioniCrypto_Bottone_AnnullaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_AnnullaActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         TransazioniCrypto_DaSalvare=false;
@@ -18648,6 +18116,7 @@ if (erroreScelto != null) {
         //movimenti che non ci sono più: si scartano tutte e due
         DocumentiFonte.ScartaBuffer();
         MovimentiStorico.ScartaBuffer();
+        ScarichiWallet.ScartaBuffer();
         try {
 
             // TODO add your handling code here:
@@ -18660,7 +18129,6 @@ if (erroreScelto != null) {
         //mostrerebbe ancora (si rifà solo quando VersioneMovimenti cambia). Annulla si preme anche dal suo riquadro.
         VersioneMovimenti++;
         if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
-        GestioneDocumentaleDaAggiornare = true;
         //Metto gli avvisi sulle funzioni che probabilmente sono da ricalcolare
         AccendiLabelRicalcolo();
         if(GiacenzeaData_Tabella.getRowCount()>0)GiacenzeaData_Label_Aggiornare.setVisible(true);
@@ -18715,8 +18183,7 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_TransazioniCrypto_Bottone_ImportaActionPerformed
 
     private void TransazioniCryptoTabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TransazioniCryptoTabellaKeyReleased
-        // TODO add your handling code here:
-        TransazioniCrypto_CompilaTextPaneDatiMovimento();
+        //La scheda del movimento segue la selezione da sola, con l'ascoltatore di Principale_Transazioni_Maschera
     }//GEN-LAST:event_TransazioniCryptoTabellaKeyReleased
 
     private void TransazioniCryptoTabellaHierarchyChanged(java.awt.event.HierarchyEvent evt) {//GEN-FIRST:event_TransazioniCryptoTabellaHierarchyChanged
@@ -18742,10 +18209,8 @@ if (erroreScelto != null) {
         //System.out.println("Mouse Rilasciato su tabella principale");
         // int righeSelezionate[]=TransazioniCryptoTabella.getSelectedRows();
 
+        //Apre il menu dei movimenti con il tasto destro. La scheda del movimento segue la selezione da sola
         Funzioni_RichiamaPopUpdaTabella(TransazioniCryptoTabella,evt,0);
-        TransazioniCrypto_CompilaTextPaneDatiMovimento();
-
-        //Funzione che apre il popupmenu se premuto il tasto destro
     }//GEN-LAST:event_TransazioniCryptoTabellaMouseReleased
 
     /** Rilegge la scheda di destra (movimento scelto, controparti o movimenti collegati, pulsanti): vedi {@link Principale_DepositiPrelievi_Maschera}. */
@@ -18981,6 +18446,17 @@ if (erroreScelto != null) {
     /** Porta in primo piano la scheda dell'archivio delle dichiarazioni. */
     private void Dichiarazioni_ApriArchivio() {
         SchedeAdattabili.Seleziona(Dichiarazioni_TabbedPane, ArchivioDichiarazioni);
+    }
+
+    /** Come {@link #Dichiarazioni_ApriArchivio()}, sulle dichiarazioni di un anno. */
+    private void Dichiarazioni_ApriArchivio(String Anno) {
+        Dichiarazioni_ApriArchivio();
+        //dopo: la prima volta il pannello nasce quando la scheda si vede
+        SwingUtilities.invokeLater(() -> {
+            if (ArchivioDichiarazioni_Pannello != null) {
+                ArchivioDichiarazioni_Pannello.ScegliAnno(Anno);
+            }
+        });
     }
 
     /**
@@ -20662,7 +20138,7 @@ try {
         }
         GiacenzeaData_Selettori.ImpostaGruppi(VociGruppoGD);
         GiacenzeaData_Selettori.Applica(VecchioGruppoGD, VecchioValoreGD, VecchioValoreGD2);
-        
+        Transazioni_Maschera.ImpostaFiltri(FiltriCorrenti);
         });
     }
  
@@ -20743,6 +20219,176 @@ try {
 
     private Principale_RT_Maschera RT_Maschera;
     private Principale_RW_Maschera RW_Maschera;
+
+    /** La disposizione della scheda Transazioni Crypto (25/12/2026): vedi {@link Principale_Transazioni_Maschera}. */
+    private Principale_Transazioni_Maschera Transazioni_Maschera;
+
+    /**
+     * La scheda <i>Transazioni Crypto</i>: tabella, ricerca e campi del movimento sono quelli del {@code .form}, i pulsanti si vedono
+     * nella disposizione nuova e premono quelli.
+     */
+    private void Transazioni_CostruisciMaschera() {
+        Principale_Transazioni_Maschera.Componenti c = new Principale_Transazioni_Maschera.Componenti();
+        c.pannello = TransazioniCrypto;
+        c.scrollElenco = TransazioniCrypto_ScrollPane;
+        c.elenco = TransazioniCryptoTabella;
+        c.cerca = TransazioniCryptoFiltro_Text;
+        c.campi = TransazioniCrypto_Tabella_Dettagli;
+        c.righe = TransazioniCrypto_RigheTabella_Label;
+        c.importa = TransazioniCrypto_Bottone_Importa;
+        c.portafogli = TransazioniCrypto_Bottone_InserisciWallet;
+        c.exchangeApi = TransazioniCrypto_Bottone_ExchangeAPI;
+        c.nuovo = TransazioniCrypto_Bottone_MovimentoNuovo;
+        c.errori = Bottone_Errori;
+        c.filtri = TransazioniCrypto_Bottone_Filtri;
+        c.azzera = TransazioniCrypto_Bottone_AzzeraFiltri;
+        c.colonne = TransazioniCrypto_Bottone_Colonne;
+        c.salva = TransazioniCrypto_Bottone_Salva;
+        c.annulla = TransazioniCrypto_Bottone_Annulla;
+        c.ricalcola = TransazioniCrypto_RicalcolaPlusvalenze_Bottone;
+        c.modifica = TransazioniCrypto_Bottone_MovimentoModifica;
+        c.elimina = TransazioniCrypto_Bottone_MovimentoElimina;
+        c.blockchain = TransazioniCrypto_Bottone_DettaglioDefi;
+        Transazioni_Maschera = Principale_Transazioni_Maschera.Ricostruisci(c, new Principale_Transazioni_Maschera.Azioni() {
+            @Override
+            public void Classifica(List<String> id) {
+                if (id.isEmpty()) return;
+                GUI_ClassificazioneMovimento mod = new GUI_ClassificazioneMovimento(new HashSet<>(id));
+                mod.setLocationRelativeTo(Principale.this);
+                mod.setVisible(true);
+                if (mod.getModificaEffettuata()) {
+                    Funzioni_AggiornaTutto();
+                    DepositiPrelievi_Caricatabella();
+                }
+            }
+
+            @Override
+            public void ScriviPrezzo(String id) {
+                Transazioni_ComeDalMenu(id);
+                MenuItem_ModificaPrezzoActionPerformed(null);
+            }
+
+            @Override
+            public void SaldiNegativi() {
+                SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
+                SchedeAdattabili.Seleziona(AnalisiCrypto, SaldiNegativi);
+            }
+
+            @Override
+            public void LiFo(String id) {
+                Transazioni_ComeDalMenu(id);
+                MenuItem_LiFoTransazioneActionPerformed(null);
+            }
+
+            @Override
+            public void Menu(java.awt.event.MouseEvent evento) {
+                Funzioni_RichiamaPopUpdaTabella(TransazioniCryptoTabella, evento, 0);
+            }
+
+            @Override
+            public void RiempiCampi() {
+                TransazioniCrypto_CompilaTextPaneDatiMovimento();
+            }
+
+            @Override
+            public void MostraMovimento(String id) {
+                String[] v = MappaCryptoWallet.get(id);
+                if (v == null) return;
+                Transazioni_MostraSenzaFiltri(List.<String[]>of(v));
+                Transazioni_Maschera.Mostra(id);
+            }
+
+            @Override
+            public void FiltraWallet(String voce) {
+                Principale_FiltriMovimenti.FiltriMovimenti f = FiltriCorrenti;
+                Transazioni_Filtra(new Principale_FiltriMovimenti.FiltriMovimenti(voce, f.Token(), f.Documento(), f.DataInizio(), f.DataFine(),
+                        f.NascondiTrasferimentiInterni(), f.NascondiTokenScam(), f.SoloSenzaPrezzo(), f.SoloLifoMancante()));
+            }
+
+            @Override
+            public void FiltraMoneta(String moneta) {
+                Transazioni_Filtra(FiltriCorrenti.ConToken(moneta));
+            }
+
+            @Override
+            public List<String> VociWallet() {
+                List<String> l = new ArrayList<>();
+                for (int i = 0; i < ComboFiltroWallet.getItemCount(); i++) l.add(ComboFiltroWallet.getItemAt(i));
+                return l;
+            }
+
+            @Override
+            public List<String> VociMoneta() {
+                Principale_FiltriMovimenti.FiltriMovimenti f = FiltriMovimenti_Correnti(
+                        Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale), Funzioni_Date_ConvertiDatainLong(CDC_DataFinale));
+                return Principale_FiltriMovimenti.VociToken(Principale_FiltriMovimenti.MoneteFiltrabili(FiltriMovimenti_Movimenti, f), f.Token());
+            }
+
+            @Override
+            public void MostraDaSalvare(java.util.Set<String> id) {
+                List<String[]> l = new ArrayList<>();
+                for (String x : id) if (MappaCryptoWallet.get(x) != null) l.add(MappaCryptoWallet.get(x));
+                Transazioni_MostraSenzaFiltri(l);
+                Transazioni_Maschera.FiltraDaSalvare(id);
+            }
+
+            @Override
+            public void Aliquote() {
+                TransazioniCrypto_ApriDettaglioAliquote();
+            }
+
+            @Override
+            public void FiltriCambiati() {
+                FiltriMovimenti_AggiornaPulsante();
+            }
+
+            @Override
+            public java.util.Map<String, String> Operazioni() {
+                return OperazioneDi;
+            }
+        });
+    }
+
+    /** Le azioni della scheda che sono anche voci del menu partono come da lì, dalla tabella dei movimenti. */
+    private void Transazioni_ComeDalMenu(String id) {
+        PopUp_IDTrans = id;
+        PopUp_IDTransSelezionati = new ArrayList<>(List.of(id));
+        PopUp_Component = this;
+        PopUp_DopoModifica = null;
+        PopUp_Profilo = Funzioni.ProfiloMenuMovimenti.COMPLETO;
+    }
+
+    /** Un criterio della finestra Filtri cambiato da fuori: rifà la tabella. */
+    private void Transazioni_Filtra(Principale_FiltriMovimenti.FiltriMovimenti nuovi) {
+        FiltriCorrenti = nuovi;
+        FiltriMovimenti_AggiornaPulsante();
+        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
+    }
+
+    /** Toglie tutti i filtri e, se serve, allarga il periodo finché questi movimenti si vedono. <i>Azzera tutti</i> riporta il periodo di prima. */
+    private void Transazioni_MostraSenzaFiltri(List<String[]> movimenti) {
+        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0);
+        TransazioniCryptoFiltro_Text.setText("");
+        Tabelle.Tabella_RimuoviFiltri(TransazioniCryptoTabella);
+        String[] periodo = Principale_FiltriMovimenti.PeriodoCheComprendeTutto(movimenti, CDC_DataIniziale, CDC_DataFinale);
+        if (!periodo[0].equals(CDC_DataIniziale) || !periodo[1].equals(CDC_DataFinale)) FiltriMovimenti_ImpostaPeriodo(periodo[0], periodo[1]);
+        FiltriMovimenti_AggiornaPulsante();
+        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
+    }
+
+    /** @param layout {@code null} per il predefinito */
+    private void Transazioni_ApplicaColonne(LayoutColonneMovimenti layout) {
+        LayoutColonneMovimenti.applica(TransazioniCryptoTabella, layout);
+        Transazioni_Maschera.ColonneCambiate();
+    }
+
+    /** L'avviso delle plusvalenze da ricalcolare, con il calcolo manuale: la Dashboard guarda se l'etichetta è visibile. */
+    private void TransazioniCrypto_MostraRicalcolo(boolean si) {
+        TransazioniCrypto_RicalcolaPlusvalenze_Label.setVisible(si);
+        TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setVisible(si);
+        TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setEnabled(si);
+        Transazioni_Maschera.DaRicalcolare(si);
+    }
 
     /** La scheda <i>Plusvalenze (T/RT)</i>: ogni componente del {@code .form} che deve vedersi va passato qui. */
     private void RT_CostruisciMaschera() {
@@ -21586,6 +21232,8 @@ try {
         
         SplashAvvio.fase(SplashAvvio.Fase.TABELLE);
         this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
+        //Dopo il caricamento della tabella, che dà ai token i nomi scelti dall'utente: da qui si misura che cosa c'è da salvare
+        MovimentiDaSalvare.Fotografa(MappaCryptoWallet.values());
         /*    this.TransazioniCrypto_Text_Plusvalenza.setText("€ "+Plusvalenza.toPlainString());
         Color verde=new Color (45, 155, 103);
         Color rosso=new Color(166,16,34);
@@ -21628,92 +21276,44 @@ try {
                 periodo,
                 FiltriMovimenti_AltriFiltriAttivi()));
 
-        //Testo, evidenziazione ambra e banda sotto la tabella: gestiti insieme al conteggio righe.
         FiltriMovimenti_AggiornaIndicatori();
     }
 
     /**
-     * Il testo con il reddito dei derivati delle righe mostrate, da accodare all'etichetta del numero di righe: vuoto se nessuna riga mostrata
-     * ha un risultato dei derivati.
-     */
-    private String TestoRedditiDerivati() {
-        java.util.List<String[]> mostrati = TransazioniCrypto_MovimentiMostrati();
-        Object[] t = Derivati.TotaleRisultato(mostrati);
-        if (t[0] == null) return "";
-        //Il reddito in LIFO sta sulla riga del token, nel sotto-wallet dei derivati: un filtro che lo esclude lo toglie dal totale
-        int fuori = DerivatiLifo.RedditiFuoriVista(mostrati, MappaCryptoWallet);
-        return "  -  Redditi da derivati: € " + Funzioni.formattaBigDecimal((java.math.BigDecimal) t[0], true)
-                + " (" + t[1] + (((Integer) t[1]) == 1 ? " movimento" : " movimenti") + ")"
-                + (fuori == 0 ? "" : ", senza il reddito in LIFO di " + fuori + (fuori == 1 ? " chiusura" : " chiusure")
-                        + " che sta nel sotto-wallet " + OKXDerivati.SOTTOWALLET + ", escluso dai filtri");
-    }
-
-    /**
-     * Rende evidente che sulla tabella dei movimenti ci sono filtri attivi, di caricamento
-     * ({@link #FiltriCorrenti}) o di riga (campo di ricerca e filtri per colonna, via
-     * {@link #FiltriMovimenti_AltriFiltriAttivi()}). Due segnali, sopra e sotto la tabella:
-     * <ul>
-     *   <li>il pulsante <i>Filtri</i> passa in grassetto con testo "FILTRI ATTIVI (N)", senza cambiare
-     *       colore (l'ambra ce l'ha gia' la banda qui sotto);
-     *       il pulsante <i>Azzera Filtri</i> passa in grassetto;</li>
-     *   <li>la label del conteggio righe (sotto la tabella) diventa una banda ambra che dice quanti
-     *       criteri e quante righe si stanno vedendo su quante in archivio, ed è cliccabile per azzerare.</li>
-     * </ul>
-     * A filtri spenti tutto torna all'aspetto neutro salvato in costruttore. È il posto unico: la
-     * chiamano sia il ricaricamento completo della tabella sia {@link #ScriviNumeroRigheTabellaPrincipaleinLabel()}
-     * (che scatta anche solo digitando nel campo di ricerca, senza ricaricare).
+     * Aggiorna quello che la scheda dice delle righe mostrate: conteggi dei riquadri, totali, filtri attivi e tendine. È il posto unico: la
+     * chiamano sia il ricaricamento completo della tabella sia {@link #ScriviNumeroRigheTabellaPrincipaleinLabel()}, che scatta anche solo
+     * digitando nel campo di ricerca, senza ricaricare.
      */
     private void FiltriMovimenti_AggiornaIndicatori() {
-        int criteriCaricamento = FiltriCorrenti.Attivi();
-        int criteriRiga = FiltriMovimenti_AltriFiltriAttivi().size();
-        int tot = criteriCaricamento + criteriRiga;
-        boolean filtrato = tot > 0;
-
-        javax.swing.RowSorter<?> rs = TransazioniCryptoTabella.getRowSorter();
-        int visibili = rs != null ? rs.getViewRowCount() : TransazioniCryptoTabella.getRowCount();
-        int archivio = MappaCryptoWallet.size();
-
-        //Reddito dei derivati (v[46], c-quater) delle righe che la tabella mostra: sta fuori dal riquadro delle plusvalenze, che sono solo cripto
-        String redditiDerivati = TestoRedditiDerivati();
-
-        if (filtrato) {
-            //Il pulsante non cambia piu' colore (2026-10-03): la banda sotto la tabella e la scheda
-            //"Filtri" dei dettagli dicono gia' tutto; resta il numero, in grassetto.
-            TransazioniCrypto_Bottone_Filtri.setText("FILTRI ATTIVI (" + tot + ")");
-            TransazioniCrypto_Bottone_Filtri.setFont(filtriFontDefault.deriveFont(java.awt.Font.BOLD));
-            TransazioniCrypto_Bottone_AzzeraFiltri.setFont(filtriFontDefault.deriveFont(java.awt.Font.BOLD));
-
-            String cr = tot == 1 ? " criterio attivo" : " criteri attivi";
-            TransazioniCrypto_RigheTabella_Label.setText(
-                    "  FILTRI:  " + tot + cr + "  -  " + visibili + " di " + archivio
-                    + " movimenti mostrati" + redditiDerivati + "  -  clic qui (o \"Azzera Filtri\") per rimuoverli  ");
-            TransazioniCrypto_RigheTabella_Label.setOpaque(true);
-            TransazioniCrypto_RigheTabella_Label.setBackground(Tabelle.ambra);
-            TransazioniCrypto_RigheTabella_Label.setForeground(Color.WHITE);
-            TransazioniCrypto_RigheTabella_Label.setFont(righeLabelFontDefault.deriveFont(java.awt.Font.BOLD));
-            TransazioniCrypto_RigheTabella_Label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        } else {
-            TransazioniCrypto_Bottone_Filtri.setText("Filtri");
-            TransazioniCrypto_Bottone_Filtri.setOpaque(false);
-            TransazioniCrypto_Bottone_Filtri.setBackground(filtriBgDefault);
-            TransazioniCrypto_Bottone_Filtri.setForeground(filtriFgDefault);
-            TransazioniCrypto_Bottone_Filtri.setFont(filtriFontDefault);
-            TransazioniCrypto_Bottone_AzzeraFiltri.setFont(filtriFontDefault);
-
-            TransazioniCrypto_RigheTabella_Label.setText("Transazioni Visualizzate : " + visibili + redditiDerivati);
-            TransazioniCrypto_RigheTabella_Label.setOpaque(false);
-            TransazioniCrypto_RigheTabella_Label.setBackground(righeLabelBgDefault);
-            TransazioniCrypto_RigheTabella_Label.setForeground(righeLabelFgDefault);
-            TransazioniCrypto_RigheTabella_Label.setFont(righeLabelFontDefault);
-            TransazioniCrypto_RigheTabella_Label.setCursor(Cursor.getDefaultCursor());
+        if (Transazioni_Maschera == null) return;
+        java.util.List<String[]> mostrati = TransazioniCrypto_MovimentiMostrati();
+        //I riquadri contano quello che passa tutti gli altri filtri: senza un riquadro scelto sono le righe mostrate
+        java.util.List<String[]> base = mostrati;
+        if (Transazioni_Maschera.FamigliaScelta() != Principale_TransazioniVista.Famiglia.TUTTI && !TabellaMovimentiDaRicostruire) {
+            TableModel modello = TransazioniCryptoTabella.getModel();
+            java.util.List<String> id = new java.util.ArrayList<>();
+            for (int riga : Tabelle.RigheSenzaFiltro(TransazioniCryptoTabella, Principale_Transazioni_Maschera.FILTRO_FAMIGLIA, TransazioniCryptoFiltro_Text.getText())) {
+                id.add(String.valueOf(modello.getValueAt(riga, 0)));
+            }
+            base = Principale_PlusvalenzeAliquote.InOrdineDiVista(TransazioniCrypto_MovimentiVisibili, id);
         }
-        //Un po' d'aria attorno al testo solo quando fa da banda colorata
-        TransazioniCrypto_RigheTabella_Label.setBorder(filtrato
-                ? javax.swing.BorderFactory.createEmptyBorder(3, 8, 3, 8) : righeLabelBorderDefault);
-        TransazioniCrypto_RigheTabella_Label.revalidate();
-        TransazioniCrypto_RigheTabella_Label.repaint();
-        FiltriMovimenti_AggiornaSchedaFiltri();
-        TransazioniCrypto_AggiornaRiquadriTotali();
+        java.util.List<Principale_FiltriMovimenti.RigaFiltro> attivi = new java.util.ArrayList<>(FiltriMovimenti_RigheCaricamento());
+        //Il riquadro scelto si vede già acceso
+        for (Principale_FiltriMovimenti.RigaFiltro f : FiltriMovimenti_RigheDiRiga()) if (!FILTRO_RIQUADRO.equals(f.Nome())) attivi.add(f);
+
+        boolean filtrato = mostrati.size() != TransazioniCrypto_MovimentiVisibili.size() || !attivi.isEmpty();
+        String righe = Principale_TransazioniVista.Numero(mostrati.size()) + (mostrati.size() == 1 ? " movimento" : " movimenti")
+                + (filtrato ? " su " + Principale_TransazioniVista.Numero(MappaCryptoWallet.size()) + " in archivio" : "");
+        if (CDC_DataIniziale != null && !CDC_DataIniziale.isBlank()) {
+            righe += ", dal " + FunzioniDate.DataItaliana(CDC_DataIniziale) + " al " + FunzioniDate.DataItaliana(CDC_DataFinale);
+        }
+        //Il reddito in LIFO sta sulla riga del token, nel sotto-wallet dei derivati: un filtro che lo esclude lo toglie dal totale
+        int fuori = Derivati.TotaleRisultato(mostrati)[0] == null ? 0 : DerivatiLifo.RedditiFuoriVista(mostrati, MappaCryptoWallet);
+        TransazioniCrypto_RigheTabella_Label.setToolTipText(fuori == 0 ? null : "I redditi da derivati non comprendono il reddito in LIFO di " + fuori
+                + (fuori == 1 ? " chiusura" : " chiusure") + ", che sta nel sotto-wallet " + OKXDerivati.SOTTOWALLET + ", escluso dai filtri");
+        if (fuori > 0) righe += ". Fuori dai filtri il reddito di " + fuori + (fuori == 1 ? " chiusura" : " chiusure") + " di derivati";
+        Transazioni_Maschera.Aggiorna(base, mostrati, righe, attivi);
+        Transazioni_Maschera.ImpostaFiltri(FiltriCorrenti);
     }
 
     /**
@@ -21826,7 +21426,7 @@ try {
 
     /** I filtri di riga attivi (ricerca e colonne) con il modo di toglierli, per scheda e conteggio. */
     private java.util.List<Principale_FiltriMovimenti.RigaFiltro> FiltriMovimenti_RigheDiRiga() {
-        return Principale_FiltriMovimenti.RigheDiRiga(
+        java.util.List<Principale_FiltriMovimenti.RigaFiltro> righe = new java.util.ArrayList<>(Principale_FiltriMovimenti.RigheDiRiga(
                 TransazioniCryptoFiltro_Text.getText(),
                 () -> {
                     TransazioniCryptoFiltro_Text.setText("");
@@ -21836,11 +21436,36 @@ try {
                 Tabelle.tableFilters.get(TransazioniCryptoTabella),
                 this::FiltriMovimenti_NomeColonna,
                 col -> Tabelle.Tabelle_RimuoviFiltroColonna(TransazioniCryptoTabella, col,
-                        TransazioniCryptoFiltro_Text.getText()));
+                        TransazioniCryptoFiltro_Text.getText()),
+                (col, valore) -> Tabelle.EtichettaFiltroColonna(TransazioniCryptoTabella, col).apply(valore)));
+        //I due filtri della scheda che non sono di una colonna: il riquadro scelto in alto e i soli movimenti da salvare
+        Principale_TransazioniVista.Famiglia famiglia = Transazioni_Maschera == null ? Principale_TransazioniVista.Famiglia.TUTTI : Transazioni_Maschera.FamigliaScelta();
+        if (famiglia != Principale_TransazioniVista.Famiglia.TUTTI) {
+            righe.add(new Principale_FiltriMovimenti.RigaFiltro(Principale_FiltriMovimenti.ORIGINE_COLONNA, FILTRO_RIQUADRO, famiglia.nome,
+                    () -> Transazioni_Maschera.Scegli(Principale_TransazioniVista.Famiglia.TUTTI)));
+        }
+        java.util.Map<Integer, javax.swing.RowFilter<DefaultTableModel, Integer>> filtri = Tabelle.tableFilters.get(TransazioniCryptoTabella);
+        if (filtri != null && filtri.containsKey(Principale_Transazioni_Maschera.FILTRO_DA_SALVARE)) {
+            righe.add(new Principale_FiltriMovimenti.RigaFiltro(Principale_FiltriMovimenti.ORIGINE_COLONNA, "Movimenti da salvare", "solo quelli", () -> {
+                Tabelle.Tabelle_RimuoviFiltroRiga(TransazioniCryptoTabella, Principale_Transazioni_Maschera.FILTRO_DA_SALVARE, TransazioniCryptoFiltro_Text.getText());
+                FiltriMovimenti_AggiornaPulsante();
+            }));
+        }
+        return righe;
+    }
+
+    /** Come si chiama, fra i filtri di riga, il riquadro scelto in alto nella scheda. */
+    private static final String FILTRO_RIQUADRO = "Tipo di movimento";
+
+    /** I criteri della finestra Filtri attivi, con il modo di toglierli. */
+    private java.util.List<Principale_FiltriMovimenti.RigaFiltro> FiltriMovimenti_RigheCaricamento() {
+        return Principale_FiltriMovimenti.RigheCaricamento(FiltriCorrenti, this::FiltriMovimenti_NomeDocumento, this::Transazioni_Filtra);
     }
 
     /** @return il nome di una colonna di model della tabella movimenti, senza l'HTML dell'intestazione */
     private String FiltriMovimenti_NomeColonna(int col) {
+        String breve = LayoutColonneMovimenti.TITOLI_MOVIMENTI.get(col);
+        if (breve != null) return breve;
         TableModel m = TransazioniCryptoTabella.getModel();
         if (col < 0 || col >= m.getColumnCount()) return "Colonna " + col;
         return org.jsoup.Jsoup.parse(String.valueOf(m.getColumnName(col))).text().trim();
@@ -21861,7 +21486,6 @@ try {
         //dopo l'avvio
         javax.swing.Icon imbuto = Icone.Imbuto instanceof com.formdev.flatlaf.extras.FlatSVGIcon f ? f.derive(16, 16) : Icone.Imbuto;
         javax.swing.Icon imbutoPieno = Icone.ImbutoPieno instanceof com.formdev.flatlaf.extras.FlatSVGIcon f ? f.derive(16, 16) : Icone.ImbutoPieno;
-        javax.swing.Icon cestino = Icone.Cestino instanceof com.formdev.flatlaf.extras.FlatSVGIcon f ? f.derive(16, 16) : Icone.Cestino;
 
         //--- Dettagli: l'imbuto sulle righe che hanno un valore filtrabile
         //L'imbuto e' pieno se il filtro di quella riga e' attivo (un secondo clic lo toglie), vuoto altrimenti.
@@ -21888,35 +21512,6 @@ try {
                 int riga = t.rowAtPoint(e.getPoint());
                 boolean suIcona = riga >= 0 && t.columnAtPoint(e.getPoint()) == 0
                         && t.getValueAt(riga, 0) instanceof Principale_FiltriMovimenti.FiltroRiga;
-                t.setCursor(suIcona ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
-            }
-        });
-
-        //--- Scheda "Filtri" (componenti, modello e larghezze colonne: in initComponents)
-        Tabelle.ColoraTabellaSemplice(TransazioniCrypto_Tabella_Filtri);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TransazioniCrypto_Tabella_Filtri);
-        Tabelle.CopiaPulitadaTAG(TransazioniCrypto_Tabella_Filtri);
-        TransazioniCrypto_Tabella_Filtri.getColumnModel().getColumn(3).setCellRenderer(RendererIconaTabella(
-                v -> v instanceof Principale_FiltriMovimenti.RigaFiltro ? cestino : null,
-                v -> v instanceof Principale_FiltriMovimenti.RigaFiltro ? "Elimina questo filtro" : null));
-        TransazioniCrypto_Tabella_Filtri.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (!javax.swing.SwingUtilities.isLeftMouseButton(e)) return;
-                JTable t = TransazioniCrypto_Tabella_Filtri;
-                int riga = t.rowAtPoint(e.getPoint());
-                if (riga < 0 || t.columnAtPoint(e.getPoint()) != 3) return;
-                if (t.getValueAt(riga, 3) instanceof Principale_FiltriMovimenti.RigaFiltro r) {
-                    //Dopo l'evento: togliere un criterio ricarica la tabella, e il modello di questa
-                    //stessa tabella viene ricostruito mentre il clic e' ancora in corso
-                    javax.swing.SwingUtilities.invokeLater(r.Rimuovi());
-                }
-            }
-        });
-        TransazioniCrypto_Tabella_Filtri.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
-            @Override public void mouseMoved(java.awt.event.MouseEvent e) {
-                JTable t = TransazioniCrypto_Tabella_Filtri;
-                int riga = t.rowAtPoint(e.getPoint());
-                boolean suIcona = riga >= 0 && t.columnAtPoint(e.getPoint()) == 3;
                 t.setCursor(suIcona ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
             }
         });
@@ -22006,45 +21601,6 @@ try {
     }
 
     /**
-     * Ricompone la scheda "Filtri" dai criteri della finestra, dal campo di ricerca e dai filtri di colonna,
-     * e riporta il numero nel titolo della scheda (che e' fuori vista quando si guardano i dettagli).
-     * La chiama {@link #FiltriMovimenti_AggiornaIndicatori()}, il punto da cui passa ogni cambio di filtro.
-     */
-    private void FiltriMovimenti_AggiornaSchedaFiltri() {
-        if (TransazioniCrypto_Tabella_Filtri == null) return;
-        java.util.List<Principale_FiltriMovimenti.RigaFiltro> righe = new java.util.ArrayList<>(
-                Principale_FiltriMovimenti.RigheCaricamento(FiltriCorrenti, this::FiltriMovimenti_NomeDocumento,
-                        nuovo -> {
-                            FiltriCorrenti = nuovo;
-                            FiltriMovimenti_AggiornaPulsante();
-                            TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-                        }));
-        righe.addAll(FiltriMovimenti_RigheDiRiga());
-
-        DefaultTableModel modello = (DefaultTableModel) TransazioniCrypto_Tabella_Filtri.getModel();
-        modello.setRowCount(0);
-        for (Principale_FiltriMovimenti.RigaFiltro r : righe) {
-            modello.addRow(new Object[]{r.Origine(), r.Nome(), r.Valori(), r});
-        }
-        TransazioniCrypto_Label_Filtri.setText(righe.isEmpty() ? "Nessun filtro attivo."
-                : righe.size() + (righe.size() == 1 ? " filtro attivo." : " filtri attivi.")
-                + " Il bidone toglie il filtro; per una colonna toglie tutti i valori scelti su quella colonna.");
-        //Gli imbuti dei dettagli si decidono al disegno: dopo un cambio di filtro vanno ridisegnati
-        TransazioniCrypto_Tabella_Dettagli.repaint();
-        int indice = SchedeAdattabili.Indice(TransazioniCrypto_TabbedPane, TransazioniCrypto_Pannello_Filtri);
-        if (indice >= 0) {
-            //Con filtri attivi la linguetta si colora come il pulsante "Filtri" e la banda sotto la tabella
-            //(ambra, testo bianco, grassetto): sta fuori vista quando si guardano i dettagli, e un contatore in
-            //un titolo normale non si nota. A filtri spenti torna com'era (colori null = quelli del tema).
-            boolean attivi = !righe.isEmpty();
-            TransazioniCrypto_TabbedPane.setTitleAt(indice, attivi
-                    ? "<html><b>Filtri (" + righe.size() + ")</b></html>" : "Filtri");
-            TransazioniCrypto_TabbedPane.setBackgroundAt(indice, attivi ? Tabelle.ambra : null);
-            TransazioniCrypto_TabbedPane.setForegroundAt(indice, attivi ? Color.WHITE : null);
-        }
-    }
-
-    /**
      * @param Id id di un documento di origine, nella forma testuale in cui sta nel filtro
      * @return il nome originale del file, oppure stringa vuota se il registro non lo conosce o non e'
      * leggibile — nel qual caso il tooltip mostra il solo id, come fa la combo del dialogo
@@ -22092,6 +21648,14 @@ try {
      * sarebbe solo lavoro sprecato. È il caso della ricostruzione al ritorno sulla scheda.
      */
     private void TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa(boolean aggiornaTabelleSecondarie) {
+        try {
+            Transazioni_RiempiTabella(aggiornaTabelleSecondarie);
+        } finally {
+            if (Transazioni_Maschera != null) Transazioni_Maschera.CaricamentoFinito();
+        }
+    }
+
+    private void Transazioni_RiempiTabella(boolean aggiornaTabelleSecondarie) {
        // TransazioniCryptoTabella.setIgnoreRepaint(true);
         long tempoOperazione=System.currentTimeMillis();
         NumErroriMovSconosciuti=0;
@@ -22117,6 +21681,8 @@ try {
         //ma la scheda mostrata è un'altra, che è il caso che questa ottimizzazione vuole coprire.
         final boolean costruisciRighe = !this.isShowing() || TransazioniCryptoTabella.isShowing();
         if (!costruisciRighe) TabellaMovimentiDaRicostruire = true;
+        //I movimenti scelti si ritrovano dopo, per ID. Prima di togliere filtro e ordinamento, che spostano righe e scorrimento
+        Transazioni_Maschera.InizioCaricamento(costruisciRighe);
         //Operazione di ogni movimento per la colonna 42 (OperazioniCalcolate): sull'intera mappa, non sulle righe
         //filtrate, e solo se le righe si costruiscono
         if (costruisciRighe) OperazioneDi = OperazioniCalcolate.Calcola(MappaCryptoWallet);
@@ -22187,6 +21753,7 @@ try {
 
         DefaultTableModel ModelloTabellaCrypto = (DefaultTableModel) TransazioniCryptoTabella.getModel();
         Tabelle.Funzioni_PulisciTabella(ModelloTabellaCrypto);
+        java.util.List<Object[]> RigheTabella = new java.util.ArrayList<>();
         //Le righe che passano i filtri di caricamento: da qui si ricavano i tre riquadri dei totali e il dialogo delle
         //plusvalenze per aliquota (TransazioniCrypto_MovimentiMostrati), che seguono anche i filtri di riga
         java.util.List<String[]> MovimentiVisibili = new java.util.ArrayList<>();
@@ -22300,7 +21867,7 @@ try {
                 MovimentiVisibili.add(v);
 
                 //La riga vera e propria solo se la tabella è a video; i totali dei riquadri non si sommano qui:
-                //li ricava TransazioniCrypto_AggiornaRiquadriTotali dalle righe che la tabella mostra davvero
+                //li ricava FiltriMovimenti_AggiornaIndicatori dalle righe che la tabella mostra davvero
                 if (costruisciRighe) {
                     Object[] z = Funzioni.Converti_String_Object(v);
                     //z ha tanti elementi quanti v[] (48), ma il model ne ha 47: il resto viene
@@ -22337,18 +21904,20 @@ try {
                     //[46] "Corrispettivo fiscale": quello che il motore ha usato per la plusvalenza (Prestiti.CorrispettivoFiscale),
                     //uguale al valore tranne che per restituzioni e liquidazioni dei prestiti. Solo vista, non e' v[46]
                     z[46] = Prestiti.ColonnaCorrispettivo(v);
-                    ModelloTabellaCrypto.addRow(z);
+                    //[47] "Da sistemare": che cosa manca al movimento. Prezzi.isMovimentoPrezzato, qui sopra, ha già sistemato il campo 32
+                    z[LayoutColonneMovimenti.COLONNA_DA_SISTEMARE] = Principale_TransazioniVista.DaSistemare(v);
+                    RigheTabella.add(z);
                 }
             }
 
 
         }
+        //I movimenti più recenti in cima: è l'ordine del model, quindi senza ordinare niente
+        for (int i = RigheTabella.size() - 1; i >= 0; i--) ModelloTabellaCrypto.addRow(RigheTabella.get(i));
         FiltriMovimenti_Movimenti = MovimentiFiltrabili;
         TransazioniCrypto_MovimentiVisibili = MovimentiVisibili;
         setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
-        TransazioniCrypto_AggiornaRiquadriTotali();
-        //Il colore della plusvalenza lo dà TransazioniCrypto_AggiornaRiquadriTotali
 
         //Questo attiva il tasto degli errori qualora ve ne trovassimo
         Errori_AggiornaPulsante();
@@ -22374,16 +21943,16 @@ try {
             //Va PRIMA del ripristino dell'ordinamento, così l'ordinamento lavora solo sulle righe
             //rimaste visibili invece che su tutte.
             Tabelle.Tabelle_FiltroColonne(TransazioniCryptoTabella,TransazioniCryptoFiltro_Text,popup);
-            Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 44, 45);
+            //Quantità, costi e PnL dei derivati sono testo nel model: si ordinano comunque per valore
+            Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 10, 13, 14, 16, 17, 44, 45, 46);
 
            // Ripristino l’ordinamento precedente
             if (sortKeys != null) {
                 sorter.setSortKeys(sortKeys);
             }
 
-            //Conteggio righe + banda "filtri attivi": si aggiornano DOPO aver riapplicato il filtro,
-            //altrimenti si vedrebbe lo stato intermedio. Il numero lo rilegge FiltriMovimenti_AggiornaIndicatori.
-            FiltriMovimenti_AggiornaIndicatori();
+            //Conteggi, totali e filtri attivi si aggiornano in fondo, con FiltriMovimenti_AggiornaPulsante: DOPO aver riapplicato il
+            //filtro, altrimenti si vedrebbe lo stato intermedio
 
             //Le righe ora corrispondono ai movimenti correnti
             TabellaMovimentiDaRicostruire = false;
@@ -22405,6 +21974,10 @@ try {
         //criterio, perche' ogni cambio passa comunque di qui, e ci passa anche un cambio delle sole
         //date, che il tooltip mostra ma il record dei filtri non conserva.
         FiltriMovimenti_AggiornaPulsante();
+        if (costruisciRighe) {
+            Transazioni_Maschera.FineCaricamento(Principale_SituazioneImport.NomiDi(new java.util.TreeSet<>(Mappa_Wallet.keySet()),
+                    w -> DatabaseH2.Pers_GruppoWallet_Leggi(w, true), Calcoli_ISEE::aliasDi));
+        }
 
         tempoOperazione=(System.currentTimeMillis()-tempoOperazione);
         
@@ -22488,30 +22061,17 @@ try {
     private void Funzioni_DocumentiCollegati() {
         TransazioniCrypto_DaSalvare = true;
         TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
-        GestioneDocumentaleDaAggiornare = true;
     }
 
     private void TransazioniCrypto_Funzioni_AbilitaBottoneSalva(boolean Attivo) { 
          TransazioniCrypto_Bottone_Salva.setEnabled(Attivo);
          TransazioniCrypto_Bottone_Annulla.setEnabled(Attivo);
-         TransazioniCrypto_Label_MovimentiNonSalvati.setVisible(Attivo);
-         
-         //Il botto ne salva viene abilitato in qualsiasi momento vi sia stato una variazione sui movimenti
-         //In questo caso devo abilitare anche il bottone relativo al ricalcolo delle plusvalenze nel qual caso sia abilitato
-         //il ricalcolo manuale
-         if (Opzioni_GruppoWallet_CheckBox_PlusManuali.isSelected()&&Attivo){
-             TransazioniCrypto_RicalcolaPlusvalenze_Label.setVisible(Attivo);
-             TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setVisible(Attivo);
-             TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setEnabled(Attivo);
-         }else if (!Attivo){
-             TransazioniCrypto_RicalcolaPlusvalenze_Label.setVisible(Attivo);
-             TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setVisible(Attivo);
-             TransazioniCrypto_RicalcolaPlusvalenze_Bottone.setEnabled(Attivo);
-         }
-         
-        
+         //Il pulsante si abilita in qualsiasi momento vi sia stata una variazione sui movimenti: con il calcolo manuale si segnala
+         //anche che le plusvalenze sono da ricalcolare
+         if (!Attivo) TransazioniCrypto_MostraRicalcolo(false);
+         else if (Opzioni_GruppoWallet_CheckBox_PlusManuali.isSelected()) TransazioniCrypto_MostraRicalcolo(true);
     }
-        
+
     /**
      * Converte il modello di una JTable in una lista di righe, ciascuna rappresentata come array di
      * stringhe con tutti i valori delle colonne. Le celle con valore {@code null} vengono sostituite
@@ -23114,17 +22674,7 @@ try {
     private javax.swing.JTextField RW_Text_IC;
     private javax.swing.ButtonGroup RW_Trasferimenti;
     private javax.swing.JPanel SaldiNegativi;
-    private javax.swing.JButton SaldiNegativi_Bottone_RettificaQta;
-    private javax.swing.JPanel SaldiNegativi_PannelloPool;
-    private javax.swing.JCheckBox SaldiNegativi_CheckBox_DettaglioFiltraQtaNegative;
-    private javax.swing.JCheckBox SaldiNegativi_CheckBox_NascondiScam;
-    private javax.swing.JLabel SaldiNegativi_Dettaglio_Label;
-    private javax.swing.JLabel SaldiNegativi_LabelSpiegazioni;
-    private javax.swing.JScrollPane SaldiNegativi_ScrollPaneDettaglioMovimenti;
-    private javax.swing.JTable SaldiNegativi_TabPrincipale;
-    private javax.swing.JTable SaldiNegativi_TabellaDettaglioMovimenti;
     private javax.swing.JPanel SituazioneImport;
-    private javax.swing.JTable SituazioneImport_Tabella1;
     private javax.swing.JPanel TransazioniCrypto;
     private javax.swing.JTextField TransazioniCryptoFiltro_Text;
     private javax.swing.JTable TransazioniCryptoTabella;
@@ -23189,9 +22739,7 @@ try {
     private javax.swing.JScrollPane jScrollPane12;
     private javax.swing.JScrollPane jScrollPane13;
     private javax.swing.JScrollPane jScrollPane14;
-    private javax.swing.JScrollPane jScrollPane15;
     private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
     private javax.swing.JScrollPane jScrollPane_Filtri;
     private javax.swing.JScrollPane jScrollPane5;

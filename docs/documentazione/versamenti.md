@@ -66,7 +66,7 @@ Gli importi si espongono nella sezione *Erario*, nella colonna degli importi a d
 
 - **Imposta sostitutiva sui redditi finanziari (1100)**: la scrivi tu, copiandola dal rigo RT74. La scheda [Riporti](riporti.html#finanziari) la calcola per il 2024 e il 2025 e il pulsante *Scrivi le imposte in Versamenti* la porta qui. Finché non è scritta la riga conta zero e non compare fra quelle escluse dal modello F24, perché chi non ha redditi finanziari non ha niente da versare.
 
-Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altrimenti la più recente archiviata. Accanto a *Bollo dell'anno* la scheda dice quale W/RW ha usato.
+Per ogni famiglia di dichiarazione si usa quella presentata dell'anno, se c'è, altrimenti la più recente archiviata. Accanto a *Bollo dell'anno* la scheda dice quale W/RW ha usato.
 
 ## Le soglie sotto cui non si versa {#soglie}
 
@@ -99,7 +99,7 @@ Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu nel 
 - **Colonna 2**, l'eccedenza della dichiarazione precedente, che la scheda chiama *Credito del bollo dell'anno prima*: l'eventuale credito del bollo che risulta dalla dichiarazione dell'anno prima. Si toglie dal saldo.
 - **Colonna 3**, l'eccedenza compensata con il modello F24, che la scheda chiama *Parte del credito già usata in F24*: quanta eccedenza hai già usato in compensazione. Si aggiunge al saldo, come dicono le istruzioni. La riga compare quando la colonna 2 è maggiore di zero.
 
-Quello che non scrivi conta zero, e l'icona *Info* del saldo del bollo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione definitiva o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
+Quello che non scrivi conta zero, e l'icona *Info* del saldo del bollo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione presentata o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
 
 **Usa la proposta** apre una finestra con il credito dell'anno prima e un campo: quanto di quel credito hai chiesto a rimborso nel rigo RX27, colonna 4. La colonna 2 che si scrive è il credito meno quella parte, perché un credito rimborsato non si riporta. Zero vuol dire che non hai chiesto niente, e il campo parte da zero. Quando il credito scritto è già quello proposto, il pulsante diventa **Cambia il rimborso** e apre la stessa finestra. Il rimborso non può essere negativo, non può superare il credito e, se c'è, non può essere inferiore a 12 euro. Le istruzioni per il credito dell'imposta sostitutiva sulle plusvalenze (RT112) dicono esplicitamente che entra solo la colonna 5 del rigo RX21, mentre quelle di RW8 colonna 2 dicono solo «dichiarazione precedente»: il programma toglie il rimborso per analogia e la finestra lo dice.
 

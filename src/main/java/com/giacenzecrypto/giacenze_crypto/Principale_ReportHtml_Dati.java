@@ -143,7 +143,7 @@ final class Principale_ReportHtml_Dati {
         Principale_ReportHtml.Sezione s = new Principale_ReportHtml.Sezione("riepilogo", "Riepilogo");
         s.testo("Valori della dichiarazione come sono stati stampati. Il report non li ricalcola.");
         if (d.Definitiva) {
-            s.coppia("Stato", "Definitiva dal " + d.DefinitivaDal);
+            s.coppia("Stato", "Presentata il " + d.DefinitivaDal);
         }
         for (java.util.Map.Entry<String, String> e : d.Totali.entrySet()) {
             s.coppia(e.getKey(), e.getValue());
@@ -311,7 +311,7 @@ final class Principale_ReportHtml_Dati {
         s.testo("Gli acquisti dell'anno pagati con denaro e i documenti collegati a ciascuno.");
         s.coppia("Acquisti", tot.movimenti() + " per " + Euro(tot.euro()) + " euro");
         s.coppia("Coperti da un documento", tot.coperti() + " per " + Euro(tot.euroCoperti()) + " euro");
-        s.coppia("Coperti ma fuori periodo", String.valueOf(tot.fuoriPeriodo()));
+        s.coppia("Coperti ma fuori periodo", tot.fuoriPeriodo() + " per " + Euro(tot.euroFuoriPeriodo()) + " euro");
         s.coppia("Non richiesti", String.valueOf(tot.nonRichiesti()));
         s.coppia("Non coperti", tot.nonCoperti() + " per " + Euro(tot.euroNonCoperti()) + " euro");
         Principale_ReportHtml.Tabella t = new Principale_ReportHtml.Tabella("giustificativi-tab", "Acquisti");

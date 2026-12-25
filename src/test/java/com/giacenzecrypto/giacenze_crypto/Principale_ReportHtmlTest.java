@@ -164,7 +164,7 @@ class Principale_ReportHtmlTest {
         r.titolo = "T";
         r.intestazione.add(new String[]{"Dichiarazione archiviata il", "2025-06-30 10:20:30"});
         Principale_ReportHtml.Sezione s = new Principale_ReportHtml.Sezione("s", "S");
-        s.testo("Dal 2024-01-02 in poi").coppia("Stato", "Definitiva dal 2025-07-01");
+        s.testo("Dal 2024-01-02 in poi").coppia("Stato", "Presentata il 2025-07-01");
         Principale_ReportHtml.Tabella t = new Principale_ReportHtml.Tabella("t", "Tab");
         t.colonna(Principale_ReportHtml.Colonna.Testo("Giorno")).colonna(Principale_ReportHtml.Colonna.Testo("ID"));
         t.colonneDettaglio.add("Lotto del");
@@ -174,7 +174,7 @@ class Principale_ReportHtmlTest {
         r.sezioni.add(s);
         String html = Principale_ReportHtml.Genera(r);
         assertFalse(Pattern.compile("20\\d\\d-\\d\\d-\\d\\d").matcher(html.substring(0, html.indexOf("\"use strict\""))).find(), "nessuna data nel vecchio formato");
-        for (String atteso : List.of("<dd>30/06/2025 10:20:30</dd>", "Dal 02/01/2024 in poi", "Definitiva dal 01/07/2025", "Nota del 06/05/2024",
+        for (String atteso : List.of("<dd>30/06/2025 10:20:30</dd>", "Dal 02/01/2024 in poi", "Presentata il 01/07/2025", "Nota del 06/05/2024",
                 "<td>04/03/2024 10:00</td><td>20240304100000_X</td>")) {
             assertTrue(html.contains(atteso), atteso);
         }

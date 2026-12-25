@@ -14,7 +14,7 @@ import javax.swing.table.DefaultTableModel;
  * Parte grafica di "Backup / Ripristino": elenca gli archivi presenti in {@code ArchivioBackup/}, ne
  * mostra il dettaglio e offre le cinque operazioni (esegui, ripristina, esporta, importa, elimina).
  *
- * <p>Come {@link GUI_DocumentiFonte_Pannello} è un {@link javax.swing.JPanel} e non una finestra, così
+ * <p>È un {@link javax.swing.JPanel} e non una finestra, così
  * da poter vivere dentro il sotto-tab di <i>Opzioni</i> senza far crescere il {@code .form} di
  * {@code Principale}, che è già oltre il mezzo megabyte. La logica operativa sta in
  * {@link Principale_Backup}, il motore in {@link Backup_Restore}.
@@ -26,8 +26,7 @@ import javax.swing.table.DefaultTableModel;
  *   <li>il ripristino non ricarica niente da sé. Rileggere {@code MappaCryptoWallet} e rifare i calcoli
  *       richiede metodi privati di {@code Principale}, quindi il pannello si limita a <b>notificare</b>
  *       l'esito tramite {@link #ImpostaAzionePostRipristino(java.util.function.Consumer)}, che
- *       {@code Principale} valorizza quando monta il pannello. È lo stesso schema del pulsante
- *       <i>Chiudi</i> di {@code GUI_DocumentiFonte_Pannello}, e serve a tenere il refresh dove sta
+ *       {@code Principale} valorizza quando monta il pannello: serve a tenere il refresh dove sta
  *       tutto l'altro refresh.</li>
  * </ul>
  */
@@ -45,7 +44,7 @@ public class GUI_Backup_Pannello extends javax.swing.JPanel {
     public GUI_Backup_Pannello() {
         initComponents();
 
-        //Come in GUI_DocumentiFonte_Pannello: anche questo pannello nasce pigramente al primo
+        //Come GUI_GestioneDocumentale_Pannello: anche questo pannello nasce pigramente al primo
         //componentShown del tab, quando la visita alle icone della finestra è già passata.
         Icone.AdattaIconeAlTema(this);
 

@@ -426,7 +426,7 @@ public class Messaggi {
                  .type(AppDialog.DialogType.INFO)
                  .message("Fuori dal periodo selezionato ci sono " + Elenco + ".")
                  .details("Vuoi vedere anche quelli? Le date in alto, che sono anche il periodo dei calcoli, verranno allargate "
-                         + "fino a comprenderli. Il pulsante \"Azzera Filtri\" le riporta com'erano.")
+                         + "fino a comprenderli. Il pulsante \"Azzera tutti\", accanto ai filtri attivi, le riporta com'erano.")
                  .action(AppDialog.DialogAction.builder("periodo", "Solo il periodo selezionato")
                          .role(AppDialog.ActionRole.SECONDARY)
                          .build())

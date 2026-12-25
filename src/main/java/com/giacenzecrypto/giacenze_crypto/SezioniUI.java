@@ -194,6 +194,27 @@ final class SezioniUI {
         return p;
     }
 
+    /**
+     * Una fila allineata a sinistra che cresce in altezza quando i componenti vanno a capo. Con {@link #Fila} vanno a capo lo stesso, ma
+     * l'altezza resta quella di una riga e i pulsanti della seconda non si vedono, senza modo di raggiungerli.
+     */
+    static JPanel FilaACapo(int distanza, Component... componenti) {
+        JPanel p = new JPanel(new Principale_GiacenzeaData_Maschera.FlussoACapo(FlowLayout.LEFT, distanza, 0)) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void setBounds(int x, int y, int larghezza, int altezza) {
+                boolean cambiata = larghezza != getWidth();
+                super.setBounds(x, y, larghezza, altezza);
+                //L'altezza che serve si sa solo adesso, con la larghezza nuova. Dopo, e non subito: durante la disposizione Swing la ignorerebbe
+                if (cambiata && getPreferredSize().height != altezza) javax.swing.SwingUtilities.invokeLater(this::revalidate);
+            }
+        };
+        p.setOpaque(false);
+        for (Component c : componenti) p.add(c);
+        return p;
+    }
+
     // ------------------------------------------------------------------------------------------------ corpo
     /**
      * La griglia del corpo di una sezione: righe a tutta larghezza e righe a colonne, sempre allineate a sinistra. Quando le colonne non ci

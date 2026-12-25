@@ -349,7 +349,7 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
         gridBagConstraints.anchor = java.awt.GridBagConstraints.LINE_START;
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 6, 10);
         Pannello_Criteri.add(Label_Periodo, gridBagConstraints);
-        ComboBox_Periodo.setToolTipText("Imposta le due date in alto sull'intero anno scelto; \"Azzera Filtri\" le riporta come stavano prima");
+        ComboBox_Periodo.setToolTipText("Imposta le due date in alto sull'intero anno scelto; \"Azzera tutti\" le riporta come stavano prima");
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 0;

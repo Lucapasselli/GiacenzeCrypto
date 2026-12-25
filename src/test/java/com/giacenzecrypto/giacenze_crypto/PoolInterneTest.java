@@ -168,7 +168,7 @@ class PoolInterneTest {
         assertTrue(scambi().isEmpty(), "nessuno scambio senza conferma");
         assertEquals(prima, saldi());
         assertEquals(2, PoolInterne.InAttesa().size());
-        assertTrue(PoolInterne.AnniDichiaratiInAttesa().isEmpty());
+        assertEquals(null, Principale_ScambiPool.Avviso(Principale_ScambiPool.Leggi(PoolInterne.InAttesa())));
         assertEquals(2, PoolInterne.ScriviInAttesa());
         assertTrue(PoolInterne.InAttesa().isEmpty());
         assertEquals(0, PoolInterne.NonRicostruitiImportazione);
@@ -332,8 +332,8 @@ class PoolInterneTest {
         assertEquals(2, chiudi());
         assertTrue(scambi().isEmpty());
         assertEquals(2, PoolInterne.InAttesa().size());
-        assertEquals(Set.of("2022"), PoolInterne.AnniInAttesa());
-        assertEquals(Set.of("2022"), PoolInterne.AnniDichiaratiInAttesa(), "la domanda avvisa degli anni dichiarati");
+        String[] avviso = Principale_ScambiPool.Avviso(Principale_ScambiPool.Leggi(PoolInterne.InAttesa()));
+        assertEquals("Gli scambi sono in un anno con la dichiarazione presentata: 2022", avviso[0], "la domanda avvisa degli anni dichiarati");
         //Una seconda passata prima della scelta non li duplica
         assertEquals(0, chiudi());
         assertEquals(2, PoolInterne.InAttesa().size());
@@ -462,6 +462,220 @@ class PoolInterneTest {
     private static List<String> lifoMancante() {
         return Principale.MappaCryptoWallet.values().stream()
                 .filter(v -> v[38] != null && v[38].contains("A")).map(v -> v[8]).toList();
+    }
+
+    /** A video le quantità sono in formato italiano e con tutte le cifre, nella riga dello scambio restano col punto. */
+    @Test
+    void leDescrizioniDegliScambiSonoInFormatoItaliano() throws Exception {
+        importa(List.of(
+                riga("2022-03-01 10:00:00", VERSAMENTO, "BUSD", "-100000"),
+                riga("2022-03-01 10:00:00", VERSAMENTO, "DOT", "-10"),
+                riga("2022-03-02 10:00:00", RITIRO, "BUSD", "98765.43210987"),
+                riga("2022-03-02 10:00:00", RITIRO, "DOT", "10.125")));
+        PoolInterne.Scambio s = ripiego().proposte.get(0);
+        assertEquals("1.234,56789013 BUSD", PoolInterne.Da(s));
+        assertEquals("0,125 DOT", PoolInterne.Riceve(s));
+        assertEquals("02/03/2022 10:00:00, pool BUSD/DOT: dà 1.234,56789013 BUSD, riceve 0,125 DOT", FunzioniDate.DataItaliana(PoolInterne.Descrizione(s)));
+        assertQta("-1234.56789013", s.riga[10]);
+        assertQta("0.125", s.riga[13]);
+    }
+
+    /**
+     * Quello che la finestra dice di ogni scambio è quello che fa il motore: lo stesso scambio fino al 2022, con gli scambi rilevanti, realizza
+     * la plusvalenza e dà un costo nuovo, senza passa il costo della moneta data.
+     */
+    @Test
+    void ilCostoPassaSoloSeLoScambioNonERilevante() throws Exception {
+        for (String opzione : List.of("SI", "NO")) {
+            Principale.MappaCryptoWallet.clear();
+            DatabaseH2.Pers_Opzioni_Scrivi("Plusvalenze_Pre2023ScambiRilevanti", opzione);
+            importa(DUE_POOL);
+            chiudi();
+            Principale_ScambiPool.Riga detto = Principale_ScambiPool.Leggi(PoolInterne.InAttesa()).stream().filter(x -> x.pool().equals("BUSD / DOT")).findFirst().orElseThrow();
+            assertEquals(opzione.equals("SI"), detto.rilevante(), "opzione " + opzione);
+            assertEquals(opzione.equals("SI") ? "Si calcola la plusvalenza o la minusvalenza.\nDOT prende un nuovo costo di carico."
+                    : "Nessuna plusvalenza.\nIl costo di carico passa da BUSD a DOT.", Principale_ScambiPool.Effetto(detto));
+            PoolInterne.ScriviInAttesa();
+            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+            String[] s = scambio("BUSD/DOT");
+            assertEquals(opzione.equals("SI") ? "S" : "N", s[33], "opzione " + opzione);
+            assertEquals(0, new BigDecimal(s[17]).compareTo(new BigDecimal(opzione.equals("SI") ? s[15] : s[16])), "opzione " + opzione + ": " + s[15] + " " + s[16] + " " + s[17]);
+        }
+        DatabaseH2.Pers_Opzioni_Scrivi("Plusvalenze_Pre2023ScambiRilevanti", "NO");
+    }
+
+    // ------------------------------------------------------------------ la finestra degli scambi
+
+    /** Con le spunte se ne può registrare uno solo: l'altro non si marca e torna da solo alla prossima importazione. */
+    @Test
+    void siScrivonoSoloGliScambiScelti() throws Exception {
+        importa(DUE_POOL);
+        chiudi();
+        List<PoolInterne.Scambio> attesa = PoolInterne.InAttesa();
+        PoolInterne.Scambio scelto = attesa.stream().filter(x -> PoolInterne.Pool(x).equals("DOT/USDT")).findFirst().orElseThrow();
+        assertEquals(1, PoolInterne.ScriviInAttesa(List.of(scelto)));
+        assertTrue(PoolInterne.InAttesa().isEmpty());
+        assertEquals(1, scambi().size());
+        assertNotNull(scambio("DOT/USDT"));
+        assertEquals(1, chiudi(), "torna solo quello rimandato");
+        assertEquals("BUSD/DOT", PoolInterne.Pool(PoolInterne.InAttesa().get(0)));
+        //senza nessuna spunta non si scrive e non si marca niente
+        assertEquals(0, PoolInterne.ScriviInAttesa(List.of()));
+        assertEquals(1, scambi().size());
+        assertEquals(1, chiudi());
+        assertEquals(1, PoolInterne.ScriviInAttesa());
+        Map<String, BigDecimal> dopo = saldi();
+        for (String m : List.of("DOT", "USDT", "BUSD")) assertSaldo(dopo, SOTTOWALLET + " " + m, "0");
+    }
+
+    /** I numeri del riquadro «Come nasce lo scambio»: versati meno ritirati è lo scambio, anche con un ritiro parziale. */
+    @Test
+    void ilContoDiUnoScambioTorna() throws Exception {
+        importa(List.of(
+                riga("2022-03-01 10:00:00", VERSAMENTO, "BUSD", "-400"),
+                riga("2022-03-01 10:00:00", VERSAMENTO, "DOT", "-10"),
+                riga("2022-03-02 10:00:00", RITIRO, "BUSD", "192.4"),
+                riga("2022-03-02 10:00:00", RITIRO, "DOT", "5.2"),
+                riga("2022-03-05 10:00:00", RITIRO, "BUSD", "212.8"),
+                riga("2022-03-05 10:00:00", RITIRO, "DOT", "4.7")));
+        chiudi();
+        List<Principale_ScambiPool.Riga> righe = Principale_ScambiPool.Leggi(PoolInterne.InAttesa());
+        assertEquals(List.of("02/03/2022 10:00:00", "05/03/2022 10:00:00"), righe.stream().map(Principale_ScambiPool.Riga::ritiro).toList());
+        Map<String, BigDecimal> versati = new TreeMap<>();
+        for (Principale_ScambiPool.Riga x : righe) {
+            versati.merge(x.ceduta(), x.versatiCeduta(), BigDecimal::add);
+            versati.merge(x.ricevuta(), x.versatiRicevuta(), BigDecimal::add);
+        }
+        assertQta("400", versati.get("BUSD").toPlainString());
+        assertQta("10", versati.get("DOT").toPlainString());
+        assertEquals("BUSD", righe.get(0).ceduta());
+        assertQta("192.4", righe.get(0).scambio().ritirataData.toPlainString());
+        assertQta("5.2", righe.get(0).scambio().ritirataRicevuta.toPlainString());
+    }
+
+    @Test
+    void sottoIlPulsanteCeQuelloCheRestaSottoZero() throws Exception {
+        importa(DUE_POOL);
+        chiudi();
+        List<Principale_ScambiPool.Riga> righe = Principale_ScambiPool.Leggi(PoolInterne.InAttesa());
+        var saldi = Principale_ScambiPool.Saldi(righe);
+        Principale_ScambiPool.Riga busd = righe.stream().filter(x -> x.pool().equals("BUSD / DOT")).findFirst().orElseThrow();
+        Principale_ScambiPool.Riga usdt = righe.stream().filter(x -> x.pool().equals("DOT / USDT")).findFirst().orElseThrow();
+        assertEquals(Set.of("DOT", "USDT"), Principale_ScambiPool.SottoZero(righe, List.of(), saldi));
+        assertEquals(Set.of("USDT"), Principale_ScambiPool.SottoZero(righe, List.of(busd), saldi));
+        assertEquals(Set.of("DOT"), Principale_ScambiPool.SottoZero(righe, List.of(usdt), saldi));
+        assertEquals(Set.of(), Principale_ScambiPool.SottoZero(righe, righe, saldi));
+        assertEquals("Diventano movimenti del conto Liquid Swap.\nNella pool nessuna moneta resta sotto zero.", Principale_ScambiPool.SottoRegistra(righe, 2, false, Set.of()));
+        assertEquals("Diventa un movimento del conto Liquid Swap.\nQuello senza spunta resta per la prossima volta.", Principale_ScambiPool.SottoRegistra(righe, 1, false, Set.of("DOT")));
+        assertEquals("Diventa un movimento del conto Liquid Swap.\nNella pool resta sotto zero DOT.", Principale_ScambiPool.SottoRegistra(righe, 1, true, Set.of("DOT")));
+    }
+
+    /** La finestra è una per i due punti: dopo l'importazione le spunte partono accese, dalla scheda spente. */
+    @Test
+    void laFinestraConLeSpunte() throws Exception {
+        PoolInterne.AnniConDefinitiva = () -> Set.of("2022");
+        importa(DUE_POOL);
+        chiudi();
+        List<GUI_ScambiPool.Scelta> scelte = new ArrayList<>();
+        GUI_ScambiPool.Pannello p = new GUI_ScambiPool.Pannello(Principale_ScambiPool.Leggi(PoolInterne.InAttesa()), List.of(), false, scelte::add);
+        assertEquals(2, p.Spuntati().size());
+        assertEquals("Registra 2 scambi", p.registra.getText());
+        p.elenco.setValueAt(false, 0, 0);
+        assertEquals("Registra uno scambio", p.registra.getText());
+        assertTrue(p.sottoRegistra.getText().contains("Quello senza spunta resta per la prossima volta"));
+        assertEquals("Spunta tutti", p.tutti.getText());
+        p.elenco.setValueAt(false, 1, 0);
+        assertFalse(p.registra.isEnabled());
+        p.tutti.doClick();
+        assertEquals(2, p.Spuntati().size());
+        assertEquals("Togli tutte le spunte", p.tutti.getText());
+        for (javax.swing.JButton b : List.of(p.registra, p.piuTardi, p.nonRegistrare)) b.doClick();
+        assertEquals(List.of(GUI_ScambiPool.Scelta.REGISTRA, GUI_ScambiPool.Scelta.PIU_TARDI, GUI_ScambiPool.Scelta.NON_REGISTRARE), scelte);
+        //la riga scelta cambia il riquadro sotto
+        p.elenco.setRowSelectionInterval(1, 1);
+        assertEquals(Principale_ScambiPool.Effetto(p.righe.get(1)), p.effetto.getText());
+
+        GUI_ScambiPool.Pannello scheda = new GUI_ScambiPool.Pannello(Principale_ScambiPool.Leggi(ripiego().proposte), List.of(), true, scelte::add);
+        assertTrue(scheda.Spuntati().isEmpty());
+        assertFalse(scheda.registra.isEnabled());
+        assertEquals("Chiudi", scheda.piuTardi.getText());
+        assertTrue(scambi().isEmpty(), "la finestra da sola non scrive niente");
+    }
+
+    /** Solo ritiri da sistemare a mano: niente elenco, niente pulsante che registra. E su uno schermo basso ci sta comunque. */
+    @Test
+    void laFinestraSenzaScambiEQuellaConTanti() throws Exception {
+        importa(List.of(
+                riga("2025-07-01 10:00:00", VERSAMENTO, "BNB", "-1"),
+                riga("2025-09-01 10:00:00", RITIRO, "BNB", "0.52"),
+                riga("2025-09-01 10:00:00", RITIRO, "BTC", "0.0035")));
+        PoolInterne.Ripiego r = ripiego();
+        assertTrue(r.proposte.isEmpty());
+        assertEquals(1, r.daSistemare.size());
+        GUI_ScambiPool.Pannello p = new GUI_ScambiPool.Pannello(List.of(), r.daSistemare, true, x -> { });
+        assertEquals(null, p.registra.getParent());
+        assertEquals(1, p.manuali.getRowCount());
+        assertTrue(p.Misura(1326, 728).height <= 728);
+
+        Principale.MappaCryptoWallet.clear();
+        List<String> tante = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            String m = String.format("%02d", i);
+            tante.add(riga("2025-" + m + "-01 10:00:00", VERSAMENTO, "DOT", "-10"));
+            tante.add(riga("2025-" + m + "-01 10:00:00", VERSAMENTO, "USDT", "-50"));
+            tante.add(riga("2025-" + m + "-05 10:00:00", RITIRO, "DOT", "9.9"));
+            tante.add(riga("2025-" + m + "-05 10:00:00", RITIRO, "USDT", "50.505051"));
+        }
+        importa(tante);
+        chiudi();
+        GUI_ScambiPool.Pannello q = new GUI_ScambiPool.Pannello(Principale_ScambiPool.Leggi(PoolInterne.InAttesa()), r.daSistemare, true, x -> { });
+        assertEquals(12, q.righe.size());
+        java.awt.Dimension largo = q.Misura(1880, 1160), basso = q.Misura(1326, 728);
+        assertEquals(1040, basso.width);
+        assertTrue(basso.height <= 728 && largo.height > basso.height, largo + " " + basso);
+    }
+
+    /** La spiegazione sotto il pulsante cambia con le spunte e la finestra no: nello spazio tenuto deve starci ogni volta per intero. */
+    @Test
+    void laSpiegazioneSottoIlPulsanteNonSiTaglia() throws Exception {
+        importa(DUE_POOL);
+        chiudi();
+        List<Principale_ScambiPool.Riga> due = Principale_ScambiPool.Leggi(PoolInterne.InAttesa());
+        for (List<Principale_ScambiPool.Riga> righe : List.of(due.subList(0, 1), due)) {
+            for (boolean scheda : new boolean[] {false, true}) {
+                GUI_ScambiPool.Pannello p = new GUI_ScambiPool.Pannello(righe, List.of(), scheda, x -> { });
+                //molte larghezze: con il carattere dei test una sola potrebbe non mandare a capo proprio la frase più lunga
+                for (int larga = 700; larga <= 1040; larga += 10) {
+                    p.setSize(p.Misura(larga, 2000));
+                    for (int spunte = 0; spunte < (1 << righe.size()); spunte++) {
+                        for (int i = 0; i < righe.size(); i++) p.elenco.setValueAt((spunte & (1 << i)) != 0, i, 0);
+                        GUI_ScambiPool.Pannello.Disponi(p);
+                        java.awt.geom.Rectangle2D fine = p.sottoRegistra.modelToView2D(p.sottoRegistra.getText().length());
+                        assertTrue(fine.getMaxY() <= p.sottoRegistra.getHeight() + 1, larga + ": " + p.sottoRegistra.getText() + " alto " + fine.getMaxY() + " in " + p.sottoRegistra.getHeight());
+                    }
+                }
+            }
+        }
+        assertEquals("Diventano movimenti del conto Liquid Swap.\nNella pool resta sotto zero A, B, C e altre 2.",
+                Principale_ScambiPool.SottoRegistra(due, 2, true, new java.util.TreeSet<>(Set.of("A", "B", "C", "D", "E"))));
+    }
+
+    @Test
+    void iTestiDellaFinestraSeguonoLeRegole() throws Exception {
+        importa(DUE_POOL);
+        chiudi();
+        List<Principale_ScambiPool.Riga> righe = Principale_ScambiPool.Leggi(PoolInterne.InAttesa()), una = righe.subList(0, 1);
+        List<String> testi = new ArrayList<>(List.of(Principale_ScambiPool.SOTTO_NON_REGISTRARE, Principale_ScambiPool.SOTTO_CHIUDI, Principale_ScambiPool.NotaAMano(1), Principale_ScambiPool.NotaAMano(2),
+                Principale_ScambiPool.TestoNiente("BNB"), Principale_ScambiPool.SottoPiuTardi(righe), Principale_ScambiPool.Effetto(righe.get(0))));
+        for (int n : new int[] {0, 1, 2}) for (boolean scheda : new boolean[] {true, false}) testi.add(Principale_ScambiPool.Spiegazione(n, scheda, 1));
+        for (int n : new int[] {0, 1}) testi.add(Principale_ScambiPool.SottoRegistra(una, n, true, Set.of("DOT")));
+        for (String t : testi) {
+            assertFalse(t.contains(";"), t);
+            for (String riga : t.split("\n")) assertFalse(riga.contains(". "), "più frasi su una riga: " + riga);
+        }
+        assertTrue(Principale_ScambiPool.TestoNiente("BNB").contains("BNB va sotto zero per un altro motivo"));
+        assertEquals("Non si registra niente.\nLa domanda torna alla prossima importazione di Binance.", Principale_ScambiPool.SottoPiuTardi(righe));
+        assertEquals("Registralo", Principale_ScambiPool.PulsanteRegistra(1, 1));
     }
 
     @Test

@@ -18,7 +18,7 @@ import org.json.JSONObject;
  * quale larghezza.
  *
  * <p><b>Agisce solo sul {@link TableColumnModel} (la vista), mai sul {@link javax.swing.table.TableModel}.</b>
- * Il model resta a 43 colonne nell'ordine originale, quindi continuano a funzionare senza modifiche:
+ * Il model resta com'è, nell'ordine originale, quindi continuano a funzionare senza modifiche:
  * i filtri per colonna ({@code Tabelle.tableFilters}, indicizzati per model), l'ordinamento, le somme
  * nell'header, l'export Excel e ogni {@code getValueAt(modelRow, N)} dei renderer. Nascondere una
  * colonna = {@code removeColumn}; mostrarla = ricrearla e riordinarla. {@code convertColumnIndexToModel}
@@ -35,14 +35,14 @@ import org.json.JSONObject;
  * {@code CommissioniCollegate} (commissioni e contratti Dual Investment), perché il model non contiene
  * i campi 40-44 e senza quella colonna né la ricerca né i filtri potrebbero trovarla.
  *
- * <p>Il default (costruttore {@code applica(tabella, null)}) riproduce esattamente l'insieme e
- * l'ordine storici di {@code Principale.TransazioniCrypto_Funzioni_NascondiColonneTabellaCrypto()}.
+ * <p>La 47 (<i>Da sistemare</i>, {@link Principale_TransazioniVista#DaSistemare}) dice che cosa manca al movimento.
+ *
  * La preferenza dell'utente è salvata in {@code personale.mv.db} sotto {@link #OPZIONE} come JSON
  * versionato: un JSON di schema diverso o corrotto viene ignorato e si torna al default.
  *
  * <p><b>Il meccanismo non è più solo della tabella movimenti</b>: ciò che dipende dalla tabella (quali colonne sono
  * interne o fisse, l'ordine di default, il massimo indice, le larghezze base, la chiave in {@code personale.mv.db})
- * sta in un {@link Profilo}. {@link #PROFILO_MOVIMENTI} è quello storico, {@link #PROFILO_GIACENZE_DETTAGLIO} quello della
+ * sta in un {@link Profilo}. {@link #PROFILO_MOVIMENTI} è quello dei movimenti, {@link #PROFILO_GIACENZE_DETTAGLIO} quello della
  * tabella dettaglio movimenti di "Giacenze a data". Ogni layout ricorda il proprio profilo; le funzioni senza profilo
  * esplicito lavorano sul profilo dei movimenti, come prima.
  */
@@ -51,8 +51,14 @@ public final class LayoutColonneMovimenti {
     /** Versione dello schema serializzato. Un JSON con {@code v} diverso viene scartato da {@link #fromJson}. */
     public static final int VERSIONE_SCHEMA = 1;
 
-    /** Chiave in {@code personale.mv.db} (via {@code DatabaseH2.Pers_Opzioni_*}). */
-    public static final String OPZIONE = "Movimenti_LayoutColonne";
+    /** Chiave in {@code personale.mv.db} (via {@code DatabaseH2.Pers_Opzioni_*}), dalla scheda del 25/12/2026. */
+    public static final String OPZIONE = "Movimenti_LayoutColonne_Scheda";
+
+    /**
+     * La chiave di prima, con le monete in colonne a parte. Ogni chiusura del programma salva il layout, quindi ce l'ha anche chi non ha
+     * mai scelto le colonne: si legge ancora, con {@link #MovimentiSalvato}, e non si scrive più.
+     */
+    public static final String OPZIONE_PRECEDENTE = "Movimenti_LayoutColonne";
 
     /** Segno che la colonna "PnL Derivati in Euro" (44), in vista di default, e' gia' stata aggiunta al layout salvato dell'utente. */
     public static final String OPZIONE_MIGRAZIONE_PNL_DERIVATI = "Movimenti_LayoutColonne_PnLDerivati";
@@ -60,14 +66,34 @@ public final class LayoutColonneMovimenti {
     /** Indici di model mai offerti all'utente: id, campi ausiliari letti dai renderer, colonne "null". */
     static final List<Integer> COLONNE_INTERNE = List.of(0,2,22, 32, 33, 35, 36, 37, 38, 39);
 
-    /** Indici di model sempre visibili (scelta di prodotto: set ridotto). Checkbox bloccata nel dialogo. */
-    static final List<Integer> COLONNE_FISSE = List.of(1, 3, 5, 8, 10, 11, 13);
+    /**
+     * Indici di model sempre visibili (scelta di prodotto: set ridotto). Checkbox bloccata nel dialogo. Le monete (8 e 11) no: finché
+     * la loro colonna non c'è, la quantità (10 e 13) si disegna con la moneta accanto ({@link Principale_Transazioni_Maschera}).
+     */
+    static final List<Integer> COLONNE_FISSE = List.of(1, 5, 10, 13);
 
-    /** Ordine di default delle colonne visibili: coincide con lo storico di NascondiColonneTabellaCrypto(). */
-    static final List<Integer> ORDINE_DEFAULT = List.of(1, 3, 4, 5, 6, 8, 10, 11, 13, 15, 17, 19, 44);
+    /** Ordine di default delle colonne visibili. */
+    static final List<Integer> ORDINE_DEFAULT = List.of(1, 3, 5, 10, 13, 15, 17, 19, 44, 47);
+
+    /** L'ordine predefinito fino al 25/12/2026: chi lo ha salvato, con o senza la 44 arrivata dopo, non ha scelto niente. */
+    static final List<Integer> ORDINE_PRECEDENTE = List.of(1, 3, 4, 5, 6, 8, 10, 11, 13, 15, 17, 19, 44);
+
+    /**
+     * I titoli brevi della tabella dei movimenti, per l'intestazione, i filtri attivi e il dialogo delle colonne. Il nome del model resta
+     * quello di prima: lo leggono l'esportazione in Excel e il dettaglio di Giacenze a data.
+     */
+    static final Map<Integer, String> TITOLI_MOVIMENTI = Map.ofEntries(Map.entry(1, "Data e ora"), Map.entry(3, "Exchange o wallet"), Map.entry(4, "Sotto-wallet"),
+            Map.entry(5, "Tipo"), Map.entry(6, "Dettaglio"), Map.entry(7, "Causale originale"), Map.entry(8, "Moneta che esce"), Map.entry(9, "Tipo della moneta che esce"),
+            Map.entry(10, "Esce"), Map.entry(11, "Moneta che entra"), Map.entry(12, "Tipo della moneta che entra"), Map.entry(13, "Entra"), Map.entry(14, "Valore nel CSV"),
+            Map.entry(15, "Valore"), Map.entry(16, "Costo che esce"), Map.entry(17, "Costo di carico"), Map.entry(18, "Classificazione"), Map.entry(19, "Plusvalenza"),
+            Map.entry(20, "Movimenti collegati"), Map.entry(40, "Fonte del prezzo"), Map.entry(41, "Gruppo wallet"), Map.entry(44, "Derivati"),
+            Map.entry(45, "Plusvalenza e derivati"), Map.entry(46, "Corrispettivo fiscale"), Map.entry(47, "Da sistemare"));
 
     /** Indice di model massimo esistente (0-based): 40 = Fonte Prezzi, 41 = Alias Gruppo Wallet, 42 = Operazione, 43 = Derivato (marcatore v[44]), 44 = PnL Derivati in Euro (v[46]), 45 = PnL Crypto e Derivati (v[19] + v[46], solo vista), 46 = Corrispettivo fiscale ({@link Prestiti#ColonnaCorrispettivo}, solo vista). */
-    static final int COLONNA_MASSIMA = 46;
+    static final int COLONNA_MASSIMA = 47;
+
+    /** Che cosa manca al movimento ({@link Principale_TransazioniVista#DaSistemare}): derivata, non è {@code v[47]}. */
+    static final int COLONNA_DA_SISTEMARE = 47;
 
     /**
      * Ciò che distingue una tabella personalizzabile dall'altra. Gli indici sono sempre quelli del
@@ -108,7 +134,7 @@ public final class LayoutColonneMovimenti {
 
     /** La tabella dei movimenti della pagina principale. */
     public static final Profilo PROFILO_MOVIMENTI = new Profilo(OPZIONE, COLONNE_INTERNE, COLONNE_FISSE,
-            ORDINE_DEFAULT, COLONNA_MASSIMA, LayoutColonneMovimenti::impostaLarghezzeBase);
+            ORDINE_DEFAULT, COLONNA_MASSIMA, LayoutColonneMovimenti::larghezzeMovimenti);
 
     /** Chiave in {@code personale.mv.db} del layout della tabella dettaglio movimenti di "Giacenze a data". */
     public static final String OPZIONE_GIACENZE_DETTAGLIO = "GiacenzeaData_Dettaglio_LayoutColonne";
@@ -205,6 +231,26 @@ public final class LayoutColonneMovimenti {
         l = fromJson(precedente, PROFILO_DEPOSITI_PRELIEVI);
         if (l == null || l.ordine.equals(DEPOSITI_PRELIEVI_ORDINE_PRECEDENTE)) return null;
         return new LayoutColonneMovimenti(PROFILO_DEPOSITI_PRELIEVI, l.ordine, Map.of());
+    }
+
+    /**
+     * Il layout salvato della tabella dei movimenti, {@code null} per il predefinito. Un layout salvato prima della scheda nuova vale solo
+     * se l'utente aveva scelto le colonne: perde le due monete, che ora stanno accanto alla quantità, prende <i>Da sistemare</i> in fondo
+     * e non tiene le larghezze, pensate per un'altra tabella.
+     *
+     * @param nuovo il valore di {@link #OPZIONE}
+     * @param precedente il valore di {@link #OPZIONE_PRECEDENTE}
+     * @param conDerivati se la 44 era già stata aggiunta al layout precedente ({@link #OPZIONE_MIGRAZIONE_PNL_DERIVATI}): se non c'è l'ha tolta l'utente
+     */
+    static LayoutColonneMovimenti MovimentiSalvato(String nuovo, String precedente, boolean conDerivati) {
+        LayoutColonneMovimenti l = fromJson(nuovo);
+        if (l != null) return l;
+        l = fromJson(precedente);
+        if (l == null) return null;
+        List<Integer> scelte = (conDerivati ? l : l.conColonna(44, 19)).ordine();
+        if (scelte.equals(ORDINE_PRECEDENTE)) return null;
+        scelte.removeAll(List.of(8, 11));
+        return new LayoutColonneMovimenti(scelte, Map.of()).conColonna(47, -1);
     }
 
     private final Profilo profilo;
@@ -418,9 +464,22 @@ public final class LayoutColonneMovimenti {
         profilo.larghezzeBase.accept(cm);
     }
 
-    /** Le larghezze preferite della tabella movimenti. */
-    private static void impostaLarghezzeBase(TableColumnModel cm) {
+    /** Le larghezze della tabella dei movimenti. Con i minimi le colonne predefinite stanno accanto alla scheda anche su una finestra larga 1366. */
+    private static void larghezzeMovimenti(TableColumnModel cm) {
         impostaLarghezzeBase(cm, 0);
+        preferita(cm, 1, 138, 134);   // Data e ora
+        preferita(cm, 3, 130, 84);    // Exchange o wallet
+        preferita(cm, 5, 180, 100);   // Tipo
+        preferita(cm, 6, 130, 60);    // Dettaglio
+        preferita(cm, 7, 130, 60);    // Causale originale
+        preferita(cm, 10, 128, 120);  // Esce: ci sta -0,00000257 BNB
+        preferita(cm, 13, 132, 120);  // Entra
+        preferita(cm, 15, 96, 78);    // Valore
+        preferita(cm, 16, 100, 78);   // Costo che esce
+        preferita(cm, 17, 108, 104);  // Costo di carico
+        preferita(cm, 19, 98, 82);    // Plusvalenza
+        preferita(cm, 44, 84, 62);    // Derivati
+        preferita(cm, 47, 124, 116);  // Da sistemare
     }
 
     /** Le larghezze preferite della tabella movimenti, con le colonne a partire dall'indice di model {@code inizio}. */

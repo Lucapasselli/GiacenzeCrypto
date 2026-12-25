@@ -229,23 +229,20 @@ Per importare i dati nel programma procedere come segue.
   errori, che è possibile copiare per segnalarli via mail o sul canale Telegram.
 
 > Ogni file importato viene **conservato dal programma in forma compressa** e resta collegato ai
-> movimenti che ne derivano: l'elenco si trova in *Analisi Crypto – Gestione Documentale* (oppure in
-> *Opzioni – Export – Documenti di origine*), da cui i file possono essere riaperti, esportati o
-> eliminati quando non sono più collegati ad alcun movimento.
+> movimenti che ne derivano: l'elenco si trova in *Analisi Crypto – Gestione Documentale*, da cui i file
+> si possono riaprire, esportare o eliminare. Che cosa mostra la scheda, che differenza c'è fra i
+> movimenti che nascono da un file e quelli solo collegati, e che cosa succede eliminandone uno è
+> spiegato in [Gestione documentale](gestione-documentale.html).
 >
-> La tabella ha due colonne di movimenti. *Movimenti* conta quelli che nascono dal file. *Collegati*
-> conta quelli che il file non ha creato ma spiega o classifica, come il dettaglio Dual Investment o i
-> file Subscription e Redemption dell'Auto-Invest, che completano movimenti del file delle transazioni.
-> Eliminando un file da cui nascono dei movimenti, il programma propone di eliminare anche quelli.
-> Eliminando un file solo collegato, i movimenti restano e perdono soltanto il collegamento. Nel
-> dettaglio di un movimento il file da cui nasce compare come *Documento di origine*, gli altri come
-> *Documento collegato*.
+> Nel dettaglio di un movimento il file da cui nasce compare come *Documento di origine*, gli altri come
+> *Documento collegato*. Sono collegati, per esempio, il dettaglio Dual Investment o i file Subscription e
+> Redemption dell'Auto-Invest, che completano movimenti del file delle transazioni.
 
 ### Raccordare un estratto ai movimenti già importati {#raccordare-un-estratto}
 
 Se i movimenti di un exchange sono già in archivio perché sono arrivati da un'altra strada, per esempio dall'API o da un altro file, l'estratto CSV ufficiale non va reimportato: si può **raccordare**. Il file viene conservato fra i documenti e collegato ai movimenti che il programma riconosce, così compare fra i documenti di origine della dichiarazione dell'anno.
 
-In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre una finestra in cui:
+In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre la finestra del raccordo. Quali movimenti non hanno ancora un documento lo dice il riquadro [Senza documento](gestione-documentale.html#senza-documento) della stessa scheda, che la apre già sull'exchange selezionato. Nella finestra:
 
 1. si sceglie la **configurazione** con cui il file è stato importato (la stessa che si userebbe per importarlo)
 2. si indica il **nome dell'exchange** usato importando, se la configurazione non lo fissa

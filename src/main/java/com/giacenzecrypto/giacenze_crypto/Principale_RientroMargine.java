@@ -406,10 +406,10 @@ public final class Principale_RientroMargine {
                     + "oppure ne manca qualcuno.\n");
         }
         if (!a.anniDichiarati.isEmpty()) {
-            sb.append("\nL'abbinamento tocca anni con una dichiarazione definitiva archiviata (")
+            sb.append("\nL'abbinamento tocca anni con una dichiarazione presentata (")
                     .append(String.join(", ", a.anniDichiarati)).append("): abbinandoli cambiano le plusvalenze e le giacenze di "
                     + "fine anno (quadro W/RW, ISEE) di quegli anni, perché fra il prelievo e il rientro il margine resta fra le giacenze "
-                    + "dell'exchange, e il confronto con la definitiva segnalerà la differenza.\n");
+                    + "dell'exchange, e il confronto con quella presentata segnalerà la differenza.\n");
         }
         return sb.toString();
     }

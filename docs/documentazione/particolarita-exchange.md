@@ -102,7 +102,7 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   Ricompense Binance doppie*.
 - **I futures** (conti *USD-M Futures* e *COIN-M Futures*): profitto o perdita realizzati, funding
   (sommato per giorno), commissioni e rimborsi delle commissioni da referral diventano depositi e
-  prelievi già classificati come derivati, con il loro risultato nella colonna *PnL Derivati in Euro*
+  prelievi già classificati come derivati, con il loro risultato nella colonna *Derivati*
   della tabella dei movimenti e non fra le plusvalenze delle cripto-attività. Dalla versione 1.0.67 i
   movimenti dei conti futures stanno sul sotto-wallet **Derivati** e i giroconti fra Spot e futures
   diventano trasferimenti interni, come spiegato in [Il conto derivati](calcolo-plusvalenze-opzioni.html#conto-derivati).
@@ -120,13 +120,16 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
   La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
   ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma ricava questo
-  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto elenca gli
-  scambi ricavati e chiede se registrarli. *Registrali* li scrive sul sotto-wallet, nello stesso
-  secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla
-  moneta data a quella ricevuta. *Più tardi*, o la chiusura della finestra, non scrive niente e la
-  domanda torna alla prossima importazione. *Lasciali così* non scrive niente e quei ritiri non
+  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto si apre
+  la finestra [Scambi delle pool interne](verifica-saldi-negativi.html#scambi-pool), con gli scambi ricavati già spuntati.
+  *Registra* scrive quelli con la spunta sul sotto-wallet, nello stesso
+  secondo del ritiro e prima di lui: registrandoli tutti il sotto-wallet torna a zero. Gli altri restano per la prossima
+  importazione. *Più tardi*, o la chiusura della finestra, non scrive niente e la
+  domanda torna alla prossima importazione. *Non registrare* non scrive niente e quei ritiri non
   vengono più proposti all'importazione. La rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due
-  monete.
+  monete. Se non è rilevante, il costo di carico passa dalla moneta data a quella ricevuta. Se è rilevante,
+  per esempio fino al 2022 con l'opzione che considera rilevanti gli scambi fra cripto, il programma calcola la
+  plusvalenza e la moneta ricevuta prende un nuovo costo di carico.
   Per esempio, con due pool che hanno una moneta in comune: nella pool DOT/BUSD si versano 100 BUSD e
   10 DOT e se ne ritirano 99 BUSD e 10,1 DOT, quindi lo scambio registrato dà 1 BUSD e riceve 0,1 DOT.
   Nella pool DOT/USDT si versano 50 USDT e 5 DOT e se ne ritirano 50,5 USDT e 4,95 DOT, quindi lo
@@ -138,15 +141,18 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   succede se la pool trattiene le commissioni, perché non sono uno scambio. Per quelle pool la
   differenza resta sul sotto-wallet, la parte negativa compare fra le giacenze negative e il resoconto
   dell'importazione conta i ritiri che lasciano una moneta negativa. Se uno degli scambi ha la data in un anno con una
-  dichiarazione definitiva la domanda lo dice. I compensi della pool (*Swap Farming
+  dichiarazione presentata la finestra lo dice. I compensi della pool (*Swap Farming
   Rewards*) arrivano a parte e diventano ricompense.
-  Quando una giacenza negativa è sul sotto-wallet di una pool, la scheda *Verifica Saldi Negativi*
-  lo dice sotto il dettaglio dei movimenti. Per queste giacenze *Sistema Qta Residua* aggiunge una
+  Quando una giacenza negativa è sul sotto-wallet di una pool, la scheda
+  [Verifica saldi negativi](verifica-saldi-negativi.html) lo dice accanto al token. Per queste giacenze
+  *Correggi la giacenza* aggiunge una
   rettifica, che non corrisponde a quello che la pool ha fatto. Il pulsante *Scambi delle pool*
-  apre il ripiego guidato, che elenca in alto gli scambi che si possono ricostruire e non sono
-  registrati, anche quelli lasciati o cancellati, da spuntare e confermare. In basso elenca i ritiri
+  apre la stessa finestra, con gli scambi che si possono ricostruire e non sono
+  registrati, anche quelli rifiutati o cancellati: qui si spuntano quelli da registrare. In basso elenca i ritiri
   che il programma non sa ricostruire, con il motivo: per questi non propone niente e vanno
-  sistemati a mano, per esempio con un movimento di scambio sul sotto-wallet della pool.
+  sistemati a mano, per esempio con un movimento di scambio sul sotto-wallet della pool. Se non c'è
+  niente né da registrare né da sistemare, il token va sotto zero per un altro motivo, per esempio un
+  versamento nella pool che non è stato importato.
   Fino alla versione 1.021 della configurazione queste righe erano scartate come sconosciute, e fino
   alla versione 1.0.66 del programma lo scambio non veniva ricavato: reimportando lo stesso file
   entrano le righe che mancano, il programma propone gli scambi e i movimenti già importati non si
@@ -472,7 +478,7 @@ La guida di Bybit all'esportazione è
   chiusura è il profitto o la perdita prima della commissione, più la commissione. Chi ha importato uno
   di questi file con una versione precedente e lo reimporta trova profitti e perdite due volte, sommati
   per giorno e riga per riga. Dalla versione 1.0.67 i movimenti nuovi nascono già classificati come derivati, con
-  il loro risultato nella colonna *PnL Derivati in Euro* della tabella dei movimenti, separato dalle
+  il loro risultato nella colonna *Derivati* della tabella dei movimenti, separato dalle
   plusvalenze delle cripto-attività, e va nel quadro T/RT. Ogni apertura e chiusura diventa anche il token
   del contratto (`DERIV.BTC-USDT-BYBIT.LONG`, sul sotto-wallet *Derivati*), come per OKX: il risultato di una
   chiusura è calcolato in LIFO quando i prezzi del file ricostruiscono il profitto di Bybit, altrimenti resta
@@ -897,7 +903,7 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
   di ogni rimborso cambia, e un rimborso che non tocca più nessun prestito torna un prelievo. Così
   l'ordine in cui si importano i file non cambia il risultato. Reimportare un file classifica anche i
   movimenti che erano già in archivio.
-- Non si toccano i movimenti classificati a mano, quelli degli anni con una dichiarazione definitiva e
+- Non si toccano i movimenti classificati a mano, quelli degli anni con una dichiarazione presentata e
   le restituzioni corrette nella finestra di chiusura. Una restituzione si scrive solo se i fondi del
   prestito sono classificati come prestito. Se si annulla una classificazione automatica, la successiva
   importazione Nexo la rifà.

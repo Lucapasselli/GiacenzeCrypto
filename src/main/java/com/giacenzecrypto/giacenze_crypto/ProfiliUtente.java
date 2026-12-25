@@ -739,8 +739,10 @@ final class ProfiliUtente {
      * delle novità ricomparirebbe.
      */
     static final List<String> PERSONALE_ASPETTO = List.of(
-            LayoutColonneMovimenti.OPZIONE, LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI,
+            LayoutColonneMovimenti.OPZIONE, LayoutColonneMovimenti.OPZIONE_PRECEDENTE, LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI,
             LayoutColonneMovimenti.OPZIONE_GIACENZE_DETTAGLIO, LayoutColonneMovimenti.OPZIONE_DEPOSITI_PRELIEVI,
+            Principale_Transazioni_Maschera.OPZIONE_POSIZIONE, Principale_Transazioni_Maschera.OPZIONE_NASCOSTA,
+            Principale_Transazioni_Maschera.OPZIONE_LARGHEZZA, Principale_Transazioni_Maschera.OPZIONE_ALTEZZA,
             Principale_DashboardLayout.OPZIONE_RIQUADRI, Principale_DashboardLayout.OPZIONE_GRAFICI,
             Aggiornamenti.OPZIONE_CANALE, Aggiornamenti.OPZIONE_CONTROLLA_ALL_AVVIO, NovitaVersione.OPZIONE_ULTIMA_VERSIONE);
 

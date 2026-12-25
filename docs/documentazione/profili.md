@@ -183,7 +183,7 @@ contribuente, è segnalata:
 
 - nel dettaglio della dichiarazione, con la scritta *diverso dal profilo aperto*
 - alla fine del ripristino, con il numero di dichiarazioni generate in un altro profilo
-- nel confronto con la dichiarazione definitiva, quando la definitiva è stata generata in un altro profilo
+- nel confronto con la dichiarazione presentata, quando è stata generata in un altro profilo
 
 Le dichiarazioni archiviate prima dei profili valgono come generate nel *Profilo principale*.
 
@@ -194,8 +194,8 @@ esempio il valore al 31/12 dei quadri W/RW e T/RT. Se un profilo scarica un prez
 di un altro profilo ricalcolato dopo può cambiare, esattamente come se quel prezzo l'avesse scaricato il
 profilo stesso.
 
-Per gli anni con una dichiarazione definitiva l'etichetta rossa del quadro dice quali valori sono diversi
-dalla definitiva.
+Per gli anni con una dichiarazione presentata l'etichetta rossa del quadro dice quali valori sono diversi
+da quella presentata.
 
 ## Riservatezza {#riservatezza}
 

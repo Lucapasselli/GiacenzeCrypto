@@ -14,6 +14,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -50,7 +51,7 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
     private final DefaultTableModel MPosizioni, MOperazioni, MTutte, MToken, MProblemi;
     private final JTable TPosizioni, TOperazioni, TTutte, TToken, TProblemi;
     private final JLabel TitoloOperazioni = new JLabel(" ");
-    private final GUI_Prestiti_Pannello.PaginaDettaglio Dettaglio = new GUI_Prestiti_Pannello.PaginaDettaglio();
+    private final PaginaDettaglio Dettaglio = new PaginaDettaglio();
     private Principale_PoolLiquidita.Quadro Quadro;
     private boolean InRiempimento;
     private boolean DivisoreImpostato;
@@ -531,7 +532,7 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
     }
 
     private void MostraDettaglio(JTable t) {
-        Principale_Prestiti.Dettaglio D = null;
+        Principale_PoolLiquidita.Dettaglio D = null;
         if (Quadro != null && t == TPosizioni) {
             Principale_PoolLiquidita.Posizione p = PosizioneSelezionata();
             if (p != null) D = Principale_PoolLiquidita.DettaglioPosizione(p);
@@ -656,5 +657,98 @@ public class GUI_PoolLiquidita_Pannello extends JPanel {
         d.pack();
         d.setLocationRelativeTo(this);
         d.setVisible(true);
+    }
+
+    /**
+     * Il pannello del dettaglio: segue la larghezza della finestra (va a capo), scorre in altezza solo se serve.
+     */
+    static final class PaginaDettaglio extends JPanel implements javax.swing.Scrollable {
+
+        PaginaDettaglio() {
+            super(new BorderLayout(0, 6));
+            setBorder(BorderFactory.createEmptyBorder(4, 8, 6, 8));
+            Mostra(null);
+        }
+
+        void Mostra(Principale_PoolLiquidita.Dettaglio d) {
+            removeAll();
+            if (d == null) {
+                JLabel l = new JLabel("Seleziona una riga per vederne la spiegazione.");
+                l.setFont(l.getFont().deriveFont(java.awt.Font.ITALIC));
+                l.setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
+                add(l, BorderLayout.NORTH);
+            } else {
+                JLabel t = new JLabel(FunzioniDate.DataItaliana(d.Titolo()));
+                t.setFont(t.getFont().deriveFont(java.awt.Font.BOLD, t.getFont().getSize2D() * 1.05f));
+                add(t, BorderLayout.NORTH);
+                JPanel Colonne = new JPanel(new java.awt.GridLayout(1, 2, 24, 0));
+                Colonne.add(Colonna("", d.Sinistra()));
+                JPanel Destra = new JPanel(new BorderLayout());
+                java.awt.Color Bordo = javax.swing.UIManager.getColor("Component.borderColor");
+                Destra.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Bordo == null ? java.awt.Color.LIGHT_GRAY : Bordo),
+                        BorderFactory.createEmptyBorder(0, 16, 0, 0)));
+                Destra.add(Colonna(d.TitoloDestra(), d.Destra()), BorderLayout.CENTER);
+                Colonne.add(Destra);
+                add(Colonne, BorderLayout.CENTER);
+            }
+            revalidate();
+            repaint();
+        }
+
+        /** Una colonna: titolo facoltativo, poi etichetta grigia, valore in grassetto e nota grigia sotto il valore. */
+        private static JEditorPane Colonna(String Titolo, List<Principale_PoolLiquidita.RigaDettaglio> Righe) {
+            java.awt.Color g = javax.swing.UIManager.getColor("Label.disabledForeground");
+            String Grigio = g == null ? "#6b6b6b" : String.format("#%02x%02x%02x", g.getRed(), g.getGreen(), g.getBlue());
+            StringBuilder sb = new StringBuilder("<html><body>");
+            if (!Titolo.isBlank()) sb.append("<b>").append(Esc(Titolo)).append("</b>");
+            sb.append("<table cellspacing='0' cellpadding='1' width='100%'>");
+            for (Principale_PoolLiquidita.RigaDettaglio r : Righe) {
+                if (r.Tipo() == Principale_PoolLiquidita.TipoDettaglio.SEZIONE) {
+                    sb.append("<tr><td colspan='2' style='padding-top:6px'><b>").append(Esc(r.Valore())).append("</b></td></tr>");
+                    continue;
+                }
+                sb.append("<tr><td width='170' valign='top'><font color='").append(Grigio).append("'>").append(Esc(r.Etichetta()))
+                        .append("</font></td><td valign='top'><b>").append(Esc(r.Valore())).append("</b>");
+                if (!r.Nota().isBlank()) sb.append("<br><font color='").append(Grigio).append("'>").append(Esc(r.Nota())).append("</font>");
+                sb.append("</td></tr>");
+            }
+            JEditorPane p = new JEditorPane("text/html", sb.append("</table></body></html>").toString());
+            p.setEditable(false);
+            p.setOpaque(false);
+            p.setFocusable(false);
+            p.setBorder(BorderFactory.createEmptyBorder());
+            p.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
+            p.setFont(javax.swing.UIManager.getFont("Label.font"));
+            return p;
+        }
+
+        private static String Esc(String s) {
+            return Principale_FiltriMovimenti.EscapeHtml(s == null ? "" : FunzioniDate.DataItaliana(s)).replace("\n", "<br>");
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle r, int o, int d) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle r, int o, int d) {
+            return 64;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 }

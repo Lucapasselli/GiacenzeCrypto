@@ -415,7 +415,7 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
 
     private static final int LARGHEZZA_NOME = 175;
 
-    /** I pulsanti di un passo, una fila per riga. */
+    /** I pulsanti di un passo, una fila per riga (che su una finestra stretta va a capo). */
     private List<JPanel> Pulsanti(Principale_DichiarazioneAnno.Passo passo, Principale_MieDichiarazioni.Riquadro r, Principale_DichiarazioneAnno.Percorso p) {
         int anno = r.anno();
         List<Dichiarazioni.Dichiarazione> ci = DellAnno(anno);
@@ -477,7 +477,7 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
             }
         }
         List<JPanel> out = new ArrayList<>();
-        for (List<Component> fila : List.of(prima, seconda)) if (!fila.isEmpty()) out.add(SezioniUI.Fila(FlowLayout.LEFT, 4, fila.toArray(Component[]::new)));
+        for (List<Component> fila : List.of(prima, seconda)) if (!fila.isEmpty()) out.add(SezioniUI.FilaACapo(4, fila.toArray(Component[]::new)));
         return out;
     }
 

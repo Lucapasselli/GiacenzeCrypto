@@ -94,6 +94,41 @@ class ClassificazioneVociTest {
         assertFalse(ClassificazioneVoci.IsNessuna(GUI_ClassificazioneMovimento.CB_PC_CASHOUTCOMMISSIONE));
     }
 
+    /** Le voci hanno lo stesso testo nella combo dei depositi e dei prelievi: la descrizione deve essere quella del verso giusto. */
+    @Test
+    void unaVoceUgualeNeiDueVersiHaDueDescrizioni() throws Exception {
+        java.util.Map<String, java.util.Set<String>> versi = new java.util.TreeMap<>();
+        for (java.lang.reflect.Field f : GUI_ClassificazioneMovimento.class.getDeclaredFields()) {
+            if (f.getType() != String.class || !f.getName().matches("CB_(DC|PC|DF|PF)_.*")) continue;
+            f.setAccessible(true);
+            versi.computeIfAbsent((String) f.get(null), k -> new java.util.TreeSet<>()).add(f.getName().substring(3, 5));
+        }
+        int doppie = 0;
+        for (var e : versi.entrySet()) {
+            java.util.Set<String> testi = new java.util.HashSet<>();
+            for (String cat : e.getValue()) testi.add(ClassificazioneVoci.Di(e.getKey(), cat).cosa());
+            assertEquals(e.getValue().size(), testi.size(), "stessa descrizione nei versi " + e.getValue() + " per: " + e.getKey());
+            if (e.getValue().size() > 1) doppie++;
+        }
+        assertEquals(1, doppie, "voci con lo stesso testo nei due versi");
+        ClassificazioneVoci.Voce deposito = ClassificazioneVoci.Di(GUI_ClassificazioneMovimento.CB_DC_SCAMBIODIFF, "DC");
+        ClassificazioneVoci.Voce prelievo = ClassificazioneVoci.Di(GUI_ClassificazioneMovimento.CB_PC_SCAMBIODIFF, "PC");
+        assertTrue(deposito.cosa().startsWith("Collega il deposito a un prelievo") && deposito.scelta().startsWith("Il prelievo"), deposito.toString());
+        assertTrue(prelievo.cosa().startsWith("Collega il prelievo a un deposito") && prelievo.scelta().startsWith("Il deposito"), prelievo.toString());
+    }
+
+    /** Il costo di carico passa solo se lo scambio non è rilevante: la descrizione deve dire entrambi i casi, nei due versi. */
+    @Test
+    void loScambioDifferitoDiceIDueCasi() {
+        for (String cb : new String[] {GUI_ClassificazioneMovimento.CB_DC_SCAMBIODIFF, GUI_ClassificazioneMovimento.CB_PC_SCAMBIODIFF}) {
+            for (String cat : new String[] {"DC", "PC"}) {
+                String effetto = ClassificazioneVoci.Di(cb, cat).effetto();
+                assertTrue(effetto.startsWith("Se lo scambio non è fiscalmente rilevante, il costo di carico passa"), effetto);
+                assertTrue(effetto.contains("\nSe è rilevante, si calcola la plusvalenza"), effetto);
+            }
+        }
+    }
+
     @Test
     void ilTitoloDelleTessereSegueLaCategoriaEIlNumero() {
         assertEquals("Che cos'è questo deposito?", ClassificazioneVoci.TitoloTessere("DC", 1));

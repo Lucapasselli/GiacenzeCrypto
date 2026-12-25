@@ -187,6 +187,22 @@ public class GUI_RaccordoDocumentale extends JDialog {
         collega.setEnabled(false);
     }
 
+    /**
+     * Parte da un exchange già scelto: la configurazione che lo fissa, se c'è, altrimenti il suo nome dove la configurazione scelta lo chiede.
+     *
+     * @param nome come sta nel campo {@code [3]} dei movimenti, {@code null} per non proporre niente
+     */
+    void ProponiExchange(String nome) {
+        if (nome == null) return;
+        for (int i = 0; i < configurazione.getItemCount(); i++) {
+            if (Principale_RaccordoDocumentale.ExchangeFissato(configurazione.getItemAt(i)).equalsIgnoreCase(nome)) {
+                configurazione.setSelectedIndex(i);
+                return;
+            }
+        }
+        if (exchange.isEnabled()) exchange.setSelectedItem(nome);
+    }
+
     //=====================================================================================================
     //=== AZIONI
     //=====================================================================================================

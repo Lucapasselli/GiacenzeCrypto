@@ -541,7 +541,7 @@ public final class Derivati {
         if (classificatiAnno > 0) {
             java.math.BigDecimal r = RisultatoDellAnno(Anno);
             sb.append("\n\n").append(classificatiAnno).append(classificatiAnno == 1 ? " movimento dell'anno è classificato" : " movimenti dell'anno sono classificati")
-                    .append(" come derivati: il loro risultato (colonna PnL Derivati in Euro");
+                    .append(" come derivati: il loro risultato (colonna Derivati");
             if (r != null) sb.append(", in totale ").append(r.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()).append(" euro nel ").append(Anno);
             sb.append(") è riportato nel quadro T/RT, nella sezione dei redditi diversi di natura finanziaria, movimento per movimento.");
         }

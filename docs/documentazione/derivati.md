@@ -31,7 +31,7 @@ paragrafo 2.3.2). Stanno in una categoria diversa dalle plusvalenze da cripto-at
 
 Per questo il programma tiene i derivati separati dalle cripto-attività:
 
-- ogni movimento classificato come derivato ha il suo risultato in euro in una colonna a parte, *PnL Derivati in Euro*,
+- ogni movimento classificato come derivato ha il suo risultato in euro in una colonna a parte, *Derivati*,
 - questi risultati vanno nella sezione dei redditi finanziari del **quadro T/RT**, non fra le cripto-attività,
 - il conto derivati di un exchange estero va nel **quadro W/RW** con il codice 9, non fra i righi delle cripto-attività.
 
@@ -77,7 +77,7 @@ Come si arriva alla classificazione:
 - i movimenti appena importati nascono **già classificati**,
 - quelli già in archivio da versioni precedenti si classificano con *Classifica come derivato* (menu dei movimenti,
   *Altre modifiche*),
-- un movimento importato con la data in un anno che ha una **dichiarazione definitiva archiviata** resta da
+- un movimento importato con la data in un anno che ha una **dichiarazione presentata** resta da
   classificare, per non cambiare i valori di quell'anno. Alla fine dell'importazione il programma chiede se
   classificarlo comunque.
 
@@ -149,8 +149,8 @@ Per Binance non c'è il token: il risultato è quello calcolato da Binance.
 
 | Dove | Cosa mostra |
 |---|---|
-| Tabella dei movimenti, colonna *PnL Derivati in Euro* | Il risultato di ogni movimento classificato |
-| Riquadri dei totali di *Transazioni Crypto* | Plusvalenza cripto e redditi da derivati in due riquadri separati |
+| Tabella dei movimenti, colonna *Derivati* | Il risultato di ogni movimento classificato |
+| Totali sotto la tabella di *Transazioni Crypto* | Plusvalenza cripto e redditi da derivati, separati |
 | Menu dei movimenti, *Analizza*, *Mostra il giro del movimento* | Tutti i movimenti di una posizione, dall'apertura alla chiusura, ciascuno con una riga che dice cos'è |
 | *Giacenze a data*, righe **.DERIVATI** | Le monete sul conto derivati, con il loro costo di carico separato |
 | *Giacenze a data*, pulsante *Contratti aperti* | Le posizioni con il token del contratto ancora aperte a una data (vedi [I contratti derivati aperti](giacenze-a-data.html#contratti-aperti)) |
@@ -203,5 +203,5 @@ Su alcuni punti nessuna fonte ufficiale dice come procedere. Il programma fa que
   uno short aperti insieme sullo stesso contratto. Lì vale il doppio effetto senza conto derivati.
 - **Movimenti importati con le versioni precedenti**: vanno classificati con *Classifica come derivato* e, per Bybit e
   Binance, spostati sul sotto-wallet con *Marca come derivato* prima di reimportare i file.
-- **Anni con una dichiarazione definitiva**: i movimenti nuovi di quegli anni restano da classificare finché non lo si
+- **Anni con una dichiarazione presentata**: i movimenti nuovi di quegli anni restano da classificare finché non lo si
   sceglie, quindi i valori dell'anno non cambiano da soli.

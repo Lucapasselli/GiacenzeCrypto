@@ -59,10 +59,10 @@ class DateItalianeTestiTest {
     }
 
     @Test
-    void ilDettaglioDiPrestitiEPoolMostraLeDateItaliane() {
-        GUI_Prestiti_Pannello.PaginaDettaglio p = new GUI_Prestiti_Pannello.PaginaDettaglio();
-        p.Mostra(new Principale_Prestiti.Dettaglio("Restituzione del 2025-03-04 10:22",
-                List.of(Principale_Prestiti.RigaDettaglio.Campo("Stato", "Chiusa il 2025-04-01", "aperta il 2025-01-02")), "Calcolo", List.of()));
+    void ilDettaglioDellePoolMostraLeDateItaliane() {
+        GUI_PoolLiquidita_Pannello.PaginaDettaglio p = new GUI_PoolLiquidita_Pannello.PaginaDettaglio();
+        p.Mostra(new Principale_PoolLiquidita.Dettaglio("Restituzione del 2025-03-04 10:22",
+                List.of(Principale_PoolLiquidita.RigaDettaglio.Campo("Stato", "Chiusa il 2025-04-01", "aperta il 2025-01-02")), "Calcolo", List.of()));
         List<Component> tutti = Tutti(p, new ArrayList<>());
         assertTrue(tutti.stream().anyMatch(c -> c instanceof JLabel l && "Restituzione del 04/03/2025 10:22".equals(l.getText())));
         String html = tutti.stream().filter(c -> c instanceof JEditorPane).map(c -> ((JEditorPane) c).getText()).collect(Collectors.joining()).replaceAll("\\s+", " ");

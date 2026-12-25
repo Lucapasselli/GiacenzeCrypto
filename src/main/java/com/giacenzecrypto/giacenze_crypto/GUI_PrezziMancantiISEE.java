@@ -25,15 +25,42 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
     public boolean modificato = false;
 
     private final List<Principale_ISEE_Media.Tratto> tratti;
+    /** Tutti i tratti sono il solo 31/12 ({@link #AFineAnno}). */
+    private boolean unGiorno;
     /** I tratti già sistemati in questa finestra: restano in tabella, segnati, finché non si ricalcola. */
     private final java.util.Set<Principale_ISEE_Media.Tratto> sistemati = new java.util.HashSet<>();
 
+    /** I giorni senza prezzo della giacenza media. */
     public GUI_PrezziMancantiISEE(Window owner, Calcoli_ISEE.Risultato ris) {
+        this(owner, ris.prezziMancanti, "Prezzi mancanti della media giornaliera del " + ris.anno);
+    }
+
+    /**
+     * Le monete senza prezzo al 31/12 di un rapporto ({@link Principale_ISEE_Media#SenzaPrezzoAFineAnno}): un giorno solo, quindi niente
+     * tabella dei giorni.
+     */
+    static GUI_PrezziMancantiISEE AFineAnno(Window owner, List<Calcoli_ISEE.PrezzoMancante> monete, int anno) {
+        GUI_PrezziMancantiISEE d = new GUI_PrezziMancantiISEE(owner, monete, "Prezzi mancanti al 31/12/" + anno);
+        d.Label_Info.setText("<html>Monete senza un prezzo al 31/12/" + anno + ".<br>Il prezzo scritto qui è un prezzo personalizzato alle 00:00 del 01/01/" + (anno + 1)
+                + ", e lo usano anche il quadro W/RW e Giacenze a data.</html>");
+        d.Label_Tratti.setText(monete.size() + " monete, con Ctrl o Maiusc se ne selezionano più di una");
+        d.Bottone_PrezzoTratti.setText("Scrivi il prezzo");
+        d.Bottone_PrezzoTratti.setToolTipText("Scrive il prezzo unitario in euro delle monete selezionate");
+        d.Bottone_Zero.setToolTipText("Scrive il prezzo 0 per le monete selezionate");
+        d.Tabella_Tratti.setToolTipText(null);
+        d.unGiorno = true;
+        d.Tabella_Tratti.setRowSelectionInterval(0, 0);
+        for (javax.swing.JComponent c : new javax.swing.JComponent[] {d.Label_Giorni, d.ScrollPane_Giorni, d.Bottone_PrezzoGiorni}) c.setVisible(false);
+        SchedaUI.Nascondi(d.Tabella_Tratti, 3, 4, 5);
+        return d;
+    }
+
+    private GUI_PrezziMancantiISEE(Window owner, List<Calcoli_ISEE.PrezzoMancante> mancanti, String titolo) {
         super(owner, ModalityType.APPLICATION_MODAL);
         initComponents();
         Icone.AdattaIconeAlTema(this);
         setIconImage(new javax.swing.ImageIcon(VarStatiche.getPathRisorse() + "logo.png").getImage());
-        setTitle("Prezzi mancanti della media giornaliera del " + ris.anno);
+        setTitle(titolo);
 
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Tratti);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Giorni);
@@ -42,7 +69,7 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
         Tabella_Tratti.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         Tabella_Giorni.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
 
-        tratti = Principale_ISEE_Media.Tratti(ris);
+        tratti = Principale_ISEE_Media.Tratti(mancanti);
         DefaultTableModel m = (DefaultTableModel) Tabella_Tratti.getModel();
         for (Principale_ISEE_Media.Tratto t : tratti) {
             m.addRow(rigaTratto(t));
@@ -60,7 +87,7 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
             }
         });
         Label_Tratti.setText("Tratti di giorni consecutivi senza prezzo, per moneta: " + tratti.size()
-                + (tratti.size() == 1 ? " tratto, " : " tratti, ") + ris.prezziMancanti.size() + " giorni-moneta");
+                + (tratti.size() == 1 ? " tratto, " : " tratti, ") + mancanti.size() + " giorni-moneta");
         aggiornaPulsanti();
         setSize(1100, 640);
         setLocationRelativeTo(owner);
@@ -254,7 +281,8 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
             return;
         }
         List<Calcoli_ISEE.PrezzoMancante> giorni = giorniDi(sel);
-        BigDecimal prezzo = chiediPrezzo(giorni.size() + " giorni di " + sel.size() + (sel.size() == 1 ? " tratto" : " tratti"));
+        BigDecimal prezzo = unGiorno ? ChiediPrezzo(this, "Prezzo al " + giorni.get(0).giorno.format(GG_MM_AAAA) + (sel.size() == 1 ? " di " + sel.get(0).moneta.Moneta : ", lo stesso per " + sel.size() + " monete") + ".")
+                : chiediPrezzo(giorni.size() + " giorni di " + sel.size() + (sel.size() == 1 ? " tratto" : " tratti"));
         if (prezzo != null) {
             scrivi(sel, giorni, prezzo);
         }
@@ -280,13 +308,16 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
         dispose();
     }//GEN-LAST:event_Bottone_ChiudiActionPerformed
 
-    /** Il prezzo unitario in euro chiesto all'utente, {@code null} se annulla. Ripete la domanda se il testo non è un prezzo. */
     private BigDecimal chiediPrezzo(String cosa) {
         Moneta m = trattiSelezionati().isEmpty() ? null : trattiSelezionati().get(0).moneta;
+        return ChiediPrezzo(this, "Prezzo di fine giornata per " + cosa + (m == null ? "" : " di " + m.Moneta) + ".");
+    }
+
+    /** Il prezzo unitario in euro chiesto all'utente, {@code null} se annulla. Ripete la domanda se il testo non è un prezzo. */
+    static BigDecimal ChiediPrezzo(Window owner, String messaggio) {
         String testo = "";
         while (true) {
-            testo = AppDialog.showTextInputDialog(this, "Prezzo personalizzato", "Prezzo unitario in euro",
-                    "Prezzo di fine giornata per " + cosa + (m == null ? "" : " di " + m.Moneta) + ".",
+            testo = AppDialog.showTextInputDialog(owner, "Prezzo personalizzato", "Prezzo unitario in euro", messaggio,
                     "Prezzo unitario (EUR)", testo);
             if (testo == null) {
                 return null;
@@ -295,7 +326,7 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
             if (p != null) {
                 return p;
             }
-            Messaggi.WarningMessage("Prezzo non valido", "Scrivi un numero non negativo, per esempio 0,05.", this);
+            Messaggi.WarningMessage("Prezzo non valido", "Scrivi un numero non negativo, per esempio 0,05.", owner);
         }
     }
 

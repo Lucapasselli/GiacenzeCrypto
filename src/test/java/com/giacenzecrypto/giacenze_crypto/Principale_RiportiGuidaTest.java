@@ -226,7 +226,7 @@ class Principale_RiportiGuidaTest {
     // ------------------------------------------------------------------------------------------ credito del bollo (W/RW)
 
     private static Principale_Versamenti.Dati datiRw(int anno, String rw8) {
-        return new Principale_Versamenti.Dati(anno, d(rw8), null, null, "definitiva del 2025-06-10", "non archiviata");
+        return new Principale_Versamenti.Dati(anno, d(rw8), null, null, "presentata del 2025-06-10", "non archiviata");
     }
 
     private static Principale_Versamenti.Versamento pagato(String codice, int annoRif, String importo) {

@@ -527,6 +527,15 @@ public class Principale_FiltriMovimenti {
             java.util.Map<Integer, javax.swing.RowFilter<javax.swing.table.DefaultTableModel, Integer>> FiltriColonna,
             java.util.function.IntFunction<String> NomeColonna,
             java.util.function.IntConsumer RimuoviColonna) {
+        return RigheDiRiga(Ricerca, PulisciRicerca, FiltriColonna, NomeColonna, RimuoviColonna, (col, valore) -> valore);
+    }
+
+    /** @param Etichetta come si mostra un valore di una colonna (indice di model): il nome del wallet al posto dell'indirizzo */
+    public static java.util.List<RigaFiltro> RigheDiRiga(String Ricerca, Runnable PulisciRicerca,
+            java.util.Map<Integer, javax.swing.RowFilter<javax.swing.table.DefaultTableModel, Integer>> FiltriColonna,
+            java.util.function.IntFunction<String> NomeColonna,
+            java.util.function.IntConsumer RimuoviColonna,
+            java.util.function.BiFunction<Integer, String, String> Etichetta) {
         java.util.List<RigaFiltro> r = new java.util.ArrayList<>();
         if (Ricerca != null && !Ricerca.isBlank()) {
             r.add(new RigaFiltro(ORIGINE_RICERCA, "Ricerca nel testo", Ricerca.trim(), PulisciRicerca));
@@ -535,7 +544,7 @@ public class Principale_FiltriMovimenti {
             for (Integer col : new java.util.TreeSet<>(FiltriColonna.keySet())) {
                 if (col == null || col < 0) continue;
                 javax.swing.RowFilter<javax.swing.table.DefaultTableModel, Integer> f = FiltriColonna.get(col);
-                String valori = (f instanceof Tabelle.FiltroValori fv) ? ElencaValori(fv.valori()) : "(filtro attivo)";
+                String valori = (f instanceof Tabelle.FiltroValori fv) ? ElencaValori(fv.valori().stream().map(x -> Etichetta.apply(col, x)).toList()) : "(filtro attivo)";
                 String nome = NomeColonna.apply(col);
                 r.add(new RigaFiltro(ORIGINE_COLONNA, nome == null || nome.isBlank() ? "Colonna " + col : nome,
                         valori, () -> RimuoviColonna.accept(col)));

@@ -733,7 +733,7 @@ public class GUI_Riporti_Pannello extends PannelloASezioni {
         for (Principale_Riporti.Minusvalenza m : nuove) {
             sb.append(m.origine()).append(": perdita ").append(SezioniUI.Euro(m.realizzata())).append(" euro, riportabili ")
                     .append(SezioniUI.Euro(m.riportabile())).append(" euro, ")
-                    .append(m.indicata() ? "indicata (dichiarazione definitiva)" : "da confermare (dichiarazione non definitiva)").append("<br>");
+                    .append(m.indicata() ? "indicata (dichiarazione presentata)" : "da confermare (dichiarazione non presentata)").append("<br>");
         }
         sb.append("<br>Quelle da confermare non si usano finché non segni che sono indicate nella dichiarazione.");
         AppDialog.DialogResult r = AppDialog.builder(Proprietario()).windowTitle("Leggi dalle dichiarazioni").bodyTitle("Aggiunge le perdite degli anni archiviati")

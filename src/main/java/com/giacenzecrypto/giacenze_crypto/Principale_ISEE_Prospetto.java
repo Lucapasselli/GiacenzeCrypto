@@ -60,12 +60,13 @@ public final class Principale_ISEE_Prospetto {
     // --- archiviazione -------------------------------------------------------------
 
     /**
-     * Genera e archivia il prospetto dell'ultimo calcolo, poi apre il PDF o l'Excel. Il calcolo lo rifà chi chiama,
-     * subito prima: i file archiviati devono nascere dai dati di adesso.
+     * Genera e archivia il prospetto dell'ultimo calcolo, PDF ed Excel insieme: si aprono poi dalla scheda. Il calcolo lo rifà chi
+     * chiama, subito prima: i file archiviati devono nascere dai dati di adesso. Se un prospetto uguale c'è già e l'utente sceglie
+     * quello, si apre il suo PDF.
      *
      * @return la dichiarazione archiviata, {@code null} se annullata o fallita
      */
-    public static Dichiarazioni.Dichiarazione Genera(Calcoli_ISEE.Risultato ris, boolean apriExcel, Window owner) {
+    public static Dichiarazioni.Dichiarazione Genera(Calcoli_ISEE.Risultato ris, Window owner) {
         if (ris == null) {
             return null;
         }
@@ -73,6 +74,7 @@ public final class Principale_ISEE_Prospetto {
         String filePdf = "Prospetto_DSU_" + (ris.anno + 2) + "_patrimonio_" + anno + ".pdf";
         String fileExcel = "Dettaglio_DSU_" + (ris.anno + 2) + "_patrimonio_" + anno + ".xlsx";
         Dichiarazioni.Dichiarazione bozza = Bozza(ris);
+        Dichiarazioni.Dichiarazione uguale = Dichiarazioni.UltimaUguale(bozza);
         Dichiarazioni.Dichiarazione esito = Principale_Dichiarazioni.Genera(bozza, List.of(filePdf, fileExcel), cartella -> {
             if (owner != null) {
                 owner.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -83,9 +85,12 @@ public final class Principale_ISEE_Prospetto {
             } catch (IOException | RuntimeException ex) {
                 throw new IOException("errore nell'Excel di dettaglio: " + ex, ex);
             }
-        }, apriExcel ? fileExcel : filePdf, owner);
+        }, null, owner);
         if (owner != null) {
             owner.setCursor(Cursor.getDefaultCursor());
+        }
+        if (esito != null && uguale != null && esito.Id().equals(uguale.Id())) {
+            Principale_Dichiarazioni.ApriFile(new File(esito.Cartella, filePdf), owner);
         }
         return esito;
     }

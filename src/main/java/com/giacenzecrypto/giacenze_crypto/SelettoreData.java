@@ -2,10 +2,12 @@ package com.giacenzecrypto.giacenze_crypto;
 
 import com.toedter.calendar.JDateChooser;
 import com.toedter.calendar.JTextFieldDateEditor;
+import java.awt.Color;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.Date;
+import javax.swing.UIManager;
 
 /**
  * Il selettore di data del programma: mostra {@code gg/mm/aaaa} e, scrivendo a mano, legge tutte le forme di
@@ -13,7 +15,7 @@ import java.util.Date;
  *
  * <p>Il campo di {@link JDateChooser} legge con un {@link SimpleDateFormat} e sbaglia in due modi: {@code 01/02/25} diventa l'anno
  * 25 dopo Cristo, senza avvisi, e una data incollata nella forma {@code 2025-02-01} non viene letta. Qui cambia solo la lettura
- * del testo: calendario, eventi, colori e {@code getDate()} restano quelli della libreria, quindi chi lo usa continua a leggere un
+ * del testo, e il nero della data su un fondo scuro: calendario, eventi e {@code getDate()} restano quelli della libreria, quindi chi lo usa continua a leggere un
  * {@link Date} e a convertirlo da sé in ISO per i dati.</p>
  *
  * <p>Un selettore nuovo si crea con questa classe, nel {@code .form} con {@code JavaCodeGenerator_CreateCodeCustom}, mai con
@@ -35,6 +37,31 @@ public class SelettoreData extends JDateChooser {
     private static final class Campo extends JTextFieldDateEditor {
 
         private static final long serialVersionUID = 1L;
+
+        /** Il colore messo al posto del nero, {@code null} se il testo è nero o di un altro colore. */
+        private Color alPostoDelNero;
+
+        /**
+         * La libreria scrive in nero fisso ogni data valida, a ogni {@code setDate}: su un fondo scuro (tema Scuro) non si leggerebbe, quindi lì il
+         * nero diventa il colore del testo del tema. Sui fondi chiari resta nero, e il rosso e il verde di chi sta scrivendo non si toccano.
+         */
+        @Override
+        public void setForeground(Color colore) {
+            Color tema = UIManager.getColor("TextField.foreground");
+            alPostoDelNero = Color.BLACK.equals(colore) && tema != null && Scuro(getBackground()) ? new Color(tema.getRGB()) : null;
+            super.setForeground(alPostoDelNero != null ? alPostoDelNero : colore);
+        }
+
+        /** Chi cambia il fondo dopo aver messo la data ritrova un testo leggibile. */
+        @Override
+        public void setBackground(Color colore) {
+            super.setBackground(colore);
+            if (Color.BLACK.equals(getForeground()) || (alPostoDelNero != null && alPostoDelNero.equals(getForeground()))) setForeground(Color.BLACK);
+        }
+
+        private static boolean Scuro(Color c) {
+            return c != null && c.getRed() * 299 + c.getGreen() * 587 + c.getBlue() * 114 < 128_000;
+        }
 
         /**
          * Con un formato nullo o non valido la libreria sostituisce il proprio lettore, quindi qui si rimette ogni volta il nostro.

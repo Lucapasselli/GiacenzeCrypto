@@ -384,6 +384,7 @@ final class Bitget_API {
                     + "\nimportazione non eseguita. Riprovare dopo l'aggiornamento delle configurazioni.");
             return null;
         }
+        long InizioScarico = System.currentTimeMillis();
         progress.setTitle("Scaricamento dei dati di " + NOME_EXCHANGE + " tramite API");
         progress.SetMessaggioAvanzamento("Comunicazione con Bitget in corso...");
 
@@ -438,6 +439,8 @@ final class Bitget_API {
         if (!ImportazioneGenerica.importaRighe(righe, cfg, false, progress, true)) return null;
         Importazioni.Esito esito = Importazioni.Esito.daiContatori(NOME_EXCHANGE);
         if (altriConti.length() > 0) esito.MovimentiSconosciuti = altriConti + esito.MovimentiSconosciuti;
+        //Completa solo se non resta fuori niente: ne' un altro conto ne' una causale sconosciuta
+        else if (esito.Sconosciute == 0) ScarichiWallet.Registra(List.of(NOME_EXCHANGE), InizioScarico, esito.Aggiunte);
         return esito;
     }
 

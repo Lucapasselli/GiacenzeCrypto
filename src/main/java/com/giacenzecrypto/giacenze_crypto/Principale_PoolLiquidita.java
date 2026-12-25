@@ -731,6 +731,34 @@ final class Principale_PoolLiquidita {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------ dettaglio della riga scelta
+
+    /**
+     * Una riga del dettaglio sotto le tabelle della scheda: un campo (etichetta, valore e una nota breve sotto il valore), il titolo di
+     * una parte della colonna o una frase. Valore e nota hanno una frase per riga ({@code \n} fra le frasi).
+     */
+    record RigaDettaglio(TipoDettaglio Tipo, String Etichetta, String Valore, String Nota) {
+        static RigaDettaglio Campo(String Etichetta, String Valore) {
+            return new RigaDettaglio(TipoDettaglio.CAMPO, Etichetta, Valore, "");
+        }
+
+        static RigaDettaglio Campo(String Etichetta, String Valore, String Nota) {
+            return new RigaDettaglio(TipoDettaglio.CAMPO, Etichetta, Valore, Nota == null ? "" : Nota);
+        }
+
+        static RigaDettaglio Sezione(String t) {
+            return new RigaDettaglio(TipoDettaglio.SEZIONE, "", t, "");
+        }
+    }
+
+    enum TipoDettaglio {
+        SEZIONE, CAMPO
+    }
+
+    /** Il dettaglio di una riga, in due colonne: a sinistra i dati, a destra il calcolo (o lo stato del capitale per un prestito). */
+    record Dettaglio(String Titolo, List<RigaDettaglio> Sinistra, String TitoloDestra, List<RigaDettaglio> Destra) {
+    }
+
     // ------------------------------------------------------------------------------------------------------ valutazione
 
     /** Il valore in euro di una moneta a un istante, {@code null} se non c'è un prezzo. */
@@ -908,90 +936,90 @@ final class Principale_PoolLiquidita {
 
     // ------------------------------------------------------------------------------------------------------ dettaglio
 
-    static Principale_Prestiti.Dettaglio DettaglioPosizione(Posizione p) {
-        List<Principale_Prestiti.RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Tipo", p.Tipo.Testo, p.Riconoscimento.isEmpty() ? "" : "Riconosciuto da: " + p.Riconoscimento));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Token della posizione", p.Token, p.NomeEsteso));
-        if (!p.Rete.isEmpty()) S.add(Principale_Prestiti.RigaDettaglio.Campo("Rete", p.Rete));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Wallet", String.join(", ", p.Wallet), "Gruppo " + p.Gruppo));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Aperta il", p.Apertura));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Stato", p.Aperta ? "Aperta" : "Chiusa il " + p.Chiusura,
+    static Dettaglio DettaglioPosizione(Posizione p) {
+        List<RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
+        S.add(RigaDettaglio.Campo("Tipo", p.Tipo.Testo, p.Riconoscimento.isEmpty() ? "" : "Riconosciuto da: " + p.Riconoscimento));
+        S.add(RigaDettaglio.Campo("Token della posizione", p.Token, p.NomeEsteso));
+        if (!p.Rete.isEmpty()) S.add(RigaDettaglio.Campo("Rete", p.Rete));
+        S.add(RigaDettaglio.Campo("Wallet", String.join(", ", p.Wallet), "Gruppo " + p.Gruppo));
+        S.add(RigaDettaglio.Campo("Aperta il", p.Apertura));
+        S.add(RigaDettaglio.Campo("Stato", p.Aperta ? "Aperta" : "Chiusa il " + p.Chiusura,
                 p.Tipo == Tipo.INTERNA ? "" : "Quantità nei libri: " + Q(p.Quantita)));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Operazioni", String.valueOf(p.Operazioni.size())));
-        S.add(Principale_Prestiti.RigaDettaglio.Sezione("Token"));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Versati", Testo(p.TokenVersati).isEmpty() ? "nessuno" : Testo(p.TokenVersati)));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Ritirati", Testo(p.TokenRitirati).isEmpty() ? "nessuno" : Testo(p.TokenRitirati)));
-        if (!p.TokenCommissioni.isEmpty()) S.add(Principale_Prestiti.RigaDettaglio.Campo("Commissioni incassate", Testo(p.TokenCommissioni)));
+        S.add(RigaDettaglio.Campo("Operazioni", String.valueOf(p.Operazioni.size())));
+        S.add(RigaDettaglio.Sezione("Token"));
+        S.add(RigaDettaglio.Campo("Versati", Testo(p.TokenVersati).isEmpty() ? "nessuno" : Testo(p.TokenVersati)));
+        S.add(RigaDettaglio.Campo("Ritirati", Testo(p.TokenRitirati).isEmpty() ? "nessuno" : Testo(p.TokenRitirati)));
+        if (!p.TokenCommissioni.isEmpty()) S.add(RigaDettaglio.Campo("Commissioni incassate", Testo(p.TokenCommissioni)));
 
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Versato", E(p.Versato), "Valore dei token versati quando sono entrati nella posizione"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Ritirato", E(p.Ritirato), "Valore dei token ritirati quando sono usciti"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Commissioni della pool", E(p.Commissioni), "Valore delle commissioni raccolte quando sono arrivate"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Costi di rete", E(p.CostiRete), "Commissioni pagate alla rete nelle transazioni della posizione"));
+        D.add(RigaDettaglio.Campo("Versato", E(p.Versato), "Valore dei token versati quando sono entrati nella posizione"));
+        D.add(RigaDettaglio.Campo("Ritirato", E(p.Ritirato), "Valore dei token ritirati quando sono usciti"));
+        D.add(RigaDettaglio.Campo("Commissioni della pool", E(p.Commissioni), "Valore delle commissioni raccolte quando sono arrivate"));
+        D.add(RigaDettaglio.Campo("Costi di rete", E(p.CostiRete), "Commissioni pagate alla rete nelle transazioni della posizione"));
         if (p.CommissioniLette.signum() > 0) {
-            D.add(Principale_Prestiti.RigaDettaglio.Campo("Commissioni lette dalla blockchain", E(p.CommissioniLette),
+            D.add(RigaDettaglio.Campo("Commissioni lette dalla blockchain", E(p.CommissioniLette),
                     "Alla chiusura Orca restituisce capitale e commissioni insieme e i movimenti importati hanno una quantità sola per token.\n"
                     + "Qui le commissioni sono separate leggendo la transazione, solo a video: nei movimenti sono ancora dentro il ritirato.\n"
                     + "Il risultato economico non cambia, cambia come si divide"));
         }
-        if (!p.NotaCommissioniLette.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("", "", p.NotaCommissioniLette));
+        if (!p.NotaCommissioniLette.isEmpty()) D.add(RigaDettaglio.Campo("", "", p.NotaCommissioniLette));
         if (p.Ricompense.signum() != 0) {
-            D.add(Principale_Prestiti.RigaDettaglio.Campo("Ricompense nel token della pool", E(p.Ricompense),
+            D.add(RigaDettaglio.Campo("Ricompense nel token della pool", E(p.Ricompense),
                     "Token della pool ricevuti senza versare niente: il loro valore è già nel ritirato quando escono"));
         }
         if (p.Aperta) {
-            D.add(Principale_Prestiti.RigaDettaglio.Campo("Valore attuale", p.Valutata ? ND(p.ValoreAttuale) : "in calcolo", p.Tipo == Tipo.INTERNA
+            D.add(RigaDettaglio.Campo("Valore attuale", p.Valutata ? ND(p.ValoreAttuale) : "in calcolo", p.Tipo == Tipo.INTERNA
                     ? "Stima: le monete versate e non ritirate, senza gli scambi che la pool ha fatto nel frattempo" : "Valore di oggi del token della posizione"));
         }
         BigDecimal r = p.Risultato();
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Risultato economico", r == null ? (p.Valutata ? "n.d." : "in calcolo") : E(r),
+        D.add(RigaDettaglio.Campo("Risultato economico", r == null ? (p.Valutata ? "n.d." : "in calcolo") : E(r),
                 "Ritirato più commissioni" + (p.Aperta ? " più valore attuale" : "") + ", meno versato e costi di rete"));
-        D.add(Principale_Prestiti.RigaDettaglio.Sezione("Confronto col tenere fermi i token, alla data " + (p.Aperta ? "di oggi" : "della chiusura")));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Se tenuti fermi", p.Valutata ? ND(p.ValoreTenuti) : "in calcolo", "Valore alla data dei token versati"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Ritirati, alla data", p.Valutata ? ND(p.ValoreRitiratiFine) : "in calcolo",
+        D.add(RigaDettaglio.Sezione("Confronto col tenere fermi i token, alla data " + (p.Aperta ? "di oggi" : "della chiusura")));
+        D.add(RigaDettaglio.Campo("Se tenuti fermi", p.Valutata ? ND(p.ValoreTenuti) : "in calcolo", "Valore alla data dei token versati"));
+        D.add(RigaDettaglio.Campo("Ritirati, alla data", p.Valutata ? ND(p.ValoreRitiratiFine) : "in calcolo",
                 "Valore alla data dei token ritirati" + (p.Aperta ? ", a cui si aggiunge il valore attuale" : "")));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Pool contro tenere fermi", p.Valutata ? ND(p.PoolControTenere()) : "in calcolo",
+        D.add(RigaDettaglio.Campo("Pool contro tenere fermi", p.Valutata ? ND(p.PoolControTenere()) : "in calcolo",
                 "Ritirati" + (p.Aperta ? " più valore attuale" : "") + " meno tenuti fermi: quanto la pool ha reso rispetto al tenere, senza le commissioni raccolte a parte.\n"
                 + "Positivo se la pool ha reso più dei token fermi. Dentro ci sono i rendimenti dei vault e le commissioni già nel token LP, e conta anche l'uscita con token diversi da quelli versati: non è la perdita impermanente"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Rispetto al tenere", p.Valutata ? ND(p.RispettoAlTenere()) : "in calcolo",
+        D.add(RigaDettaglio.Campo("Rispetto al tenere", p.Valutata ? ND(p.RispettoAlTenere()) : "in calcolo",
                 "Pool contro tenere fermi più le commissioni raccolte a parte, valutate alla stessa data"));
-        if (!p.PrezziUsati.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("Prezzi usati", "", p.PrezziUsati));
-        if (!p.NotaValutazione.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("", "", p.NotaValutazione));
-        D.add(Principale_Prestiti.RigaDettaglio.Sezione("Fiscale"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Plusvalenze fiscali", E(p.Plusvalenze),
+        if (!p.PrezziUsati.isEmpty()) D.add(RigaDettaglio.Campo("Prezzi usati", "", p.PrezziUsati));
+        if (!p.NotaValutazione.isEmpty()) D.add(RigaDettaglio.Campo("", "", p.NotaValutazione));
+        D.add(RigaDettaglio.Sezione("Fiscale"));
+        D.add(RigaDettaglio.Campo("Plusvalenze fiscali", E(p.Plusvalenze),
                 "Somma delle plusvalenze scritte dal calcolo sulle righe della posizione.\nÈ un dato a parte: non si somma al risultato economico."));
-        if (p.ValoriMancanti) D.add(Principale_Prestiti.RigaDettaglio.Campo("", "", "Alcune righe della posizione non hanno un prezzo: i totali le contano a zero."));
-        return new Principale_Prestiti.Dettaglio(p.Nome + " · " + p.Tipo.Testo + (p.Aperta ? " aperta" : " chiusa"), S, "Calcolo", D);
+        if (p.ValoriMancanti) D.add(RigaDettaglio.Campo("", "", "Alcune righe della posizione non hanno un prezzo: i totali le contano a zero."));
+        return new Dettaglio(p.Nome + " · " + p.Tipo.Testo + (p.Aperta ? " aperta" : " chiusa"), S, "Calcolo", D);
     }
 
-    static Principale_Prestiti.Dettaglio DettaglioOperazione(Operazione o) {
-        List<Principale_Prestiti.RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Data", o.Data));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Operazione", o.Tipo.Testo));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Posizione", o.Posizione.Nome, o.Posizione.Tipo.Testo));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Wallet", o.Wallet));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Righe", String.valueOf(o.Ids.size()), "Le righe della stessa transazione sono unite"));
-        if (!o.TestoDati().isEmpty()) S.add(Principale_Prestiti.RigaDettaglio.Campo("Dati", o.TestoDati()));
-        if (!o.TestoRicevuti().isEmpty()) S.add(Principale_Prestiti.RigaDettaglio.Campo("Ricevuti", o.TestoRicevuti()));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Valore", E(o.Valore), switch (o.Tipo) {
+    static Dettaglio DettaglioOperazione(Operazione o) {
+        List<RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
+        S.add(RigaDettaglio.Campo("Data", o.Data));
+        S.add(RigaDettaglio.Campo("Operazione", o.Tipo.Testo));
+        S.add(RigaDettaglio.Campo("Posizione", o.Posizione.Nome, o.Posizione.Tipo.Testo));
+        S.add(RigaDettaglio.Campo("Wallet", o.Wallet));
+        S.add(RigaDettaglio.Campo("Righe", String.valueOf(o.Ids.size()), "Le righe della stessa transazione sono unite"));
+        if (!o.TestoDati().isEmpty()) S.add(RigaDettaglio.Campo("Dati", o.TestoDati()));
+        if (!o.TestoRicevuti().isEmpty()) S.add(RigaDettaglio.Campo("Ricevuti", o.TestoRicevuti()));
+        D.add(RigaDettaglio.Campo("Valore", E(o.Valore), switch (o.Tipo) {
             case APERTURA, VERSAMENTO, ENTRATA -> "Conta nel versato della posizione";
             case RITIRO, CHIUSURA, USCITA -> "Conta nel ritirato della posizione";
             case COMMISSIONI -> "Conta nelle commissioni della pool";
             case RICOMPENSA -> "Non conta nel versato: il token è arrivato senza versare niente";
             case SCAMBIO_POOL -> "Scambio fra le monete della pool, non è un versamento né un ritiro";
         }));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Plusvalenza fiscale", E(o.Plusvalenza), "Scritta dal calcolo delle plusvalenze sulle righe"));
-        if (o.SenzaPrezzo) D.add(Principale_Prestiti.RigaDettaglio.Campo("", "", "Una riga dell'operazione non ha un prezzo."));
-        if (!o.Note.isEmpty()) D.add(Principale_Prestiti.RigaDettaglio.Campo("Nota", o.Note));
-        return new Principale_Prestiti.Dettaglio(o.Tipo.Testo + " del " + o.Data, S, "Valori", D);
+        D.add(RigaDettaglio.Campo("Plusvalenza fiscale", E(o.Plusvalenza), "Scritta dal calcolo delle plusvalenze sulle righe"));
+        if (o.SenzaPrezzo) D.add(RigaDettaglio.Campo("", "", "Una riga dell'operazione non ha un prezzo."));
+        if (!o.Note.isEmpty()) D.add(RigaDettaglio.Campo("Nota", o.Note));
+        return new Dettaglio(o.Tipo.Testo + " del " + o.Data, S, "Valori", D);
     }
 
-    static Principale_Prestiti.Dettaglio DettaglioProblema(Problema x) {
-        List<Principale_Prestiti.RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Data", x.Data()));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Pool o token", x.Pool()));
-        S.add(Principale_Prestiti.RigaDettaglio.Campo("Gravità", x.Avviso() ? "Avviso" : "Da correggere"));
-        D.add(Principale_Prestiti.RigaDettaglio.Campo("Problema", x.Testo(), x.Avviso() ? "La sezione ha comunque contato la riga" : "La sezione non può contare la riga in modo esatto"));
-        return new Principale_Prestiti.Dettaglio("Problema del " + x.Data(), S, "Cosa non torna", D);
+    static Dettaglio DettaglioProblema(Problema x) {
+        List<RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
+        S.add(RigaDettaglio.Campo("Data", x.Data()));
+        S.add(RigaDettaglio.Campo("Pool o token", x.Pool()));
+        S.add(RigaDettaglio.Campo("Gravità", x.Avviso() ? "Avviso" : "Da correggere"));
+        D.add(RigaDettaglio.Campo("Problema", x.Testo(), x.Avviso() ? "La sezione ha comunque contato la riga" : "La sezione non può contare la riga in modo esatto"));
+        return new Dettaglio("Problema del " + x.Data(), S, "Cosa non torna", D);
     }
 
     // ------------------------------------------------------------------------------------------------------ utilità

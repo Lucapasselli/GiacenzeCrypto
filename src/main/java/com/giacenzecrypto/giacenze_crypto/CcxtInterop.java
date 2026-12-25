@@ -1188,6 +1188,15 @@ public static Path getNodeExePath() {
         return exchangeId != null && exchangeId.trim().equalsIgnoreCase("OKX");
     }
 
+    /**
+     * Vero se lo scarico di OKX appena importato ha letto tutto dal punto di partenza a oggi: nessun tratto rimasto indietro per il tetto di
+     * pagine, nessuna causale sconosciuta lasciata fuori, e una partenza dentro lo storico delle API o l'archivio trimestrale ritirato per intero.
+     */
+    static boolean LetturaCompletaOKX(boolean completo, int sconosciute, long startDate, long adesso, boolean conArchivio, boolean archivioIntero) {
+        boolean nelloStorico = (adesso - startDate) / (24L * 60 * 60 * 1000) <= GIORNI_STORICO_OKX;
+        return completo && sconosciute == 0 && (conArchivio ? archivioIntero : nelloStorico);
+    }
+
     static boolean serveDialogoStoricoOKX(String exchangeId, long startDate, long adesso, boolean giaProposto,
             boolean archivioDaCompletare) {
         if (!isOKX(exchangeId)) return false;
@@ -1617,6 +1626,7 @@ public static Path getNodeExePath() {
     private static Importazioni.Esito fetchMovimentiInterno(String exchangeId, String apiKey, String secret, long startDate,String Tokens,String passphrase,Download progress,Component c,boolean conArchivio) {
        // Map<String, JsonObject> Mappa_Json = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         List<JsonObject> Jsons = new ArrayList<>();
+        final long InizioScarico = System.currentTimeMillis();
         
         //BINACE
         if (exchangeId.equalsIgnoreCase("Binance")) {
@@ -1815,6 +1825,8 @@ public static Path getNodeExePath() {
             String TradeVecchi = AvvisoTradeOltreStoricoBinance(startDate, Adesso);
             if (TradeVecchi != null) Avvisi.add(0, TradeVecchi);
             AvvisoDopoImportBinance(exchangeId, Avvisi, progress);
+            //Ogni avviso qui è qualcosa che Binance non ha restituito: la lettura non è completa
+            if (Avvisi.isEmpty()) ScarichiWallet.Registra(List.of(exchangeId), InizioScarico, risultato[0]);
             //I movimenti da CSV non hanno l'hash dei depositi e dei prelievi: lo storico dei trasferimenti lo ha, e prova la coppia
             Principale_DatiTrasferimento.CompletaDaApi("Binance", exchangeId, apiKey, secret, "", "");
             //ScriviListaSuMappaCrypto non tocca i contatori statici di Importazioni: l'esito va costruito
@@ -2221,6 +2233,10 @@ public static Path getNodeExePath() {
             }
             //I bills di OKX non hanno l'hash dei depositi e dei prelievi: lo storico dei trasferimenti lo ha, e prova la coppia
             Principale_DatiTrasferimento.CompletaDaApi("OKX", exchangeId, apiKey, secret, passphrase, hostnameOKX);
+            if (LetturaCompletaOKX(completo, Importazioni.TrasazioniSconosciute, startDate, InizioScarico, archivioDaRecuperare,
+                    ArchivioOKX_SospesiSeCompletata.isEmpty())) {
+                ScarichiWallet.Registra(List.of(exchangeId), InizioScarico, esitoOKX.Aggiunte);
+            }
             //Ex_OKX_ImportaDaAPI azzera e rivalorizza i contatori statici, quindi qui sono suoi di sicuro
             return Importazioni.Esito.daiContatori(exchangeId);
         }

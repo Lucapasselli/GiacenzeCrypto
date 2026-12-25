@@ -218,7 +218,7 @@ class Principale_F24PdfTest {
 
     private static Principale_Versamenti.Dati dati(String rw8, String rt90) {
         return new Principale_Versamenti.Dati(2025, rw8 == null ? null : new BigDecimal(rw8), rt90 == null ? null : new BigDecimal(rt90),
-                null, "definitiva", "non archiviata");
+                null, "presentata", "non archiviata");
     }
 
     private static List<Principale_Versamenti.Riga> righe(Principale_Versamenti.Dati d, LocalDate oggi) {

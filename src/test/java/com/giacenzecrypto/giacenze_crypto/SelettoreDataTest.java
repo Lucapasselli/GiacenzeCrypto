@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.toedter.calendar.JTextFieldDateEditor;
+import java.awt.Color;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -34,6 +36,32 @@ class SelettoreDataTest {
         campo.setText(testo);
         campo.focusLost(null);
         return s;
+    }
+
+    /** La libreria scrive la data in nero fisso: sul fondo scuro del tema Scuro prende il colore del tema, sui fondi chiari resta nera. */
+    @Test
+    void laDataSiLeggeSuUnFondoScuro() {
+        Object prima = UIManager.get("TextField.foreground");
+        UIManager.put("TextField.foreground", new Color(0xE8E8E8));
+        try {
+            SelettoreData s = new SelettoreData();
+            JTextFieldDateEditor campo = (JTextFieldDateEditor) s.getDateEditor();
+            campo.setBackground(new Color(0x232323));
+            s.setDate(new java.util.Date());
+            assertEquals(new Color(0xE8E8E8), campo.getForeground(), "scelta dal calendario");
+            campo.setText("30/02/2024");
+            campo.caretUpdate(null);
+            assertEquals(Color.RED, campo.getForeground(), "una data che non esiste resta rossa");
+            s.setDate(new java.util.Date());
+            campo.setBackground(Color.LIGHT_GRAY);
+            assertEquals(Color.BLACK, campo.getForeground(), "il fondo chiaro messo dopo la data");
+            s.setDate(new java.util.Date(0));
+            assertEquals(Color.BLACK, campo.getForeground());
+            campo.setBackground(new Color(0x232323));
+            assertEquals(new Color(0xE8E8E8), campo.getForeground(), "il fondo scuro messo dopo la data");
+        } finally {
+            UIManager.put("TextField.foreground", prima);
+        }
     }
 
     @ParameterizedTest

@@ -201,6 +201,18 @@ public final class VersamentiF24 {
         }
     }
 
+    /** Il documento della quietanza è stato eliminato: il versamento resta, senza quietanza. */
+    static void TogliQuietanza(int documento) {
+        Connection c = DatabaseH2.connectionPersonale;
+        if (c == null || documento <= 0) return;
+        try (PreparedStatement ps = c.prepareStatement("UPDATE VERSAMENTI_F24 SET Documento = 0 WHERE Documento = ?")) {
+            ps.setInt(1, documento);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
     /** @return l'importo dichiarato di un anno, {@code null} se non è stato scritto */
     public static BigDecimal LeggiDichiarato(String chiave, int anno) {
         Connection c = DatabaseH2.connectionPersonale;

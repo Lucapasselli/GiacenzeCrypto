@@ -788,7 +788,7 @@ public final class Principale_Dichiarazioni {
                 .append(" è quella presentata.");
         if (precedente != null) {
             dettagli.append("<br><br>La dichiarazione del ").append(precedente.Creata)
-                    .append(", oggi definitiva, non lo sarà più.");
+                    .append(", oggi segnata come presentata, non lo sarà più.");
         }
         if (!D.Errori.isBlank()) {
             dettagli.append("<br><br><b>Al momento della stampa c'erano degli errori:</b> ").append(D.Errori);
@@ -799,8 +799,8 @@ public final class Principale_Dichiarazioni {
         dettagli.append("<br><br>Viene creato anche un backup dei dati come sono adesso, collegato alla dichiarazione:"
                 + " serve a ricostruire i valori dichiarati anche dopo modifiche successive ai movimenti.");
         AppDialog.DialogResult r = AppDialog.builder(owner)
-                .windowTitle("Dichiarazione definitiva")
-                .bodyTitle("Segnare come definitiva?")
+                .windowTitle("Dichiarazione presentata")
+                .bodyTitle("Segnare come presentata?")
                 .showTitleInBody(true)
                 .theme()
                 .type(D.Errori.isBlank() && !pdfVecchi ? AppDialog.DialogType.INFO : AppDialog.DialogType.WARNING)
@@ -808,7 +808,7 @@ public final class Principale_Dichiarazioni {
                 .details(dettagli.toString())
                 .action(AppDialog.DialogAction.builder("annulla", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY).build())
-                .action(AppDialog.DialogAction.builder("segna", "Segna come definitiva")
+                .action(AppDialog.DialogAction.builder("segna", "Segna come presentata")
                         .role(AppDialog.ActionRole.PRIMARY).build())
                 .showDialog();
         if (r == null || !r.isAction("segna")) {
@@ -818,13 +818,13 @@ public final class Principale_Dichiarazioni {
             Dichiarazioni.ImpostaDefinitiva(D, true);
         } catch (IOException e) {
             LoggerGC.ScriviErrore(e);
-            Messaggi.WarningMessage("Dichiarazione definitiva", "Non è stato possibile salvare la scelta.",
+            Messaggi.WarningMessage("Dichiarazione presentata", "Non è stato possibile salvare la scelta.",
                     String.valueOf(e.getMessage()), owner);
             return false;
         }
         File zip = CreaBackup(owner);
         if (zip == null) {
-            Messaggi.WarningMessage("Dichiarazione definitiva", "La dichiarazione è definitiva, ma il backup non è stato creato.",
+            Messaggi.WarningMessage("Dichiarazione presentata", "La dichiarazione è segnata come presentata, ma il backup non è stato creato.",
                     "Si può creare a mano da Opzioni - Backup / Ripristino.", owner);
             return true;
         }
@@ -833,7 +833,7 @@ public final class Principale_Dichiarazioni {
             return true;
         } catch (IOException e) {
             LoggerGC.ScriviErrore(e);
-            Messaggi.WarningMessage("Dichiarazione definitiva", "Non è stato possibile salvare la scelta.",
+            Messaggi.WarningMessage("Dichiarazione presentata", "Non è stato possibile salvare la scelta.",
                     String.valueOf(e.getMessage()), owner);
             return false;
         }
@@ -851,7 +851,7 @@ public final class Principale_Dichiarazioni {
         progress.setLocationRelativeTo(owner);
         //Se il backup fallisce la finestra si chiude comunque e il chiamante riceve null
         progress.EseguiBloccante(() -> {
-            progress.Titolo("Backup della dichiarazione definitiva");
+            progress.Titolo("Backup della dichiarazione presentata");
             progress.SetLabel("Preparazione...");
             creato[0] = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), progress);
         });
@@ -864,13 +864,13 @@ public final class Principale_Dichiarazioni {
             return false;
         }
         AppDialog.DialogResult r = AppDialog.builder(owner)
-                .windowTitle("Dichiarazione definitiva")
-                .bodyTitle("Togliere il segno di definitiva?")
+                .windowTitle("Dichiarazione presentata")
+                .bodyTitle("Togliere il segno di presentata?")
                 .showTitleInBody(true)
                 .theme()
                 .type(AppDialog.DialogType.WARNING)
                 .message("Dichiarazione " + D.Descrizione() + " del " + D.Creata)
-                .details("Non resterà nessuna dichiarazione " + D.Descrizione() + " definitiva." + (D.Fotografia.isEmpty()
+                .details("Non resterà nessuna dichiarazione " + D.Descrizione() + " presentata." + (D.Fotografia.isEmpty()
                         ? "<br>I file non vengono toccati."
                         : "<br>La dichiarazione torna in preparazione: i suoi PDF si riscrivono con le risposte di adesso."
                         + "<br>Per correggere una dichiarazione già inviata usa invece Prepara una nuova versione, nella scheda Le mie dichiarazioni, che lascia questa com'è."))
@@ -887,7 +887,7 @@ public final class Principale_Dichiarazioni {
             return true;
         } catch (IOException e) {
             LoggerGC.ScriviErrore(e);
-            Messaggi.WarningMessage("Dichiarazione definitiva", "Non è stato possibile salvare la scelta.",
+            Messaggi.WarningMessage("Dichiarazione presentata", "Non è stato possibile salvare la scelta.",
                     String.valueOf(e.getMessage()), owner);
             return false;
         }
@@ -962,12 +962,12 @@ public final class Principale_Dichiarazioni {
         if (definitive > 0) {
             AppDialog.DialogResult r2 = AppDialog.builder(owner)
                     .windowTitle("Conferma eliminazione")
-                    .bodyTitle(definitive == 1 ? "Stai eliminando una dichiarazione definitiva" : "Stai eliminando " + definitive + " dichiarazioni definitive")
+                    .bodyTitle(definitive == 1 ? "Stai eliminando una dichiarazione presentata" : "Stai eliminando " + definitive + " dichiarazioni presentate")
                     .showTitleInBody(true)
                     .theme()
                     .type(AppDialog.DialogType.WARNING)
                     .message("")
-                    .details("La definitiva è quella segnata come presentata. Dopo l'eliminazione per quell'anno non ne resterà nessuna.")
+                    .details("Dopo l'eliminazione per quell'anno non ne resterà nessuna segnata come presentata.")
                     .action(AppDialog.DialogAction.builder("annulla", "Annulla")
                             .role(AppDialog.ActionRole.SECONDARY).build())
                     .action(AppDialog.DialogAction.builder("elimina", "Elimina comunque")
@@ -977,13 +977,35 @@ public final class Principale_Dichiarazioni {
                 return false;
             }
         }
-        int eliminate = 0;
-        for (Dichiarazioni.Dichiarazione d : Elenco) {
-            if (Dichiarazioni.Elimina(d)) {
-                eliminate++;
-            }
+        EsitoEliminazione esito = EliminaTutte(Elenco);
+        if (!esito.nonRiuscite().isEmpty()) {
+            Messaggi.WarningMessage("Eliminazione", esito.nonRiuscite().size() == 1 ? "Una dichiarazione non è stata eliminata."
+                    : esito.nonRiuscite().size() + " dichiarazioni non sono state eliminate.",
+                    String.join("<br>", esito.nonRiuscite()) + "<br><br>Di solito succede quando un suo file è aperto in un altro programma."
+                    + "<br>Non è stato cancellato niente: la dichiarazione è ancora intera nell'archivio.", owner);
         }
-        return eliminate > 0;
+        return esito.eliminate() + esito.giaTolte() > 0;
+    }
+
+    /**
+     * Com'è andata un'eliminazione.
+     *
+     * @param giaTolte quelle la cui cartella non c'era già più, tolta a mano: dall'elenco spariscono anche loro
+     * @param nonRiuscite quelle rimaste intere, con anno, quadro e data
+     */
+    record EsitoEliminazione(int eliminate, int giaTolte, List<String> nonRiuscite) {
+    }
+
+    /** Elimina senza chiedere e senza finestre. */
+    static EsitoEliminazione EliminaTutte(List<Dichiarazioni.Dichiarazione> Elenco) {
+        int eliminate = 0, giaTolte = 0;
+        List<String> nonRiuscite = new ArrayList<>();
+        for (Dichiarazioni.Dichiarazione d : Elenco) {
+            if (d.Cartella == null || !d.Cartella.isDirectory()) giaTolte++;
+            else if (Dichiarazioni.Elimina(d)) eliminate++;
+            else nonRiuscite.add(d.Descrizione() + " del " + FunzioniDate.DataItaliana(d.Creata));
+        }
+        return new EsitoEliminazione(eliminate, giaTolte, nonRiuscite);
     }
 
     /**
@@ -1129,57 +1151,6 @@ public final class Principale_Dichiarazioni {
     /** Ultima cartella da cui si è allegato un file ({@code personale.mv.db}). */
     static final String OPZIONE_CARTELLA_ALLEGATI = "Dichiarazioni_CartellaAllegati";
 
-    /**
-     * Mostra le differenze fra due dichiarazioni della stessa famiglia in una tabella
-     * ({@link Dichiarazioni#Confronta}). La più vecchia va nella prima colonna.
-     */
-    public static void MostraConfronto(Dichiarazioni.Dichiarazione A, Dichiarazioni.Dichiarazione B, Window owner) {
-        if (A == null || B == null) {
-            return;
-        }
-        if (A.Fam != B.Fam) {
-            Messaggi.InfoMessage("Confronta", "Si confrontano solo dichiarazioni dello stesso quadro.",
-                    "Una è " + A.Fam.Etichetta + ", l'altra " + B.Fam.Etichetta + ".", owner);
-            return;
-        }
-        if ((A.Anno + A.Creata).compareTo(B.Anno + B.Creata) > 0) {
-            Dichiarazioni.Dichiarazione t = A;
-            A = B;
-            B = t;
-        }
-        List<String[]> diff = Dichiarazioni.Confronta(A, B);
-        if (diff.isEmpty()) {
-            Messaggi.SuccessMessage("Confronta", "Le due dichiarazioni hanno gli stessi valori, opzioni ed errori.", owner);
-            return;
-        }
-        String colA = A.Anno + " del " + A.Creata;
-        String colB = B.Anno + " del " + B.Creata;
-        javax.swing.table.DefaultTableModel modello = new javax.swing.table.DefaultTableModel(
-                new Object[]{"Voce", colA, colB}, 0) {
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
-            }
-        };
-        for (String[] d : diff) {
-            modello.addRow(d);
-        }
-        javax.swing.JTable tabella = new javax.swing.JTable(modello);
-        tabella.setAutoCreateRowSorter(true);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(tabella);
-        Tabelle.ColoraTabellaSemplice(tabella);
-        tabella.getColumnModel().getColumn(0).setPreferredWidth(420);
-        tabella.getColumnModel().getColumn(1).setPreferredWidth(260);
-        tabella.getColumnModel().getColumn(2).setPreferredWidth(260);
-        javax.swing.JScrollPane sp = new javax.swing.JScrollPane(tabella);
-        sp.setPreferredSize(new java.awt.Dimension(960, Math.min(520, 60 + 22 * diff.size())));
-        javax.swing.JPanel p = new javax.swing.JPanel(new java.awt.BorderLayout(0, 8));
-        p.add(new javax.swing.JLabel(diff.size() + (diff.size() == 1 ? " differenza" : " differenze")
-                + " fra le dichiarazioni " + A.Fam.Etichetta + " " + colA + " e " + colB + "."), java.awt.BorderLayout.NORTH);
-        p.add(sp, java.awt.BorderLayout.CENTER);
-        Dialoghi.showMessageDialog(owner, p, "Confronto fra dichiarazioni", javax.swing.JOptionPane.PLAIN_MESSAGE);
-    }
-
     /** Scrive nello zip i file della cartella della dichiarazione (manifest e documenti di origine compresi). */
     static void ScriviZip(Dichiarazioni.Dichiarazione D, File Zip) throws IOException {
         if (!D.Cartella.isDirectory()) {
@@ -1200,53 +1171,6 @@ public final class Principale_Dichiarazioni {
                 out.closeEntry();
             }
         }
-    }
-
-    /**
-     * Su richiesta (pulsante <i>Continuità</i>): confronta la dichiarazione W/RW selezionata con la
-     * definitiva W/RW dell'anno prima, alle condizioni di {@link Dichiarazioni#ConfrontaContinuita}.
-     * Non è automatico di proposito: con molte opzioni di calcolo i due valori differiscono per costruzione.
-     */
-    public static void VerificaContinuita(Dichiarazioni.Dichiarazione D, Window owner) {
-        if (D == null || D.Fam != Dichiarazioni.Famiglia.RW) {
-            return;
-        }
-        String annoPrec;
-        try {
-            annoPrec = String.valueOf(Integer.parseInt(D.Anno) - 1);
-        } catch (NumberFormatException e) {
-            return;
-        }
-        Dichiarazioni.Dichiarazione prec = Dichiarazioni.Definitiva(Dichiarazioni.Famiglia.RW, annoPrec);
-        if (prec == null) {
-            Messaggi.InfoMessage("Continuità", "Nessun confronto possibile.",
-                    "Non c'è una dichiarazione W/RW definitiva per l'anno " + annoPrec + ".", owner);
-            return;
-        }
-        Dichiarazioni.Continuita c = Dichiarazioni.ConfrontaContinuita(prec, D);
-        if (!c.NonVerificabile.isEmpty()) {
-            Messaggi.InfoMessage("Continuità", "Confronto non verificabile con queste opzioni.", c.NonVerificabile, owner);
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("Confrontata la definitiva ").append(annoPrec).append(" del ").append(prec.Creata)
-                .append(" con la dichiarazione ").append(D.Anno).append(" del ").append(D.Creata)
-                .append(": ").append(c.Confrontati).append(c.Confrontati == 1 ? " rigo." : " righi.");
-        if (!c.Differenze.isEmpty()) {
-            sb.append("<br><br><b>Valori che non coincidono:</b><br>").append(String.join("<br>", c.Differenze));
-            if (!c.OpzioniInUnaSola.isEmpty()) {
-                sb.append("<br><br><b>Opzioni scritte in una sola delle due dichiarazioni, possono spiegare la differenza:</b><br>")
-                        .append(String.join("<br>", c.OpzioniInUnaSola));
-            }
-        }
-        if (!c.NonConfrontati.isEmpty()) {
-            sb.append("<br><br><b>Righi non confrontati:</b><br>").append(String.join("<br>", c.NonConfrontati));
-        }
-        Messaggi.Message("Continuità",
-                c.Differenze.isEmpty() ? "I valori finali " + annoPrec + " coincidono con i valori iniziali " + D.Anno + "."
-                        : c.Differenze.size() + (c.Differenze.size() == 1 ? " rigo non coincide." : " righi non coincidono."),
-                sb.toString(),
-                c.Differenze.isEmpty() ? AppDialog.DialogType.SUCCESS : AppDialog.DialogType.WARNING, owner);
     }
 
     /** Apre un file con l'applicazione predefinita del sistema, avvisando se non è possibile. */
@@ -1282,10 +1206,10 @@ public final class Principale_Dichiarazioni {
      * @param Diff le differenze di {@link Dichiarazioni#Confronta}: voce, valore nella definitiva, valore ora
      */
     public static String TestoDifferenze(String Anno, Dichiarazioni.Dichiarazione Def, List<String[]> Diff) {
-        StringBuilder sb = new StringBuilder("<b>").append(Anno).append("</b>, definitiva del ").append(Def.Creata)
+        StringBuilder sb = new StringBuilder("<b>").append(Anno).append("</b>, confronto con quella presentata, preparata il ").append(Def.Creata)
                 .append(": ").append(Diff.size()).append(Diff.size() == 1 ? " differenza" : " differenze").append("<br>");
         if (Dichiarazioni.DaAltroProfilo(Def)) {
-            sb.append("&nbsp;&nbsp;la definitiva è stata generata in un altro profilo<br>");
+            sb.append("&nbsp;&nbsp;quella presentata è stata generata in un altro profilo<br>");
         }
         int n = 0;
         for (String[] d : Diff) {
@@ -1294,8 +1218,8 @@ public final class Principale_Dichiarazioni {
                 break;
             }
             sb.append("&nbsp;&nbsp;").append(d[0]).append(": ").append(d[1].isBlank() ? "(vuoto)" : d[1])
-                    .append(" nella definitiva, ").append(d[2].isBlank() ? "(vuoto)" : d[2]).append(" ora");
-            if (d[0].startsWith(PREFISSO_TOT_DERIVATI) && d[1].isBlank()) sb.append(" (la definitiva non comprendeva i redditi da derivati)");
+                    .append(" in quella presentata, ").append(d[2].isBlank() ? "(vuoto)" : d[2]).append(" ora");
+            if (d[0].startsWith(PREFISSO_TOT_DERIVATI) && d[1].isBlank()) sb.append(" (quella presentata non comprendeva i redditi da derivati)");
             sb.append("<br>");
         }
         return sb.toString();
@@ -1310,75 +1234,15 @@ public final class Principale_Dichiarazioni {
             Etichetta.setVisible(false);
             return;
         }
-        Etichetta.setText("Valori diversi dalla dichiarazione definitiva " + String.join(", ", Anni));
-        Etichetta.setToolTipText("<html>" + Dettaglio + "<br>Il confronto completo si fa dall'archivio delle dichiarazioni"
-                + " (pulsante Confronta). Clic per aprirlo.</html>");
+        Etichetta.setText("Valori diversi dalla dichiarazione presentata " + String.join(", ", Anni));
+        Etichetta.setToolTipText("<html>" + Dettaglio + "<br>Il confronto completo si fa nell'archivio delle dichiarazioni, scegliendone due."
+                + "<br>Clic per aprirlo.</html>");
         Etichetta.setVisible(true);
     }
 
     // =================================================================================================
-    // RIGHE PER LE DUE TABELLE DEL PANNELLO
+    // NOMI DEI TOTALI
     // =================================================================================================
-    /** Intestazioni della tabella superiore: devono corrispondere a {@link #RigheElenco}. */
-    static final String[] COLONNE_ELENCO = {
-        "Anno", "Quadri", "Definitiva", "Generata il", "Valore finale / Plusvalenze", "Imposta / Corrispettivi",
-        "Errori", "File", "Versione", "Nota"
-    };
-
-    /**
-     * @return una riga per dichiarazione; la colonna 2 (definitiva) è un {@code Boolean}
-     */
-    public static List<Object[]> RigheElenco(List<Dichiarazioni.Dichiarazione> Elenco) {
-        List<Object[]> righe = new ArrayList<>();
-        for (Dichiarazioni.Dichiarazione d : Elenco) {
-            String v1, v2;
-            if (d.Fam == Dichiarazioni.Famiglia.RW) {
-                v1 = d.Totali.getOrDefault(TOT_RW_FINALE, "");
-                v2 = d.Totali.getOrDefault(TOT_RW_IC, "");
-            } else if (d.Fam == Dichiarazioni.Famiglia.ISEE) {
-                //Nessuna imposta: la seconda colonna resta vuota
-                v1 = d.Totali.getOrDefault(TOT_ISEE_VALORE, "");
-                v2 = "";
-            } else {
-                v1 = d.Totali.getOrDefault(TOT_RT_PLUS, "");
-                v2 = d.Totali.getOrDefault(TOT_RT_CORRISPETTIVI, "");
-            }
-            boolean integri = true;
-            for (Dichiarazioni.StatoFile s : Dichiarazioni.VerificaIntegrita(d).values()) {
-                integri &= s == Dichiarazioni.StatoFile.INTEGRO;
-            }
-            righe.add(new Object[]{
-                d.Anno,
-                d.Fam.Etichetta,
-                d.Definitiva,
-                d.Creata,
-                v1,
-                v2,
-                d.Errori.isBlank() ? "" : "Sì",
-                integri ? "integri" : "da verificare",
-                d.Versione,
-                NotaElenco(d)
-            });
-        }
-        return righe;
-    }
-
-    /**
-     * La colonna «Nota» dell'elenco: la nota breve della soglia dei 51.645,69 euro, se la dichiarazione ne ha una, poi la
-     * nota scritta dall'utente. Solo per la lettura: la nota dell'utente resta quella salvata nel manifest.
-     */
-    static String NotaElenco(Dichiarazioni.Dichiarazione d) {
-        String soglia = Principale_RT_Soglia.NotaElenco(d.Totali);
-        String utente = d.Nota.replace('\n', ' ');
-        if (soglia.isEmpty() || utente.isBlank()) {
-            return soglia.isEmpty() ? utente : soglia;
-        }
-        return soglia + " - " + utente;
-    }
-
-    /** Voce del dettaglio con il riepilogo dei documenti di origine: un doppio clic apre la loro cartella. */
-    static final String RIGA_DOCUMENTI = "Documenti di origine";
-
     /** Totali scritti dalla generazione W/RW e letti dall'elenco. */
     public static final String TOT_RW_INIZIALE = "Valore iniziale complessivo (crypto)";
     public static final String TOT_RW_FINALE = "Valore finale complessivo (crypto)";
@@ -1415,118 +1279,4 @@ public final class Principale_Dichiarazioni {
     public static final String TOT_ISEE_VALORE = "Valore complessivo al 31/12 (Sez. I e II)";
     /** Avviso sui derivati nei totali W/RW e T/RT ({@link Derivati#TestoAvvisoArchivio}): fuori dal confronto con la definitiva. */
     public static final String TOT_AVVISO = "Avviso";
-
-    /**
-     * Righe della tabella inferiore ({@code Voce}, {@code Valore}): stato, totali, righi, file con la
-     * loro integrità, nota e opzioni di calcolo.
-     */
-    public static List<Object[]> RigheDettaglio(Dichiarazioni.Dichiarazione D) {
-        List<Object[]> righe = new ArrayList<>();
-        if (D == null) {
-            return righe;
-        }
-        righe.add(new Object[]{"Dichiarazione", D.Fam == Dichiarazioni.Famiglia.ISEE
-                ? D.Descrizione()
-                : D.Fam.Etichetta + " anno d'imposta " + D.Anno});
-        righe.add(new Object[]{"Generata il", D.Creata + " (versione " + D.Versione + ")"});
-        if (Dichiarazioni.DaAltroProfilo(D)) {
-            righe.add(new Object[]{"Profilo", (D.ProfiloNome.isBlank() ? ProfiliUtente.NOME_PREDEFINITO : D.ProfiloNome)
-                    + ", diverso dal profilo aperto"});
-        } else if (!D.ProfiloNome.isBlank()) {
-            righe.add(new Object[]{"Profilo", D.ProfiloNome});
-        }
-        if (!D.Contribuente.isBlank()) {
-            righe.add(new Object[]{"Contribuente", D.Contribuente});
-        }
-        if (!D.CodiceFiscale.isBlank()) {
-            righe.add(new Object[]{"Codice fiscale", D.CodiceFiscale});
-        }
-        righe.add(new Object[]{"Stato", D.Definitiva ? "Definitiva dal " + D.DefinitivaDal
-                : Principale_DichiarazioneAnno.InPreparazione(D) ? "In preparazione, i PDF seguono le risposte date nel programma" : "Non definitiva"});
-        if (!D.Aggiornata.isEmpty()) {
-            righe.add(new Object[]{"PDF riscritti il", D.Aggiornata});
-        }
-        righe.add(new Object[]{"Errori al momento della stampa", D.Errori.isBlank() ? "nessuno" : D.Errori});
-        if (!D.Nota.isBlank()) {
-            righe.add(new Object[]{"Nota", D.Nota.replace('\n', ' ')});
-        }
-        if (!D.Backup.isBlank()) {
-            boolean presente = new File(VarStatiche.getCartella_ArchivioBackup(), D.Backup).isFile();
-            righe.add(new Object[]{"Backup dei dati", D.Backup + (presente ? "" : " (non più presente)")});
-        }
-        for (Map.Entry<String, String> e : D.Totali.entrySet()) {
-            righe.add(new Object[]{e.getKey(), e.getValue()});
-        }
-        int n = 1;
-        for (Map<String, String> rigo : D.Righi) {
-            StringBuilder sb = new StringBuilder();
-            String nome = "";
-            for (Map.Entry<String, String> e : rigo.entrySet()) {
-                if (nome.isEmpty()) {
-                    nome = e.getValue();
-                    continue;
-                }
-                if (e.getValue() == null || e.getValue().isBlank()) {
-                    continue;
-                }
-                if (sb.length() > 0) {
-                    sb.append("   |   ");
-                }
-                sb.append(e.getKey()).append(": ").append(e.getValue());
-            }
-            righe.add(new Object[]{"Rigo " + n++ + " - " + nome, sb.toString()});
-        }
-        //I documenti di origine possono essere decine: una riga di riepilogo, e una per file solo se non e' integro
-        int documenti = 0;
-        int giustificativi = 0;
-        String prefissoGiustificativi = Dichiarazioni.CARTELLA_DOCUMENTI + "/" + Dichiarazioni.CartellaGiustificativi(D.Anno) + "/";
-        int documentiDaVerificare = 0;
-        List<Object[]> righeDocumenti = new ArrayList<>();
-        for (Map.Entry<String, Dichiarazioni.StatoFile> e : Dichiarazioni.VerificaIntegrita(D).entrySet()) {
-            if (!D.Documenti.containsKey(e.getKey())) {
-                righe.add(new Object[]{"File " + e.getKey(), e.getValue().Descrizione});
-                continue;
-            }
-            if (e.getKey().startsWith(prefissoGiustificativi)) {
-                giustificativi++;
-            } else {
-                documenti++;
-            }
-            if (e.getValue() != Dichiarazioni.StatoFile.INTEGRO) {
-                documentiDaVerificare++;
-                righeDocumenti.add(new Object[]{"File " + e.getKey(), e.getValue().Descrizione});
-            }
-        }
-        if (!D.DocumentiInclusi.isBlank() || D.GiustificativiInclusi) {
-            String inclusi = switch (D.DocumentiInclusi) {
-                case Dichiarazioni.INCLUSI_ANNO -> "quelli con movimenti del " + D.Anno;
-                case Dichiarazioni.INCLUSI_TUTTI -> "quelli con movimenti del " + D.Anno + " e degli anni precedenti";
-                default -> "nessuno";
-            };
-            boolean origineInclusa = Dichiarazioni.INCLUSI_ANNO.equals(D.DocumentiInclusi)
-                    || Dichiarazioni.INCLUSI_TUTTI.equals(D.DocumentiInclusi);
-            String integrita = documentiDaVerificare == 0 ? "tutti integri" : documentiDaVerificare + " da verificare";
-            String testo;
-            if (!D.GiustificativiInclusi) {
-                testo = documenti == 0 ? "nessuno incluso"
-                        : documenti + " file (indice compreso), inclusi " + inclusi + ", " + integrita
-                        + ". Doppio clic per aprire la cartella";
-            } else {
-                //Con i soli giustificativi l'indice dei documenti di origine non conta: non c'e' nessun documento di origine
-                String origine = origineInclusa ? documenti + " file (indice compreso), inclusi " + inclusi
-                        : "documenti di origine non inclusi";
-                testo = origine + ", più " + giustificativi + (giustificativi == 1 ? " giustificativo di spesa" : " giustificativi di spesa")
-                        + ", " + integrita + ". Doppio clic per aprire la cartella";
-            }
-            righe.add(new Object[]{RIGA_DOCUMENTI, testo});
-            righe.addAll(righeDocumenti);
-        }
-        if (D.MovimentiSenzaDocumento > 0) {
-            righe.add(new Object[]{"Movimenti dell'anno senza documento di origine", String.valueOf(D.MovimentiSenzaDocumento)});
-        }
-        for (Map.Entry<String, String> e : D.Opzioni.entrySet()) {
-            righe.add(new Object[]{"Opzione: " + e.getKey(), e.getValue()});
-        }
-        return righe;
-    }
 }

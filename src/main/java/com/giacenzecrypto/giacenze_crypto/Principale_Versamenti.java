@@ -239,7 +239,7 @@ public final class Principale_Versamenti {
         if (credito == null) {
             return new PropostaColonna2(null, false, "Manca il W/RW archiviato del " + precedente.anno() + ": la colonna 2 va scritta a mano.");
         }
-        boolean bozza = precedente.fonteRW() == null || !precedente.fonteRW().startsWith("definitiva");
+        boolean bozza = precedente.fonteRW() == null || !precedente.fonteRW().startsWith("presentata");
         BigDecimal importo = rimborsoPrecedente == null ? credito : credito.subtract(rimborsoPrecedente).max(BigDecimal.ZERO);
         String nota = "Il W/RW " + precedente.anno() + " (" + FunzioniDate.DataItaliana(precedente.fonteRW()) + ") chiude con un credito di " + credito.toPlainString()
                 + " euro in RW8 colonna 6, in RX27 colonna 2."
@@ -247,7 +247,7 @@ public final class Principale_Versamenti {
                         ? " Il programma non sa se ne hai chiesto una parte a rimborso (RX27 colonna 4) né quanto ne hai compensato con il modello F24."
                         : " Di quel credito " + rimborsoPrecedente.toPlainString() + " euro sono stati chiesti a rimborso in RX27 colonna 4 e non si riportano."
                         + " La parte compensata con il modello F24 è quella della colonna 3 e qui non si toglie.")
-                + (bozza ? " Quella non è una dichiarazione definitiva." : "");
+                + (bozza ? " Quella non è una dichiarazione presentata." : "");
         return new PropostaColonna2(importo, bozza, nota);
     }
 
@@ -691,6 +691,6 @@ public final class Principale_Versamenti {
 
     private static String Fonte(Dichiarazioni.Dichiarazione d) {
         if (d == null) return "non archiviata";
-        return (d.Definitiva ? "definitiva" : "bozza") + " del " + (d.Creata.length() >= 10 ? d.Creata.substring(0, 10) : d.Creata);
+        return (d.Definitiva ? "presentata" : "bozza") + " del " + (d.Creata.length() >= 10 ? d.Creata.substring(0, 10) : d.Creata);
     }
 }

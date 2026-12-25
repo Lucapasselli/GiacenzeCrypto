@@ -127,12 +127,12 @@ class Principale_DashboardTest {
         elenco.add(dich(Dichiarazioni.Famiglia.RT, "2025", false));
         elenco.add(dich(Dichiarazioni.Famiglia.RT, "", true));
         Map<Integer, String> t = Principale_Dashboard.DichiarazioniPerAnno(elenco);
-        assertEquals("RT archiviata · RW definitiva", t.get(2024));
+        assertEquals("RT archiviata · RW presentata", t.get(2024));
         assertEquals("RT archiviata", t.get(2025));
         assertEquals(2, t.size(), "una dichiarazione senza anno non si attribuisce a nessuno");
         Principale_Dashboard.RigaAnno a = Principale_Dashboard.Calcola(registro(), t).anno(2024);
         assertNotNull(a);
-        assertEquals("RT archiviata · RW definitiva", a.dichiarazioni());
+        assertEquals("RT archiviata · RW presentata", a.dichiarazioni());
     }
 
     @Test

@@ -75,8 +75,9 @@ class DerivatiColonneTest {
 
     @Test
     void ilLayoutDellaTabellaConosceLeDueColonneNuove() {
-        //45 = PnL Crypto e Derivati, 46 = Corrispettivo fiscale dei prestiti (Prestiti, 03/12/2026)
-        assertEquals(46, LayoutColonneMovimenti.COLONNA_MASSIMA);
+        //45 = PnL Crypto e Derivati, 46 = Corrispettivo fiscale dei prestiti (Prestiti, 03/12/2026), 47 = Da sistemare (25/12/2026)
+        assertEquals(47, LayoutColonneMovimenti.COLONNA_MASSIMA);
+        assertEquals(LayoutColonneMovimenti.COLONNA_MASSIMA, LayoutColonneMovimenti.COLONNA_DA_SISTEMARE);
         assertEquals(LayoutColonneMovimenti.COLONNA_MASSIMA + 1 + Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI, Principale_GiacenzeaData.DETTAGLIO_COLONNE);
     }
 

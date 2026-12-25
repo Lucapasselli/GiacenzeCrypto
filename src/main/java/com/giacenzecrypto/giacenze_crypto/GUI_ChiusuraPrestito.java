@@ -165,14 +165,14 @@ public class GUI_ChiusuraPrestito extends JDialog {
                 ? "La proposta è la parte del saldo che tocca ai prestiti, con le spese della carta nello stesso debito e il debito più vecchio saldato per primo."
                 : "La quantità proposta sono gli euro pagati convertiti al prezzo della moneta del prestito, al massimo il residuo aperto.<br>"
                 + "Se la piattaforma usa lo stesso pagamento anche per altri debiti (per esempio una carta), il debito estinto del prestito può essere minore.")
-                + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione definitiva.<br>Il corrispettivo"
+                + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione presentata.<br>Il corrispettivo"
                         + " delle restituzioni successive in cripto può cambiare rispetto a quello dichiarato.</font>" : "")
                 : "Il pagamento va prima agli <b>interessi</b> maturati e non pagati, al valore di mercato, poi al <b>capitale</b> dei prestiti, che vale "
                 + "quanto valevano i fondi ricevuti.<br>"
                 + "La proposta è quella delle regole: gli interessi rimasti aperti, il capitale dal prestito più vecchio.<br>"
                 + "La parte oltre il capitale dei prestiti aperti vale il valore di mercato anche senza scriverla negli interessi.<br>"
                 + "Lasciando la proposta, la riga segue le regole anche se cambiano i prestiti precedenti."
-                + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione definitiva.<br>Il corrispettivo può"
+                + (Dichiarato ? "<br><br><font color='#c0392b'>Il movimento è nel " + Anno + ", un anno con una dichiarazione presentata.<br>Il corrispettivo può"
                         + " cambiare rispetto a quello dichiarato.</font>" : "");
         JLabel Testo = new JLabel("<html><body style='width:760px'><b>" + (Liq ? "Liquidazione" : "Restituzione") + " del " + Esc(FunzioniDate.DataItaliana(v[1])) + "</b>: escono "
                 + Esc(Num(v[10]).abs().stripTrailingZeros().toPlainString()) + " " + Esc(v[8]) + ", valore di mercato " + Esc(v[15]) + " €.<br><br>"

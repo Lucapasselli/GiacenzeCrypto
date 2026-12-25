@@ -196,7 +196,7 @@ final class GUI_ConversioneNFT extends JDialog {
                 + "contratto possono cambiare.");
         if (!anni.isEmpty()) {
             dettagli.append("\n\nI calcoli degli anni ").append(String.join(", ", anni))
-                    .append(" cambiano rispetto alle dichiarazioni definitive archiviate di quegli anni.");
+                    .append(" cambiano rispetto alle dichiarazioni presentate di quegli anni.");
         }
         AppDialog.DialogResult r = AppDialog.builder(this)
                 .windowTitle(Principale_ConversioneNFT.VOCE_MENU)

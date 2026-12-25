@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -277,6 +278,26 @@ public final class Calcoli_ISEE {
         }
     }
 
+    /** Di che cosa parla un avviso: chi lo mostra decide da qui se c'è qualcosa da completare, mai dal testo. */
+    public enum TipoAvviso {
+        /** Il codice operatore non c'è e vale {@code END}. */
+        OPERATORE,
+        /** Il codice operatore supera i caratteri del modulo. */
+        CODICE_LUNGO,
+        /** Al posto dell'identificativo c'è il nome del gruppo o della carta. */
+        IDENTIFICATIVO,
+        /** Una giacenza o un saldo in valuta sotto zero, contati zero. */
+        MOVIMENTO,
+        /** Il saldo ricostruito di una carta non è sicuro. */
+        SALDO_CARTA,
+        /** Chiuso prima del 31/12 ma con un saldo. */
+        CHIUSURA,
+        /** Una valuta senza cambio in euro. */
+        VALUTA,
+        /** Niente da fare, solo da sapere. */
+        ALTRO
+    }
+
     /** Un rigo del Quadro FC2. */
     public static final class Rapporto {
         /**
@@ -330,8 +351,14 @@ public final class Calcoli_ISEE {
         public int giorniSenzaPrezzo;
         /** Le monete al 31/12 (solo sul 99 che copre il 31/12). */
         public final List<Posizione> posizioni = new ArrayList<>();
-        /** Avvisi per l'utente, senza ripetizioni. */
+        /** Avvisi per l'utente, senza ripetizioni. Il loro numero sta nel prospetto archiviato: un avviso non si toglie da qui. */
         public final Set<String> note = new LinkedHashSet<>();
+        /** Il tipo di ogni avviso di {@link #note}. */
+        private final Map<String, TipoAvviso> tipiNote = new HashMap<>();
+        /** {@code true} se il gruppo non ha un periodo FIAT, cioè nessuno ha detto chi è l'intermediario. */
+        public boolean senzaPeriodo;
+        /** L'identificativo scritto dall'utente, senza il nome del gruppo davanti, {@code ""} se manca. */
+        public String identificativoScritto = "";
         /** Id della carta prepagata ({@link Carta#id}), {@code null} per il rapporto di un gruppo wallet. */
         public String idCarta;
         /** Nome della carta prepagata, {@code null} per il rapporto di un gruppo wallet. */
@@ -347,6 +374,22 @@ public final class Calcoli_ISEE {
             this.tipo = tipo;
             this.operatorePeriodo = operatorePeriodo;
             this.statoEstero = statoEstero;
+        }
+
+        void avvisa(TipoAvviso t, String testo) {
+            note.add(testo);
+            tipiNote.putIfAbsent(testo, t);
+        }
+
+        void avvisa(TipoAvviso t, Collection<String> testi) {
+            for (String x : testi) avvisa(t, x);
+        }
+
+        /** Gli avvisi di un tipo, nell'ordine in cui sono nati. */
+        public List<String> avvisi(TipoAvviso t) {
+            List<String> out = new ArrayList<>();
+            for (String n : note) if (tipiNote.getOrDefault(n, TipoAvviso.ALTRO) == t) out.add(n);
+            return out;
         }
 
         public boolean contoCorrente() {
@@ -602,14 +645,15 @@ public final class Calcoli_ISEE {
             String op = du == null ? "" : trim(du.operatore);
             r.operatore = op.isEmpty() ? OPERATORE_END : op.toUpperCase();
             if (op.isEmpty()) {
-                r.note.add("codice operatore dell'emittente della carta non indicato: operatore " + OPERATORE_END);
+                r.avvisa(TipoAvviso.OPERATORE, "codice operatore dell'emittente della carta non indicato: operatore " + OPERATORE_END);
             }
             String ident = du == null ? "" : trim(du.identificativo);
             if (ident.isEmpty()) {
                 r.identificativo = c.nome;
-                r.note.add("identificativo del rapporto da completare (numero della carta): indicato il nome della carta");
+                r.avvisa(TipoAvviso.IDENTIFICATIVO, "identificativo del rapporto da completare (numero della carta): indicato il nome della carta");
             } else {
                 r.identificativo = c.nome + " - " + ident;
+                r.identificativoScritto = ident;
             }
             LocalDate inizio = du != null && du.apertura != null ? du.apertura : primo;
             LocalDate fine = du == null ? null : du.chiusura;
@@ -626,30 +670,30 @@ public final class Calcoli_ISEE {
             r.valore = valore;
             if (manuale != null) {
                 if (manuale.compareTo(calcolato.max(BigDecimal.ZERO)) != 0) {
-                    r.note.add("saldo al 31/12 scritto a mano: " + euro2(manuale) + " EUR, dalle righe della carta risultano "
+                    r.avvisa(TipoAvviso.ALTRO, "saldo al 31/12 scritto a mano: " + euro2(manuale) + " EUR, dalle righe della carta risultano "
                             + euro2(calcolato) + " EUR");
                 }
             } else {
                 if (calcolato.signum() < 0) {
-                    r.note.add("saldo della carta negativo al 31/12 (" + euro2(calcolato) + " EUR, movimenti mancanti): contato zero");
+                    r.avvisa(TipoAvviso.SALDO_CARTA, "saldo della carta negativo al 31/12 (" + euro2(calcolato) + " EUR, movimenti mancanti): contato zero");
                 }
                 LocalDate negativo = c.primoNegativoFinoA(fineAnno);
                 if (negativo != null) {
-                    r.note.add("saldo della carta sotto zero a fine giornata il " + negativo.format(GG_MM_AAAA)
+                    r.avvisa(TipoAvviso.SALDO_CARTA, "saldo della carta sotto zero a fine giornata il " + negativo.format(GG_MM_AAAA)
                             + ": mancano dei movimenti, il saldo ricostruito può non essere quello vero. Il saldo vero"
                             + " al 31/12 si può scrivere nel rapporto");
                 }
             }
             if (c.righeSenzaEuro > 0) {
-                r.note.add(c.righeSenzaEuro + (c.righeSenzaEuro == 1 ? " riga" : " righe")
+                r.avvisa(TipoAvviso.ALTRO, c.righeSenzaEuro + (c.righeSenzaEuro == 1 ? " riga" : " righe")
                         + " della carta senza importo in euro non contate");
             }
             if (saldoZero && r.dataFine == null && movimentiNellAnno) {
-                r.note.add("saldo a zero dal " + ultimo.format(GG_MM_AAAA)
+                r.avvisa(TipoAvviso.ALTRO, "saldo a zero dal " + ultimo.format(GG_MM_AAAA)
                         + ": se la carta è stata chiusa, la data di chiusura si indica nel rapporto");
             }
             if (du != null && du.chiusura != null && du.chiusura.isBefore(fineAnno) && !saldoZero) {
-                r.note.add("carta chiusa il " + du.chiusura.format(GG_MM_AAAA)
+                r.avvisa(TipoAvviso.CHIUSURA, "carta chiusa il " + du.chiusura.format(GG_MM_AAAA)
                         + " ma al 31/12 ha ancora un saldo: controlla le righe della carta o la data di chiusura");
             }
             ris.carte.put(c.id, c);
@@ -808,7 +852,7 @@ public final class Calcoli_ISEE {
         gruppi.sort(Principale_GruppiWalletRW.ORDINE_GRUPPO);
         for (String gruppo : gruppi) {
             Attivita att = attivita.get(gruppo);
-            List<String> avvisiGruppo = new ArrayList<>();
+            Map<String, TipoAvviso> avvisiGruppo = new LinkedHashMap<>();
 
             // Valore al 31/12: cripto dalla fotografia, liquidità dalle gambe FIAT.
             List<Posizione> posizioni = new ArrayList<>();
@@ -839,21 +883,24 @@ public final class Calcoli_ISEE {
                     cripto = cripto.add(val);
                 }
                 if (q.signum() < 0) {
-                    avvisiGruppo.add("giacenza negativa di " + q.toPlainString() + " " + r[7]
-                            + " al 31/12 (movimento mancante): contata zero");
+                    avvisiGruppo.putIfAbsent("giacenza negativa di " + q.toPlainString() + " " + r[7]
+                            + " al 31/12 (movimento mancante): contata zero", TipoAvviso.MOVIMENTO);
                 }
             }
             if (scam > 0) {
-                avvisiGruppo.add(scam + (scam == 1 ? " token segnato" : " token segnati")
-                        + " SCAM al 31/12 non contati nel valore, come nel quadro W/RW");
+                avvisiGruppo.putIfAbsent(scam + (scam == 1 ? " token segnato" : " token segnati")
+                        + " SCAM al 31/12 non contati nel valore, come nel quadro W/RW", TipoAvviso.ALTRO);
             }
-            controllaQuantita(att, fineAnno, qtaFoto, avvisiGruppo);
-            BigDecimal fiat = liquidita.saldoEUR(gruppo, fineAnno, fineAnno, avvisiGruppo);
+            List<String> quantita = new ArrayList<>(), cambi = new ArrayList<>();
+            controllaQuantita(att, fineAnno, qtaFoto, quantita);
+            for (String x : quantita) avvisiGruppo.putIfAbsent(x, TipoAvviso.ALTRO);
+            BigDecimal fiat = liquidita.saldoEUR(gruppo, fineAnno, fineAnno, cambi);
+            for (String x : cambi) avvisiGruppo.putIfAbsent(x, TipoAvviso.VALUTA);
             if (fiat.signum() != 0) {
                 qualcosaAFineAnno = true;
             }
             if (fiat.signum() < 0) {
-                avvisiGruppo.add("saldo in valuta negativo al 31/12 (" + euro2(fiat) + " EUR, movimento mancante): contato zero");
+                avvisiGruppo.putIfAbsent("saldo in valuta negativo al 31/12 (" + euro2(fiat) + " EUR, movimento mancante): contato zero", TipoAvviso.MOVIMENTO);
                 fiat = BigDecimal.ZERO;
             }
             if (!att.movimentiNellAnno && !qualcosaAFineAnno) {
@@ -909,7 +956,7 @@ public final class Calcoli_ISEE {
                         }
                         List<String> avvisi = new ArrayList<>();
                         r.giacenzaMedia = liquidita.mediaAnnua(gruppo, r.da, r.a, cambioAl, avvisi);
-                        r.note.addAll(avvisi);
+                        r.avvisa(TipoAvviso.VALUTA, avvisi);
                     } else if (r.copreFineAnno) {
                         r.posizioni.addAll(posizioni);
                         r.valoreIncompleto = incompleto;
@@ -917,14 +964,14 @@ public final class Calcoli_ISEE {
                         r.valore = cripto.add(r.liquidita);
                     }
                     if (r.copreFineAnno) {
-                        r.note.addAll(avvisiGruppo);
+                        avvisiGruppo.forEach((testo, t) -> r.avvisa(t, testo));
                         if (saldoZero && r.dataFine == null && att.ultimo != null && !att.ultimo.isBefore(inizioAnno)) {
-                            r.note.add("saldo a zero dal " + att.ultimo.format(GG_MM_AAAA)
+                            r.avvisa(TipoAvviso.ALTRO, "saldo a zero dal " + att.ultimo.format(GG_MM_AAAA)
                                     + ": se il conto è stato chiuso, la data di chiusura si indica nel rapporto");
                         }
                         if (du != null && du.chiusura != null && du.chiusura.isBefore(fineAnno) && !saldoZero) {
                             // il valore resta qui: toglierlo farebbe sparire un patrimonio che i movimenti mostrano
-                            r.note.add("rapporto chiuso il " + du.chiusura.format(GG_MM_AAAA)
+                            r.avvisa(TipoAvviso.CHIUSURA, "rapporto chiuso il " + du.chiusura.format(GG_MM_AAAA)
                                     + " ma al 31/12 il gruppo ha ancora un saldo: controlla i movimenti o la data di chiusura");
                         }
                     }
@@ -938,6 +985,7 @@ public final class Calcoli_ISEE {
     /** Identificativo, operatore, giorni e date di un rapporto. */
     private static void compilaRapporto(Rapporto r, Segmento s, boolean primo, boolean ultimo, DatiUtente du,
             Attivita att, LocalDate inizioAnno, LocalDate fineAnno, String alias) {
+        r.senzaPeriodo = s.riga == null;
         if (s.riga != null) {
             r.datiOperatore = trim(s.riga[Principale_GruppiWalletRW.COL_NOTE_FISCALI]);
             r.fonteOperatore = trim(s.riga[Principale_GruppiWalletRW.COL_FONTE_FISCALE]);
@@ -960,12 +1008,12 @@ public final class Calcoli_ISEE {
         r.operatore = operatoreUtente.isEmpty() ? r.operatorePeriodo : operatoreUtente.toUpperCase();
         if (operatoreUtente.isEmpty()) {
             if (s.riga == null) {
-                r.note.add("nessun periodo FIAT con i dati dell'intermediario: operatore " + OPERATORE_END);
+                r.avvisa(TipoAvviso.OPERATORE, "nessun periodo FIAT con i dati dell'intermediario: operatore " + OPERATORE_END);
             } else if (OPERATORE_END.equals(r.operatorePeriodo)) {
-                r.note.add("identificativo fiscale dell'intermediario mancante nel periodo FIAT: operatore " + OPERATORE_END);
+                r.avvisa(TipoAvviso.OPERATORE, "identificativo fiscale dell'intermediario mancante nel periodo FIAT: operatore " + OPERATORE_END);
             } else if (r.operatore.startsWith("E") && !StatiEsteri.isItalia(r.statoEstero)
                     && r.operatore.length() - 1 > MAX_CODICE_ESTERO) {
-                r.note.add("codice operatore oltre i " + MAX_CODICE_ESTERO + " caratteri dopo la E: da accorciare");
+                r.avvisa(TipoAvviso.CODICE_LUNGO, "codice operatore oltre i " + MAX_CODICE_ESTERO + " caratteri dopo la E: da accorciare");
             }
         }
         if (r.datiOperatore.isEmpty() && r.fonteOperatore.isEmpty() && !OPERATORE_END.equals(r.operatore)) {
@@ -981,10 +1029,11 @@ public final class Calcoli_ISEE {
         String identUtente = du == null ? "" : trim(du.identificativo);
         if (identUtente.isEmpty()) {
             r.identificativo = alias;
-            r.note.add("identificativo del rapporto da completare (IBAN o numero di conto): indicato il nome del gruppo");
+            r.avvisa(TipoAvviso.IDENTIFICATIVO, "identificativo del rapporto da completare (IBAN o numero di conto): indicato il nome del gruppo");
         } else {
             // Il solo codice cliente non dice di quale operatore si parla: davanti sta sempre l'alias del gruppo.
             r.identificativo = alias + " - " + identUtente;
+            r.identificativoScritto = identUtente;
         }
 
         // Inizio: data dell'utente, altrimenti cambio di operatore, altrimenti primo movimento.
@@ -1237,7 +1286,7 @@ public final class Calcoli_ISEE {
             if (r.conLiquidita) {
                 List<String> avvisi = new ArrayList<>();
                 media = media.add(ris.liquidita.mediaAnnua(r.gruppo, r.da, r.a, r.copreFineAnno ? fine : r.a, avvisi));
-                r.note.addAll(avvisi);
+                r.avvisa(TipoAvviso.VALUTA, avvisi);
             }
             r.giacenzaMedia = media;
             r.giorniSenzaPrezzo = senza;

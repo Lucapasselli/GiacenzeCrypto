@@ -288,6 +288,15 @@ public class MovimentiStorico {
         AzzeraBuffer();
     }
 
+    /** @return l'ID di adesso → quello di prima, per le modifiche non ancora salvate che hanno cambiato l'ID ({@link MovimentiDaSalvare}) */
+    static java.util.Map<String, String> IdCambiati() {
+        java.util.Map<String, String> m = new java.util.HashMap<>();
+        for (VoceModifica v : BufferModifiche) {
+            if (v.idNuovo() != null && v.idVecchio() != null && !v.idNuovo().equals(v.idVecchio())) m.put(v.idNuovo(), v.idVecchio());
+        }
+        return m;
+    }
+
     /** @return quante voci (modifiche + cancellazioni) sono in attesa di essere salvate */
     static int VociInAttesa() {
         return BufferModifiche.size() + BufferCancellazioni.size();

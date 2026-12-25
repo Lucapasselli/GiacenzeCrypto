@@ -802,6 +802,16 @@ public final class Dichiarazioni {
         public final List<String> NonConfrontati = new ArrayList<>();
         /** Opzioni scritte in una sola delle due dichiarazioni: non fermano il confronto, ma possono spiegare una differenza. */
         public final List<String> OpzioniInUnaSola = new ArrayList<>();
+        /** I righi confrontati con i due valori interi, nell'ordine dell'anno prima: gli stessi contati in {@link #Confrontati}. */
+        public final List<RigoContinuo> Righi = new ArrayList<>();
+    }
+
+    /**
+     * Un rigo di {@link Continuita}: il valore finale di un anno e quello iniziale dell'anno dopo.
+     *
+     * @param coincide lo dice il confronto all'euro, come nel quadro: due valori diversi di qualche centesimo coincidono
+     */
+    public record RigoContinuo(String rigo, String finale, String iniziale, boolean coincide) {
     }
 
     /**
@@ -860,6 +870,7 @@ public final class Dichiarazioni {
             c.Confrontati++;
             java.math.BigDecimal f = Euro(e.getValue());
             java.math.BigDecimal i = Euro(iniziale);
+            c.Righi.add(new RigoContinuo(e.getKey(), e.getValue(), iniziale, f.compareTo(i) == 0));
             if (f.compareTo(i) != 0) {
                 c.Differenze.add(e.getKey() + ": valore finale " + Prec.Anno + " " + f.toPlainString()
                         + ", valore iniziale " + Succ.Anno + " " + i.toPlainString());

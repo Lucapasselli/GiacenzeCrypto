@@ -2052,11 +2052,27 @@ public static int[] Funzioni_getRigheSelezionate(JTable table) {
 
 public static Map<String, String[]> Tabelle_getValoriUnivociColonnaConVisibilita(
         JTable table, int viewColIndex) {
+    return ValoriUnivociColonna(table, table.convertColumnIndexToModel(viewColIndex));
+}
+
+    /**
+     * Client property {@code Map<Integer, Integer>}: l'intestazione di una colonna del model che ne filtra un'altra, finché l'altra non è in
+     * vista. Con la quantità e la moneta disegnate insieme il tasto destro propone le monete, non le quantità.
+     */
+    public static final String PROP_FILTRO_SU_ALTRA_COLONNA = "FiltroSuAltraColonna";
+
+    /** La colonna del model che si filtra dall'intestazione di {@code modelCol}. */
+    static int ColonnaDaFiltrare(JTable table, int modelCol) {
+        if (!(table.getClientProperty(PROP_FILTRO_SU_ALTRA_COLONNA) instanceof Map<?, ?> m) || !(m.get(modelCol) instanceof Integer altra)) return modelCol;
+        return table.convertColumnIndexToView(altra) < 0 ? altra : modelCol;
+    }
+
+/** Come {@link #Tabelle_getValoriUnivociColonnaConVisibilita}, con la colonna del <b>model</b>: vale anche per una che non è in vista. */
+static Map<String, String[]> ValoriUnivociColonna(JTable table, int modelColIndex) {
 
     Map<String, String[]> valori = new TreeMap<>();
 
     DefaultTableModel model = (DefaultTableModel) table.getModel();
-    int modelColIndex = table.convertColumnIndexToModel(viewColIndex);
     int rowCount = model.getRowCount();
 
     Map<Integer, RowFilter<DefaultTableModel, Integer>> filters = tableFilters.getOrDefault(table, Map.of());
@@ -2169,7 +2185,7 @@ public static TableCellRenderer Tabelle_creaNuovoHeaderRenderer(
             }
         }
 
-        if (activeFilters != null && activeFilters.containsKey(modelCol)) {
+        if (activeFilters != null && (activeFilters.containsKey(modelCol) || activeFilters.containsKey(ColonnaDaFiltrare(tbl, modelCol)))) {
             label.setIcon(new MultiSelectPopUp_CombinedIcon(sortIcon, filterIcon));
         } else {
             label.setIcon(sortIcon);
@@ -2293,9 +2309,28 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
       * @param globalFilterText testo del filtro globale, oppure {@code null}/vuoto per non applicarne uno
       */
      public static void Tabelle_applyCombinedFilter(JTable table, TableRowSorter<DefaultTableModel> sorter, String globalFilterText) {
+    List<RowFilter<DefaultTableModel, Integer>> combinedFilters = FiltriCombinati(table, globalFilterText, null);
+
+    if (combinedFilters.isEmpty()) {
+        sorter.setRowFilter(null);
+    } else {
+        sorter.setRowFilter(RowFilter.andFilter(combinedFilters));
+    }
+    //nel caso sia la tabella principale filtro le plusvalenze
+    //if (table.equals(TransazioniCryptoTabella))TransazioniCrypto_CalcolaPlusvalenzeFiltrate();
+    Tabelle.Tabelle_getSommeColonne(table);
+   // System.out.println("Apply filter "+table);
+}
+
+    /**
+     * I filtri attivi su una tabella: quelli per colonna, quelli di riga con una chiave negativa e la ricerca nel testo.
+     * @param senza la chiave di un filtro da lasciare fuori, {@code null} per averli tutti
+     */
+    private static List<RowFilter<DefaultTableModel, Integer>> FiltriCombinati(JTable table, String globalFilterText, Integer senza) {
     Map<Integer, RowFilter<DefaultTableModel, Integer>> filters = tableFilters.getOrDefault(table, Map.of());
 
-    List<RowFilter<DefaultTableModel, Integer>> combinedFilters = new ArrayList<>(filters.values());
+    List<RowFilter<DefaultTableModel, Integer>> combinedFilters = new ArrayList<>();
+    for (Map.Entry<Integer, RowFilter<DefaultTableModel, Integer>> e : filters.entrySet()) if (!e.getKey().equals(senza)) combinedFilters.add(e.getValue());
 
     if (globalFilterText != null && !globalFilterText.isEmpty()) {
         //Una tabella con colonne di servizio nascoste (chiave, ID) dichiara in quali colonne del model si cerca
@@ -2321,17 +2356,63 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
         };
         combinedFilters.add(globalFilter);
     }
+    return combinedFilters;
+}
 
-    if (combinedFilters.isEmpty()) {
-        sorter.setRowFilter(null);
-    } else {
-        sorter.setRowFilter(RowFilter.andFilter(combinedFilters));
+    /**
+     * Le righe del model che passano tutti i filtri tranne uno: serve a contare che cosa mostrerebbe quel filtro con un'altra scelta, senza
+     * toccare la tabella.
+     * @param senza la chiave del filtro da non considerare in {@link #tableFilters}
+     */
+    static List<Integer> RigheSenzaFiltro(JTable table, int senza, String testoRicerca) {
+        DefaultTableModel model = (DefaultTableModel) table.getModel();
+        List<RowFilter<DefaultTableModel, Integer>> filtri = FiltriCombinati(table, testoRicerca, senza);
+        List<Integer> righe = new ArrayList<>();
+        final int[] riga = {0};
+        RowFilter.Entry<DefaultTableModel, Integer> voce = new RowFilter.Entry<>() {
+            @Override
+            public DefaultTableModel getModel() {
+                return model;
+            }
+
+            @Override
+            public int getValueCount() {
+                return model.getColumnCount();
+            }
+
+            @Override
+            public Object getValue(int indice) {
+                return model.getValueAt(riga[0], indice);
+            }
+
+            @Override
+            public Integer getIdentifier() {
+                return riga[0];
+            }
+        };
+        for (riga[0] = 0; riga[0] < model.getRowCount(); riga[0]++) {
+            boolean passa = true;
+            for (int i = 0; passa && i < filtri.size(); i++) passa = filtri.get(i).include(voce);
+            if (passa) righe.add(riga[0]);
+        }
+        return righe;
     }
-    //nel caso sia la tabella principale filtro le plusvalenze
-    //if (table.equals(TransazioniCryptoTabella))TransazioniCrypto_CalcolaPlusvalenzeFiltrate();
-    Tabelle.Tabelle_getSommeColonne(table);
-   // System.out.println("Apply filter "+table);
-}    
+
+    /**
+     * Un filtro di riga che non è di una colonna (i riquadri di Transazioni Crypto): ha una chiave negativa, quindi nessuna intestazione si
+     * accende. Non avvisa {@link #tableFiltersListener}: chi lo mette aggiorna da sé quello che serve.
+     */
+    static void Tabelle_ImpostaFiltroRiga(JTable table, int chiave, RowFilter<DefaultTableModel, Integer> filtro, String testoRicerca) {
+        tableFilters.computeIfAbsent(table, k -> new HashMap<>()).put(chiave, filtro);
+        RiapplicaSenzaAvviso(table, testoRicerca);
+    }
+
+    /** Toglie il filtro di riga con quella chiave, se c'è, e riapplica gli altri. */
+    static void Tabelle_RimuoviFiltroRiga(JTable table, int chiave, String testoRicerca) {
+        Map<Integer, RowFilter<DefaultTableModel, Integer>> filtri = tableFilters.get(table);
+        if (filtri != null) filtri.remove(chiave);
+        RiapplicaSenzaAvviso(table, testoRicerca);
+    }
 
      
      
@@ -2386,8 +2467,8 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
 
                     int col = table.columnAtPoint(e.getPoint());
                     if (col >= 0) {
-                        int modelCol = table.convertColumnIndexToModel(col);
-                        Map<String, String[]> mappa = Tabelle_getValoriUnivociColonnaConVisibilita(table, col);
+                        int modelCol = ColonnaDaFiltrare(table, table.convertColumnIndexToModel(col));
+                        Map<String, String[]> mappa = ValoriUnivociColonna(table, modelCol);
                         List<String[]> valori = new ArrayList<>(mappa.values());
                         popup.updateOptions(valori, EtichettaFiltroColonna(table, modelCol));
 
@@ -2548,13 +2629,17 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
 
     /** Riapplica il filtro combinato dopo che {@link #tableFilters} è cambiato, poi avvisa il listener. */
     private static void RiapplicaFiltri(JTable table, String testoRicerca) {
+        RiapplicaSenzaAvviso(table, testoRicerca);
+        NotificaFiltriColonna(table);
+    }
+
+    private static void RiapplicaSenzaAvviso(JTable table, String testoRicerca) {
         if (table.getRowSorter() instanceof TableRowSorter) {
             @SuppressWarnings("unchecked")
             TableRowSorter<DefaultTableModel> sorter = (TableRowSorter<DefaultTableModel>) table.getRowSorter();
             Tabelle_applyCombinedFilter(table, sorter, testoRicerca);
         }
         table.getTableHeader().repaint();
-        NotificaFiltriColonna(table);
     }
 
     private static void NotificaFiltriColonna(JTable table) {

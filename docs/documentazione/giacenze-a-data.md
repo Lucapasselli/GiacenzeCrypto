@@ -277,12 +277,12 @@ Cose da sapere con un wallet selezionato:
 
 ## Correggere una giacenza {#rettifica}
 
-Quando la quantità calcolata non coincide con quella vera, il pulsante **Sistema Qta Residua** crea un movimento di
+Quando la quantità calcolata non coincide con quella vera, il pulsante **Correggi la giacenza** crea un movimento di
 rettifica che porta la giacenza al valore voluto. Funziona così:
 
 1. scegli un **singolo wallet** dalla tendina in alto: con *Tutti* la funzione non è disponibile,
 2. seleziona il token nella tabella e, nel dettaglio, il **movimento** dopo il quale vuoi correggere la quantità,
-3. premi *Sistema Qta Residua* e scrivi nella finestra la **giacenza finale** che il token deve avere.
+3. premi *Correggi la giacenza* e scrivi nella finestra la **giacenza finale** che il token deve avere.
 
 ![La finestra Imposta giacenza finale](immagini/giacenze-a-data/11.png)
 
@@ -295,7 +295,8 @@ Il programma calcola la differenza e propone la classificazione del movimento da
 - per i token **FIAT** si crea un semplice deposito o prelievo FIAT.
 
 Il movimento nasce nello stesso istante di quello selezionato. Se il token ha già avuto saldi negativi in passato il programma
-avverte che conviene correggere i movimenti in ordine cronologico.
+avverte che conviene correggere i movimenti in ordine cronologico. I token andati sotto zero si trovano tutti insieme in
+[Verifica saldi negativi](verifica-saldi-negativi.html).
 
 Il nuovo movimento va **salvato** dalla scheda *Transazioni Crypto*, come ogni altra modifica. La funzione non è
 disponibile per gli NFT né con la selezione *Tutti*.
@@ -336,7 +337,7 @@ con il numero del token di ciascuno:
 
 Il pulsante **Dividi** si attiva solo quando ogni movimento ha il suo numero. Dopo la divisione ogni token ha la sua
 giacenza e la sua pila del LIFO, quindi costi di carico e plusvalenze di quel contratto possono cambiare. Se i movimenti
-stanno in anni con una dichiarazione definitiva archiviata, la finestra di conferma elenca quegli anni. La stessa funzione
+stanno in anni con una dichiarazione presentata, la finestra di conferma elenca quegli anni. La stessa funzione
 si apre anche dal menu dei movimenti, voce *Dividi l'NFT per numero del token*.
 
 **Identifica come SCAM** segna il token come truffa, tipicamente un airdrop non voluto. Il programma esegue prima dei
@@ -383,7 +384,7 @@ quella vera.
   differenza resta un numero, verde o rosso come per le altre reti. Gli NFT e i token che nell'archivio non hanno
   l'indirizzo del mint non si confrontano e la cella resta vuota.
 
-Anche il dettaglio dei movimenti ha la colonna di confronto, riga per riga, e *Sistema Qta Residua* propone come
+Anche il dettaglio dei movimenti ha la colonna di confronto, riga per riga, e *Correggi la giacenza* propone come
 giacenza finale quella letta dalla fonte esterna.
 
 Il pulsante **Movimenti Defi** apre nel browser, sull'explorer della rete, i movimenti del wallet selezionato per il token

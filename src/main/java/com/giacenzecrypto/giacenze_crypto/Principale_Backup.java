@@ -539,12 +539,12 @@ public class Principale_Backup {
         if (!citati.isEmpty()) {
             AppDialog.DialogResult r2 = AppDialog.builder(owner)
                     .windowTitle("Conferma eliminazione")
-                    .bodyTitle("Backup collegati a dichiarazioni definitive")
+                    .bodyTitle("Backup collegati a dichiarazioni presentate")
                     .showTitleInBody(true)
                     .theme()
                     .type(AppDialog.DialogType.WARNING)
                     .message("")
-                    .details("Questi backup sono stati creati segnando una dichiarazione come definitiva e"
+                    .details("Questi backup sono stati creati segnando una dichiarazione come presentata e"
                             + " contengono i dati da cui nascono i valori dichiarati:<br><br>"
                             + String.join("<br>", citati))
                     .action(AppDialog.DialogAction.builder("cancel", "Annulla")
@@ -643,7 +643,7 @@ public class Principale_Backup {
         if (m.Archivio != null) {
             Dichiarazioni.Dichiarazione d = Dichiarazioni.BackupDelleDefinitive().get(m.Archivio.getName());
             if (d != null) {
-                righe.add(new Object[]{"Collegato alla dichiarazione definitiva",
+                righe.add(new Object[]{"Collegato alla dichiarazione presentata",
                     d.Descrizione() + " del " + d.Creata});
             }
         }

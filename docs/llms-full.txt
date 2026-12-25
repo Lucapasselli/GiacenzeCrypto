@@ -474,12 +474,11 @@ Il programma divide le plusvalenze mostrate nella tabella dei movimenti in tre g
 | Dal 01/01/2026, plusvalenza che nasce da un token di moneta elettronica in euro | 26% |
 | Dal 01/01/2026, tutte le altre | 33% |
 
-Per aprire il dettaglio si **clicca il riquadro della plusvalenza** nella scheda *Transazioni Crypto* ("Plusvalenze della
-tabella"). Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
-filtri di colonna, e in testa dice quali sono. Anche i tre riquadri della tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
+Per aprire il dettaglio si preme **Dividi per aliquota**, sotto la tabella della scheda *Transazioni Crypto*, accanto ai totali. Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
+filtri di colonna, e in testa dice quali sono. Anche i totali sotto la tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
 (26% e 33%, senza divisione per anno). La tabella mostra il numero di movimenti, la somma delle **vendite**, dei **costi di carico**, della
 **plusvalenza**, la parte in **guadagno** e quella in **perdita**, e l'**imposta**. Il totale non è una riga ma la somma sotto il titolo delle
-colonne, come nelle altre tabelle, e coincide con i riquadri della tabella dei movimenti. Vendite e costi si contano come in quei riquadri.
+colonne, come nelle altre tabelle, e coincide con la plusvalenza scritta sotto la tabella dei movimenti.
 Scegliendo una riga, la tabella sotto elenca i **movimenti che hanno determinato quel calcolo**, con la data al secondo, le monete, le quantità,
 il corrispettivo, il costo di carico, la plusvalenza, l'aliquota e il motivo (le righe al 26% comprendono sia il periodo fino al 2025 sia i token
 in euro). Con Ctrl si toglie la riga scelta e si vedono i movimenti di tutte le aliquote.
@@ -599,12 +598,12 @@ Il programma gestisce i perpetui e i futures. Le opzioni non sono ancora gestite
 - Profitti, perdite, funding, commissioni e bonus dei derivati appena importati nascono già **classificati come
   derivati** (accredito o addebito da derivati).
 - Quelli già in archivio si classificano con la voce *Classifica come derivato* del menu dei movimenti.
-- Un movimento importato con la data in un anno che ha una dichiarazione definitiva archiviata resta da classificare,
+- Un movimento importato con la data in un anno che ha una dichiarazione presentata resta da classificare,
   per non cambiare i valori di quell'anno. Alla fine dell'importazione il programma chiede se classificarlo comunque.
 
 **Dove va il risultato.**
 
-- Nella colonna *PnL Derivati in Euro* della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività.
+- Nella colonna *Derivati* della tabella dei movimenti, separato dalle plusvalenze delle cripto-attività.
 - Nel **quadro T/RT** (vedi [Derivati nei quadri T e RT](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#derivati-quadri)).
 - Il valore del conto derivati va invece nel quadro W/RW, con il codice 9 (vedi [Il conto derivati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#conto-derivati)).
 
@@ -618,7 +617,7 @@ movimenti già importati.
 
 **Derivati regolati in valuta.** Un derivato regolato in euro o in un'altra valuta FIAT (il profitto o la perdita
 accreditati o addebitati direttamente in valuta) si classifica allo stesso modo. Il suo risultato è il valore in euro del
-movimento e va nella colonna *PnL Derivati in Euro* e nel quadro T/RT, senza nessun effetto sulle cripto-attività.
+movimento e va nella colonna *Derivati* e nel quadro T/RT, senza nessun effetto sulle cripto-attività.
 
 Per una valuta diversa dall'euro il valore è quello del giorno del movimento. Un eventuale guadagno sul cambio dopo
 l'accredito non fa parte dei derivati.
@@ -737,7 +736,7 @@ Il conto derivati conta come parte del derivato così:
 - una perdita, una commissione o un funding pagati dal conto derivati sono un onere da derivati pari al costo delle
   monete che escono dal conto, senza nessuna cessione cripto,
 - un movimento su derivati del conto ancora da classificare (per esempio uno importato in un anno con la dichiarazione
-  definitiva, che il programma lascia da classificare) conta già come accredito o addebito da derivati, perché il conto
+  presentata, che il programma lascia da classificare) conta già come accredito o addebito da derivati, perché il conto
   è parte del derivato e quello che vi entra o esce non è una cripto-attività.
 
 Per i movimenti ancora da classificare del conto:
@@ -840,7 +839,7 @@ I redditi da derivati vanno nella **sezione II-A del quadro RT** (modello Reddit
 del quadro T** (modello 730), insieme agli altri redditi diversi di natura finanziaria tassati al 26%. Il programma
 riporta i movimenti classificati come derivati. Quelli non classificati restano cripto-attività.
 
-**Il criterio: movimento per movimento.** Ogni movimento dell'anno con un valore nella colonna *PnL Derivati in Euro* va
+**Il criterio: movimento per movimento.** Ogni movimento dell'anno con un valore nella colonna *Derivati* va
 nella colonna 1 (differenziali positivi e altri proventi) se è positivo, e nella colonna 2 (costi) senza segno se è
 negativo. Il criterio è uguale per ogni exchange, perché le singole posizioni non sempre si possono individuare: gli
 export di alcuni exchange non riportano il contratto. Il risultato, cioè la somma algebrica di differenziali, proventi e
@@ -848,7 +847,7 @@ oneri, non dipende dal modo di raggruppare. Le due colonne sono arrotondate all'
 
 Esempio con cifre inventate, anno 2025:
 
-| Movimento | PnL Derivati in Euro |
+| Movimento | Derivati |
 |---|---|
 | OKX chiusura 1 (LIFO) | +300 |
 | OKX chiusura 2 (LIFO) | −100 |
@@ -902,7 +901,7 @@ movimenti, il doppio clic il dettaglio.
 
 Il dettaglio movimento per movimento è anche nel foglio *Derivati* dell'Excel archiviato con la dichiarazione, e la sua
 somma dà i righi del quadro. Nell'archivio delle dichiarazioni i redditi da derivati sono tre totali in più, scritti solo per
-gli anni che ne hanno: una definitiva di un anno con derivati stampata prima di questa versione risulta diversa, e il
+gli anni che ne hanno: una dichiarazione già presentata di un anno con derivati, stampata prima di questa versione, risulta diversa, e il
 confronto dice che non comprendeva i redditi da derivati.
 
 ## Situazione ante Legge di bilancio 2023
@@ -1133,7 +1132,7 @@ usano i prezzi di adesso di Binance e DefiLlama, scaricati quando si preme **Cal
 e mai salvati fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, e le monete che non hanno un
 prezzo di adesso (per esempio gli NFT di posizione) usano l'ultimo prezzo salvato. Passando il mouse sul conto dell'anno si vede a
 che ora sono i prezzi usati. Senza connessione si usano i prezzi salvati. Poiché i valori cambiano a ogni calcolo, l'anno in
-corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione definitiva. Spegnendo
+corso **non si può stampare né archiviare** e non viene confrontato con una dichiarazione presentata. Spegnendo
 **Anche l'anno in corso** l'anno resta fuori dal calcolo, e il programma non scarica i prezzi di tutte le monete in giacenza, che
 è la parte più lenta dell'elaborazione.
 
@@ -1179,7 +1178,7 @@ I controlli sono tre, uno per colonna:
 
 Ogni cessione ha un esito. *Quadra* vuol dire che i tre controlli coincidono. *Non quadra* vuol dire che almeno uno non coincide, e la colonna *Dettaglio* dice quale e di quanto. *Non verificabile* vuol dire che una parte della vendita non ha un lotto in pila (la stessa situazione segnalata come «parte del LiFo mancante») o che il motore non ha registrato i lotti. In quel caso la quantità non può quadrare e la cessione non è contata né fra quelle che quadrano né fra quelle che non quadrano.
 
-Il foglio è un riscontro e basta. Legge i lotti che il motore ha già registrato, non li ricalcola e non cambia nessun valore del quadro. Non entra nel confronto con le dichiarazioni definitive. Controlla che i numeri di una riga stiano in piedi con i suoi lotti, ma non può dire se il motore ha scelto i lotti giusti, perché li legge dal motore stesso.
+Il foglio è un riscontro e basta. Legge i lotti che il motore ha già registrato, non li ricalcola e non cambia nessun valore del quadro. Non entra nel confronto con le dichiarazioni presentate. Controlla che i numeri di una riga stiano in piedi con i suoi lotti, ma non può dire se il motore ha scelto i lotti giusti, perché li legge dal motore stesso.
 
 ## Note importanti
 
@@ -1501,12 +1500,12 @@ Cose da sapere con un wallet selezionato:
 
 ## Correggere una giacenza
 
-Quando la quantità calcolata non coincide con quella vera, il pulsante **Sistema Qta Residua** crea un movimento di
+Quando la quantità calcolata non coincide con quella vera, il pulsante **Correggi la giacenza** crea un movimento di
 rettifica che porta la giacenza al valore voluto. Funziona così:
 
 1. scegli un **singolo wallet** dalla tendina in alto: con *Tutti* la funzione non è disponibile,
 2. seleziona il token nella tabella e, nel dettaglio, il **movimento** dopo il quale vuoi correggere la quantità,
-3. premi *Sistema Qta Residua* e scrivi nella finestra la **giacenza finale** che il token deve avere.
+3. premi *Correggi la giacenza* e scrivi nella finestra la **giacenza finale** che il token deve avere.
 
 ![La finestra Imposta giacenza finale](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/giacenze-a-data/11.png)
 
@@ -1519,7 +1518,8 @@ Il programma calcola la differenza e propone la classificazione del movimento da
 - per i token **FIAT** si crea un semplice deposito o prelievo FIAT.
 
 Il movimento nasce nello stesso istante di quello selezionato. Se il token ha già avuto saldi negativi in passato il programma
-avverte che conviene correggere i movimenti in ordine cronologico.
+avverte che conviene correggere i movimenti in ordine cronologico. I token andati sotto zero si trovano tutti insieme in
+[Verifica saldi negativi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html).
 
 Il nuovo movimento va **salvato** dalla scheda *Transazioni Crypto*, come ogni altra modifica. La funzione non è
 disponibile per gli NFT né con la selezione *Tutti*.
@@ -1560,7 +1560,7 @@ con il numero del token di ciascuno:
 
 Il pulsante **Dividi** si attiva solo quando ogni movimento ha il suo numero. Dopo la divisione ogni token ha la sua
 giacenza e la sua pila del LIFO, quindi costi di carico e plusvalenze di quel contratto possono cambiare. Se i movimenti
-stanno in anni con una dichiarazione definitiva archiviata, la finestra di conferma elenca quegli anni. La stessa funzione
+stanno in anni con una dichiarazione presentata, la finestra di conferma elenca quegli anni. La stessa funzione
 si apre anche dal menu dei movimenti, voce *Dividi l'NFT per numero del token*.
 
 **Identifica come SCAM** segna il token come truffa, tipicamente un airdrop non voluto. Il programma esegue prima dei
@@ -1607,7 +1607,7 @@ quella vera.
   differenza resta un numero, verde o rosso come per le altre reti. Gli NFT e i token che nell'archivio non hanno
   l'indirizzo del mint non si confrontano e la cella resta vuota.
 
-Anche il dettaglio dei movimenti ha la colonna di confronto, riga per riga, e *Sistema Qta Residua* propone come
+Anche il dettaglio dei movimenti ha la colonna di confronto, riga per riga, e *Correggi la giacenza* propone come
 giacenza finale quella letta dalla fonte esterna.
 
 Il pulsante **Movimenti Defi** apre nel browser, sull'explorer della rete, i movimenti del wallet selezionato per il token
@@ -1707,6 +1707,697 @@ con le sue opzioni e i suoi periodi, descritto nel manuale
   conserva lo storico (su Solana solo per oggi). Dove non è disponibile la colonna non compare.
 
 [Torna all'elenco dei manuali](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/index.html)
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html
+================================================================================
+
+# Verifica saldi negativi
+
+- [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#a-cosa-serve)
+- [Dove si trova](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#dove-si-trova)
+- [L'elenco dei token](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#elenco)
+- [Arrotondamenti e token SCAM](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#nascosti)
+- [Il token scelto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#token-scelto)
+- [Che cosa dicono i movimenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#indizi)
+- [Correggere](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#correggere)
+- [Gli scambi delle pool interne](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#scambi-pool)
+- [Le cause più comuni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#cause)
+- [Domande frequenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#domande)
+
+## A cosa serve
+
+Un **saldo negativo** è un token di cui un conto ha speso, almeno una volta, più di quanto aveva ricevuto. Nella realtà non può
+succedere, quindi nell'archivio manca qualcosa: di solito un'entrata mai importata, un rendimento non registrato, un giroconto o un
+movimento con la data sbagliata.
+
+La scheda elenca questi casi in tutto lo storico, dice **quanto manca** e **quando** il saldo va sotto zero, e mostra i movimenti di
+quel token. Da sola non cambia niente: classificazioni e correzioni le decidi tu.
+
+Il controllo guarda ogni **conto** per conto suo, cioè l'exchange o il wallet con il suo sotto-wallet (per esempio *Binance* e il
+conto *Earn* di Binance sono due conti). È una cosa diversa dalla *parte del LIFO mancante*, l'altra voce del pulsante *Errori*, che
+guarda il costo di carico e ragiona per gruppo wallet.
+
+> Gli screenshot di questo manuale usano **dati inventati**.
+
+## Dove si trova
+
+Nella scheda **Analisi Crypto – Verifica Saldi Negativi**. Ci si arriva anche dal pulsante *Errori*, voce *Giacenze negative*. Il
+pulsante **Guida** in alto a destra apre questo manuale.
+
+![La scheda con sei token e il SOL selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/verifica-saldi-negativi/01.png)
+
+- **In alto** ci sono i filtri e i totali: quanti token sono ancora sotto zero e quanto vale, circa, quello che manca.
+- **A sinistra** l'elenco dei token e, sotto, i movimenti di quello selezionato.
+- **A destra** il token selezionato: quanto manca, che cosa è successo, i pulsanti per correggere e quello che dicono i movimenti.
+
+L'elenco si aggiorna da solo ogni volta che i movimenti cambiano.
+
+## L'elenco dei token
+
+| Colonna | Che cosa mostra |
+|---|---|
+| **Token** | il nome del token |
+| **Wallet** | l'exchange. Per un indirizzo on-chain il nome del suo gruppo wallet |
+| **Conto** | il sotto-wallet. Per un indirizzo on-chain l'indirizzo accorciato: passandoci sopra si legge intero |
+| **Al minimo** | il saldo più basso toccato, cioè quanto manca |
+| **Circa** | quanto vale quello che manca, al prezzo del movimento che porta sotto zero. *n.d.* se quel movimento non ha un valore |
+| **Sotto zero dal** | il giorno del primo movimento che porta sotto zero |
+| **Oggi** | *Ancora sotto zero* se il saldo è negativo anche dopo l'ultimo movimento, *Rientrato* se è tornato a zero o sopra |
+
+Prima vengono i token ancora sotto zero, dal valore più alto, poi quelli rientrati. I pulsanti *Tutti*, *Ancora sotto zero* e
+*Rientrati* mostrano gli uni o gli altri. Su una finestra stretta alcune colonne spariscono, e si leggono a destra.
+
+## Arrotondamenti e token SCAM
+
+Due gruppi di token non si vedono subito, ma il loro numero sta sul pulsante che li mostra:
+
+- **Infinitesimi**: quello che manca è un arrotondamento, perché vale meno della soglia dei
+  [microsaldi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#microsaldi) di *Giacenze a data* (10 centesimi, se non l'hai cambiata). Un token **senza un
+  valore** in euro si nasconde solo se manca meno di un milionesimo, perché altrimenti non si sa quanto vale.
+- **SCAM**: i token segnati come SCAM.
+
+Il conteggio delle *Giacenze negative* nel pulsante *Errori* comprende gli arrotondamenti, e non i token SCAM. Può quindi essere più
+alto del numero di token che vedi qui.
+
+## Il token scelto
+
+Selezionando un token, a sinistra compaiono i suoi movimenti in quel conto, con il **saldo dopo** ognuno. La riga selezionata è già
+quella che porta il saldo sotto zero. *Solo sotto zero* lascia i soli movimenti con il saldo negativo. Passando sopra il saldo si
+legge quanto token c'era, dopo quel movimento, in tutto il wallet, nel gruppo wallet e in tutto l'archivio. Con il tasto destro si
+apre il menu dei movimenti, lo stesso di *Transazioni Crypto*.
+
+A destra, sotto quanto manca, c'è scritto quando il saldo va sotto zero, con quale movimento, quanto token c'era e quanto ne è uscito.
+
+Se i movimenti sono più di due c'è anche il **grafico del saldo**: una colonna per movimento, fino a otto prima e sei dopo quello che
+porta sotto zero, in rosso quando il saldo è negativo. Passandoci sopra si legge il movimento, e con un clic lo si seleziona nella
+tabella.
+
+## Che cosa dicono i movimenti
+
+Il riquadro in basso a destra riporta quello che si vede nell'archivio. Sono solo fatti: il programma non propone una classificazione.
+
+| Che cosa si legge | Che cosa vuol dire |
+|---|---|
+| **Torna sopra zero dopo 4 minuti** | dopo l'uscita c'è un'entrata che riporta il saldo a zero o sopra. Se arriva entro un giorno, l'uscita è probabilmente registrata prima dell'entrata |
+| **In questo conto ci sono solo giroconti** | nel conto il token è solo entrato e uscito da altri conti tuoi, e ne è uscito più di quanto ne era entrato. La differenza non ha un movimento suo |
+| **Un altro conto dello stesso wallet ne aveva** | in quel momento un altro sotto-wallet dello stesso exchange aveva di quel token, con la quantità |
+| **Un altro wallet ne aveva** | lo stesso, per gli altri wallet. Si vede solo se non c'è altro da dire |
+| **È una pool interna dell'exchange** | il conto è quello di una pool, come il Liquid Swap di Binance |
+| **Nessun altro wallet ne aveva** | in quel momento nell'archivio non c'era altro di quel token |
+
+Un'uscita registrata prima dell'entrata:
+
+![Il caso di un token rientrato dopo quattro minuti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/verifica-saldi-negativi/02.png)
+
+Il token era in un altro conto dello stesso exchange:
+
+![Il caso di un token che era in un altro conto dello stesso exchange](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/verifica-saldi-negativi/03.png)
+
+## Correggere
+
+I pulsanti valgono per il **movimento selezionato** a sinistra. Quello blu cambia con il caso.
+
+**Modifica il movimento** apre il movimento, per esempio per cambiarne la data. È il primo pulsante quando l'uscita è registrata prima
+dell'entrata.
+
+**Correggi la giacenza** crea un movimento che porta il saldo al valore che scrivi, nello stesso istante del movimento selezionato. È la
+stessa funzione di *Giacenze a data*: le scelte e i loro effetti sono in [Correggere una giacenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#rettifica). Se
+prima di quel movimento il saldo era già andato sotto zero, il programma lo segnala, perché le correzioni seguono l'ordine del tempo.
+
+**Scambi delle pool** compare per il conto di una pool interna e apre la finestra descritta [qui sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#scambi-pool):
+
+![Il caso di una pool interna](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/verifica-saldi-negativi/04.png)
+
+Se il programma non trova scambi da proporre lo dice: il token va sotto zero per un altro motivo, per esempio un versamento nella pool che
+non è stato importato.
+
+Se manca un movimento vero, per esempio un deposito mai importato, si importa il file o l'intervallo che manca, oppure si aggiunge il
+movimento da *Transazioni Crypto*.
+
+I movimenti cambiati vanno **salvati** da *Transazioni Crypto*, come ogni altra modifica.
+
+## Gli scambi delle pool interne
+
+Una pool interna, come il Liquid Swap di Binance, restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
+ne scambia una parte. Il file dell'exchange non lo riporta: il programma ricava lo scambio di ogni ritiro dalle quantità, e lo registra
+solo se lo dici tu. La finestra è la stessa in due momenti: alla fine di un'importazione, con gli scambi già spuntati, e dal pulsante
+*Scambi delle pool*, con le spunte da mettere.
+
+![La finestra degli scambi delle pool interne](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/verifica-saldi-negativi/05.png)
+
+- **L'elenco** ha una riga per scambio, con le monete cedute e ricevute e il valore in euro. *Rilevante* vuol dire che registrandolo si
+  calcola la plusvalenza o la minusvalenza e la moneta ricevuta prende un nuovo costo di carico. *Non rilevante* che il costo di carico
+  passa dalla moneta ceduta a quella ricevuta. Lo decidono la data, il tipo delle due monete e le *Opzioni di Calcolo*, come per ogni
+  altro scambio. *Presentata* segna gli anni con una dichiarazione presentata.
+- **Come nasce lo scambio scelto** mostra il conto della riga selezionata: quanto era stato versato per quel ritiro, quanto è stato ritirato
+  e la differenza, che è lo scambio.
+- **Registra** scrive solo gli scambi con la spunta. Sotto il pulsante c'è scritto se nella pool resta una moneta sotto zero.
+- Dopo un'importazione, **Più tardi** non registra niente e la domanda torna alla prossima importazione dello stesso exchange. Lo stesso vale
+  per gli scambi lasciati senza spunta. **Non registrare** non registra niente e non lo chiede più: quegli scambi si ritrovano solo con il
+  pulsante *Scambi delle pool*.
+
+Dalla scheda la finestra elenca in basso anche i ritiri da sistemare a mano, cioè quelli che il programma non sa ricostruire, con il motivo.
+
+Come si ricavano gli scambi, con un esempio, è in [Binance](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html#binance).
+
+## Le cause più comuni
+
+- **Un'entrata mai importata**: un deposito, un acquisto o un periodo che manca nei file caricati. Spesso il saldo resta sotto zero da
+  quel giorno in poi.
+- **Un rendimento non registrato**: da un conto di rendimento (Earn, staking, Dual Investment e simili) è tornato più token di quanto ne
+  era partito, e la differenza non è registrata come ricompensa.
+- **Un giroconto che manca**: il token era in un altro conto dello stesso exchange.
+- **Due date nell'ordine sbagliato**: l'uscita è registrata qualche minuto prima dell'entrata, per esempio perché due file hanno fusi
+  orari diversi.
+- **Una pool interna**: la pool ha scambiato una parte delle monete, e lo scambio non è registrato.
+
+## Domande frequenti
+
+**Un saldo rientrato va corretto?** Il saldo di oggi torna, ma per un periodo il conto risultava sotto zero. Se un 31 dicembre cade in
+quel periodo, la giacenza di fine anno di quel conto è negativa.
+
+**Perché il pulsante Errori ne conta di più?** Perché conta anche gli arrotondamenti, che qui sono nascosti: si vedono con
+*Infinitesimi*.
+
+**Ho corretto un token e ne resta un altro sotto zero nello stesso conto.** Ogni token ha la sua riga: si corregge uno per volta.
+
+**Il valore della colonna Circa non è quello di oggi.** È calcolato con il prezzo del movimento che porta il saldo sotto zero, e serve solo a
+capire da quale token cominciare.
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html
+================================================================================
+
+# Situazione import
+
+- [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#a-cosa-serve)
+- [Dove si trova](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#dove-si-trova)
+- [Gli anni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#anni)
+- [L'elenco dei wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#elenco)
+- [Che cosa vuol dire lo stato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#stato)
+- [Il wallet scelto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#wallet-scelto)
+- [Mese per mese e documenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#mese-per-mese)
+- [Aggiornare un wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#aggiornare)
+- [Non aspetto altri movimenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#non-aspetto)
+- [Letto il: quando il programma lo sa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#letto)
+- [Prima di preparare una dichiarazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#prima-della-dichiarazione)
+- [Domande frequenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/situazione-import.html#domande)
+
+## A cosa serve
+
+La scheda risponde a una domanda: **fino a che giorno arrivano i movimenti di ogni exchange e di ogni wallet?** È la prima cosa da
+sapere prima di preparare una dichiarazione, perché un file scaricato a metà anno lascia fuori tutto quello che è successo dopo, e
+nessun errore lo segnala.
+
+Per ogni wallet dice quanti movimenti ci sono mese per mese, da dove sono arrivati, quando si fermano e che cosa c'era ancora dentro
+in quel momento.
+
+Il programma **non può sapere se manca davvero qualcosa**. Un wallet può fermarsi perché non l'hai più usato. La scheda mette insieme
+i fatti che servono per capirlo, e da sola non cambia nessun movimento.
+
+> Gli screenshot di questo manuale usano **dati inventati**.
+
+## Dove si trova
+
+Nella scheda **Analisi Crypto – Situazione Import Crypto**. Il pulsante **Guida** in alto a destra apre questo manuale.
+
+![La scheda con tredici wallet e Coinbase selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/situazione-import/01.png)
+
+- **In alto** ci sono i pulsanti per importare e un riquadro per ogni anno.
+- **A sinistra** c'è l'elenco dei wallet e, sotto, tutti gli anni di quello selezionato oppure i suoi documenti.
+- **A destra** c'è il wallet selezionato: fin dove arriva, che cosa dicono i movimenti e con che cosa si aggiorna.
+
+## Gli anni
+
+Ogni riquadro mostra quanti movimenti ha l'anno, su quanti wallet, e quanti wallet **si fermano**. La scheda si apre sull'ultimo anno
+chiuso. Con un clic su un riquadro si passa a un altro anno, e lo stato di ogni wallet viene riscritto per quell'anno.
+
+I wallet nati dopo l'anno scelto non compaiono: non hanno niente da dire su quell'anno.
+
+## L'elenco dei wallet
+
+| Colonna | Che cosa mostra |
+|---|---|
+| **Exchange o wallet** | Il nome dell'exchange. Per un indirizzo della blockchain il nome del suo gruppo wallet e la rete. L'indirizzo intero si legge passandoci sopra. |
+| **Arriva da** | *CSV*, *API*, *Blockchain* o *A mano*. *Non registrato* vuol dire che i movimenti sono stati importati quando il programma non conservava ancora i documenti di origine. |
+| **Mese per mese** | I dodici mesi dell'anno. Una casella piena ha dei movimenti, più è piena e più sono. Una casella vuota non ne ha. |
+| **Nel (anno)** | Quanti movimenti ha l'anno. |
+| **Primo** e **Ultimo** | Le date del primo e dell'ultimo movimento di tutto lo storico. |
+| **Stato** | Fin dove si legge il wallet, visto dall'anno scelto. |
+
+In cima ci sono i wallet che si fermano, poi quelli aggiornati, poi quelli chiusi. I pulsanti sopra l'elenco mostrano un gruppo solo.
+*Cerca un wallet* trova anche un pezzo di indirizzo. Su una finestra stretta qualche colonna si nasconde: le stesse informazioni si
+leggono a destra.
+
+## Che cosa vuol dire lo stato
+
+| Stato | Gruppo | Che cosa vuol dire |
+|---|---|---|
+| **Prosegue nel 2026** | Aggiornati | Ci sono movimenti anche dopo l'anno scelto. |
+| **Letto il 30/08/2026** | Aggiornati | Non ci sono movimenti dopo l'anno, ma uno scarico successivo è arrivato in fondo e non ne ha trovati. |
+| **Si ferma ad agosto** | Si fermano | Dopo quel mese non c'è nessun movimento, e nel wallet c'era ancora qualcosa. |
+| **Svuotato** | Chiusi | Dopo l'ultimo movimento non resta nessuna moneta, o restano solo arrotondamenti. |
+| **Chiuso** | Chiusi | Hai segnato *Non aspetto altri movimenti*. |
+
+Per l'**anno in corso** gli stati sono *Arriva a dicembre*, se l'ultimo movimento è degli ultimi 45 giorni, e *Fermo da 4 mesi* se è
+più vecchio. Anche qui uno scarico completo degli ultimi 45 giorni vale come aggiornamento.
+
+Un wallet che si è fermato in un anno precedente con qualcosa dentro continua a comparire fra quelli che si fermano, per esempio *Si
+ferma a giugno 2024*, finché non lo aggiorni o non lo segni.
+
+Un arrotondamento è una quantità che vale meno della soglia dei microsaldi di [Giacenze a data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html). I token
+segnati come SCAM non contano. Un token senza prezzo invece conta, perché non si sa quanto vale.
+
+## Il wallet scelto
+
+A destra trovi lo stato, il primo e l'ultimo movimento e i totali. Se il wallet si ferma, un avviso dice da quando e quali monete
+c'erano ancora in quel momento, prima quelle che valevano di più.
+
+**Che cosa dicono i movimenti** riporta quello che si vede nell'archivio:
+
+- se il wallet prosegue dopo l'anno, e con quanti movimenti
+- se l'ultimo movimento viene da un file, quale e quando è stato importato. Se il file era di metà anno, il resto dell'anno non c'è
+- se in mezzo c'è un periodo di almeno tre mesi senza movimenti. Compare solo per i wallet con molti movimenti, dove un vuoto si nota
+- se i documenti di origine non sono registrati
+
+**Da dove arrivano** conta i movimenti per ogni strada d'ingresso, quando sono più di una. *Generati dal programma* sono le righe che
+nascono da una classificazione, per esempio uno scambio differito.
+
+**Vedi i movimenti** apre *Transazioni Crypto* con tutti i movimenti di quel wallet. Il pulsante *Azzera tutti*, accanto ai filtri attivi, riporta tutto com'era,
+comprese le date in alto.
+
+## Mese per mese e documenti
+
+Sotto l'elenco, **Mese per mese** mostra tutti gli anni del wallet, con il numero dei movimenti in ogni casella. Con un clic su un mese
+si aprono i suoi movimenti in *Transazioni Crypto*. Un clic sul totale a destra apre tutto l'anno.
+
+**Documenti** elenca i file e gli scarichi da cui sono arrivati i movimenti. *Dal* e *Al* sono le date del primo e dell'ultimo
+movimento di quel wallet nel documento, quindi dicono che periodo ha coperto davvero. Con un doppio clic il documento si apre.
+
+![I documenti di origine di Binance](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/situazione-import/02.png)
+
+## Aggiornare un wallet
+
+Il pulsante grande cambia con il wallet e apre la finestra giusta, già posizionata:
+
+| Pulsante | Quando | Che cosa apre |
+|---|---|---|
+| **Scarica i nuovi movimenti** | L'exchange ha una chiave API | *Exchange API*, con l'exchange selezionato. Poi si preme *Aggiorna Selezionati*. |
+| **Scarica dalla blockchain** | È un indirizzo di una rete | *Gestione Portafogli*, con il wallet selezionato. Poi si preme *Scarica*. |
+| **Aggiungi un movimento** | I movimenti sono scritti a mano | Un movimento nuovo, con il wallet già scritto. |
+| **Carica un CSV** | In tutti gli altri casi | *Carica CSV*, con l'exchange già scelto se il programma ha il suo formato. |
+
+I pulsanti in alto aprono le stesse finestre senza scegliere un wallet. Quali file scaricare da ogni exchange, e in che ordine
+importarli, è spiegato in [Particolarità degli import per exchange](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/particolarita-exchange.html).
+
+## Non aspetto altri movimenti
+
+Se un wallet si ferma perché non lo usi più, spunta **Non aspetto altri movimenti**. Passa fra i chiusi e non viene più contato fra
+quelli che si fermano. Il segno si toglie allo stesso modo.
+
+Vale solo per questa scheda. I movimenti, le giacenze e i calcoli non cambiano, e il wallet resta nei quadri della dichiarazione se
+c'è ancora qualcosa dentro.
+
+## Letto il: quando il programma lo sa
+
+Dalla versione 1.0.68 il programma ricorda quando uno scarico è **arrivato in fondo**, anche se non ha trovato niente di nuovo. Così un
+wallet fermo da mesi ma controllato ieri non sembra da controllare.
+
+- Vale per gli scarichi da **API** e dalla **blockchain**. Un file CSV non dice fin dove arriva, quindi per i CSV non c'è.
+- Per gli scarichi fatti con le versioni precedenti la data non si conosce: basta rifarne uno.
+- Se lo scarico ha trovato dei movimenti, la data vale **dopo che li hai salvati**. Con *Annulla* si perde anche lei.
+- Se poi cancelli gli ultimi movimenti del wallet, la data non vale più.
+- Uno scarico **incompleto** non la scrive. Succede con un errore, un'interruzione o una causale sconosciuta, e anche quando l'exchange
+  non dà più i movimenti così vecchi. Per Binance e OKX può capitare se l'ultimo movimento è molto indietro nel tempo.
+
+## Prima di preparare una dichiarazione
+
+1. Scegli l'anno da dichiarare e premi **Si fermano**.
+2. Per ogni wallet guarda quando si ferma e che cosa c'era ancora dentro.
+3. Se l'hai usato anche dopo, aggiornalo con il pulsante a destra.
+4. Se non l'hai più usato, spunta *Non aspetto altri movimenti*.
+5. Guarda anche i mesi vuoti in mezzo: un file saltato si vede lì.
+
+Quando il riquadro dell'anno dice *Nessuno si ferma*, ogni wallet arriva oltre la fine dell'anno, è vuoto o l'hai chiuso tu. Non è una
+garanzia che non manchi niente, per esempio un wallet mai importato qui non può comparire.
+
+## Domande frequenti
+
+**Un wallet si ferma, ma ha ancora monete e non l'ho più toccato. È un errore?**
+No. È il caso di chi tiene le monete ferme. Se è un indirizzo della blockchain basta uno scarico, e lo stato diventa *Letto il* con la
+data di quel giorno. Altrimenti spunta *Non aspetto altri movimenti*.
+
+**Il wallet è vuoto, ma il programma dice che c'è ancora qualcosa.**
+Di solito manca un'uscita, per esempio il prelievo finale. È proprio il caso in cui conviene riscaricare i movimenti.
+
+**Dice «Svuotato», ma dentro ho ancora delle monete.**
+Il saldo si ricava dai movimenti dell'archivio. Se non resta niente ma il wallet non è vuoto, manca un'entrata. Controlla anche
+[Verifica saldi negativi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html).
+
+**Lo stesso indirizzo compare più volte.**
+C'è una riga per ogni rete, perché i movimenti di ogni rete si scaricano a parte.
+
+**Il numero dei movimenti è diverso da quello di Transazioni Crypto.**
+*Transazioni Crypto* mostra solo il periodo scritto in alto a destra e rispetta i filtri attivi. Questa scheda conta tutto l'archivio.
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html
+================================================================================
+
+# Transazioni crypto
+
+- [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#a-cosa-serve)
+- [Com'è fatta la scheda](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#come-e-fatta)
+- [Scegliere dove sta la scheda del movimento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#posizione)
+- [I riquadri in alto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#riquadri)
+- [Cercare e filtrare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#filtri)
+- [La tabella](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#tabella)
+- [Il movimento selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#movimento)
+- [I movimenti da sistemare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#da-sistemare)
+- [Più movimenti insieme](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#piu-movimenti)
+- [Salvare e annullare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#salvare)
+- [Domande frequenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#domande)
+
+## A cosa serve
+
+È l'elenco di **tutti i movimenti**: quelli importati dagli exchange e dalla blockchain, quelli scritti a mano e quelli che il programma
+crea quando classifichi un trasferimento. Da qui si importano, si leggono, si correggono e si **salvano**.
+
+> Gli screenshot di questo manuale usano **dati inventati**.
+
+## Com'è fatta la scheda
+
+![La scheda con uno scambio selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/transazioni-crypto/01.png)
+
+- **In alto a destra** ci sono i pulsanti per aggiungere movimenti: *Carica CSV*, *Gestione portafogli* per i wallet sulla blockchain,
+  *Exchange API* e *Nuovo movimento*. **Errori** apre l'elenco di quello che non torna in tutto l'archivio.
+- **Sotto** c'è un riquadro per ogni tipo di movimento, poi la ricerca e i filtri.
+- **La tabella** mostra i movimenti del periodo scritto in alto, dal più recente. Sotto ci sono quanti sono e i totali.
+- **La scheda del movimento** racconta quello selezionato: quanto vale, come nasce la sua plusvalenza e da dove viene.
+
+Se l'archivio è vuoto, al posto della tabella ci sono le strade per cominciare.
+
+## Scegliere dove sta la scheda del movimento
+
+Secondo il monitor può essere più comoda a destra o in basso. I pulsanti sono sopra la tabella, a destra.
+
+| Pulsante | Che cosa fa |
+|---|---|
+| **Scheda in basso** | Sposta la scheda sotto la tabella, che diventa larga quanto la finestra e mostra più colonne. |
+| **Scheda a destra** | La riporta accanto alla tabella, che diventa più alta e mostra più righe. |
+| **Allarga la tabella** | Nasconde la scheda e lascia tutto lo spazio alla tabella. *Mostra la scheda* la fa tornare dov'era. |
+
+![La stessa scheda con il movimento in basso](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/transazioni-crypto/02.png)
+
+Trascinando la linea fra la tabella e la scheda ne cambi la misura. Il programma ricorda la posizione e le due misure, una per la
+scheda a destra e una per quella in basso.
+
+## I riquadri in alto
+
+| Riquadro | Che cosa contiene |
+|---|---|
+| **Tutti** | Tutti i movimenti che passano i filtri. |
+| **Acquisti e vendite** | Quando si scambia una cripto con una valuta. |
+| **Scambi e commissioni** | Gli scambi fra cripto e le commissioni. |
+| **Premi** | Staking, earn, cashback, airdrop e simili. |
+| **Depositi e prelievi** | Quello che entra e che esce, trasferimenti fra i tuoi wallet compresi. |
+| **Derivati** | I movimenti dei contratti derivati, vedi il [manuale dei derivati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/derivati.html). |
+| **Da sistemare** | I movimenti a cui [manca qualcosa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/transazioni-crypto.html#da-sistemare). Stanno anche nel loro riquadro. |
+
+Con un clic la tabella mostra solo quelli. Ogni riquadro ha il numero dei movimenti e la loro plusvalenza, e segue gli altri filtri: se
+scegli un wallet, i riquadri contano solo quel wallet. Su una finestra bassa, con la scheda in basso, resta solo il numero.
+
+## Cercare e filtrare
+
+- **Cerca** guarda in tutte le colonne, anche in quelle che non si vedono.
+- **Le due tendine** scelgono un wallet, o un gruppo di wallet, e una moneta.
+- **Altri filtri** apre la finestra con tutti i criteri: anno, documento di origine, trasferimenti interni, token SCAM e altro.
+- **Il tasto destro sull'intestazione** di una colonna ne sceglie i valori. Su *Esce* e *Entra* propone le monete.
+
+I filtri attivi stanno in una riga sopra la tabella, ognuno con la sua croce per toglierlo. **Azzera tutti** li toglie tutti, compreso
+il riquadro scelto, e riporta le date in alto com'erano se un filtro le aveva cambiate.
+
+## La tabella
+
+| Colonna | Che cosa mostra |
+|---|---|
+| **Data e ora** | Quando è avvenuto, al secondo. |
+| **Exchange o wallet** | L'exchange, oppure il nome del gruppo e la rete per un wallet sulla blockchain. |
+| **Tipo** | Acquisto, scambio, premio, trasferimento e così via. |
+| **Esce** e **Entra** | La quantità con la sua moneta. Se il numero è lungo la colonna lo accorcia, quello esatto compare passando il mouse. |
+| **Valore** | Il valore in euro al momento del movimento. |
+| **Costo di carico** | Il costo con cui entra la moneta ricevuta. |
+| **Plusvalenza** | La plusvalenza o la minusvalenza calcolata. |
+| **Derivati** | Il risultato dei [derivati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/derivati.html), a parte dalle cripto. |
+| **Da sistemare** | Che cosa manca al movimento. |
+
+Sotto il titolo delle colonne in euro c'è la somma delle righe mostrate. Un clic sul titolo ordina la tabella, trascinandolo la colonna
+si sposta. Il pulsante **Colonne** ne aggiunge altre, per esempio il sotto-wallet, le note, la causale originale o l'hash.
+
+Se aggiungi *Moneta che esce* o *Moneta che entra*, la moneta passa nella sua colonna e accanto alla quantità non si ripete. Su una
+finestra stretta, con le colonne predefinite, *Costo di carico* e *Derivati* si nascondono: i loro valori sono nella scheda del
+movimento.
+
+**Dividi per aliquota**, sotto la tabella, apre le plusvalenze delle righe mostrate
+[divise fra 26% e 33%](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html).
+
+## Il movimento selezionato
+
+In cima ci sono il tipo, che cosa esce e che cosa entra, dove e quando, e i quattro numeri principali. Poi:
+
+- **Stessa operazione**: gli altri movimenti nati insieme, per esempio la commissione di uno scambio o l'altra metà di un
+  trasferimento. Con un clic ci vai, anche se un filtro li nasconde: in quel caso i filtri si tolgono.
+- **Come nasce la plusvalenza**: il corrispettivo, il costo dei lotti usati e la differenza. Sotto ci sono i lotti che il calcolo LIFO ha
+  scaricato, dal più recente. **Dettaglio LiFo** li mostra tutti. Se la plusvalenza non c'è, la scheda dice perché.
+- **Da dove viene**: il documento da cui è stato importato, la causale originale, la classificazione, la fonte del prezzo e le note.
+  **Vedi sulla blockchain** apre la transazione, quando c'è.
+
+**Tutti i dati** mostra ogni campo del movimento. L'imbuto accanto a un campo mostra solo i movimenti con lo stesso valore, e un secondo
+clic toglie il filtro.
+
+| Pulsante | Che cosa fa |
+|---|---|
+| **Modifica** | Apre la maschera del movimento. |
+| **Elimina** | Lo elimina, dopo una conferma. |
+| **Altre azioni** | Apre il menu con tutte le funzioni sui movimenti, lo stesso del tasto destro sulla riga. |
+
+Dopo una modifica il movimento resta selezionato, anche se ne hai cambiato la data.
+
+## I movimenti da sistemare
+
+![La scheda di un deposito da classificare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/transazioni-crypto/03.png)
+
+| Che cosa manca | Che effetto ha adesso | Come si sistema |
+|---|---|---|
+| **Da classificare** | Un deposito entra a costo zero, un prelievo conta come una cessione. Un'opzione può tenerli fuori dai calcoli. | **Classifica**, vedi la [guida](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html). |
+| **Senza prezzo** | Il movimento vale zero euro. | **Scrivi il prezzo** ne cerca uno o lo fa scrivere a mano. |
+| **Manca il costo** | Di una parte della quantità ceduta non si trova l'arrivo. Quella parte conta a costo zero. | **Verifica i saldi negativi** dice quale moneta un wallet ha speso senza averla ricevuta, vedi la [guida](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html). |
+
+Il riquadro conta i movimenti del periodo mostrato. Il numero del pulsante **Errori** è di solito più alto, perché guarda tutto
+l'archivio e conta anche altri controlli.
+
+## Più movimenti insieme
+
+Con **Ctrl** o **Maiusc** ne selezioni più di uno. La scheda mostra quanti sono, il valore e la plusvalenza in totale, e quanto esce e
+quanto entra di ogni moneta.
+
+![Sette movimenti selezionati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/transazioni-crypto/04.png)
+
+**Altre azioni** propone le funzioni che valgono per più movimenti, per esempio unirli o classificarli insieme.
+
+## Salvare e annullare
+
+Le modifiche restano in memoria finché non le salvi. Un avviso in alto dice che cosa cambia: quanti movimenti sono nuovi, modificati o
+eliminati.
+
+![L'avviso con le modifiche da salvare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/transazioni-crypto/05.png)
+
+- **Mostrali** fa vedere nella tabella solo i movimenti nuovi e quelli modificati, allargando il periodo se serve. È comodo dopo
+  un'importazione.
+- **Salva** scrive tutto nell'archivio.
+- **Annulla** torna ai movimenti dell'ultimo salvataggio.
+
+L'avviso può dire che i movimenti sono gli stessi: succede quando cambia un'opzione che rifà i calcoli.
+
+Con il calcolo manuale delle plusvalenze un secondo avviso ricorda che sono da ricalcolare, con il suo pulsante.
+
+## Domande frequenti
+
+**Non vedo un movimento che so di avere.**
+Guarda le date in alto a destra e la riga dei filtri attivi. *Azzera tutti* li toglie.
+
+**Prima avevo altre colonne.**
+Se avevi scelto le colonne le ritrovi, tranne le due delle monete, che ora stanno accanto alle quantità. Se non le avevi mai scelte vedi quelle
+nuove. Con *Colonne* le aggiungi e le togli.
+
+**La plusvalenza totale è cambiata senza che toccassi niente.**
+È quella delle righe mostrate: cambia con il periodo, la ricerca, i filtri e il riquadro scelto.
+
+**Come esporto la tabella?**
+Con il tasto destro su una riga, *Esporta Tabella in Excel*. Esporta le righe mostrate con tutte le colonne principali, anche quelle nascoste.
+
+[Torna alla documentazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/index.html)
+
+================================================================================
+Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html
+================================================================================
+
+# Gestione documentale
+
+- [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#a-cosa-serve)
+- [Dove si trova](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#dove-si-trova)
+- [Che cosa conserva il programma](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#che-cosa-conserva)
+- [L'elenco dei documenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#elenco)
+- [Che cosa vuol dire lo stato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#stato)
+- [Il documento scelto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#documento-scelto)
+- [Contenuto e movimenti per wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#contenuto)
+- [Eliminare un documento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#eliminare)
+- [I movimenti senza documento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#senza-documento)
+- [Domande frequenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#domande)
+
+## A cosa serve
+
+Ogni volta che importi un file o scarichi dei movimenti, il programma **conserva una copia** di quello che ha letto e la collega ai
+movimenti. Questa scheda le elenca tutte. Serve a sapere da dove arriva un movimento, a riaprire il file di allora, a esportarlo e a
+capire che cosa succede se lo elimini.
+
+> Gli screenshot di questo manuale usano **dati inventati**.
+
+## Dove si trova
+
+Nella scheda **Analisi Crypto – Gestione Documentale**. Ci si arriva anche da *Opzioni – Export*, con il pulsante *Gestione dei
+documenti di origine dei movimenti*. Il pulsante **Guida** in alto a destra apre questo manuale.
+
+![La scheda con un file CSV selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/gestione-documentale/01.png)
+
+- **In alto** c'è un riquadro per ogni tipo di documento, con quanti sono e quanti movimenti hanno. Con un clic l'elenco mostra solo
+  quel tipo. L'ultimo riquadro, *Senza documento*, mostra invece i [movimenti senza documento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#senza-documento).
+- **A sinistra** ci sono i documenti e, sotto, il contenuto di quello selezionato.
+- **A destra** c'è il documento selezionato: i suoi dati, a che cosa serve e che cosa succede eliminandolo.
+
+## Che cosa conserva il programma
+
+| Riquadro | Che cosa contiene |
+|---|---|
+| **File caricati** | I CSV importati, gli estratti in PDF che il programma legge e i file [raccordati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/export-import-csv.html#raccordare-un-estratto). |
+| **Exchange** | Le risposte ricevute dagli exchange con la chiave API. La chiave non viene mai scritta nel documento. |
+| **Blockchain** | Le letture dei wallet dalla blockchain. |
+| **Giustificativi** | Gli estratti conto e le note dei [Giustificativi acquisti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html), e le quietanze dei [Versamenti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/versamenti.html). |
+
+I file sono conservati compressi nella cartella `DocumentiFonte` e fanno parte dei backup.
+
+## L'elenco dei documenti
+
+| Colonna | Che cosa mostra |
+|---|---|
+| **Documento** | Il nome del file. Uno scarico ha per nome la sua data, e l'ora se ce n'è più di uno nello stesso giorno. |
+| **Arriva da** | *CSV*, *PDF*, *API*, *Blockchain*, *Giustificativo*, *Nota* o *Quietanza*. |
+| **Exchange o wallet** | Dove si trovano i suoi movimenti. Per un estratto conto senza movimenti è il conto che hai indicato. |
+| **Importato il** | Quando è entrato nel programma. |
+| **Dal** e **Al** | Il primo e l'ultimo movimento. Per un giustificativo è il periodo che hai scritto tu. |
+| **Movimenti** | Quanti movimenti ne nascono. Se non ne nasce nessuno, quanti vi sono collegati. |
+| **Stato** | A che cosa serve oggi. |
+
+I pulsanti sopra l'elenco mostrano solo i documenti **con movimenti**, quelli **solo collegati** o quelli **senza movimenti**. *Cerca*
+guarda il nome, il tipo e il wallet. Su una finestra stretta qualche colonna si nasconde: le stesse informazioni si leggono a destra.
+
+**Movimenti e collegati** sono due cose diverse. Un movimento *nasce* da un documento quando è stato importato da lì. È solo
+*collegato* quando arriva da un'altra parte e il documento lo spiega o lo conferma, come l'estratto di una carta, il dettaglio di un Dual
+Investment o un estratto conto messo a giustificare un acquisto.
+
+## Che cosa vuol dire lo stato
+
+| Stato | Che cosa vuol dire |
+|---|---|
+| **Ha movimenti** | Ne nasce almeno un movimento dell'archivio. |
+| **Collegato** | Non ne nascono movimenti, ma ne spiega o ne conferma qualcuno. |
+| **Versamento F24** | È la quietanza di un versamento. |
+| **Estratto conto** | Copre un periodo di un conto, nella vista [Conti ed estratti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#copertura). |
+| **Righe da recuperare** | Contiene righe che all'importazione non sono state riconosciute. Il programma può recuperarle solo da qui. |
+| **Usato dal programma** | Non ha movimenti ma il programma lo legge ancora. Sono gli scarichi di OKX, da cui [Giacenze a data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html) ricava i saldi, e i file di Nexo, da cui si leggono le spese della carta e la Credit Line. |
+| **Senza movimenti** | Nessun movimento viene da qui e niente lo usa. |
+| **Copia mancante** | Il file conservato non c'è più nella cartella. Restano solo i suoi dati. |
+
+Un documento resta senza movimenti quando un'importazione è stata annullata o rifatta. A destra si legge quanti ne aveva dati allora.
+
+## Il documento scelto
+
+- **Apri una copia** apre il documento con il programma del computer. È sempre una copia: l'originale non cambia. Funziona anche il
+  doppio clic sull'elenco.
+- **Vedi i movimenti** apre *Transazioni Crypto* con i soli movimenti di quel documento, compresi quelli collegati. Il pulsante *Azzera
+  tutti*, accanto ai filtri attivi, riporta tutto com'era, comprese le date in alto.
+- **Esporta** scrive una copia, non compressa, nella cartella che scegli.
+- **Elimina** è spiegato [qui sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#eliminare).
+
+Per una quietanza c'è *Vai a Versamenti*, per un giustificativo senza movimenti *Vai a Giustificativi acquisti*.
+
+Con Ctrl o Maiusc si selezionano **più documenti**, da esportare o eliminare insieme.
+
+## Contenuto e movimenti per wallet
+
+**Contenuto** mostra il documento senza aprirlo:
+
+- di un file CSV le prime 200 righe, come sono scritte nel file, date e numeri compresi
+- di uno scarico l'elenco delle richieste, con l'ora, il servizio e quante righe ha risposto. Per leggere le risposte si apre la copia
+- di una nota il testo
+
+I PDF e le immagini si aprono con *Apri una copia*.
+
+**Per wallet** dice quanti movimenti ha il documento su ogni exchange o wallet, e di che periodo. Una lettura dalla blockchain ne ha
+spesso più di uno. Con un doppio clic su una riga si vedono i movimenti di quel wallet.
+
+![Una lettura della blockchain con tre reti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/gestione-documentale/02.png)
+
+## Eliminare un documento
+
+Il riquadro **Se lo elimini** dice che cosa succede prima di premere il pulsante, e la conferma lo ripete.
+
+| Il documento | Che cosa succede |
+|---|---|
+| Ha dei movimenti suoi | Spariscono anche i movimenti, insieme a quelli che il programma ha generato da loro. Le conferme sono due. |
+| Ha solo movimenti collegati | I movimenti restano e perdono solo il collegamento. |
+| È la quietanza di un versamento | Il versamento resta, senza quietanza. |
+| È un estratto di un conto | Il suo periodo non risulta più coperto da quell'estratto. |
+| Contiene righe non riconosciute | Non si potranno più recuperare. |
+| È uno scarico di OKX, o un file di Nexo | Il programma non lo legge più per i saldi di OKX o per le spese di Nexo. |
+| Non lo usa niente | Non cambia nulla, il file non si può più recuperare dal programma. |
+
+Se l'eliminazione tocca dei movimenti è **provvisoria**: con *Annulla*, in *Transazioni Crypto*, tornano i movimenti e il documento.
+Diventa definitiva con *Salva*. Se non tocca nessun movimento è invece **immediata**.
+
+Un documento con i suoi movimenti si elimina **uno alla volta**. Più documenti insieme si eliminano solo se da nessuno nascono
+movimenti.
+
+## I movimenti senza documento
+
+Il riquadro **Senza documento** conta i movimenti importati che non dicono da quale file arrivano, wallet per wallet. Di solito sono
+stati importati quando il programma non conservava ancora i documenti. I movimenti ci sono tutti e i calcoli non cambiano.
+
+![I movimenti di cui non è conservato il documento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/gestione-documentale/03.png)
+
+La colonna *A mano o generati* conta a parte i movimenti scritti a mano e quelli creati dal programma, che un file non ce l'hanno.
+
+Se hai ancora l'estratto CSV di quel periodo, **Raccorda un estratto** lo collega ai movimenti che ci sono già. Non cambia nessun valore
+e non crea doppioni. Il [raccordo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/export-import-csv.html#raccordare-un-estratto) funziona con i CSV degli exchange che si importano con
+una configurazione. Non vale per i file di Crypto.com né per i wallet on-chain, i cui movimenti si controllano con il loro hash
+nell'explorer.
+
+## Domande frequenti
+
+**Ci sono molte letture della blockchain senza movimenti. Posso eliminarle?**
+Se lo stato è *Senza movimenti* niente le usa, ed eliminandole non cambia nulla. Il pulsante *Senza movimenti* le mostra tutte: controlla
+lo stato, perché nello stesso elenco ci sono anche quietanze ed estratti conto.
+
+**Ho importato due volte lo stesso file e ne vedo uno solo.**
+Il programma riconosce un file con lo stesso contenuto e non lo conserva due volte.
+
+**Il numero dei movimenti è diverso da quello che diceva l'importazione.**
+Qui si contano i movimenti che ci sono oggi. Se ne hai cancellati, uniti o separati, il numero cambia.
+
+**I documenti entrano nella dichiarazione?**
+Quando prepari una dichiarazione il programma chiede quali documenti di origine copiare nella sua cartella. Vedi [Le mie
+dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html).
 
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/costo-medio-netto.html
@@ -3215,34 +3906,55 @@ del programma: una correzione alle istruzioni non richiede una nuova versione.
 
 Ogni dichiarazione preparata resta nella scheda **Dichiarazioni** – **Archivio dichiarazioni**: il W/RW, il T/RT (con
 il PDF del Quadro T, quello del Quadro RT e un Excel di dettaglio) e i prospetti DSU del tab
-[ISEE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prospetto). Selezionando
-una dichiarazione nell'elenco, nella parte sotto compaiono i totali, i righi con i loro valori, gli errori
-presenti al momento del calcolo, le opzioni di calcolo usate e lo stato dei file. I file sono di sola lettura e
-il programma controlla che non siano stati modificati o cancellati. Un doppio clic su un file lo apre.
+[ISEE](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prospetto).
 
-Finché non è definitiva, una dichiarazione preparata da *Le mie dichiarazioni* è una sola per anno e quadro: se la
-prepari di nuovo prende il posto di quella di prima, e i suoi PDF
-[seguono le risposte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#archiviare) che dai. Una definitiva non cambia più.
+**In alto** c'è un riquadro per ogni anno, con i quadri che contiene e lo stato: *Presentata*, *In parte* (solo alcuni dei
+quadri dell'anno sono presentati), *In preparazione* o *Solo bozze*. La DSU non cambia lo stato di un anno che ha anche i quadri.
 
-- **Definitiva**: per ogni anno si può segnare la dichiarazione presentata, una per il quadro W/RW e una per
-  il quadro T/RT (e una per il prospetto DSU), con un clic sulla colonna *Definitiva* o con il pulsante omonimo. Segnandola viene creato
-  anche un backup dei dati, collegato alla dichiarazione e indicato nel dettaglio: permette di ricostruire i
-  dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup / Ripristino* chiede una
-  conferma in più. Dopo ogni calcolo dei quadri, se i valori di un anno sono diversi da quelli della sua
-  definitiva compare una scritta rossa nella scheda: il suggerimento elenca le differenze e
-  un clic apre l'archivio.
-- **Nota**: un testo libero, per esempio la data di invio e il numero di protocollo.
-- **Allegati**: file da conservare con la dichiarazione, per esempio la ricevuta di presentazione.
-- **Confronta**: selezionate due dichiarazioni dello stesso quadro, mostra voce per voce i valori, gli errori
-  e le opzioni che cambiano.
-- **Continuità**: confronta i valori finali della dichiarazione W/RW definitiva dell'anno prima con i valori
-  iniziali di quella selezionata. Il confronto si fa solo se le due dichiarazioni sono state calcolate con le
-  stesse opzioni e con l'opzione A (solo valori di inizio e fine anno): con le altre opzioni i due valori
-  sono diversi per costruzione. Un'opzione che riguarda solo uno dei due anni, per esempio il conto derivati nel
-  primo anno in cui lo usi, non ferma il confronto. Se i valori non coincidono la finestra la indica fra i
-  possibili motivi.
-- **Esporta** salva la dichiarazione in un file zip, **Elimina** la cancella (se è la definitiva viene chiesta
-  una conferma in più).
+**A sinistra** c'è l'elenco delle dichiarazioni dell'anno scelto, o di tutti gli anni. Ognuna è in uno di tre stati:
+
+| Stato | Significa |
+|---|---|
+| Presentata | È quella che hai segnato come presentata. Non cambia più |
+| In preparazione | I suoi PDF [seguono le risposte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html#archiviare) che dai. Ce n'è una sola per anno e quadro: se la prepari di nuovo prende il posto di quella di prima |
+| Bozza | Non è segnata come presentata e non cambia più, per esempio quelle fatte con una versione precedente del programma |
+
+**Sotto l'elenco** ci sono i valori della dichiarazione scelta, in più viste:
+
+- *Righi* per il W/RW, *Tipologie* per il T/RT, *Rapporti* per la DSU.
+- *Totali*: tutti i totali, quando è stata preparata e con quale versione, il contribuente, il backup collegato.
+- *Opzioni*: le opzioni di calcolo usate.
+- *Documenti*: le copie dei documenti di origine. Un doppio clic ne apre una.
+- *Continuità*, solo per il W/RW, spiegata più sotto.
+
+**A destra** ci sono la dichiarazione scelta con gli avvisi che la riguardano (errori presenti al momento del calcolo, file
+cambiati, anno sotto la soglia dei 51.645,69 euro) e quello che si può fare:
+
+- **File della dichiarazione**: ogni file si apre con il suo pulsante. I file sono di sola lettura e il programma controlla
+  che non siano stati modificati o cancellati: se è successo lo dicono la colonna *File* e un avviso. Da qui si esporta anche
+  tutto in uno **zip** o si apre la cartella.
+- **Nota e allegati**: un testo libero, per esempio la data di invio e il numero di protocollo, e i file da conservare con la
+  dichiarazione, per esempio la ricevuta di presentazione.
+- **Segna presentata**: per ogni anno si può segnare la dichiarazione presentata, una per il quadro W/RW, una per il quadro
+  T/RT e una per il prospetto DSU. *Segna come presentata* in [Le mie dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html) lo fa per il T/RT e
+  il W/RW insieme. Segnandola viene creato anche un backup dei dati, collegato alla dichiarazione e indicato in *Totali*:
+  permette di ricostruire i dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup / Ripristino* chiede una
+  conferma in più. *Togli il segno* serve se l'hai messo per errore.
+- **Elimina** cancella la dichiarazione e i suoi file. Per una presentata chiede una conferma in più. Se non ci riesce, per
+  esempio perché un file è aperto in un altro programma, lo dice e la dichiarazione resta intera.
+
+Dopo ogni calcolo dei quadri, se i valori di un anno sono diversi da quelli della dichiarazione presentata compare una scritta
+rossa nella scheda: il suggerimento elenca le differenze e un clic apre l'archivio.
+
+**Confronto fra due dichiarazioni.** Selezionane due dello stesso quadro, la seconda con Ctrl premuto. Sotto l'elenco compaiono
+solo le voci che cambiano fra valori, righi, errori e opzioni, con la più vecchia a sinistra.
+
+**Continuità.** Confronta, rigo per rigo, il valore iniziale della W/RW scelta con il valore finale di quella presentata per
+l'anno prima. Si calcola solo quando apri la vista. Il confronto si fa solo se le due dichiarazioni sono state calcolate con le
+stesse opzioni e con l'opzione A (solo valori di inizio e fine anno): con le altre opzioni i due valori
+sono diversi per costruzione. I valori si confrontano all'euro, come nel quadro. Un'opzione che riguarda solo uno dei due anni, per
+esempio il conto derivati nel primo anno in cui lo usi, non ferma il confronto. Se i valori non coincidono l'avviso la indica fra i
+possibili motivi.
 
 **Documenti di origine.** Prima di preparare la dichiarazione il programma chiede se includere nella dichiarazione anche
 le copie dei documenti da cui nascono i movimenti: i file CSV importati e le risposte JSON/NDJSON scaricate
@@ -3281,7 +3993,7 @@ Il riepilogo riporta i valori stampati nella dichiarazione. Le altre sezioni son
 
 Per ottenere un PDF basta stampare la pagina dal browser e scegliere *Salva come PDF*: in stampa le sezioni sono tutte aperte e le tabelle mostrano tutte le righe, senza le pagine da cento (una tabella con migliaia di righe fa molte pagine).
 
-Il report è un riscontro e basta. Non cambia nessun valore dei quadri, non entra nel confronto con le dichiarazioni definitive e non contiene nome, codice fiscale o dati anagrafici del profilo. Contiene però tutti i movimenti dell'anno con i wallet e gli importi: trattalo come gli altri documenti della dichiarazione. Il file non fa nessuna richiesta di rete.
+Il report è un riscontro e basta. Non cambia nessun valore dei quadri, non entra nel confronto con le dichiarazioni presentate e non contiene nome, codice fiscale o dati anagrafici del profilo. Contiene però tutti i movimenti dell'anno con i wallet e gli importi: trattalo come gli altri documenti della dichiarazione. Il file non fa nessuna richiesta di rete.
 
 Dal pulsante *Apri report* dell'archivio si apre il report della dichiarazione selezionata. Se la dichiarazione è stata archiviata prima di questa funzione non ce l'ha: il programma lo crea allora con i dati di adesso, lo salva nella cartella che scegli (mai dentro la dichiarazione, che non si modifica) e lo apre. Una dichiarazione di un altro profilo non si può rifare, perché i dati attuali sono quelli del profilo aperto. Se per un guasto la sezione di un report non si riesce a costruire, il report c'è lo stesso e in quel punto dice che la sezione non è disponibile: la dichiarazione si archivia comunque.
 
@@ -3297,7 +4009,7 @@ Di seguito i possibili errori e le relative correzioni.
 
 ![Errore di giacenza negativa](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/opzioni-calcolo-rw/30.png)
 
-Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare il tasto in basso “**Sistema Qta residua**” che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
+Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare, in quella scheda, il pulsante “**Correggi la giacenza**” sopra il dettaglio dei movimenti, che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
 
 Con l’opzione A e nelle fotografie dei gruppi col bollo una giacenza negativa non viene conteggiata: vale
 zero e resta segnalata come errore finché non viene corretta.
@@ -3539,7 +4251,7 @@ Può capitare che un token cambi contratto e venga chiesto agli utenti di carica
 per poi ricevere il token nuovo nel proprio wallet. A livello di movimenti si vedrà, ad esempio, un
 prelievo di TOKEN_OLD e un deposito di TOKEN_NEW.
 
-Quello che interessa è indicare al programma che deve passare il costo di carico di TOKEN_OLD su
+Quello che interessa è indicare al programma che TOKEN_OLD è stato scambiato con
 TOKEN_NEW: per farlo bisogna scegliere il movimento di controparte da associare, come nell'
 [Opzione 3 – Trasferimento tra wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/classificazioni-movimenti.html#opzione-3--trasferimento-tra-wallet-di-proprietà).
 Anche qui i movimenti con valore vicino sono in verde e i più probabili per data e valore hanno la riga
@@ -3549,8 +4261,14 @@ come probabile.
 
 Il programma simulerà quindi il caricamento del token su una piattaforma DeFi che si occupa dello
 scambio e del trasferimento sul wallet di destinazione. Scambio e trasferimento avranno la stessa data
-del movimento di deposito, e sarà quello il momento in cui il costo di carico passerà dal token di
-origine a quello di destinazione.
+del movimento di deposito.
+
+Lo scambio segue le stesse regole di ogni altro scambio:
+- se **non è fiscalmente rilevante**, il costo di carico passa dal token di origine a quello di destinazione. È il
+  caso di un token che cambia contratto, quando i due token sono dello stesso tipo e le *Opzioni di Calcolo* non
+  rendono rilevante lo scambio.
+- se **è rilevante**, per esempio quando si riceve un E-Money token, il programma calcola la plusvalenza o la
+  minusvalenza e il token ricevuto prende come costo di carico il valore dello scambio.
 
 La finestra propone i movimenti entro i giorni indicati in *Finestra di ricerca (giorni)*, sia dopo
 sia prima del movimento che si classifica. Quando il deposito viene prima del prelievo la riga lo dice accanto
@@ -3560,12 +4278,12 @@ solito il deposito segue il prelievo.
 
 Se il deposito è anteriore al prelievo (per esempio uno scambio OTC in cui la controparte paga per primo
 e le cripto vengono spedite dopo), lo scambio resta alla data del deposito, cioè al momento in cui si
-incassa e si realizza la plusvalenza. Fra le due date la moneta ceduta è però ancora nel wallet, e il
+incassa. Se lo scambio è rilevante, la plusvalenza è a quella data. Fra le due date la moneta ceduta è però ancora nel wallet, e il
 programma la tiene in vista con un token di possesso, per esempio `ETH.DA_CONSEGNARE`:
 - all'ingresso della moneta ricevuta, alla data del deposito, entra il token `ETH.DA_CONSEGNARE` con la
-  quantità ceduta, mentre lo scambio scarica gli ETH veri con la loro plusvalenza
-- il prelievo originale esce come `ETH.DA_CONSEGNARE` alla sua data, senza altra plusvalenza, perché lo
-  scambio l'ha già realizzata
+  quantità ceduta, mentre lo scambio scarica gli ETH veri, con la plusvalenza se è rilevante
+- il prelievo originale esce come `ETH.DA_CONSEGNARE` alla sua data, senza plusvalenza, perché quella
+  dell'operazione è già sullo scambio
 - scambio, uscita e ingresso stanno sul wallet del prelievo e portano una nota che spiega il token, e i cinque
   movimenti sono collegati fra loro come in ogni scambio differito.
 
@@ -3755,7 +4473,7 @@ sugli aArbUSDCn già depositati: il programma crea la reward di 0,10 aArbUSDCn e
 spuntata, come è di default, è un provento, senza spunta entra a costo di carico zero.
 
 Non si toccano le transazioni di AAVE versione 2 (lì gli interessi non compaiono nei movimenti), quelle con
-la data in un anno che ha una dichiarazione definitiva, quelle con un movimento già classificato a mano e
+la data in un anno che ha una dichiarazione presentata, quelle con un movimento già classificato a mano e
 quelle che non hanno una delle forme descritte. Su X Layer gli interessi degli aToken della carta OKX li
 scrive già l'importazione del wallet, quindi lì il programma non aggiunge altre reward.
 
@@ -3836,7 +4554,7 @@ della liquidità: escono 0,75 quote. Con il LIFO escono prima le 0,5 quote dell'
 dell'apertura (125 €), in tutto 375 €. Restano 0,75 quote, 375 €. Il ritiro finale fa uscire l'NFT con i 375 €
 rimasti. In totale esce il costo di 750 €, quanto si era versato.
 
-Non si toccano le transazioni con la data in un anno che ha una dichiarazione definitiva, quelle con un
+Non si toccano le transazioni con la data in un anno che ha una dichiarazione presentata, quelle con un
 movimento già classificato, quelle che toccano più posizioni insieme e quelle per cui la blockchain non
 risponde: restano da classificare a mano. L'annullamento funziona come per AAVE: annullando uno dei movimenti
 della transazione tutti tornano com'erano all'importazione. Su uno scambio nato da questa classificazione
@@ -4087,7 +4805,7 @@ indietro rispetto alla blockchain finché il token non si muove.
   essere un interesse (oltre il 25% annuo del saldo, o con saldo zero nell'archivio) non si scrive: sarebbe un movimento mancante. Un saldo
   che non si riesce a leggere non scrive niente e viene detto nel log.
 - **Solo per le importazioni da adesso in poi**, sulle reti con i nodi che conservano lo storico, e mai negli anni con una dichiarazione
-  definitiva. I token sono in `config/varie/TokenRebasing.json` (oggi stETH e AMPL su Ethereum), che si può completare.
+  presentata. I token sono in `config/varie/TokenRebasing.json` (oggi stETH e AMPL su Ethereum), che si può completare.
 - Non sono qui i token che non cambiano quantità (wstETH, rETH) né gli aToken di AAVE.
 - Il resoconto dell'importazione di una transazione dice quanti movimenti sono interessi o cali di questi token.
 
@@ -4165,7 +4883,7 @@ transazione, con le quantità esatte (serve la chiave Helius e la rete).
   DI LIQUIDITA'*, campo 18 *DAI - Reward da Piattaforma Defi*, che segue la casella *Reward*). Il capitale resta sullo scambio
   dell'NFT con quantità e valore ridotti delle commissioni, e l'NFT si divide fra le gambe in proporzione ai valori nuovi. Una
   raccolta senza ritiro trasforma il deposito che porta esattamente quelle commissioni. Tutto o niente per transazione: senza
-  chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione definitiva
+  chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione presentata
   le righe restano come l'importazione le ha scritte.
 - **Movimenti già in archivio**: non si toccano. La scheda legge le commissioni dalla blockchain e le sposta a video da *Ritirato* a
   *Commissioni*, valutate al prezzo della transazione. *Risultato* e *Rispetto al tenere* non cambiano, cambia come si dividono
@@ -4615,45 +5333,80 @@ la riga non compare negli *Errori*.
 La scheda *Analisi Crypto – Prestiti* mostra i prestiti ricavati dai movimenti, sia quelli classificati a mano sia quelli
 del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capire e correggere.
 
-- **Filtri**: gruppo wallet e prestiti aperti, chiusi o tutti. Sopra le tabelle, il capitale aperto per moneta e gli
-  interessi rimasti aperti.
-- **Scheda *Prestiti***: una riga per prestito.
-  - *Fondi ricevuti* e *Valore al prestito*: la quantità ricevuta e il suo valore di mercato quando è arrivata. È il
-    valore che il capitale ha quando si restituisce.
-  - *Capitale aperto*: il capitale non ancora restituito né liquidato.
-  - *Chiusure*: quante restituzioni, liquidazioni o rinnovi lo consumano.
-  - *Origine*: a mano, giro automatico di AAVE o rinnovo.
+![Un prestito restituito in parte, con la sua storia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/prestiti/01.png)
 
-  Selezionando un prestito, sotto compaiono le chiusure che lo consumano, con il capitale chiuso e il suo valore al
-  prestito.
-- **Scheda *Restituzioni e liquidazioni***: una riga per chiusura.
-  - *Moneta del prestito* e *Debito estinto*: capitale più interessi, nella moneta del prestito.
-  - *Capitale chiuso* e *Valore al prestito*: la parte che chiude i prestiti e quanto valevano i fondi.
-  - *Interessi e oltre il capitale*: la parte che vale il valore di mercato.
-  - *Corrispettivo*: quello che usa il calcolo delle plusvalenze, accanto al *Valore di mercato* del movimento.
-  - *Costo di carico* e *Plusvalenza*: il costo dei lotti che il LiFo ha scaricato con il movimento e la differenza con il
-    corrispettivo, gli stessi numeri della riga in *Transazioni Crypto*. Il costo non è quello del prestito che la riga
-    chiude: lo decide il LiFo, vedi [Perché una restituzione ha una plusvalenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#plus-restituzione).
-  - *Note*: prestiti scelti, interessi prima, interessi rimasti aperti, avvisi.
-- **Scheda *Problemi***: chiusure senza prestito o senza debito estinto, scelte non più valide (prestito scelto non più
-  presente, successivo alla restituzione, capitale oltre il residuo) e avvisi.
-- **Dettaglio della riga selezionata**: il riquadro in basso spiega la riga scelta in una delle tabelle, in due colonne.
-  - Per un prestito: a sinistra piattaforma, origine e fondi ricevuti con il loro valore, a destra capitale aperto, già
-    restituito e le chiusure che lo consumano.
-  - Per una restituzione o liquidazione: a sinistra cosa esce, moneta del prestito, debito estinto, note e problemi, a
-    destra i passi fino al corrispettivo (interessi, capitale di ogni prestito, parte oltre il capitale). Sotto, la parte
-    *Cosa scarica il LiFo*: i lotti scaricati dal più recente, con quantità, costo e il movimento da cui arrivano (un
-    prestito che la riga chiude, un altro prestito o un movimento che non è un prestito), poi il costo di carico e la
-    plusvalenza. Se il motore non ha ancora calcolato la riga, questa parte manca.
-  - Per un problema: in testa il problema e la sua gravità, poi i dati e il calcolo della chiusura.
+In alto ci sono cinque riquadri, e con un clic si sceglie che cosa vedere:
 
-  Il passaggio del mouse sulle intestazioni delle colonne dice cosa contengono.
-- **Correggi la chiusura**: riapre la [finestra di chiusura](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#finestra-chiusura) per la riga selezionata, se è
-  classificata a mano. Le chiusure del giro automatico di AAVE si correggono annullando la classificazione della
-  transazione.
-- **Guida**: apre questa pagina.
+- **Prestiti aperti**: quelli con del capitale ancora da restituire, e quanto ne resta per moneta
+- **Prestiti chiusi**: quelli senza più niente da restituire
+- **Restituzioni e liquidazioni**: tutti i movimenti che chiudono dei prestiti, con la loro plusvalenza
+- **Da correggere**: le chiusure che non trovano il loro prestito, le scelte non più valide e gli avvisi
+- **Collaterale bloccato**: le cripto date a garanzia che non sono ancora tornate.
 
-Con il tasto destro su una riga si apre il menu dei movimenti.
+Il menu a destra mostra solo quello di un exchange o wallet. Sotto i riquadri c'è l'elenco, sotto l'elenco la spiegazione
+della riga scelta, e a destra i suoi numeri con i pulsanti. Con il tasto destro su una riga si apre il menu dei movimenti,
+con un doppio clic il dettaglio. Passando il mouse sul titolo di una colonna si legge che cosa contiene.
+
+Se nei movimenti non ci sono prestiti, la scheda spiega come farli comparire.
+
+### Un prestito
+
+- **Fondi ricevuti** e **Valevano**: la quantità ricevuta e il suo valore quando è arrivata.
+- **Capitale aperto** e **Al prestito valeva**: quello che resta da restituire e quanto valeva all'arrivo. È il
+  corrispettivo di chi lo chiuderà.
+- **Vale oggi**: il capitale aperto al prezzo di adesso. È solo un'informazione, non entra in nessun calcolo. Se il prezzo
+  non si trova c'è scritto *n.d.*.
+
+La **storia del prestito** ha una riga per ogni restituzione, liquidazione o rinnovo che lo ha chiuso, con quanto restava
+aperto dopo. Scegliendo una riga e premendo *Vedi il calcolo* si passa al suo corrispettivo.
+
+A destra, *Quando si chiude* dice se il prestito è il primo della fila o se prima ce ne sono altri, e quanti interessi
+maturati restano da pagare. Per un prestito chiuso c'è invece *Come si è chiuso*, con gli interessi pagati insieme al
+capitale.
+
+### Una restituzione o una liquidazione
+
+![Una restituzione, con il conto del corrispettivo e i lotti del LiFo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/prestiti/02.png)
+
+Sotto l'elenco ci sono due tabelle affiancate, e la differenza fra i loro totali è la plusvalenza:
+
+- **Come si arriva al corrispettivo**: gli interessi, il capitale di ogni prestito chiuso e la parte oltre il capitale. Il
+  capitale vale quanto valevano i fondi, il resto vale il mercato.
+- **Che cosa scarica il LiFo**: i lotti usciti, dal più recente, con il movimento da cui arrivano e il loro costo. Non sono
+  per forza quelli del prestito chiuso, vedi [Perché una restituzione ha una plusvalenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#plus-restituzione). Se il
+  programma non ha ancora ricalcolato le plusvalenze la tabella è vuota.
+
+I pulsanti degli anni mostrano solo i movimenti di un anno, e accanto c'è la loro plusvalenza.
+
+- **Correggi la chiusura** riapre la [finestra di chiusura](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#finestra-chiusura), se la riga è classificata a mano. Le
+  chiusure di AAVE riconosciute dal programma si cambiano annullando la classificazione della transazione.
+- **Dettaglio** apre il movimento.
+- **Movimenti** apre *Transazioni Crypto* sui movimenti di quel giorno. *Azzera tutti* riporta la tabella com'era.
+
+### Le chiusure da correggere
+
+| Stato | Che cosa vuol dire |
+|---|---|
+| *Senza prestito* | prima del movimento non c'è un prestito aperto in quella moneta |
+| *Manca il debito* | una liquidazione, o una restituzione in euro, senza il debito estinto |
+| *Scelta non valida* | un prestito scelto a mano non c'è più, viene dopo la restituzione o ha meno capitale di quello scelto |
+| *Da controllare* | la riga è calcolata come l'hai scelta, ma c'era anche un prestito aperto nella moneta restituita |
+
+A destra si legge che cosa manca, che effetto ha adesso sul corrispettivo e quali prestiti erano aperti quel giorno. Il
+pulsante apre la finestra per correggere. Le prime due sono le stesse del pulsante *Errori*, che porta qui.
+
+### Il collaterale bloccato
+
+![Il collaterale, con una garanzia rimasta bloccata senza prestiti aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/prestiti/03.png)
+
+Una riga per ogni moneta data a garanzia su un exchange o wallet: quanta ne è stata messa, quanta è tornata, quanta ne hanno
+preso le liquidazioni e quanta è ancora bloccata. Sotto ci sono i suoi movimenti.
+
+*Nessun prestito aperto* vuol dire che una parte è ancora bloccata, ma su quel wallet non ci sono più prestiti da
+restituire. Se la garanzia è tornata indietro, il suo deposito è ancora da classificare come *Sblocco collaterale* o non è
+stato importato.
+
+Il collaterale di AAVE non è qui, perché resta nel wallet sotto forma di aToken.
 
 ### Perché una restituzione ha una plusvalenza
 
@@ -4666,8 +5419,8 @@ di 2.625 € (1.050 € l'uno). Il 1° febbraio se ne restituisce 1.
 
 1. Il registro chiude il prestito del 1° gennaio: corrispettivo 1.000 €.
 2. Il LiFo scarica il lotto più recente, quello del 2 gennaio: costo di carico 1.050 €.
-3. Plusvalenza: 1.000 − 1.050 = −50 €. Nel dettaglio il lotto compare come *fondi del prestito del 2 gennaio, non fra
-   quelli che la riga chiude*.
+3. Plusvalenza: 1.000 − 1.050 = −50 €. Nella sezione *Prestiti* si vede accanto al
+   corrispettivo: il lotto scaricato dal LiFo è quello del prestito del 2 gennaio.
 
 Se di quella moneta non ci sono altri movimenti e alla fine tutti i prestiti sono chiusi, le differenze delle singole righe
 si annullano: il costo totale scaricato è la somma dei valori dei prestiti, come il corrispettivo totale. Con un solo
@@ -4797,7 +5550,7 @@ Il programma lascia i movimenti come sono, da classificare a mano, in questi cas
 - **AAVE versione 2** (token come `aUSDC` «Aave interest bearing USDC»): lì gli interessi non compaiono nei movimenti.
   Si classificano da soli solo i token di debito, come *MINT* e *BURN TOKEN DI DEBITO*.
 - **Altre piattaforme**, centralizzate o DeFi, comprese quelle simili ad AAVE con token di debito dal nome proprio.
-- **Anni con una dichiarazione definitiva**: le transazioni con la data in quegli anni non si toccano. Oggi questo si
+- **Anni con una dichiarazione presentata**: le transazioni con la data in quegli anni non si toccano. Oggi questo si
   vede solo nel log del programma.
 - **Transazioni con un movimento già classificato a mano**: il programma non sovrascrive una scelta dell'utente.
 - **Forme non riconosciute**, per esempio una transazione che fa più operazioni insieme.
@@ -4856,13 +5609,13 @@ Sotto, l'anteprima dice interessi pagati, capitale chiuso con il suo valore, par
 
 Con più movimenti classificati insieme la finestra si apre per ognuno, in ordine di data, e la casella *Usa le proposte
 per le altre righe* applica la proposta alle successive senza chiedere. Se il movimento è in un anno con una
-dichiarazione definitiva, la finestra lo dice.
+dichiarazione presentata, la finestra lo dice.
 
 **L'ordine.** Il registro si ricava dalle date dei movimenti, non dall'ordine in cui si classificano: un prestito
 classificato dopo la sua restituzione chiude comunque la restituzione, se questa segue le regole. Una scelta fatta nella
 finestra invece resta: se una restituzione in BTC chiude un debito in USDC e dopo si classifica un prestito in BTC
 precedente, la restituzione continua a chiudere il debito in USDC, il prestito in BTC resta aperto e la sezione
-*Prestiti* lo segnala fra gli avvisi. L'ordine conta solo per i collaterali: prima le messe a collaterale, poi gli
+*Prestiti* lo mostra fra quelle *Da controllare*. L'ordine conta solo per i collaterali: prima le messe a collaterale, poi gli
 sblocchi. Per più liquidazioni o restituzioni selezionate insieme la proposta tiene conto di quelle precedenti.
 
 ## Esempi di classificazione a mano
@@ -4945,7 +5698,7 @@ plusvalenza di 1.100 − 960 = 140 €, e la liquidazione comparirebbe negli *Er
 4. 3 settembre, withdraw di 2,004 aWETH contro 2,004 WETH. Con la versione 2 gli interessi dell'aToken non compaiono nei
    movimenti: il programma conosce 2 aWETH e il withdraw ne fa uscire 2,004, quindi l'aWETH va in giacenza negativa di
    0,004.
-5. Per sistemare la giacenza si usa *Sistema Qta Residua* nella scheda *Giacenze a data* (vedi
+5. Per sistemare la giacenza si usa *Correggi la giacenza* nella scheda *Giacenze a data* (vedi
    [Correggere una giacenza](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#rettifica)): si sceglie il wallet, il token aWETH, il movimento di
    supply del 1 marzo, e si scrive come giacenza finale 2,004. Il programma propone un deposito di 0,004 aWETH, da
    classificare come *Provento*. Se il movimento creato non ha un valore in euro, lo si indica a mano come per ogni
@@ -4971,7 +5724,7 @@ plusvalenza, quindi non cambia le plusvalenze.
 
 Con AAVE versione 3 il repay con aToken si classifica da solo e trova anche i prestiti classificati a mano (esempio H).
 Questo esempio serve quando la classificazione automatica non parte, per esempio su una piattaforma che il programma non
-conosce o in un anno con una dichiarazione definitiva.
+conosce o in un anno con una dichiarazione presentata.
 
 La restituzione a mano chiude i prestiti **nella moneta che esce**. Se si rimborsa un prestito in USDC con 290 aArbUSDCn,
 la moneta che esce è aArbUSDCn e non c'è un prestito in aArbUSDCn. Classificando il prelievo come *Restituzione*
@@ -5013,7 +5766,7 @@ Con rimborsi a più riprese si indica ogni volta la parte di debito vecchio che 
 ### Esempio H: prestito a mano e chiusure automatiche
 
 Chi ha classificato a mano i fondi di un borrow AAVE versione 3 prima che esistesse la classificazione automatica (o li
-ha in un anno con una dichiarazione definitiva) ha un prestito nel registro **per moneta**. Le chiusure classificate da
+ha in un anno con una dichiarazione presentata) ha un prestito nel registro **per moneta**. Le chiusure classificate da
 sole lo trovano lo stesso, perché nella transazione del borrow c'è il conio del token di debito e il programma collega
 il token di debito alla pila della moneta (vedi [Il registro dei prestiti aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#registro)).
 
@@ -5051,7 +5804,7 @@ valore di mercato e compaiono negli *Errori*. Le due strade per sistemare:
 
 - **tutto automatico**: si annulla la classificazione a mano dei fondi (vedi [Annullare e rifare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/prestiti.html#annullare)) e si
   preme *Assegnazione Automatica*. Il borrow si classifica da solo, se la sua transazione ha il conio. Non vale per gli
-  anni con una dichiarazione definitiva, che il programma non tocca.
+  anni con una dichiarazione presentata, che il programma non tocca.
 - **chiusura a mano**: si annulla la classificazione automatica della chiusura e la si classifica a mano con il debito
   estinto, per esempio `700 USDC`: *Restituzione* per un repay, *Liquidazione* per una
   liquidazione (esempi F e G).
@@ -5079,7 +5832,7 @@ Le modifiche vanno salvate dalla scheda *Transazioni Crypto*, come ogni altra.
   altre cripto, il debito non riduce le giacenze.
 - **Il corrispettivo a valore di prestito vale per restituzioni e liquidazioni.** Una vendita dei fondi presi in prestito
   è una vendita come le altre.
-- **Gli interessi degli aToken di AAVE versione 2** non compaiono nei movimenti: si recuperano con *Sistema Qta Residua*
+- **Gli interessi degli aToken di AAVE versione 2** non compaiono nei movimenti: si recuperano con *Correggi la giacenza*
   (esempio D).
 - **Gli interessi degli aToken di AAVE versione 3** seguono la casella *Interessi* delle *Opzioni Rewards*, spuntata di
   default: un provento, oppure costo zero. Per gli anni fino al 2022 conta anche l'opzione sulle rendite passive ante
@@ -5339,23 +6092,20 @@ Per importare i dati nel programma procedere come segue.
   errori, che è possibile copiare per segnalarli via mail o sul canale Telegram.
 
 > Ogni file importato viene **conservato dal programma in forma compressa** e resta collegato ai
-> movimenti che ne derivano: l'elenco si trova in *Analisi Crypto – Gestione Documentale* (oppure in
-> *Opzioni – Export – Documenti di origine*), da cui i file possono essere riaperti, esportati o
-> eliminati quando non sono più collegati ad alcun movimento.
+> movimenti che ne derivano: l'elenco si trova in *Analisi Crypto – Gestione Documentale*, da cui i file
+> si possono riaprire, esportare o eliminare. Che cosa mostra la scheda, che differenza c'è fra i
+> movimenti che nascono da un file e quelli solo collegati, e che cosa succede eliminandone uno è
+> spiegato in [Gestione documentale](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html).
 >
-> La tabella ha due colonne di movimenti. *Movimenti* conta quelli che nascono dal file. *Collegati*
-> conta quelli che il file non ha creato ma spiega o classifica, come il dettaglio Dual Investment o i
-> file Subscription e Redemption dell'Auto-Invest, che completano movimenti del file delle transazioni.
-> Eliminando un file da cui nascono dei movimenti, il programma propone di eliminare anche quelli.
-> Eliminando un file solo collegato, i movimenti restano e perdono soltanto il collegamento. Nel
-> dettaglio di un movimento il file da cui nasce compare come *Documento di origine*, gli altri come
-> *Documento collegato*.
+> Nel dettaglio di un movimento il file da cui nasce compare come *Documento di origine*, gli altri come
+> *Documento collegato*. Sono collegati, per esempio, il dettaglio Dual Investment o i file Subscription e
+> Redemption dell'Auto-Invest, che completano movimenti del file delle transazioni.
 
 ### Raccordare un estratto ai movimenti già importati
 
 Se i movimenti di un exchange sono già in archivio perché sono arrivati da un'altra strada, per esempio dall'API o da un altro file, l'estratto CSV ufficiale non va reimportato: si può **raccordare**. Il file viene conservato fra i documenti e collegato ai movimenti che il programma riconosce, così compare fra i documenti di origine della dichiarazione dell'anno.
 
-In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre una finestra in cui:
+In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre la finestra del raccordo. Quali movimenti non hanno ancora un documento lo dice il riquadro [Senza documento](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/gestione-documentale.html#senza-documento) della stessa scheda, che la apre già sull'exchange selezionato. Nella finestra:
 
 1. si sceglie la **configurazione** con cui il file è stato importato (la stessa che si userebbe per importarlo)
 2. si indica il **nome dell'exchange** usato importando, se la configurazione non lo fissa
@@ -5480,7 +6230,7 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   Ricompense Binance doppie*.
 - **I futures** (conti *USD-M Futures* e *COIN-M Futures*): profitto o perdita realizzati, funding
   (sommato per giorno), commissioni e rimborsi delle commissioni da referral diventano depositi e
-  prelievi già classificati come derivati, con il loro risultato nella colonna *PnL Derivati in Euro*
+  prelievi già classificati come derivati, con il loro risultato nella colonna *Derivati*
   della tabella dei movimenti e non fra le plusvalenze delle cripto-attività. Dalla versione 1.0.67 i
   movimenti dei conti futures stanno sul sotto-wallet **Derivati** e i giroconti fra Spot e futures
   diventano trasferimenti interni, come spiegato in [Il conto derivati](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#conto-derivati).
@@ -5498,13 +6248,16 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
   La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
   ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma ricava questo
-  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto elenca gli
-  scambi ricavati e chiede se registrarli. *Registrali* li scrive sul sotto-wallet, nello stesso
-  secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla
-  moneta data a quella ricevuta. *Più tardi*, o la chiusura della finestra, non scrive niente e la
-  domanda torna alla prossima importazione. *Lasciali così* non scrive niente e quei ritiri non
+  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto si apre
+  la finestra [Scambi delle pool interne](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html#scambi-pool), con gli scambi ricavati già spuntati.
+  *Registra* scrive quelli con la spunta sul sotto-wallet, nello stesso
+  secondo del ritiro e prima di lui: registrandoli tutti il sotto-wallet torna a zero. Gli altri restano per la prossima
+  importazione. *Più tardi*, o la chiusura della finestra, non scrive niente e la
+  domanda torna alla prossima importazione. *Non registrare* non scrive niente e quei ritiri non
   vengono più proposti all'importazione. La rilevanza fiscale dello scambio è quella di ogni altro scambio fra le due
-  monete.
+  monete. Se non è rilevante, il costo di carico passa dalla moneta data a quella ricevuta. Se è rilevante,
+  per esempio fino al 2022 con l'opzione che considera rilevanti gli scambi fra cripto, il programma calcola la
+  plusvalenza e la moneta ricevuta prende un nuovo costo di carico.
   Per esempio, con due pool che hanno una moneta in comune: nella pool DOT/BUSD si versano 100 BUSD e
   10 DOT e se ne ritirano 99 BUSD e 10,1 DOT, quindi lo scambio registrato dà 1 BUSD e riceve 0,1 DOT.
   Nella pool DOT/USDT si versano 50 USDT e 5 DOT e se ne ritirano 50,5 USDT e 4,95 DOT, quindi lo
@@ -5516,15 +6269,18 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   succede se la pool trattiene le commissioni, perché non sono uno scambio. Per quelle pool la
   differenza resta sul sotto-wallet, la parte negativa compare fra le giacenze negative e il resoconto
   dell'importazione conta i ritiri che lasciano una moneta negativa. Se uno degli scambi ha la data in un anno con una
-  dichiarazione definitiva la domanda lo dice. I compensi della pool (*Swap Farming
+  dichiarazione presentata la finestra lo dice. I compensi della pool (*Swap Farming
   Rewards*) arrivano a parte e diventano ricompense.
-  Quando una giacenza negativa è sul sotto-wallet di una pool, la scheda *Verifica Saldi Negativi*
-  lo dice sotto il dettaglio dei movimenti. Per queste giacenze *Sistema Qta Residua* aggiunge una
+  Quando una giacenza negativa è sul sotto-wallet di una pool, la scheda
+  [Verifica saldi negativi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/verifica-saldi-negativi.html) lo dice accanto al token. Per queste giacenze
+  *Correggi la giacenza* aggiunge una
   rettifica, che non corrisponde a quello che la pool ha fatto. Il pulsante *Scambi delle pool*
-  apre il ripiego guidato, che elenca in alto gli scambi che si possono ricostruire e non sono
-  registrati, anche quelli lasciati o cancellati, da spuntare e confermare. In basso elenca i ritiri
+  apre la stessa finestra, con gli scambi che si possono ricostruire e non sono
+  registrati, anche quelli rifiutati o cancellati: qui si spuntano quelli da registrare. In basso elenca i ritiri
   che il programma non sa ricostruire, con il motivo: per questi non propone niente e vanno
-  sistemati a mano, per esempio con un movimento di scambio sul sotto-wallet della pool.
+  sistemati a mano, per esempio con un movimento di scambio sul sotto-wallet della pool. Se non c'è
+  niente né da registrare né da sistemare, il token va sotto zero per un altro motivo, per esempio un
+  versamento nella pool che non è stato importato.
   Fino alla versione 1.021 della configurazione queste righe erano scartate come sconosciute, e fino
   alla versione 1.0.66 del programma lo scambio non veniva ricavato: reimportando lo stesso file
   entrano le righe che mancano, il programma propone gli scambi e i movimenti già importati non si
@@ -5850,7 +6606,7 @@ La guida di Bybit all'esportazione è
   chiusura è il profitto o la perdita prima della commissione, più la commissione. Chi ha importato uno
   di questi file con una versione precedente e lo reimporta trova profitti e perdite due volte, sommati
   per giorno e riga per riga. Dalla versione 1.0.67 i movimenti nuovi nascono già classificati come derivati, con
-  il loro risultato nella colonna *PnL Derivati in Euro* della tabella dei movimenti, separato dalle
+  il loro risultato nella colonna *Derivati* della tabella dei movimenti, separato dalle
   plusvalenze delle cripto-attività, e va nel quadro T/RT. Ogni apertura e chiusura diventa anche il token
   del contratto (`DERIV.BTC-USDT-BYBIT.LONG`, sul sotto-wallet *Derivati*), come per OKX: il risultato di una
   chiusura è calcolato in LIFO quando i prezzi del file ricostruiscono il profitto di Bybit, altrimenti resta
@@ -6275,7 +7031,7 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
   di ogni rimborso cambia, e un rimborso che non tocca più nessun prestito torna un prelievo. Così
   l'ordine in cui si importano i file non cambia il risultato. Reimportare un file classifica anche i
   movimenti che erano già in archivio.
-- Non si toccano i movimenti classificati a mano, quelli degli anni con una dichiarazione definitiva e
+- Non si toccano i movimenti classificati a mano, quelli degli anni con una dichiarazione presentata e
   le restituzioni corrette nella finestra di chiusura. Una restituzione si scrive solo se i fondi del
   prestito sono classificati come prestito. Se si annulla una classificazione automatica, la successiva
   importazione Nexo la rifà.
@@ -6418,12 +7174,14 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html
 
 - [A cosa serve](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#a-cosa-serve)
 - [Dove si trova](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#dove-si-trova)
-- [Calcolare i rapporti di un anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#calcolare)
-- [La tabella dei rapporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#tabella)
+- [Calcolare i rapporti di una DSU](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#calcolare)
+- [L'elenco dei rapporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#tabella)
+- [Che cosa manca a un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#che-cosa-manca)
 - [Come nascono i rapporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#rapporti)
 - [La carta prepagata Crypto.com](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#carta-prepagata)
-- [Il dettaglio di un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#dettaglio)
+- [Le monete e i dati di un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#dettaglio)
 - [Scrivere i dati di un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#modifica)
+- [Scrivere un prezzo al 31/12](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzo-fine-anno)
 - [La giacenza media giornaliera dei rapporti 99](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#media)
 - [I prezzi mancanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzi-mancanti)
 - [Il prospetto DSU](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prospetto)
@@ -6458,57 +7216,96 @@ calcolo dei quadri RT e W/RW, con un'eccezione voluta: i prezzi scritti dalla fi
 ## Dove si trova
 
 Nella scheda **Dichiarazioni – ISEE**, fra *Plusvalenze (T/RT)* e *Archivio dichiarazioni*. Finché la funzione è in prova
-la voce si chiama *ISEE (bozza)*. Il pulsante **Guida** in alto
-a destra apre questo manuale.
+la voce si chiama *ISEE (bozza)*. Il pulsante **Guida** in alto a destra apre questo manuale.
 
-![Il tab ISEE con i rapporti del 2024 e il dettaglio del Ledger](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/01.png)
+![La scheda ISEE con i rapporti della DSU 2026 e il Ledger selezionato](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/01.png)
 
-Il tab ha tre zone:
+La scheda è divisa così:
 
-- in alto la scelta dell'anno e i pulsanti *Calcola*, *Media giornaliera*, *Stampa prospetto PDF* e *Crea Excel con i
-  dettagli*,
-- al centro la **tabella dei rapporti**, con i totali dell'anno sotto, a destra,
-- in basso il **dettaglio** del rapporto selezionato, diviso nelle schede *Rapporto*, *Monete* e *Avvisi*, e i pulsanti
-  *Prezzi mancanti*, *Modifica dati* e *Dati senza rapporto*.
+- **in alto** i pulsanti delle DSU, la data del patrimonio, i totali e *Prepara il prospetto*,
+- **a sinistra** l'elenco dei rapporti, ognuno con il suo stato, e sotto le monete di quello selezionato,
+- **a destra** il rapporto selezionato: che cosa manca, i suoi dati, quello che c'è da sapere e i file del
+  [prospetto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prospetto).
 
-## Calcolare i rapporti di un anno
+## Calcolare i rapporti di una DSU
 
-1. Nella tendina **Patrimonio al** scegli l'anno. Ogni voce dice anche in quale DSU si usa, per esempio
-   *31/12/2024 (DSU 2026)*.
+1. Scegli la **DSU** con i pulsanti in alto. Accanto c'è la data del patrimonio che usa: per la DSU 2026 è il 31/12/2024.
 2. Premi **Calcola**. Il programma scarica i prezzi di fine anno che mancano, poi calcola i rapporti. La prima volta può
    richiedere qualche minuto, le volte dopo pochi secondi.
 
-Il calcolo non parte da solo aprendo il tab, perché può scaricare prezzi. Se lo interrompi, la tabella mostra ancora il
-risultato precedente: un risultato a metà prezzi sembrerebbe solo incompleto.
+Il calcolo non parte da solo, né aprendo la scheda né cambiando DSU, perché può scaricare prezzi. Finché il programma è aperto
+ogni DSU tiene il suo ultimo calcolo, e sotto il titolo c'è scritto quando è stato fatto. Se lo interrompi resta il risultato
+precedente: un risultato a metà prezzi sembrerebbe solo incompleto.
 
-Sotto la tabella, a destra, compaiono i totali dell'anno: il numero di rapporti e la somma dei valori al 31/12 dei
-rapporti 01 e dei rapporti 99. Nell'esempio: *3 rapporti, valore al 31/12: 01 = 0 EUR, 99 = 25.991 EUR (incompleto)*.
+In alto a destra compaiono i **totali**, in euro arrotondati come nel modulo:
 
-## La tabella dei rapporti
+- **Conti correnti (01), saldo** e la loro **Giacenza media**, solo se c'è almeno un rapporto 01,
+- **Altri strumenti (99)**, in arancione e con la scritta *incompleto* se a una moneta manca il prezzo. Nell'esempio 25.991 euro.
+
+Conti correnti e altri strumenti non si sommano, perché nella DSU stanno in due sezioni diverse.
+
+## L'elenco dei rapporti
 
 | Colonna | Che cosa mostra |
 |---|---|
-| **Gruppo** | il gruppo wallet del rapporto, con il suo alias. Per la carta prepagata il nome della carta |
-| **Tipo rapporto** | *01 Conto corrente* oppure *99 Altri strumenti* |
-| **Codice operatore** | il codice dell'intermediario: *E* seguita dall'identificativo fiscale per un intermediario estero, il codice fiscale per uno italiano, *END* quando non c'è un intermediario o il dato manca |
-| **Identificativo** | l'alias del gruppo seguito da quello scritto con *Modifica dati* (l'IBAN, il numero di conto o l'ID utente), per esempio *Binance - 0123456*, così si capisce di quale operatore si parla. Se non è stato scritto compare il solo nome del gruppo, con un avviso |
-| **Data inizio** | solo se il rapporto è iniziato nell'anno, vedi [le date](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#date) |
-| **Data fine** | solo se il rapporto è finito nell'anno |
-| **Valore al 31/12 (EUR)** | il valore a fine anno, arrotondato all'euro. *(incompleto)* se almeno una moneta non ha prezzo |
-| **Giacenza media (EUR)** | sul 01 la giacenza media annua. Sul 99 la media giornaliera, solo dopo *Media giornaliera* |
-| **Avvisi** | quanti avvisi ha il rapporto: il testo è nella scheda *Avvisi* del dettaglio |
+| **Rapporto** | il gruppo wallet, con il suo alias. Per la carta prepagata il nome della carta |
+| **Tipo** | *01 Conto corrente* oppure *99 Altri strumenti* |
+| **Identificativo** | quello che hai scritto: l'IBAN, il numero di conto o l'ID utente. Nel prospetto ha davanti il nome del gruppo, per esempio *Binance - 0123456*, così si capisce di quale operatore si parla. Vuoto se manca, il nome del gruppo per un [wallet in autocustodia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#autocustodia) |
+| **Operatore** | il codice dell'intermediario: *E* seguita dall'identificativo fiscale per un intermediario estero, il codice fiscale per uno italiano, *END* quando non c'è un intermediario o il dato manca |
+| **Inizio** | solo se il rapporto è iniziato nell'anno, vedi [le date](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#date) |
+| **Fine** | solo se il rapporto è finito nell'anno |
+| **Valore 31/12** | il valore a fine anno, arrotondato all'euro |
+| **Giacenza media** | sul 01 la giacenza media annua. Sul 99 la media giornaliera, solo dopo averla [calcolata](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#media) |
+| **Stato** | *A posto*, *Da completare* o *Incompleto*, vedi [che cosa manca](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#che-cosa-manca) |
+
+*Inizio* e *Fine* si vedono solo se almeno un rapporto ha una data. Su una finestra stretta restano nell'elenco le colonne
+principali, e gli altri dati si leggono a destra.
 
 Gli importi sono arrotondati all'euro: 299,49 diventa 299 e 299,50 diventa 300.
 
 **Il valore al 31/12** di un rapporto 99 è la somma di due parti:
 
 - le **cripto-attività** del gruppo, valutate come nella fotografia di fine anno del quadro W/RW: stessa quantità, stessa
-  data e ora (le 00:00 del 1° gennaio), stessi prezzi. Un token segnato SCAM non conta, come nel quadro W/RW, e un
-  avviso lo dice,
+  data e ora (le 00:00 del 1° gennaio), stessi prezzi. Un token segnato SCAM non conta, come nel quadro W/RW, e il riquadro
+  *Da sapere* lo dice,
 - la **liquidità** in valuta del gruppo, se il gruppo non ha un conto corrente (vedi sotto).
 
-Un prezzo mancante non vale zero: il valore resta senza quella moneta e porta la scritta *(incompleto)*. Una giacenza
-negativa a fine anno, che di solito vuol dire un movimento mancante, conta zero e porta un avviso.
+Un prezzo mancante non vale zero: il valore resta senza quella moneta e il rapporto è *Incompleto*. Una giacenza
+negativa a fine anno, che di solito vuol dire un movimento mancante, conta zero e viene segnalata.
+
+## Che cosa manca a un rapporto
+
+Sopra l'elenco c'è scritto quanti rapporti sono a posto. Il pulsante **Solo da completare** nasconde gli altri.
+
+- **A posto**: nel prospetto il rapporto ha tutti i suoi dati.
+- **Da completare**: il valore c'è, ma manca un dato o c'è qualcosa da controllare.
+- **Incompleto**: almeno una moneta non ha un prezzo al 31/12, e il valore non la comprende.
+
+A destra, sotto il nome del rapporto, un riquadro arancione dice che cosa manca e che effetto ha. Il pulsante blu sotto serve a
+sistemarlo:
+
+| Che cosa manca | Effetto | Come si sistema |
+|---|---|---|
+| **Una moneta non ha un prezzo al 31/12** | il valore del rapporto è incompleto | *Scrivi il prezzo al 31/12*, vedi [sotto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzo-fine-anno) |
+| **Manca il codice dell'operatore** | nel prospetto compare *END* | *Completa i dati del rapporto*, o il periodo FIAT del gruppo |
+| **Manca l'identificativo del rapporto** | nel prospetto compare il nome del gruppo o della carta | *Completa i dati del rapporto* |
+| **Codice dell'operatore troppo lungo** | non sta nei 15 caratteri dopo la *E* | *Completa i dati del rapporto* |
+| **Manca un movimento** | una giacenza o un saldo in valuta negativi contano zero | i movimenti si correggono in *Transazioni Crypto* |
+| **Valuta senza cambio** | il saldo in quella valuta non è contato | il cambio non c'è a quella data |
+| **Saldo della carta da controllare** | il saldo ricostruito può non essere quello vero | *Completa i dati del rapporto*, vedi [la carta](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#carta-prepagata) |
+| **Il rapporto è chiuso ma ha un saldo** | il valore resta su questo rapporto | la data di chiusura o i movimenti |
+| **Giorni senza prezzo** | la giacenza media li lascia fuori | *Scrivi i prezzi che mancano*, vedi [i prezzi mancanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzi-mancanti) |
+
+### I wallet in autocustodia
+
+Un wallet in autocustodia, come un Ledger, non ha un intermediario: il codice operatore è *END* e come identificativo compare il
+nome del gruppo. Non sono dati mancanti, quindi il rapporto è *A posto*.
+
+Il programma considera così un gruppo che non ha un periodo FIAT, non contiene uno degli exchange che conosce e non ha un codice
+operatore scritto a mano. Un exchange che il programma non conosce, messo in un gruppo senza periodo FIAT, risulta quindi *A
+posto* anche lui: i suoi dati si scrivono con *Modifica i dati del rapporto*. Il riquadro *Da sapere* lo ricorda.
+
+Nel prospetto PDF e nell'Excel gli avvisi di questi rapporti restano, come nei prospetti già archiviati.
 
 ## Come nascono i rapporti
 
@@ -6519,7 +7316,7 @@ senza saldo al 31/12 non compare.
 **L'operatore viene dai periodi FIAT del gruppo.** Lo Stato estero e l'identificativo fiscale scritti sui periodi FIAT
 del gruppo (*Opzioni*, gruppi wallet, periodi di detenzione) danno il codice operatore. Per gli exchange preconfigurati
 il programma ha già i dati: Coinbase ha *E675475* (Coinbase Europe Ltd, Irlanda) fino al 19/06/2025 e *ELU36476644*
-(Coinbase Luxembourg S.A.) dal 20/06/2025. Un gruppo senza periodi FIAT, come un wallet in autocustodia, ha *END*.
+(Coinbase Luxembourg S.A.) dal 20/06/2025. Un gruppo senza periodi FIAT, come un [wallet in autocustodia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#autocustodia), ha *END*.
 
 **Quando l'operatore cambia, il rapporto si divide.** Due periodi FIAT con operatori diversi che si toccano danno due
 rapporti: il primo finisce il giorno prima del cambio, il secondo comincia il giorno del cambio. Nel 2025 il gruppo
@@ -6545,13 +7342,13 @@ rapporto divisa per 365. Un esempio: 300 euro dal 01/02/2024 al 31/12/2024 sono 
 
 La data di inizio è, nell'ordine:
 
-1. la data di apertura scritta con *Modifica dati*,
+1. la data di apertura scritta a mano,
 2. il giorno del cambio di operatore,
 3. il primo movimento del gruppo.
 
-La data di fine è la data di chiusura scritta con *Modifica dati*, oppure il giorno prima di un cambio di operatore.
+La data di fine è la data di chiusura scritta a mano, oppure il giorno prima di un cambio di operatore.
 Le due date compaiono solo se cadono nell'anno. La data di fine **non** si ricava dai movimenti: un conto a saldo zero
-di solito resta aperto. Se il saldo del gruppo è a zero dal giorno di un movimento dell'anno, un avviso lo segnala.
+di solito resta aperto. Se il saldo del gruppo è a zero dal giorno di un movimento dell'anno, il riquadro *Da sapere* lo dice.
 
 ## La carta prepagata Crypto.com
 
@@ -6562,7 +7359,7 @@ Le istruzioni della DSU (paragrafi 4.1 e 4.2 del Quadro FC2) dicono come si indi
 - una carta prepagata **senza IBAN** va indicata con il codice **99**, con il valore al 31/12.
 
 La carta Crypto.com si ricarica dal Fiat Wallet: l'IBAN in euro è quello del Fiat Wallet, la carta non ne ha uno suo.
-Per questo il tab le dà un rapporto **99 a parte**, che compare in tabella con il nome *Carta Crypto.com*, subito dopo i
+Per questo il tab le dà un rapporto **99 a parte**, che compare nell'elenco con il nome *Carta Crypto.com*, subito dopo i
 rapporti del gruppo di Crypto.com. Il Fiat Wallet resta dov'era, nella liquidità del suo gruppo: una ricarica della carta
 esce dal Fiat Wallet ed entra nella carta, quindi lo stesso denaro non conta due volte.
 
@@ -6572,58 +7369,43 @@ rimborsi in più, spese, prelievi e commissioni in meno, fino alla fine del 31/1
 200 − 50 − 180 + 100 = 70 euro.
 
 Il file della carta può avere dei buchi, per esempio i mesi di una carta vecchia mai scaricati. Allora il saldo
-ricostruito non è quello vero, e un avviso lo dice quando a fine giornata il saldo scende sotto zero. Dentro la
+ricostruito non è quello vero, e la scheda lo dice quando a fine giornata il saldo scende sotto zero. Dentro la
 giornata no: un pagamento registrato pochi minuti prima della ricarica non è un buco. Per questo, con **Modifica
-dati**, sulla carta si può scrivere anche il **saldo al 31/12** dell'anno calcolato, letto dall'estratto della carta:
+i dati del rapporto**, sulla carta si può scrivere anche il **saldo al 31/12** dell'anno calcolato, letto dall'estratto della carta:
 
 - vale **solo per quell'anno**, gli altri campi valgono per tutti,
-- se c'è, è il valore del rapporto. In tabella il valore porta la scritta *(a mano)*, e un avviso dice quanto risulterebbe
-  dalle righe se è diverso,
+- se c'è, è il valore del rapporto. Sopra il saldo c'è la scritta *scritto a mano*, e il riquadro *Da sapere* dice quanto
+  risulterebbe dalle righe,
 - vuoto, il valore torna quello ricostruito dalle righe.
 
 Il codice operatore e l'identificativo della carta non arrivano dai periodi FIAT, perché l'emittente della carta può non
-essere la società dell'app. Finché non li scrivi con *Modifica dati* il codice è *END* e l'identificativo è il nome della
-carta, ciascuno con un avviso. La data di inizio è la prima riga della carta, se cade nell'anno. La data di fine è solo
+essere la società dell'app. Finché non li scrivi il codice è *END*, l'identificativo è il nome della
+carta, e il rapporto è *Da completare*. La data di inizio è la prima riga della carta, se cade nell'anno. La data di fine è solo
 quella di chiusura scritta a mano.
 
-La giacenza media della carta, informativa come per gli altri rapporti 99, si calcola con il pulsante *Media giornaliera*:
+La giacenza media della carta, informativa come per gli altri rapporti 99, si calcola con il pulsante *Calcola la giacenza media*:
 è in euro, quindi non servono prezzi.
 
 Le altre carte (Binance, OKX, ether.fi, MiniPay e simili) spendono il saldo del loro gruppo wallet, che è già nel rapporto
 99 del gruppo: non hanno un rapporto a parte.
 
-## Il dettaglio di un rapporto
+## Le monete e i dati di un rapporto
 
-Selezionando una riga, il dettaglio in basso mostra il rapporto in tre schede. I titoli di *Monete* e *Avvisi* dicono
-quante righe hanno, per esempio *Monete (2)* e *Avvisi (2)*.
+Sotto l'elenco ci sono le **monete al 31/12** del rapporto selezionato: moneta, quantità e valore in euro, oppure *n.d.* se manca
+il prezzo. L'ultima colonna segnala *Senza prezzo* e *Manca un movimento*. Dopo le monete c'è la liquidità in valuta, se sta in
+quel rapporto. Accanto al nome si legge il totale con i centesimi. Per un rapporto 01 c'è una riga sola, il saldo del conto. Per
+uno chiuso prima del 31/12 la tabella è vuota, perché il valore sta sul rapporto successivo.
 
-La scheda **Rapporto**:
+Nell'esempio il Ledger ha 0,1 BTC per 8.874,78 euro e 50.000 *ZZDEMO* senza prezzo, quindi il valore è incompleto.
 
-- il **gruppo wallet**, con alias e nome interno,
-- il **codice operatore dal periodo FIAT**, con lo Stato estero,
-- i **giorni del rapporto nell'anno**,
-- per il 99 che arriva al 31/12, il **numero di monete**, il cui dettaglio è nella scheda *Monete*,
-- la **liquidità in valuta**, se il gruppo ne ha, e il **valore al 31/12**,
-- la **giacenza media giornaliera**, oppure *non calcolata*,
-- i **dati scritti a mano** per quel rapporto.
-
-La scheda **Monete** ha una riga per moneta al 31/12: moneta, quantità, valore in euro, oppure *n.d.* se manca il prezzo,
-e una nota. Dopo le monete vengono la liquidità in valuta, se il gruppo ne ha, e il **totale**, che è il valore al 31/12
-del rapporto. Per un rapporto 01, o per un 99 cessato prima del 31/12, una sola riga dice perché non ci sono monete.
-
-![La scheda Monete del Ledger: 0,1 BTC e 50.000 ZZDEMO senza prezzo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/10.png)
-
-La scheda **Avvisi** ha un avviso per riga:
-
-![La scheda Avvisi del Ledger](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/11.png)
-
-Nell'esempio il Ledger ha 0,1 BTC per 8.874,78 euro e 50.000 *ZZDEMO* senza prezzo, quindi il valore è incompleto. Gli
-avvisi dicono che il gruppo non ha un periodo FIAT (operatore *END*) e che l'identificativo del rapporto non è stato
-scritto.
+A destra, dopo i dati del rapporto, il riquadro **Da sapere** dice quello che non chiede niente: da dove viene il valore, lo Stato
+estero dell'intermediario, i giorni contati quando il rapporto non copre tutto l'anno, i token SCAM non contati e i dati scritti a
+mano.
 
 ## Scrivere i dati di un rapporto
 
-Il pulsante **Modifica dati**, o il doppio clic su una riga, apre questa finestra:
+Il pulsante **Modifica i dati del rapporto**, che si chiama *Completa i dati del rapporto* se manca qualcosa, apre questa finestra.
+Si apre anche con un doppio clic sulla riga:
 
 ![La finestra dei dati di un rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/02.png)
 
@@ -6654,21 +7436,31 @@ Il pulsante **Torna ai valori calcolati** svuota tutti i campi, così tornano i 
 periodo FIAT.
 La modifica si salva premendo OK.
 
-I dati valgono per **tutti gli anni**: si scrivono una volta, e il calcolo dell'anno dopo li ritrova. Dopo OK il tab
-ricalcola. Nell'esempio l'identificativo *CB-482913*, scritto sul rapporto Coinbase del 2024, compare in tabella e nel
-dettaglio preceduto dall'alias del gruppo (*Coinbase - CB-482913*):
+I dati valgono per **tutti gli anni**: si scrivono una volta, e il calcolo dell'anno dopo li ritrova. Dopo OK la scheda
+ricalcola la DSU scelta, e le altre si ricalcolano con *Calcola*. Nell'esempio, scritto l'identificativo *CB-482913*, il
+rapporto Coinbase è a posto. Nel prospetto l'identificativo ha davanti il nome del gruppo (*Coinbase - CB-482913*):
 
 ![Il rapporto Coinbase con l'identificativo scritto a mano](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/03.png)
 
 Nel 2025 lo stesso identificativo resta sul rapporto con l'operatore irlandese, che è lo stesso rapporto del 2024. Il
-nuovo rapporto lussemburghese ha i suoi dati, da scrivere a parte se servono.
+nuovo rapporto lussemburghese ha i suoi dati, da scrivere a parte.
+
+## Scrivere un prezzo al 31/12
+
+Quando a un rapporto manca il prezzo di una moneta, il pulsante **Scrivi il prezzo al 31/12** lo chiede subito, in euro per una
+unità. Lo zero è un prezzo come gli altri, per esempio per un token di spam. Se le monete senza prezzo sono più di una si apre un
+elenco: ne selezioni una o più, poi premi **Scrivi il prezzo** o **Vale zero**.
+
+Dopo, la scheda ricalcola e il rapporto non è più incompleto. È un **prezzo personalizzato** alle 00:00 del 1° gennaio, lo stesso
+istante della fine dell'anno: lo usano anche il quadro W/RW e *Giacenze a data*, vedi la nota in fondo ai
+[prezzi mancanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzi-mancanti).
 
 ## La giacenza media giornaliera dei rapporti 99
 
 Per un rapporto 99 la DSU chiede il valore al 31/12. La FAQ n. 13 del Ministero del Lavoro del 13/09/2024 indica per le
 cripto-attività presso un prestatore di servizi il codice 99 con il solo controvalore in euro. La giacenza media
 giornaliera di un rapporto 99 è quindi un dato **informativo**: il tab la calcola solo se la chiedi, con il pulsante
-**Media giornaliera**.
+**Calcola la giacenza media**. Una volta calcolata, il pulsante sparisce e ogni nuovo *Calcola* la tiene aggiornata.
 
 **Come si calcola.** Per ogni giorno del rapporto si prende la quantità di ogni moneta a fine giornata e la si valuta
 al prezzo di fine giornata. La somma dei valori di tutti i giorni si divide per **365**, anche negli anni bisestili, come
@@ -6704,19 +7496,18 @@ pochi secondi. Durante lo scaricamento una finestra mostra l'avanzamento:
 ![Lo scaricamento dei prezzi giornalieri](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/06.png)
 
 Lo scaricamento si può **interrompere** in qualsiasi momento con *Interrompi Elaborazione*. I prezzi già arrivati
-restano: premendo di nuovo *Media giornaliera* la stima riparte da quello che manca. Interrotta, la media non compare
-e la tabella resta com'era. Nella prima fase, quella dei token per indirizzo di contratto, la barra resta ferma: si
+restano: premendo di nuovo *Calcola la giacenza media* la stima riparte da quello che manca. Interrotta, la media non compare
+e il resto rimane com'era. Nella prima fase, quella dei token per indirizzo di contratto, la barra resta ferma: si
 muove nella fase delle quotazioni degli exchange.
 
 Alla fine la colonna *Giacenza media* si riempie per tutti i rapporti 99. Un giorno con giacenza e senza prezzo non vale
-zero: la media lo esclude e porta la scritta *(incompleta)*, e la scheda *Rapporto* del dettaglio dice quanti giorni
-mancano.
+zero: la media lo esclude, e il riquadro arancione a destra dice quanti giorni mancano.
 
 ![La giacenza media giornaliera del 2024, con la media del Ledger incompleta](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/07.png)
 
 ## I prezzi mancanti
 
-Dopo la media, il pulsante **Prezzi mancanti (N)** si attiva se restano giorni senza prezzo. N è il numero di
+Dopo la media, sopra l'elenco compare il pulsante **Prezzi mancanti (N)** se restano giorni senza prezzo. N è il numero di
 giorni-moneta da sistemare. La finestra raggruppa i giorni in **tratti** di giorni consecutivi della stessa moneta:
 
 ![La finestra dei prezzi mancanti con il tratto del token ZZDEMO](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/08.png)
@@ -6736,7 +7527,7 @@ Le azioni:
 Il prezzo si scrive con la virgola o con il punto: *0,05*, *0.05* e *1.234,56* sono tutti accettati.
 
 Alla chiusura della finestra il tab ricalcola il valore al 31/12 e la media, senza scaricare nulla. Nell'esempio, dopo
-*Vale zero* su *ZZDEMO*, il valore del Ledger al 31/12 e la sua media non sono più incompleti:
+*Vale zero* su *ZZDEMO*, il Ledger è a posto e il pulsante dei prezzi mancanti non c'è più:
 
 ![Dopo Vale zero il valore e la media del Ledger sono completi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/09.png)
 
@@ -6749,9 +7540,13 @@ Alla chiusura della finestra il tab ricalcola il valore al 31/12 e la media, sen
 
 ## Il prospetto DSU
 
-I pulsanti **Stampa prospetto PDF** e **Crea Excel con i dettagli** generano insieme un prospetto PDF e un Excel per
-l'anno scelto nella tendina, e li archiviano in *Dichiarazioni – Archivio dichiarazioni*, come i quadri W/RW e T/RT.
-Alla fine il primo apre il PDF, il secondo l'Excel.
+Il pulsante **Prepara il prospetto** genera insieme un prospetto PDF e un Excel per la DSU scelta, e li archivia in
+*Dichiarazioni – Archivio dichiarazioni*, come i quadri W/RW e T/RT. I due file si aprono poi dal riquadro *Prospetto DSU* a
+destra, che dice quando sono stati preparati e se il prospetto è quello presentato:
+
+![Il riquadro del prospetto con i due file](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/11.png)
+
+*Vai all'archivio* porta alla dichiarazione archiviata.
 
 Prima di scrivere i file il tab **ricalcola** l'anno, con la media giornaliera se l'ultimo calcolo di quell'anno
 l'aveva: i file nascono dai movimenti, dai prezzi e dai dati dei rapporti del momento. Se il ricalcolo viene interrotto
@@ -6764,7 +7559,7 @@ tabelle con le stesse colonne del Quadro FC2, da ricopiare. Le pagine sono:
 - il **Quadro FC2**: la *Sez. I* con i rapporti 01 (saldo al 31/12, giacenza media, date) e i totali (A) e (B) dei
   rapporti del prospetto, poi la *Sez. II* con i rapporti 99 (valore al 31/12, date) e il totale. Accanto alla Sez. II
   c'è la colonna *Media giornaliera (informativa)*, che il modulo non ha: *non calcolata* se non è stata chiesta,
-- il **dettaglio dei rapporti**: per ogni rapporto i dati dell'operatore (Stato estero, ragione sociale, registro, partita IVA e licenza, con la fonte da cui sono stati ricavati, per gli exchange che il programma conosce, riconosciuti dal gruppo o dal codice operatore, o per i dati che hai scritto nel periodo FIAT del gruppo). Per gli exchange noti il programma stampa un testo scritto apposta per la DSU, separato dalle note di lavoro del periodo, che non vanno mai nel prospetto: se cambi a mano la nota del periodo, vale la tua. Per ogni rapporto ci sono poi le monete al 31/12, come nella scheda *Monete*, e gli avvisi,
+- il **dettaglio dei rapporti**: per ogni rapporto i dati dell'operatore (Stato estero, ragione sociale, registro, partita IVA e licenza, con la fonte da cui sono stati ricavati, per gli exchange che il programma conosce, riconosciuti dal gruppo o dal codice operatore, o per i dati che hai scritto nel periodo FIAT del gruppo). Per gli exchange noti il programma stampa un testo scritto apposta per la DSU, separato dalle note di lavoro del periodo, che non vanno mai nel prospetto: se cambi a mano la nota del periodo, vale la tua. Per ogni rapporto ci sono poi le monete al 31/12, con il totale, e gli avvisi,
 - le **opzioni e note**: gli input che cambiano i valori (fotografia del quadro W/RW, token E-Money, prezzi dei token
   DeFi, media giornaliera) e le note di compilazione.
 
@@ -6778,28 +7573,27 @@ in fondo al Quadro FC2 con la scritta *Attenzione* e fra gli errori della dichia
 rapporto nell'anno, avvisi), uno con le monete al 31/12 di ogni rapporto, uno con gli avvisi e, se la media è stata
 calcolata, uno con i giorni rimasti senza prezzo.
 
-**Nell'archivio** il prospetto compare con *DSU* nella colonna *Quadri* e con l'anno del **patrimonio**, non quello di
-presentazione: il prospetto della DSU 2026 sta sotto il 2024. Il dettaglio lo dice per esteso, per esempio *DSU 2026
-(patrimonio al 31/12/2024)*. Si possono aprire i file, segnare la dichiarazione presentata come definitiva, aggiungere
-una nota o un allegato e confrontare due prospetti dello stesso anno, come per i quadri. Se l'ultimo prospetto dello
+**Nell'archivio** il prospetto compare come *DSU 2026*, sotto l'anno del **patrimonio** e non quello di
+presentazione: il prospetto della DSU 2026 sta sotto il 2024, e a destra si legge *Patrimonio al 31/12/2024*. Si possono aprire i
+file, segnarlo come presentato, aggiungere una nota o un allegato e confrontare due prospetti dello stesso anno, come per i quadri. Se l'ultimo prospetto dello
 stesso anno ha gli stessi valori, il programma propone di aprire quello invece di archiviarne una copia.
 
 ![Il prospetto DSU nell'archivio delle dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/isee/13.png)
 
-**Valori diversi dalla definitiva.** Se per l'anno c'è un prospetto segnato come definitivo, dopo ogni calcolo il tab
-confronta i rapporti con quelli archiviati. Se sono cambiati, in basso a sinistra compare la scritta rossa *Valori
-diversi dalla dichiarazione definitiva DSU 2026*: il suggerimento elenca le prime differenze, per esempio un
-identificativo scritto dopo la stampa, e un clic apre l'archivio, dove *Confronta* le mostra tutte. La media giornaliera
-dei rapporti 99 si confronta solo se è stata calcolata: un semplice *Calcola* non la rende diversa da una definitiva
-stampata con la media.
+**Valori diversi da quelli presentati.** Se per l'anno c'è un prospetto segnato come presentato, dopo ogni calcolo il tab
+confronta i rapporti con quelli archiviati. Se sono cambiati, nel riquadro del prospetto compare la scritta rossa *Valori
+diversi da quelli presentati*, con il numero di voci: passandoci sopra si leggono le prime differenze, per esempio un
+identificativo scritto dopo, e nell'archivio, selezionando due prospetti, si vedono tutte. La media
+giornaliera dei rapporti 99 si confronta solo se è stata calcolata: un semplice *Calcola* non rende il prospetto diverso da uno
+presentato e stampato con la media.
 
 ## Dati senza rapporto
 
-I dati scritti con *Modifica dati* sono legati al periodo FIAT del gruppo da cui nasce il rapporto. Se quel periodo
+I dati scritti su un rapporto sono legati al periodo FIAT del gruppo da cui nasce il rapporto. Se quel periodo
 viene cancellato, o se cambia il suo numero, i dati restano nell'archivio ma il calcolo non li trova più. Il pulsante
-**Dati senza rapporto (N)** si attiva quando ce ne sono e mostra un elenco: per ogni voce il gruppo, il tipo, il periodo
+**Dati senza rapporto (N)** compare sopra l'elenco solo quando ce ne sono e li mostra in un menu: per ogni voce il gruppo, il tipo, il periodo
 e i dati. Scegliendo una voce la si elimina, dopo una conferma. Se i dati valgono per un rapporto ancora presente, vanno
-riscritti su quel rapporto con *Modifica dati*.
+riscritti su quel rapporto.
 
 ## Da dove arrivano i dati
 
@@ -6807,17 +7601,18 @@ riscritti su quel rapporto con *Modifica dati*.
 |---|---|
 | Gruppi wallet e alias | *Opzioni*, gruppi wallet, vedi [Gruppi wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#gruppi-wallet-preconfigurati-e-bollo) |
 | Stato estero, identificativo fiscale, conto corrente | i periodi FIAT del gruppo, vedi [Periodi di detenzione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#periodi-di-detenzione) e [Liquidità presso intermediari esteri](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#liquidita-presso-intermediari-esteri) |
-| Identificativo, operatore corretto, apertura, chiusura | il tab ISEE, con *Modifica dati* |
+| Identificativo, operatore corretto, apertura, chiusura | il tab ISEE, con *Modifica i dati del rapporto* |
 | Quantità e prezzi di fine anno | i movimenti e la fotografia del quadro W/RW, vedi [Valori di inizio e fine anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/opzioni-calcolo-rw.html#valori-di-inizio-e-fine-anno) |
+| Prezzo al 31/12 che manca | il tab ISEE, con [Scrivi il prezzo al 31/12](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzo-fine-anno) |
 | Prezzi di un giorno che mancano | la finestra dei [prezzi mancanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#prezzi-mancanti) o le altre schede dei prezzi personalizzati |
 | Righe della carta Crypto.com | il tab *Crypto.com*, sotto-scheda *Carta*, oppure *Carica CSV*, voce *Crypto.com - Carta CSV* |
-| Saldo al 31/12 della carta scritto a mano | il tab ISEE, con *Modifica dati* sulla riga della carta |
+| Saldo al 31/12 della carta scritto a mano | il tab ISEE, con *Modifica i dati del rapporto* sulla riga della carta |
 
 ## Domande frequenti
 
 **Perché il codice operatore è END?** Il gruppo non ha un periodo FIAT, oppure il periodo FIAT non ha l'identificativo
-fiscale. Un avviso nella scheda *Avvisi* dice quale dei due. Per un wallet in autocustodia è il caso normale. Per un exchange si
-completa il periodo FIAT, oppure si scrive il codice con *Modifica dati*.
+fiscale. Per un [wallet in autocustodia](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/isee.html#autocustodia) è il caso normale. Per un exchange si
+completa il periodo FIAT, oppure si scrive il codice con *Completa i dati del rapporto*.
 
 **Per un operatore estero il codice è sempre END?** No, *END* è l'ultima possibilità. Le istruzioni della DSU chiedono, per un
 operatore estero senza codice fiscale italiano ma con un altro codice identificativo, la lettera *E* seguita da quel codice, al
@@ -6825,10 +7620,10 @@ massimo 15 caratteri alfanumerici. *END* ("non disponibile") serve solo quando i
 extra Unione Europea. Il codice può essere la partita IVA estera, o il numero di identificazione fiscale, dell'operatore: il
 programma prende quello scritto nell'identificativo fiscale del periodo FIAT, toglie spazi e simboli e lo scrive dopo la *E*
 (per Coinbase Luxembourg *LU36476644* diventa *ELU36476644*). Un codice più lungo di 15 caratteri dopo la *E* non viene
-accorciato da solo: un avviso chiede di farlo con *Modifica dati*.
+accorciato da solo: la scheda lo segnala, e si corregge nei dati del rapporto.
 
 **Perché l'identificativo è il nome del gruppo?** Perché non ne è stato scritto uno. Il programma non conosce l'IBAN, il
-numero di conto o l'ID utente: si scrive con *Modifica dati*, una volta per tutti gli anni.
+numero di conto o l'ID utente: si scrive con *Completa i dati del rapporto*, una volta per tutti gli anni.
 
 **Il valore al 31/12 è diverso da quello del quadro W/RW.** Il valore delle cripto è quello della fotografia di fine
 anno del quadro W/RW. Nel tab ISEE c'è in più la liquidità del gruppo (nel 99, o nel 01 se c'è il conto corrente),
@@ -6849,7 +7644,7 @@ dopo il programma chiede solo quelli che mancano.
 - Il tab prepara il solo Quadro FC2 del dichiarante, per cripto-attività, liquidità presso gli exchange e carta
   prepagata Crypto.com. Gli altri
   quadri della DSU e gli altri componenti del nucleo restano fuori.
-- Il programma non conosce IBAN, numeri di conto e date di apertura dei conti: i dati che mancano compaiono come avvisi.
+- Il programma non conosce IBAN, numeri di conto e date di apertura dei conti: la scheda dice quali mancano.
 - Un rapporto è un gruppo wallet. Chi tiene più wallet personali nello stesso gruppo ha un solo rapporto. Per avere
   rapporti distinti servono gruppi distinti, nelle opzioni dei gruppi wallet.
 - La media giornaliera dei rapporti 99 dipende dai prezzi giornalieri disponibili. I token per indirizzo di contratto
@@ -6890,7 +7685,7 @@ paragrafo 2.3.2). Stanno in una categoria diversa dalle plusvalenze da cripto-at
 
 Per questo il programma tiene i derivati separati dalle cripto-attività:
 
-- ogni movimento classificato come derivato ha il suo risultato in euro in una colonna a parte, *PnL Derivati in Euro*,
+- ogni movimento classificato come derivato ha il suo risultato in euro in una colonna a parte, *Derivati*,
 - questi risultati vanno nella sezione dei redditi finanziari del **quadro T/RT**, non fra le cripto-attività,
 - il conto derivati di un exchange estero va nel **quadro W/RW** con il codice 9, non fra i righi delle cripto-attività.
 
@@ -6936,7 +7731,7 @@ Come si arriva alla classificazione:
 - i movimenti appena importati nascono **già classificati**,
 - quelli già in archivio da versioni precedenti si classificano con *Classifica come derivato* (menu dei movimenti,
   *Altre modifiche*),
-- un movimento importato con la data in un anno che ha una **dichiarazione definitiva archiviata** resta da
+- un movimento importato con la data in un anno che ha una **dichiarazione presentata** resta da
   classificare, per non cambiare i valori di quell'anno. Alla fine dell'importazione il programma chiede se
   classificarlo comunque.
 
@@ -7008,8 +7803,8 @@ Per Binance non c'è il token: il risultato è quello calcolato da Binance.
 
 | Dove | Cosa mostra |
 |---|---|
-| Tabella dei movimenti, colonna *PnL Derivati in Euro* | Il risultato di ogni movimento classificato |
-| Riquadri dei totali di *Transazioni Crypto* | Plusvalenza cripto e redditi da derivati in due riquadri separati |
+| Tabella dei movimenti, colonna *Derivati* | Il risultato di ogni movimento classificato |
+| Totali sotto la tabella di *Transazioni Crypto* | Plusvalenza cripto e redditi da derivati, separati |
 | Menu dei movimenti, *Analizza*, *Mostra il giro del movimento* | Tutti i movimenti di una posizione, dall'apertura alla chiusura, ciascuno con una riga che dice cos'è |
 | *Giacenze a data*, righe **.DERIVATI** | Le monete sul conto derivati, con il loro costo di carico separato |
 | *Giacenze a data*, pulsante *Contratti aperti* | Le posizioni con il token del contratto ancora aperte a una data (vedi [I contratti derivati aperti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#contratti-aperti)) |
@@ -7062,7 +7857,7 @@ Su alcuni punti nessuna fonte ufficiale dice come procedere. Il programma fa que
   uno short aperti insieme sullo stesso contratto. Lì vale il doppio effetto senza conto derivati.
 - **Movimenti importati con le versioni precedenti**: vanno classificati con *Classifica come derivato* e, per Bybit e
   Binance, spostati sul sotto-wallet con *Marca come derivato* prima di reimportare i file.
-- **Anni con una dichiarazione definitiva**: i movimenti nuovi di quegli anni restano da classificare finché non lo si
+- **Anni con una dichiarazione presentata**: i movimenti nuovi di quegli anni restano da classificare finché non lo si
   sceglie, quindi i valori dell'anno non cambiano da soli.
 
 ================================================================================
@@ -7680,7 +8475,7 @@ contribuente, è segnalata:
 
 - nel dettaglio della dichiarazione, con la scritta *diverso dal profilo aperto*
 - alla fine del ripristino, con il numero di dichiarazioni generate in un altro profilo
-- nel confronto con la dichiarazione definitiva, quando la definitiva è stata generata in un altro profilo
+- nel confronto con la dichiarazione presentata, quando è stata generata in un altro profilo
 
 Le dichiarazioni archiviate prima dei profili valgono come generate nel *Profilo principale*.
 
@@ -7691,8 +8486,8 @@ esempio il valore al 31/12 dei quadri W/RW e T/RT. Se un profilo scarica un prez
 di un altro profilo ricalcolato dopo può cambiare, esattamente come se quel prezzo l'avesse scaricato il
 profilo stesso.
 
-Per gli anni con una dichiarazione definitiva l'etichetta rossa del quadro dice quali valori sono diversi
-dalla definitiva.
+Per gli anni con una dichiarazione presentata l'etichetta rossa del quadro dice quali valori sono diversi
+da quella presentata.
 
 ## Riservatezza
 
@@ -7726,7 +8521,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificati
 - [Collegare un estratto conto a molti acquisti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#estratto-conto)
 - [Un deposito che non viene da una banca](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#nota)
 - [Il periodo coperto e il controllo della data](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#periodo)
-- [La copertura per rapporto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#copertura)
+- [Conti ed estratti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#copertura)
 - [Scollegare, correggere, salvare](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#scollegare)
 - [Il fascicolo dell'anno](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#fascicolo)
 - [I giustificativi nell'archivio delle dichiarazioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#archivio)
@@ -7758,40 +8553,61 @@ della banca corrisponde al **deposito**. Per questo il giustificativo si collega
 
 ## La scheda
 
-La tabella ha una riga per movimento, con data, wallet, tipo, importo in euro, stato e documenti collegati. In alto si
-filtrano per anno e per stato, e una riga di riepilogo dice quanti sono, quanto valgono e quanti restano senza giustificativo.
+**In alto** c'è un riquadro per ogni anno, con la somma versata, quanti acquisti sono giustificati e quanti restano da
+giustificare. La scheda si apre sull'ultimo anno chiuso, e si cambia anno premendo il suo riquadro. Sotto ci sono i totali
+dell'anno: quanto ha un documento, quanto ha una nota e quanto è da giustificare.
+
+**A sinistra** c'è l'elenco, con tre viste:
+
+- *Acquisti del 2025* (l'anno scelto): una riga per movimento, con data, wallet, tipo, importo in euro, stato e documento.
+- *Tutti gli anni*: gli stessi dati per tutto l'archivio.
+- *Conti ed estratti*: quali giorni dell'anno hanno un estratto conto, spiegata [più avanti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giustificativi-acquisti.html#copertura).
+
+*Solo da giustificare* nasconde gli acquisti già a posto. Come nelle altre tabelle, il tasto destro sul titolo di una colonna
+apre il suo filtro, e il tasto destro su una riga apre il menu dei movimenti.
+
+**A destra** c'è l'acquisto selezionato, con quello che si può fare:
+
+- *Allega un file*, *Collega un documento già archiviato* e *Non richiede giustificativo*.
+- *Documenti collegati*: per ogni documento il conto, i giorni che copre, quanti acquisti lo usano, e i pulsanti per aprirlo,
+  modificarlo o scollegarlo.
+- *Estratti che comprendono i giorni scelti*: gli estratti che hai già archiviato e che coprono la data dell'acquisto, dal
+  periodo più corto. *Collega* li collega con un clic. Il programma guarda solo le date, quindi può elencare anche l'estratto di
+  un conto che non c'entra: scegli tu.
+
+Se selezioni più acquisti, con Ctrl o Maiusc, a destra trovi la loro somma e le stesse azioni valgono per tutti.
 
 Gli stati sono quattro:
 
 | Stato | Significa |
 |---|---|
 | Coperto | Ha almeno un giustificativo, e la data del movimento rientra nel suo periodo (o il documento non ha un periodo) |
-| Coperto, ma fuori periodo | Ha un giustificativo, ma nessuno dei suoi periodi comprende la data del movimento |
+| Fuori periodo | Ha un giustificativo, ma nessuno dei suoi periodi comprende la data del movimento |
 | Non richiesto | Ha solo una nota *Non richiede giustificativo* |
 | Non coperto | Non ha né un giustificativo né una nota |
 
-Il filtro *Da giustificare* mostra insieme i non coperti e i coperti ma fuori periodo.
-
-Col tasto destro su una riga si apre il menu dei movimenti, come nelle altre tabelle.
+Sono *da giustificare* sia i non coperti sia i fuori periodo: contano insieme nei riquadri degli anni e nei totali. Nel fascicolo e
+nel report delle dichiarazioni un fuori periodo si chiama *Coperto, ma fuori periodo*.
 
 ## Collegare un estratto conto a molti acquisti
 
 Esempio completo. Hai versato sull'exchange cinque bonifici nel 2024 e hai l'estratto conto annuale della banca in PDF.
 
-1. Apri *Dichiarazioni*, scheda *Giustificativi acquisti*, e scegli l'anno **2024** nel filtro.
+1. Apri *Dichiarazioni*, scheda *Giustificativi acquisti*, e premi il riquadro del **2024**.
 2. Premi *Seleziona i non coperti*: le cinque righe si selezionano insieme. In alternativa seleziona le righe a mano, con
    Ctrl o Maiusc.
-3. Premi *Allega un file* e scegli il PDF dell'estratto conto.
+3. Premi *Allega un file a tutti e 5* e scegli il PDF dell'estratto conto.
 4. Scrivi la descrizione, per esempio *Estratto conto banca 2024*, e il periodo che il documento copre, per esempio dal
    01/01/2024 al 31/12/2024. Le date si scrivono nella forma gg/mm/aaaa.
-5. Conferma. Le cinque righe passano a *Coperto* e nella colonna *Documenti* compare *Estratto conto banca 2024*.
-6. Premi *Salva* nella scheda *Transazioni Crypto*: finché non salvi, il collegamento è provvisorio come ogni modifica ai movimenti.
+5. Conferma. Le cinque righe passano a *Coperto* e nella colonna *Documento* compare *Estratto conto banca 2024*.
+6. Premi *Salva* nell'avviso *Collegamenti da salvare* che compare in alto. È lo stesso *Salva* della scheda *Transazioni Crypto*:
+   finché non salvi, il collegamento è provvisorio come ogni modifica ai movimenti.
 
 Il file viene copiato nell'archivio del programma, compresso. Se carichi lo stesso file una seconda volta il programma lo
 riconosce e non ne conserva una seconda copia.
 
-Per i bonifici del 2025 puoi collegare un documento che hai già archiviato con *Collega un documento già archiviato*, oppure
-caricare l'estratto del 2025.
+Se per un bonifico hai già archiviato l'estratto, lo trovi a destra fra gli *Estratti che comprendono i giorni scelti*, oppure con
+*Collega un documento già archiviato*, che li elenca tutti.
 
 ## Un deposito che non viene da una banca
 
@@ -7807,50 +8623,57 @@ La nota è solo un promemoria tuo: il programma non verifica che il motivo sia v
 ## Il periodo coperto e il controllo della data
 
 Quando colleghi un file puoi indicare il **primo e l'ultimo giorno che il documento copre**, come sta scritto sul documento.
-Il programma lo usa per un solo controllo: se la data di un movimento cade fuori dal periodo, la riga passa a *Coperto, ma
-fuori periodo*.
+Il programma lo usa per controllare la data: se un movimento cade fuori dal periodo, la riga passa a *Fuori periodo*. Serve anche
+a proporre gli estratti che comprendono un giorno e alla vista *Conti ed estratti*.
 
 Esempio. L'estratto conto copre dal 01/01/2024 al 31/12/2024 ed è collegato a un deposito del 15 marzo 2025. La riga mostra
-*Coperto, ma fuori periodo*: o hai collegato il documento sbagliato, o il periodo del documento è scritto male.
+*Fuori periodo*: o hai collegato il documento sbagliato, o il periodo del documento è scritto male.
 
 Se lasci vuoto il periodo il controllo non si fa, e il documento vale per qualunque data. Se una riga ha più documenti, basta che
 uno comprenda la data perché sia *Coperto*.
 
-*Periodo e descrizione* cambia i dati di un documento già collegato. Nella stessa finestra c'è anche il campo *Rapporto*, che serve alla copertura per rapporto descritta qui sotto e si può lasciare vuoto.
+*Modifica*, sotto il documento collegato, ne cambia la descrizione, il periodo e il conto. Il conto serve alla vista *Conti ed
+estratti* descritta qui sotto e si può lasciare vuoto.
 
-## La copertura per rapporto
+## Conti ed estratti
 
-Il pulsante *Copertura per rapporto* apre una finestra che risponde a una domanda diversa: per ogni conto, **quali giorni dell'anno hanno un estratto e quali no**.
+La vista *Conti ed estratti* risponde a una domanda diversa: per ogni conto, **quali giorni dell'anno hanno un estratto e quali no**.
 
-Per usarla scrivi, sugli estratti conto, il **rapporto** a cui appartengono (per esempio *Conto corrente Banca X*) e il periodo che coprono, come sta scritto sul documento. Il rapporto si scrive nella finestra *Periodo e descrizione* e in quella con cui si aggiunge un file. Due scritture che differiscono solo per maiuscole o spazi doppi sono lo stesso rapporto.
+Per usarla scrivi, sugli estratti, il **conto** a cui appartengono (per esempio *Conto corrente Banca X*) e il periodo che coprono,
+come sta scritto sul documento. Si scrivono nella finestra con cui aggiungi un file e in quella che si apre con *Modifica*. Due
+scritture che differiscono solo per maiuscole o spazi doppi sono lo stesso conto.
 
-In alto, per l'anno scelto, ci sono quattro schede con i totali e una tabella con una riga per rapporto:
+In alto a sinistra c'è una riga per conto, per l'anno scelto nei riquadri:
 
 | Colonna | Significa |
 |---|---|
-| Estratti nell'anno | Quanti estratti hanno un periodo che tocca l'anno |
-| Periodo atteso | L'anno intero, o fino a oggi per l'anno in corso |
-| Giorni coperti, scoperti | Quanti giorni del periodo atteso hanno almeno un estratto, e quanti nessuno |
-| Stato | *Coperto*, *Con lacune*, *Nessun estratto nell'anno* o *Estratti senza periodo* |
-| Lacune | I tratti scoperti, e quanti estratti del rapporto non hanno un periodo valido |
+| Giorni con un estratto | L'anno mese per mese: pieno dove c'è un estratto, rigato dove manca |
+| Giorni coperti | Quanti giorni hanno almeno un estratto, sui giorni dell'anno (fino a oggi per l'anno in corso) |
+| Estratti | Quanti estratti hanno un periodo che tocca l'anno |
+| Stato | *Coperto*, *Con lacune*, *Nessun estratto* o *Senza periodo* |
 
-Esempio. *Conto Banca X* ha tre estratti del 2025: dal 1° gennaio al 31 marzo, dal 1° aprile al 30 giugno e dal 1° agosto al 31 dicembre. Gli ultimi due si toccano, quindi non c'è un buco fra loro. I giorni coperti sono 334 su 365 e la lacuna è dal 1° al 31 luglio, cioè 31 giorni.
+A destra c'è il conto scelto, con i periodi che mancano scritti per esteso e il pulsante *Aggiungi un estratto*, che conserva un
+file e lo assegna al conto senza collegarlo ad acquisti.
 
-Sotto la tabella ci sono gli estratti del rapporto scelto, o tutti i giustificativi se non ne scegli nessuno (con Ctrl togli la scelta). Da lì puoi *Aggiungere un estratto* senza collegarlo ad acquisti, cambiare *Rapporto e periodo* di un estratto e aprirlo. Gli estratti senza rapporto compaiono nell'elenco ma non contano nel calcolo. Come per gli altri elenchi, la ricerca e i filtri per colonna valgono per la tabella in cui li usi.
+Esempio. *Conto Banca X* ha tre estratti del 2025: dal 1° gennaio al 31 marzo, dal 1° aprile al 30 giugno e dal 1° agosto al 31 dicembre. I primi due si toccano, quindi non c'è un buco fra loro. I giorni coperti sono 334 su 365 e manca il periodo dal 1° al 31 luglio, cioè 31 giorni.
+
+Sotto i conti ci sono gli estratti di quello scelto, di tutti gli anni. *Tutti i conti* mostra anche quelli degli altri conti e
+quelli su cui non hai scritto il conto, che non contano nel calcolo. Selezionando un estratto, a destra puoi aprirlo o modificarlo.
 
 Cose da sapere:
 
 - Il periodo è **quello che scrivi tu**: il programma non lo ricava dai movimenti né dal contenuto del file. Un estratto senza periodo, o con un solo estremo, non copre niente.
+- Un anno compare fra i riquadri anche senza acquisti, se un estratto lo copre.
 - Un conto chiuso prima dell'anno scelto compare con tutti i giorni scoperti, perché il programma non sa quando un conto si chiude.
 - Per l'anno in corso gli ultimi giorni mancano di solito perché l'estratto non è ancora uscito.
 - È un controllo di completezza dei documenti, non una verifica del patrimonio, e non entra in nessun calcolo né nell'archivio delle dichiarazioni.
-- Il rapporto sta nel registro dei documenti, quindi segue i backup. Gli estratti aggiunti da questa finestra si scrivono subito, senza passare dal *Salva* dei movimenti.
+- Il conto sta nel registro dei documenti, quindi segue i backup. Gli estratti aggiunti da questa vista si scrivono subito, senza passare dal *Salva* dei movimenti.
 
 ## Scollegare, correggere, salvare
 
-- *Scollega* toglie un documento dalle righe selezionate. Il documento resta archiviato e i movimenti non cambiano. Per
-  eliminarlo del tutto usa *Gestione Documentale*.
-- *Apri il documento* lo apre col programma predefinito del sistema.
+- *Scollega*, sotto il documento, lo toglie dagli acquisti selezionati. Il documento resta archiviato e i movimenti non cambiano.
+  Per eliminarlo del tutto usa *Gestione Documentale*.
+- *Apri* lo apre col programma predefinito del sistema.
 - I collegamenti sono modifiche ai movimenti come le altre: *Annulla* in *Transazioni Crypto* li fa tornare indietro.
   In quel caso il file resta comunque archiviato, come documento senza movimenti, e si elimina da *Gestione Documentale*.
 - Il collegamento sta su ogni riga scelta, mai sui movimenti collegati ad essa. Annullare la classificazione di un movimento non
@@ -7858,7 +8681,7 @@ Cose da sapere:
 
 ## Il fascicolo dell'anno
 
-*Fascicolo dell'anno* scrive in una cartella a tua scelta tutto quello che serve per rispondere a una richiesta:
+*Fascicolo del 2025* (l'anno scelto) scrive in una cartella a tua scelta tutto quello che serve per rispondere a una richiesta:
 
 - un Excel **Elenco acquisti** con due fogli: i movimenti dell'anno con lo stato e i documenti, e l'elenco dei documenti con
   descrizione, periodo e numero di movimenti.
@@ -7891,8 +8714,8 @@ Un giustificativo collegato a movimenti di più anni entra in tutte le dichiaraz
 - Non legge il contenuto dei documenti: non confronta importi e date dell'estratto con quelli dei movimenti. Il collegamento lo
   decidi tu.
 - Non stabilisce quali documenti l'Agenzia delle entrate accetti né quanti ne servano.
-- Non propone da solo l'abbinamento fra un bonifico e un deposito.
-- Non sa a quale conto appartiene un estratto: il rapporto lo scrivi tu, e un errore di battitura crea un rapporto in più.
+- Non abbina da solo un bonifico e un deposito: elenca gli estratti che comprendono il giorno, e il collegamento lo fai tu.
+- Non sa a quale conto appartiene un estratto: il conto lo scrivi tu, e un errore di battitura crea un conto in più.
 
 ================================================================================
 Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/le-mie-dichiarazioni.html
@@ -8111,7 +8934,7 @@ I valori stampati con le risposte non entrano fra i totali della dichiarazione: 
 
 ## Dopo averla presentata
 
-Quando hai inviato la dichiarazione premi **Segna come presentata**. Il segno vale per il T/RT e il W/RW insieme, e il programma crea anche un backup dei dati di quel momento. Da lì i suoi PDF non cambiano più, qualunque risposta o movimento cambi dopo. Nell'*Archivio dichiarazioni* risulta *definitiva*.
+Quando hai inviato la dichiarazione premi **Segna come presentata**. Il segno vale per il T/RT e il W/RW insieme, e il programma crea anche un backup dei dati di quel momento. Da lì i suoi PDF non cambiano più, qualunque risposta o movimento cambi dopo. Nell'*Archivio dichiarazioni* risulta *Presentata*.
 
 **Per correggerla** usa *Prepara una nuova versione*. Quella presentata resta com'è, e la sezione continua a mostrare i suoi numeri finché non segni come presentata la nuova. Se poi cambiano dei movimenti o manca un dato, il quinto passo dice che la nuova versione è da ricalcolare o incompleta.
 
@@ -8193,7 +9016,7 @@ Gli importi si espongono nella sezione *Erario*, nella colonna degli importi a d
 
 - **Imposta sostitutiva sui redditi finanziari (1100)**: la scrivi tu, copiandola dal rigo RT74. La scheda [Riporti](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/riporti.html#finanziari) la calcola per il 2024 e il 2025 e il pulsante *Scrivi le imposte in Versamenti* la porta qui. Finché non è scritta la riga conta zero e non compare fra quelle escluse dal modello F24, perché chi non ha redditi finanziari non ha niente da versare.
 
-Per ogni famiglia di dichiarazione si usa la definitiva dell'anno, se c'è, altrimenti la più recente archiviata. Accanto a *Bollo dell'anno* la scheda dice quale W/RW ha usato.
+Per ogni famiglia di dichiarazione si usa quella presentata dell'anno, se c'è, altrimenti la più recente archiviata. Accanto a *Bollo dell'anno* la scheda dice quale W/RW ha usato.
 
 ## Le soglie sotto cui non si versa
 
@@ -8226,7 +9049,7 @@ Due colonne del rigo RW8 il programma non le può conoscere, e le scrivi tu nel 
 - **Colonna 2**, l'eccedenza della dichiarazione precedente, che la scheda chiama *Credito del bollo dell'anno prima*: l'eventuale credito del bollo che risulta dalla dichiarazione dell'anno prima. Si toglie dal saldo.
 - **Colonna 3**, l'eccedenza compensata con il modello F24, che la scheda chiama *Parte del credito già usata in F24*: quanta eccedenza hai già usato in compensazione. Si aggiunge al saldo, come dicono le istruzioni. La riga compare quando la colonna 2 è maggiore di zero.
 
-Quello che non scrivi conta zero, e l'icona *Info* del saldo del bollo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione definitiva o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
+Quello che non scrivi conta zero, e l'icona *Info* del saldo del bollo lo dice. Il credito che nasce da un anno, cioè la colonna 6 di RW8, il programma lo calcola e lo propone come colonna 2 dell'anno dopo: **Usa la proposta** lo scrive. La proposta ricalcola il bollo dell'anno prima con i suoi acconti e le sue colonne 2 e 3, e dice se quel W/RW è una dichiarazione presentata o una bozza. Se manca il W/RW archiviato dell'anno prima, la colonna 2 va scritta a mano.
 
 **Usa la proposta** apre una finestra con il credito dell'anno prima e un campo: quanto di quel credito hai chiesto a rimborso nel rigo RX27, colonna 4. La colonna 2 che si scrive è il credito meno quella parte, perché un credito rimborsato non si riporta. Zero vuol dire che non hai chiesto niente, e il campo parte da zero. Quando il credito scritto è già quello proposto, il pulsante diventa **Cambia il rimborso** e apre la stessa finestra. Il rimborso non può essere negativo, non può superare il credito e, se c'è, non può essere inferiore a 12 euro. Le istruzioni per il credito dell'imposta sostitutiva sulle plusvalenze (RT112) dicono esplicitamente che entra solo la colonna 5 del rigo RX21, mentre quelle di RW8 colonna 2 dicono solo «dichiarazione precedente»: il programma toglie il rimborso per analogia e la finestra lo dice.
 
@@ -8454,7 +9277,7 @@ Per questo la sezione di un anno ha due conti separati, uno per le plusvalenze c
 
 ## Che cosa scrivi tu e che cosa legge il programma
 
-Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata, la definitiva se c'è. Quello che non può sapere lo scrivi tu:
+Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata, quella presentata se c'è. Quello che non può sapere lo scrivi tu:
 
 - se la minusvalenza è stata davvero indicata nella dichiarazione dell'anno
 - le perdite di anni in cui non avevi ancora il programma o che ha dichiarato qualcun altro
@@ -8464,9 +9287,9 @@ Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata
 
 ## Leggere le perdite dalle dichiarazioni
 
-Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata *definitiva*, cioè presentata, la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi. Prima di scrivere una finestra elenca le perdite trovate. *Aggiungi la perdita*, nell'intestazione di un anno in perdita, fa la stessa cosa.
+Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata come presentata la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi. Prima di scrivere una finestra elenca le perdite trovate. *Aggiungi la perdita*, nell'intestazione di un anno in perdita, fa la stessa cosa.
 
-Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.645,69 euro per sette giorni lavorativi continui. Se la dichiarazione archiviata dice che la soglia non è verificabile, la perdita di quell'anno resta da confermare anche se la dichiarazione è definitiva. Tutte le perdite fino al 2022 portano una nota che ricorda la soglia.
+Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.645,69 euro per sette giorni lavorativi continui. Se la dichiarazione archiviata dice che la soglia non è verificabile, la perdita di quell'anno resta da confermare anche se la dichiarazione è presentata. Tutte le perdite fino al 2022 portano una nota che ricorda la soglia.
 
 ## Scrivere una minusvalenza
 
@@ -8549,7 +9372,7 @@ Non contano RT5 (l'eccedenza usata nella sezione I-B), RT14 (le eccedenze di min
 
 ## L'eccedenza d'imposta, RT45
 
-L'eccedenza di un anno è la parte del credito che non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45 (e, solo per il 2024, meno la colonna 2). Un anno in perdita non ha imposta da coprire: il credito passa per intero all'anno dopo, e anche lì RT112 si compila. La scheda la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e sotto il credito dell'anno mostra **Usa la proposta** con l'importo. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è una definitiva o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
+L'eccedenza di un anno è la parte del credito che non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45 (e, solo per il 2024, meno la colonna 2). Un anno in perdita non ha imposta da coprire: il credito passa per intero all'anno dopo, e anche lì RT112 si compila. La scheda la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e sotto il credito dell'anno mostra **Usa la proposta** con l'importo. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è quello presentato o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
 
 Nel rigo RT112 colonna 1 dell'anno dopo entra solo quello che nel rigo RX21 era in colonna 5, cioè il credito da usare in compensazione o in diminuzione dell'imposta degli anni dopo. La parte chiesta a rimborso, in colonna 4, non si riporta. Per questo il dialogo chiede quanto era in colonna 4 e toglie quell'importo dalla proposta. Zero vuol dire che non hai chiesto niente. Il rimborso non può essere negativo, non può superare l'eccedenza e, se c'è, non può essere inferiore a 12 euro. La risposta si conserva per l'anno prima e la scheda non la richiede più. Quando il credito scritto è già quello proposto, il pulsante diventa **Cambia il rimborso** e apre la stessa finestra.
 
@@ -8583,7 +9406,7 @@ Le risposte non entrano nei totali e nelle opzioni della dichiarazione. Resta qu
 
 ## Un esempio con i numeri
 
-Nel 2022 il T/RT archiviato chiude con una perdita cripto di 800 euro, dichiarazione definitiva. Il pulsante *Leggi dalle dichiarazioni* la aggiunge nel gruppo dei redditi finanziari: 800 euro riportabili, ultimo anno 2026.
+Nel 2022 il T/RT archiviato chiude con una perdita cripto di 800 euro, dichiarazione presentata. Il pulsante *Leggi dalle dichiarazioni* la aggiunge nel gruppo dei redditi finanziari: 800 euro riportabili, ultimo anno 2026.
 
 Nel 2023 e nel 2024 le plusvalenze cripto sono 300 e 1.500 euro: sotto la soglia dei 2.000 euro non c'è plusvalenza su cui agire.
 
@@ -10527,7 +11350,7 @@ Tre cose da sapere:
 
 **Tipo:** elenco di nomi | **Default:** assente
 
-I sotto-wallet di `walletSpecularePerCausale` che sono **pool interne** dell'exchange, cioè pool di liquidità senza un token di ricevuta (il Liquid Swap di Binance). Le monete versate vanno sul sotto-wallet con la gamba speculare e tornano al ritiro, ma la pool le restituisce in proporzioni diverse da quelle versate, perché nel frattempo ne ha scambiata una parte. Con questa chiave, alla fine di ogni importazione, il programma ricostruisce le pool dalle righe del sotto-wallet e per ogni ritiro ricava lo **scambio fatto dalla pool**. Non lo registra da solo: il resoconto dell'importazione elenca gli scambi ricavati e chiede se registrarli. Registrati, stanno nello stesso secondo del ritiro e prima di lui: il sotto-wallet torna a zero e il costo di carico passa dalla moneta data a quella ricevuta.
+I sotto-wallet di `walletSpecularePerCausale` che sono **pool interne** dell'exchange, cioè pool di liquidità senza un token di ricevuta (il Liquid Swap di Binance). Le monete versate vanno sul sotto-wallet con la gamba speculare e tornano al ritiro, ma la pool le restituisce in proporzioni diverse da quelle versate, perché nel frattempo ne ha scambiata una parte. Con questa chiave, alla fine di ogni importazione, il programma ricostruisce le pool dalle righe del sotto-wallet e per ogni ritiro ricava lo **scambio fatto dalla pool**. Non lo registra da solo: il resoconto dell'importazione elenca gli scambi ricavati e chiede se registrarli. Registrati, stanno nello stesso secondo del ritiro e prima di lui, e il sotto-wallet torna a zero. Lo scambio è come ogni altro: se non è fiscalmente rilevante il costo di carico passa dalla moneta data a quella ricevuta, se lo è il programma calcola la plusvalenza e la moneta ricevuta prende un nuovo costo di carico.
 
 ```json
 "sottoWalletPool": ["Liquid Swap"]
@@ -10541,7 +11364,7 @@ Cosa serve perché funzioni:
 
 - **Alcuni ritiri non si ricostruiscono** e restano come sono, con la differenza sul sotto-wallet: un versamento o un ritiro con una moneta sola, operazioni di più pool nello stesso secondo, ritiri di cui mancano i versamenti nel file importato, differenze che non sono uno scambio. Il resoconto dell'importazione li conta, e alla prossima importazione si riprovano.
 
-- **Gira sull'intero archivio dell'exchange**, come `girocontoFiat`: reimportando il file si completano anche i ritiri già in archivio. Ogni ritiro si decide una volta: uno scambio cancellato a mano non viene ricreato. Uno scambio con la data in un anno con una dichiarazione definitiva non si registra da solo, il resoconto chiede se registrarlo.
+- **Gira sull'intero archivio dell'exchange**, come `girocontoFiat`: reimportando il file si completano anche i ritiri già in archivio. Ogni ritiro si decide una volta: uno scambio cancellato a mano non viene ricreato. Uno scambio con la data in un anno con una dichiarazione presentata non si registra da solo, il resoconto chiede se registrarlo.
 
 ### `girocontoFiat`
 

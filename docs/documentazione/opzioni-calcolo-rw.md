@@ -1138,34 +1138,55 @@ del programma: una correzione alle istruzioni non richiede una nuova versione.
 
 Ogni dichiarazione preparata resta nella scheda **Dichiarazioni** – **Archivio dichiarazioni**: il W/RW, il T/RT (con
 il PDF del Quadro T, quello del Quadro RT e un Excel di dettaglio) e i prospetti DSU del tab
-[ISEE](isee.html#prospetto). Selezionando
-una dichiarazione nell'elenco, nella parte sotto compaiono i totali, i righi con i loro valori, gli errori
-presenti al momento del calcolo, le opzioni di calcolo usate e lo stato dei file. I file sono di sola lettura e
-il programma controlla che non siano stati modificati o cancellati. Un doppio clic su un file lo apre.
+[ISEE](isee.html#prospetto).
 
-Finché non è definitiva, una dichiarazione preparata da *Le mie dichiarazioni* è una sola per anno e quadro: se la
-prepari di nuovo prende il posto di quella di prima, e i suoi PDF
-[seguono le risposte](le-mie-dichiarazioni.html#archiviare) che dai. Una definitiva non cambia più.
+**In alto** c'è un riquadro per ogni anno, con i quadri che contiene e lo stato: *Presentata*, *In parte* (solo alcuni dei
+quadri dell'anno sono presentati), *In preparazione* o *Solo bozze*. La DSU non cambia lo stato di un anno che ha anche i quadri.
 
-- **Definitiva**: per ogni anno si può segnare la dichiarazione presentata, una per il quadro W/RW e una per
-  il quadro T/RT (e una per il prospetto DSU), con un clic sulla colonna *Definitiva* o con il pulsante omonimo. Segnandola viene creato
-  anche un backup dei dati, collegato alla dichiarazione e indicato nel dettaglio: permette di ricostruire i
-  dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup / Ripristino* chiede una
-  conferma in più. Dopo ogni calcolo dei quadri, se i valori di un anno sono diversi da quelli della sua
-  definitiva compare una scritta rossa nella scheda: il suggerimento elenca le differenze e
-  un clic apre l'archivio.
-- **Nota**: un testo libero, per esempio la data di invio e il numero di protocollo.
-- **Allegati**: file da conservare con la dichiarazione, per esempio la ricevuta di presentazione.
-- **Confronta**: selezionate due dichiarazioni dello stesso quadro, mostra voce per voce i valori, gli errori
-  e le opzioni che cambiano.
-- **Continuità**: confronta i valori finali della dichiarazione W/RW definitiva dell'anno prima con i valori
-  iniziali di quella selezionata. Il confronto si fa solo se le due dichiarazioni sono state calcolate con le
-  stesse opzioni e con l'opzione A (solo valori di inizio e fine anno): con le altre opzioni i due valori
-  sono diversi per costruzione. Un'opzione che riguarda solo uno dei due anni, per esempio il conto derivati nel
-  primo anno in cui lo usi, non ferma il confronto. Se i valori non coincidono la finestra la indica fra i
-  possibili motivi.
-- **Esporta** salva la dichiarazione in un file zip, **Elimina** la cancella (se è la definitiva viene chiesta
-  una conferma in più).
+**A sinistra** c'è l'elenco delle dichiarazioni dell'anno scelto, o di tutti gli anni. Ognuna è in uno di tre stati:
+
+| Stato | Significa |
+|---|---|
+| Presentata | È quella che hai segnato come presentata. Non cambia più |
+| In preparazione | I suoi PDF [seguono le risposte](le-mie-dichiarazioni.html#archiviare) che dai. Ce n'è una sola per anno e quadro: se la prepari di nuovo prende il posto di quella di prima |
+| Bozza | Non è segnata come presentata e non cambia più, per esempio quelle fatte con una versione precedente del programma |
+
+**Sotto l'elenco** ci sono i valori della dichiarazione scelta, in più viste:
+
+- *Righi* per il W/RW, *Tipologie* per il T/RT, *Rapporti* per la DSU.
+- *Totali*: tutti i totali, quando è stata preparata e con quale versione, il contribuente, il backup collegato.
+- *Opzioni*: le opzioni di calcolo usate.
+- *Documenti*: le copie dei documenti di origine. Un doppio clic ne apre una.
+- *Continuità*, solo per il W/RW, spiegata più sotto.
+
+**A destra** ci sono la dichiarazione scelta con gli avvisi che la riguardano (errori presenti al momento del calcolo, file
+cambiati, anno sotto la soglia dei 51.645,69 euro) e quello che si può fare:
+
+- **File della dichiarazione**: ogni file si apre con il suo pulsante. I file sono di sola lettura e il programma controlla
+  che non siano stati modificati o cancellati: se è successo lo dicono la colonna *File* e un avviso. Da qui si esporta anche
+  tutto in uno **zip** o si apre la cartella.
+- **Nota e allegati**: un testo libero, per esempio la data di invio e il numero di protocollo, e i file da conservare con la
+  dichiarazione, per esempio la ricevuta di presentazione.
+- **Segna presentata**: per ogni anno si può segnare la dichiarazione presentata, una per il quadro W/RW, una per il quadro
+  T/RT e una per il prospetto DSU. *Segna come presentata* in [Le mie dichiarazioni](le-mie-dichiarazioni.html) lo fa per il T/RT e
+  il W/RW insieme. Segnandola viene creato anche un backup dei dati, collegato alla dichiarazione e indicato in *Totali*:
+  permette di ricostruire i dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup / Ripristino* chiede una
+  conferma in più. *Togli il segno* serve se l'hai messo per errore.
+- **Elimina** cancella la dichiarazione e i suoi file. Per una presentata chiede una conferma in più. Se non ci riesce, per
+  esempio perché un file è aperto in un altro programma, lo dice e la dichiarazione resta intera.
+
+Dopo ogni calcolo dei quadri, se i valori di un anno sono diversi da quelli della dichiarazione presentata compare una scritta
+rossa nella scheda: il suggerimento elenca le differenze e un clic apre l'archivio.
+
+**Confronto fra due dichiarazioni.** Selezionane due dello stesso quadro, la seconda con Ctrl premuto. Sotto l'elenco compaiono
+solo le voci che cambiano fra valori, righi, errori e opzioni, con la più vecchia a sinistra.
+
+**Continuità.** Confronta, rigo per rigo, il valore iniziale della W/RW scelta con il valore finale di quella presentata per
+l'anno prima. Si calcola solo quando apri la vista. Il confronto si fa solo se le due dichiarazioni sono state calcolate con le
+stesse opzioni e con l'opzione A (solo valori di inizio e fine anno): con le altre opzioni i due valori
+sono diversi per costruzione. I valori si confrontano all'euro, come nel quadro. Un'opzione che riguarda solo uno dei due anni, per
+esempio il conto derivati nel primo anno in cui lo usi, non ferma il confronto. Se i valori non coincidono l'avviso la indica fra i
+possibili motivi.
 
 **Documenti di origine.** Prima di preparare la dichiarazione il programma chiede se includere nella dichiarazione anche
 le copie dei documenti da cui nascono i movimenti: i file CSV importati e le risposte JSON/NDJSON scaricate
@@ -1204,7 +1225,7 @@ Il riepilogo riporta i valori stampati nella dichiarazione. Le altre sezioni son
 
 Per ottenere un PDF basta stampare la pagina dal browser e scegliere *Salva come PDF*: in stampa le sezioni sono tutte aperte e le tabelle mostrano tutte le righe, senza le pagine da cento (una tabella con migliaia di righe fa molte pagine).
 
-Il report è un riscontro e basta. Non cambia nessun valore dei quadri, non entra nel confronto con le dichiarazioni definitive e non contiene nome, codice fiscale o dati anagrafici del profilo. Contiene però tutti i movimenti dell'anno con i wallet e gli importi: trattalo come gli altri documenti della dichiarazione. Il file non fa nessuna richiesta di rete.
+Il report è un riscontro e basta. Non cambia nessun valore dei quadri, non entra nel confronto con le dichiarazioni presentate e non contiene nome, codice fiscale o dati anagrafici del profilo. Contiene però tutti i movimenti dell'anno con i wallet e gli importi: trattalo come gli altri documenti della dichiarazione. Il file non fa nessuna richiesta di rete.
 
 Dal pulsante *Apri report* dell'archivio si apre il report della dichiarazione selezionata. Se la dichiarazione è stata archiviata prima di questa funzione non ce l'ha: il programma lo crea allora con i dati di adesso, lo salva nella cartella che scegli (mai dentro la dichiarazione, che non si modifica) e lo apre. Una dichiarazione di un altro profilo non si può rifare, perché i dati attuali sono quelli del profilo aperto. Se per un guasto la sezione di un report non si riesce a costruire, il report c'è lo stesso e in quel punto dice che la sezione non è disponibile: la dichiarazione si archivia comunque.
 
@@ -1220,7 +1241,7 @@ Di seguito i possibili errori e le relative correzioni.
 
 ![Errore di giacenza negativa](immagini/opzioni-calcolo-rw/30.png)
 
-Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare il tasto in basso “**Sistema Qta residua**” che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
+Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare, in quella scheda, il pulsante “**Correggi la giacenza**” sopra il dettaglio dei movimenti, che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
 
 Con l’opzione A e nelle fotografie dei gruppi col bollo una giacenza negativa non viene conteggiata: vale
 zero e resta segnalata come errore finché non viene corretta.

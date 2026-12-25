@@ -214,6 +214,43 @@ class Principale_GiustificativiTest {
         assertEquals(1, t.nonRichiesti());
         assertEquals(1, t.nonCoperti());
         assertEquals(0, new BigDecimal("100").compareTo(t.euroNonCoperti()));
+        assertEquals(0, new BigDecimal("300").compareTo(t.euroCoperti()));
+        assertEquals(0, new BigDecimal("100").compareTo(t.euroNonRichiesti()));
+        assertEquals(1, t.daGiustificare());
+    }
+
+    @Test
+    void unFuoriPeriodoEDaGiustificareENonFraICoperti() throws Exception {
+        deposito("2025-03-10", "70");
+        DocumentiFonte.Registrazione d2024 = DocumentiFonte.RegistraGiustificativo(file("fuori.pdf", "fuori"), "E2024", "2024-01-01", "2024-12-31");
+        Principale_Giustificativi.Allega(Principale_Giustificativi.Righe(), d2024.Id);
+        Principale_Giustificativi.Totali t = Principale_Giustificativi.Somma(Principale_Giustificativi.Righe());
+        assertEquals(0, t.coperti());
+        assertEquals(0, t.euroCoperti().signum(), "l'importo segue il conteggio");
+        assertEquals(1, t.daGiustificare());
+        assertEquals(0, new BigDecimal("70").compareTo(t.euroDaGiustificare()));
+    }
+
+    @Test
+    void gliEstrattiCheComprendonoLaData_soloConIlPeriodoIntero_ilPiuCortoPerPrimo() throws Exception {
+        deposito("2025-11-06", "100");
+        deposito("2025-02-06", "100");
+        DocumentiFonte.Registrazione anno = DocumentiFonte.RegistraGiustificativo(file("a.pdf", "a"), "Anno", "2025-01-01", "2025-12-31");
+        DocumentiFonte.Registrazione trimestre = DocumentiFonte.RegistraGiustificativo(file("t.pdf", "t"), "Trimestre", "2025-10-01", "2025-12-31");
+        DocumentiFonte.RegistraGiustificativo(file("m.pdf", "m"), "A metà", "2025-01-01", "");
+        DocumentiFonte.RegistraGiustificativo(file("s.pdf", "s"), "Senza periodo", "", "");
+        DocumentiFonte.RegistraNota("Una nota");
+        List<Principale_Giustificativi.Riga> righe = Principale_Giustificativi.Righe();
+        List<Principale_Giustificativi.Riga> novembre = List.of(righe.get(1));
+        List<DocumentiFonte.Documento> tutti = DocumentiFonte.Elenco();
+        assertEquals(List.of(trimestre.Id, anno.Id), Principale_Giustificativi.CheComprendono(novembre, tutti).stream().map(d -> d.Id).toList());
+        assertEquals(List.of(anno.Id), Principale_Giustificativi.CheComprendono(righe, tutti).stream().map(d -> d.Id).toList(), "devono comprendere tutte le date");
+        assertEquals(List.of(), Principale_Giustificativi.CheComprendono(List.of(), tutti));
+
+        Principale_Giustificativi.Allega(novembre, trimestre.Id);
+        righe = Principale_Giustificativi.Righe();
+        assertEquals(List.of(anno.Id), Principale_Giustificativi.CheComprendono(List.of(righe.get(1)), tutti).stream().map(d -> d.Id).toList(),
+                "un documento che c'è già non si propone");
     }
 
     // ------------------------------------------------------------------
@@ -281,14 +318,19 @@ class Principale_GiustificativiTest {
         int[] modifiche = {0};
         GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> modifiche[0]++);
         p.Ricarica();
-        assertEquals(3, p.RigheMostrate());
-        p.ImpostaFiltri("2025", "Tutti");
+        assertEquals("2025", p.Anno(), "si parte dall'ultimo anno chiuso");
         assertEquals(2, p.RigheMostrate());
-        p.ImpostaFiltri("Tutti gli anni", "Da giustificare");
+        p.ScegliVista(GUI_Giustificativi_Pannello.VISTA_TUTTI);
+        assertEquals(3, p.RigheMostrate());
+        p.SoloDaGiustificare(true);
         assertEquals(2, p.RigheMostrate(), "il 2024 è coperto, restano i due del 2025");
-        p.ImpostaFiltri("Tutti gli anni", "Coperto");
+        p.ScegliAnno("2024");
+        assertEquals(0, p.RigheMostrate(), "da «Tutti gli anni» si torna agli acquisti dell'anno scelto");
+        p.SoloDaGiustificare(false);
         assertEquals(1, p.RigheMostrate());
         assertEquals(0, modifiche[0], "guardare la scheda non modifica i movimenti");
+        assertEquals("", p.AvvisoDaSalvare());
+        rilascia(p);
     }
 
     @Test
@@ -298,6 +340,7 @@ class Principale_GiustificativiTest {
         GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> { });
         p.Ricarica();
         assertEquals(2, p.RigheMostrate());
+        p.Tabella().clearSelection();
         for (int riga = 0; riga < 2; riga++) {
             java.awt.Color primaColonna = p.SfondoCella(riga, 0);
             for (int colonna = 1; colonna < 6; colonna++) {
@@ -305,6 +348,164 @@ class Principale_GiustificativiTest {
             }
         }
         assertNotEquals(p.SfondoCella(0, 3), p.SfondoCella(1, 3), "le righe si alternano anche nella colonna dell'importo");
+        rilascia(p);
+    }
+
+    // ------------------------------------------------------------------
+    // SCHEDA
+    // ------------------------------------------------------------------
+
+    private static void rilascia(GUI_Giustificativi_Pannello p) {
+        Tabelle.Tabelle_Rilascia(p.Tabella());
+        for (java.awt.Component t : p.Conti().TabelleDaRilasciare()) Tabelle.Tabelle_Rilascia((javax.swing.JTable) t);
+    }
+
+    /** Il pulsante col testo dato fra quelli visibili di {@code dove}. */
+    private static javax.swing.AbstractButton pulsante(java.awt.Container dove, String testo) {
+        for (java.awt.Component c : dove.getComponents()) {
+            if (!c.isVisible()) continue;
+            if (c instanceof javax.swing.AbstractButton b && testo.equals(b.getText())) return b;
+            if (c instanceof java.awt.Container k) {
+                javax.swing.AbstractButton b = pulsante(k, testo);
+                if (b != null) return b;
+            }
+        }
+        return null;
+    }
+
+    private static String tuttiITesti(java.awt.Container dove) {
+        StringBuilder sb = new StringBuilder();
+        for (java.awt.Component c : dove.getComponents()) {
+            if (!c.isVisible()) continue;
+            if (c instanceof javax.swing.JLabel l) sb.append(l.getText()).append('\n');
+            else if (c instanceof javax.swing.text.JTextComponent t) sb.append(t.getText()).append('\n');
+            else if (c instanceof javax.swing.AbstractButton b) sb.append(b.getText()).append('\n');
+            if (c instanceof java.awt.Container k) sb.append(tuttiITesti(k));
+        }
+        return sb.toString();
+    }
+
+    @Test
+    void siCollegaUnEstrattoPropostoESiScollega_restaDaSalvare() throws Exception {
+        String[] a = deposito("2025-02-10", "10");
+        String[] b = deposito("2025-08-10", "20");
+        DocumentiFonte.Registrazione e = DocumentiFonte.RegistraGiustificativo(file("prop.pdf", "prop"), "Estratto agosto", "2025-08-01", "2025-08-31");
+        int[] modifiche = {0};
+        GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> modifiche[0]++);
+        javax.swing.JButton salva = new javax.swing.JButton("Salva");
+        p.AggiungiSalvataggio(salva);
+        p.Ricarica();
+        assertEquals(0, p.Tabella().getSelectedRow(), "parte dal primo da giustificare");
+        assertFalse(tuttiITesti(p).contains("Estratto agosto"), "l'estratto di agosto non comprende febbraio");
+        p.Tabella().setRowSelectionInterval(1, 1);
+        assertTrue(tuttiITesti(p).contains("Estratto agosto"));
+        assertEquals("", DocumentiFonte.Supporti(b[41]).isEmpty() ? "" : b[41], "proporre non collega");
+
+        pulsante(p, "Collega").doClick(0);
+        assertEquals(List.of(e.Id), new ArrayList<>(DocumentiFonte.Supporti(b[41])));
+        assertTrue(DocumentiFonte.Supporti(a[41]).isEmpty(), "solo l'acquisto scelto");
+        assertEquals(1, modifiche[0]);
+        assertTrue(p.AvvisoDaSalvare().contains("1 acquisto"), p.AvvisoDaSalvare());
+        assertEquals(1, p.Tabella().getSelectedRow(), "la scelta resta sull'acquisto appena collegato");
+
+        pulsante(p, "Scollega").doClick(0);
+        assertTrue(DocumentiFonte.Supporti(b[41]).isEmpty());
+        assertEquals(2, modifiche[0]);
+        salva.setEnabled(false);
+        assertEquals("", p.AvvisoDaSalvare(), "salvato, da qui o da un'altra scheda");
+        rilascia(p);
+    }
+
+    @Test
+    void conPiuAcquistiSceltiLeAzioniValgonoPerTutti() throws Exception {
+        deposito("2025-02-10", "10");
+        deposito("2025-03-10", "20");
+        deposito("2025-04-10", "30");
+        DocumentiFonte.Registrazione e = DocumentiFonte.RegistraGiustificativo(file("anno.pdf", "anno"), "Estratto 2025", "2025-01-01", "2025-12-31");
+        Principale_Giustificativi.Allega(List.of(Principale_Giustificativi.Righe().get(0)), e.Id);
+        GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> { });
+        p.Ricarica();
+        pulsante(p, "Seleziona i non coperti").doClick(0);
+        assertEquals(2, p.Tabella().getSelectedRowCount());
+        assertNotNull(pulsante(p, "Allega un file a tutti e 2"));
+        assertTrue(tuttiITesti(p).contains("50,00 €"), "la somma dei due scelti");
+        pulsante(p, "Collega").doClick(0);
+        assertEquals(3, Principale_Giustificativi.Somma(Principale_Giustificativi.Righe()).coperti());
+        assertEquals(2, p.Tabella().getSelectedRowCount(), "restano scelti gli stessi due");
+        rilascia(p);
+    }
+
+    @Test
+    void conSoloDaGiustificareAccesoSiPassaAlSuccessivo() throws Exception {
+        String[] a = deposito("2025-02-10", "10");
+        String[] b = deposito("2025-02-20", "20");
+        DocumentiFonte.RegistraGiustificativo(file("feb.pdf", "feb"), "Febbraio", "2025-02-01", "2025-02-28");
+        GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> { });
+        p.Ricarica();
+        p.SoloDaGiustificare(true);
+        pulsante(p, "Collega").doClick(0);
+        assertEquals(1, p.RigheMostrate());
+        assertEquals(0, p.Tabella().getSelectedRow());
+        assertEquals(b[0], p.Tabella().getModel().getValueAt(p.Tabella().convertRowIndexToModel(0), 6));
+        pulsante(p, "Collega").doClick(0);
+        assertEquals(0, p.RigheMostrate());
+        assertTrue(tuttiITesti(p).contains("Nessun acquisto selezionato"));
+        assertFalse(DocumentiFonte.Supporti(a[41]).isEmpty());
+        rilascia(p);
+    }
+
+    @Test
+    void leCarteDegliAnniEITestiDellaScelta() throws Exception {
+        deposito("2023-02-10", "10");
+        deposito("2024-02-10", "1000");
+        deposito("2024-08-10", "234.5");
+        DocumentiFonte.Registrazione e = DocumentiFonte.RegistraGiustificativo(file("e23.pdf", "e23"), "2023", "", "");
+        Principale_Giustificativi.Allega(List.of(Principale_Giustificativi.Righe().get(0)), e.Id);
+        GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> { });
+        p.Ricarica();
+        assertEquals(List.of("2024, 2 da giustificare, 1.234,50 €", "2023, A posto, 10,00 €"),
+                p.CarteDegliAnni().stream().map(c -> c.getAccessibleContext().getAccessibleName()).toList());
+        assertTrue(p.CarteDegliAnni().get(0).isSelected());
+        List<Principale_Giustificativi.Riga> righe = Principale_Giustificativi.Righe();
+        assertEquals("Dal 10/02/2024 al 10/08/2024, tutti non coperti", Principale_GiustificativiVista.TestoScelti(righe.subList(1, 3)));
+        assertEquals("Dal 10/02/2023 al 10/02/2024\n1 non coperto, 1 coperto", Principale_GiustificativiVista.TestoScelti(righe.subList(0, 2)));
+        rilascia(p);
+    }
+
+    @Test
+    void iContiHannoLeLacuneEITuttiIContiAncheQuelliSenza() throws Exception {
+        DocumentiFonte.RegistraGiustificativo(file("c1.pdf", "c1"), "Primo", "2024-01-01", "2024-06-30", "Conto A");
+        DocumentiFonte.RegistraGiustificativo(file("c2.pdf", "c2"), "Secondo", "2024-01-01", "2024-12-31", "Conto B");
+        DocumentiFonte.RegistraGiustificativo(file("c3.pdf", "c3"), "Terzo", "", "", "conto  a");
+        DocumentiFonte.RegistraGiustificativo(file("c4.pdf", "c4"), "Quarto", "2024-01-01", "2024-12-31", "");
+        GUI_Giustificativi_Pannello p = new GUI_Giustificativi_Pannello(() -> { });
+        p.Ricarica();
+        assertTrue(p.CarteDegliAnni().size() >= 2, "un anno con estratti ha la sua carta anche senza acquisti");
+        p.ScegliAnno("2024");
+        p.ScegliVista(GUI_Giustificativi_Pannello.VISTA_CONTI);
+        GUI_CoperturaRapporti c = p.Conti();
+        assertEquals(2, c.RigheMostrate().size());
+        String testi = tuttiITesti(p);
+        assertTrue(testi.contains("Manca dal 01/07/2024 al 31/12/2024"), testi);
+        assertTrue(testi.contains("184 giorni senza un estratto."), testi);
+        assertTrue(testi.contains("1 estratto non ha un periodo."), testi);
+        assertTrue(testi.contains("182 giorni coperti su 366 nel 2024"), testi);
+        assertEquals(2, c.EstrattiMostrati(), "i due scritti in modo diverso sono lo stesso conto");
+        c.ScegliConto(1);
+        assertEquals(1, c.EstrattiMostrati());
+        pulsante(p, "Tutti i conti").doClick(0);
+        assertEquals(4, c.EstrattiMostrati(), "anche quello senza conto");
+        assertTrue(tuttiITesti(p).contains("1 senza conto"));
+        rilascia(p);
+    }
+
+    @Test
+    void iTestiDellaSchedaNonHannoIlPuntoEVirgola() throws Exception {
+        for (String f : List.of("GUI_Giustificativi_Pannello", "GUI_CoperturaRapporti", "Principale_GiustificativiVista")) {
+            String sorgente = Files.readString(Path.of("src/main/java/com/giacenzecrypto/giacenze_crypto/" + f + ".java"));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(sorgente.replaceAll("(?m)^\\s*(\\*|//|/\\*).*$", ""));
+            while (m.find()) assertFalse(m.group(1).contains(";"), f + ": " + m.group(1));
+        }
     }
 
     // ------------------------------------------------------------------
@@ -417,12 +618,8 @@ class Principale_GiustificativiTest {
         d.GiustificativiInclusi = true;
         d.Documenti.put("Documenti di origine/" + Dichiarazioni.NOME_INDICE, "00");
         d.Documenti.put("Documenti di origine/" + Dichiarazioni.CartellaGiustificativi("2024") + "/e.pdf", "00");
-        String testo = null;
-        for (Object[] r : Principale_Dichiarazioni.RigheDettaglio(d)) {
-            if (Principale_Dichiarazioni.RIGA_DOCUMENTI.equals(r[0])) testo = (String) r[1];
-        }
-        assertNotNull(testo);
-        assertTrue(testo.startsWith("documenti di origine non inclusi, più 1 giustificativo di spesa"), testo);
+        String testo = Principale_ArchivioVista.TestoDocumenti(d, Dichiarazioni.VerificaIntegrita(d));
+        assertTrue(testo.startsWith("Documenti di origine non inclusi, più 1 giustificativo di spesa"), testo);
         assertFalse(testo.contains("indice compreso"), testo);
         assertEquals(1, testo.split("da verificare", -1).length - 1, testo);
     }

@@ -2198,6 +2198,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
         Riga[Inizio + 44] = Derivati.ColonnaRisultato(v);
         Riga[Inizio + 45] = Derivati.ColonnaPnLTotale(v);
         Riga[Inizio + 46] = Prestiti.ColonnaCorrispettivo(v);
+        Riga[Inizio + LayoutColonneMovimenti.COLONNA_DA_SISTEMARE] = Principale_TransazioniVista.DaSistemare(v);
     }
 
     /**

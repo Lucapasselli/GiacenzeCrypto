@@ -308,28 +308,8 @@ public final class Principale_RT_Soglia {
     }
 
     /**
-     * Le voci del dettaglio di una dichiarazione archiviata che l'archivio evidenzia in giallo, perché legate fra loro: la
-     * plusvalenza che nel quadro RT è a zero, la nota della soglia. Vuoto se la dichiarazione non ha la
-     * nota (anno non azzerato), così le stesse voci di un anno normale restano come sono.
-     *
-     * @param etichette le etichette (colonna "Voce") delle righe del dettaglio
-     */
-    public static java.util.Set<String> VociDaEvidenziare(Iterable<String> etichette) {
-        boolean azzerato = false;
-        for (String e : etichette) {
-            if (TOTALE_NOTA.equals(e)) {
-                azzerato = true;
-                break;
-            }
-        }
-        return azzerato
-                ? java.util.Set.of(TOTALE_NOTA, Principale_Dichiarazioni.TOT_RT_PLUS)
-                : java.util.Set.of();
-    }
-
-    /**
      * La nota breve per la colonna «Nota» dell'elenco dell'archivio, vuota se la dichiarazione non ha la nota della
-     * soglia: dice perché la plusvalenza è in giallo. Segue il segno del risultato, come la nota della tabella.
+     * soglia: dice perché nel quadro stampato la plusvalenza è a zero. Segue il segno del risultato, come la nota della tabella.
      *
      * @param totali i totali della dichiarazione archiviata
      */

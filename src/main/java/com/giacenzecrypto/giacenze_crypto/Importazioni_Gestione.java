@@ -596,6 +596,38 @@ private void aggiornaCollegamentoParticolarita() {
     }
 }
 
+/**
+ * Sceglie il fornitore di un exchange, se c'è: un exchange senza un formato suo lascia la scelta com'è. {@code Crypto.com App} sta sotto
+ * {@code Crypto.com}, e il resto del nome dice quale estrazione.
+ */
+void ProponiFornitore(String exchange) {
+    if (exchange == null) return;
+    String trovato = null;
+    for (String f : estrazioniPerFornitore.keySet()) {
+        if (f.equalsIgnoreCase(exchange)) trovato = f;
+    }
+    String resto = "";
+    for (String f : estrazioniPerFornitore.keySet()) {
+        if (trovato != null || !exchange.toLowerCase().startsWith(f.toLowerCase() + " ")) continue;
+        trovato = f;
+        resto = exchange.substring(f.length() + 1).toLowerCase();
+    }
+    if (trovato == null) return;
+    ComboBox_TipoFile.setSelectedItem(trovato);
+    for (int i = 0; !resto.isEmpty() && i < ComboBox_TipoEstrazione.getItemCount(); i++) {
+        if (ComboBox_TipoEstrazione.getItemAt(i).estrazione.toLowerCase().startsWith(resto)) {
+            ComboBox_TipoEstrazione.setSelectedIndex(i);
+            return;
+        }
+    }
+}
+
+/** Per i test: il fornitore e l'estrazione scelti. */
+String Scelta() {
+    VoceImport v = voceSelezionata();
+    return v == null ? "" : v.fornitore + " - " + v.estrazione;
+}
+
 /** @return il fornitore selezionato nella prima combo, {@code null} se non ce n'è uno vero */
 private String fornitoreSelezionato() {
     Object fornitore = ComboBox_TipoFile.getSelectedItem();

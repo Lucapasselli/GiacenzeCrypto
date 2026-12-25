@@ -456,6 +456,9 @@ public class DatabaseH2 {
             //Token LP/vault segnati a mano come di pool o no (sezione Pool di liquidita', TokenPool): chiave RETE|indirizzo o simbolo:SIMBOLO.
             //Informativi: nessun calcolo fiscale li legge
             EseguiDDL(connectionPersonale, "CREATE TABLE IF NOT EXISTS TOKEN_POOL (Chiave VARCHAR(1000) PRIMARY KEY, Scelta VARCHAR(3), Simbolo VARCHAR(255))");
+            //Fino a quando sono stati letti i wallet scaricati da API e blockchain, e quelli segnati "Non aspetto altri movimenti" (scheda
+            //Situazione Import Crypto, ScarichiWallet). Informativa: nessun calcolo la legge
+            EseguiDDL(connectionPersonale, "CREATE TABLE IF NOT EXISTS SITUAZIONE_IMPORT (Wallet VARCHAR(1000) PRIMARY KEY, LettoIl BIGINT, UltimoMovimento VARCHAR(14), NonAspetto VARCHAR(3))");
             aggiornaDimensioneColonnaValoreH2Opzioni(connectionPersonale);
 
             //Procedure di fallimento delle piattaforme e loro tranche (2026-10-28, FallimentiPiattaforme)

@@ -44,12 +44,29 @@ public class DocumentiAiuto {
     /** Guida passo per passo ai fallimenti delle piattaforme (scheda Analisi Crypto, Fallimenti piattaforme). */
     public static final String FALLIMENTI_PIATTAFORME = "fallimenti-piattaforme.html";
 
+    /** La scheda <i>Transazioni Crypto</i>: riquadri, filtri, la scheda del movimento scelto e che cosa c'è da salvare. */
+    public static final String TRANSAZIONI_CRYPTO = "transazioni-crypto.html";
+
     /**
      * Il manuale della scheda Analisi Crypto, Giacenze a Data: la tabella dei token, il dettaglio movimenti, la
      * rettifica della giacenza, i confronti con blockchain ed exchange e il dialogo dei costi netti (che
      * ha anche un manuale proprio, {@link #COSTO_MEDIO_NETTO}).
      */
     public static final String GIACENZE_A_DATA = "giacenze-a-data.html";
+
+    /**
+     * La scheda <i>Verifica Saldi Negativi</i>: che cos'è un saldo negativo, da dove nasce, che cosa dicono i movimenti e come si corregge.
+     */
+    public static final String SALDI_NEGATIVI = "verifica-saldi-negativi.html";
+
+    /**
+     * La scheda <i>Situazione Import Crypto</i>: fin dove arrivano i movimenti di ogni wallet, che cosa vogliono dire gli stati e che cosa si
+     * controlla prima di preparare una dichiarazione.
+     */
+    public static final String SITUAZIONE_IMPORT = "situazione-import.html";
+
+    /** La scheda Gestione Documentale di Analisi Crypto: i documenti conservati, a che cosa servono e che cosa succede eliminandoli. */
+    public static final String GESTIONE_DOCUMENTALE = "gestione-documentale.html";
 
     /**
      * Che cosa è il dialogo dei costi netti di Giacenze a data (pulsante <i>Costi netti</i>) e come si
@@ -119,7 +136,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, GIACENZE_A_DATA, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, MIE_DICHIARAZIONI, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, TRANSAZIONI_CRYPTO, GIACENZE_A_DATA, SALDI_NEGATIVI, SITUAZIONE_IMPORT, GESTIONE_DOCUMENTALE, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, MIE_DICHIARAZIONI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

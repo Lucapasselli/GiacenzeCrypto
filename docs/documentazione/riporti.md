@@ -65,7 +65,7 @@ Per questo la sezione di un anno ha due conti separati, uno per le plusvalenze c
 
 ## Che cosa scrivi tu e che cosa legge il programma {#dati}
 
-Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata, la definitiva se c'è. Quello che non può sapere lo scrivi tu:
+Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata, quella presentata se c'è. Quello che non può sapere lo scrivi tu:
 
 - se la minusvalenza è stata davvero indicata nella dichiarazione dell'anno
 - le perdite di anni in cui non avevi ancora il programma o che ha dichiarato qualcun altro
@@ -75,9 +75,9 @@ Il programma legge il risultato di ogni anno dalla dichiarazione T/RT archiviata
 
 ## Leggere le perdite dalle dichiarazioni {#leggere}
 
-Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata *definitiva*, cioè presentata, la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi. Prima di scrivere una finestra elenca le perdite trovate. *Aggiungi la perdita*, nell'intestazione di un anno in perdita, fa la stessa cosa.
+Il pulsante **Leggi dalle dichiarazioni** aggiunge una minusvalenza per ogni anno e gruppo in cui il T/RT archiviato chiude in perdita e che il registro non ha ancora: la perdita cripto dal 2023 nel gruppo cripto, quella dei derivati nel gruppo finanziario, e fino al 2022 la perdita cripto, sommata ai derivati, nel gruppo finanziario. Se la dichiarazione è segnata come presentata la minusvalenza risulta indicata. Se non lo è, resta da confermare e non si usa finché non la modifichi. Prima di scrivere una finestra elenca le perdite trovate. *Aggiungi la perdita*, nell'intestazione di un anno in perdita, fa la stessa cosa.
 
-Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.645,69 euro per sette giorni lavorativi continui. Se la dichiarazione archiviata dice che la soglia non è verificabile, la perdita di quell'anno resta da confermare anche se la dichiarazione è definitiva. Tutte le perdite fino al 2022 portano una nota che ricorda la soglia.
+Fino al 2022 una perdita cripto esisteva solo se la giacenza aveva superato 51.645,69 euro per sette giorni lavorativi continui. Se la dichiarazione archiviata dice che la soglia non è verificabile, la perdita di quell'anno resta da confermare anche se la dichiarazione è presentata. Tutte le perdite fino al 2022 portano una nota che ricorda la soglia.
 
 ## Scrivere una minusvalenza {#scrivere}
 
@@ -160,7 +160,7 @@ Non contano RT5 (l'eccedenza usata nella sezione I-B), RT14 (le eccedenze di min
 
 ## L'eccedenza d'imposta, RT45 {#rt45}
 
-L'eccedenza di un anno è la parte del credito che non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45 (e, solo per il 2024, meno la colonna 2). Un anno in perdita non ha imposta da coprire: il credito passa per intero all'anno dopo, e anche lì RT112 si compila. La scheda la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e sotto il credito dell'anno mostra **Usa la proposta** con l'importo. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è una definitiva o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
+L'eccedenza di un anno è la parte del credito che non ha trovato abbastanza imposta da coprire: nelle istruzioni è il credito residuo del rigo RT112, colonna 3, uguale alla colonna 1 meno RT45 (e, solo per il 2024, meno la colonna 2). Un anno in perdita non ha imposta da coprire: il credito passa per intero all'anno dopo, e anche lì RT112 si compila. La scheda la ricava dal T/RT archiviato dell'anno prima, con le sue minusvalenze usate e il suo RT45, e sotto il credito dell'anno mostra **Usa la proposta** con l'importo. Prima di scriverla mostra un dialogo con il calcolo, dice se quel T/RT è quello presentato o una bozza e chiede la parte dell'eccedenza chiesta a rimborso.
 
 Nel rigo RT112 colonna 1 dell'anno dopo entra solo quello che nel rigo RX21 era in colonna 5, cioè il credito da usare in compensazione o in diminuzione dell'imposta degli anni dopo. La parte chiesta a rimborso, in colonna 4, non si riporta. Per questo il dialogo chiede quanto era in colonna 4 e toglie quell'importo dalla proposta. Zero vuol dire che non hai chiesto niente. Il rimborso non può essere negativo, non può superare l'eccedenza e, se c'è, non può essere inferiore a 12 euro. La risposta si conserva per l'anno prima e la scheda non la richiede più. Quando il credito scritto è già quello proposto, il pulsante diventa **Cambia il rimborso** e apre la stessa finestra.
 
@@ -194,7 +194,7 @@ Le risposte non entrano nei totali e nelle opzioni della dichiarazione. Resta qu
 
 ## Un esempio con i numeri {#esempio}
 
-Nel 2022 il T/RT archiviato chiude con una perdita cripto di 800 euro, dichiarazione definitiva. Il pulsante *Leggi dalle dichiarazioni* la aggiunge nel gruppo dei redditi finanziari: 800 euro riportabili, ultimo anno 2026.
+Nel 2022 il T/RT archiviato chiude con una perdita cripto di 800 euro, dichiarazione presentata. Il pulsante *Leggi dalle dichiarazioni* la aggiunge nel gruppo dei redditi finanziari: 800 euro riportabili, ultimo anno 2026.
 
 Nel 2023 e nel 2024 le plusvalenze cripto sono 300 e 1.500 euro: sotto la soglia dei 2.000 euro non c'è plusvalenza su cui agire.
 

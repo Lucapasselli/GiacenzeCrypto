@@ -114,7 +114,7 @@ private static final long serialVersionUID = 9L;
         Bottone_ModificaPrezzo.setIcon(Icone.Euro);
         jButton1.setIcon(Icone.Unlock);
         Bottone_ImportaTransazione.setIcon(Icone.Catena);
-        ((JTextFieldDateEditor)Data_Datachooser.getDateEditor()).setBackground(Color.lightGray.brighter());
+        ((JTextFieldDateEditor)Data_Datachooser.getDateEditor()).setBackground(SfondoCampo());
         
         //questo serve affinchè succeda qualcosa quando scrivo nei combobox
          MonetaUscita_ComboBox.getEditor().getEditorComponent().addKeyListener(new KeyAdapter() {
@@ -144,6 +144,12 @@ private static final long serialVersionUID = 9L;
         CostruisciMaschera();
 
         //ora lancio EvidenziaProblemi che mi colora di giallo le parti da compilare
+        EvidenziaProblemi();
+    }
+
+    /** Un movimento nuovo su questo wallet: è solo una proposta, si cambia dalla tendina. */
+    void ProponiWallet(String wallet) {
+        Wallet_ComboBox.setSelectedItem(wallet);
         EvidenziaProblemi();
     }
 

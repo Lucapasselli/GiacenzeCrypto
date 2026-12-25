@@ -777,9 +777,20 @@ public class GUI_ExchangeAPI extends javax.swing.JDialog {
 
 
     
+    /** L'exchange da selezionare quando la finestra si apre, {@code null} per nessuno. */
+    private String daSelezionare = null;
+
+    /** Apre la finestra con questo exchange già scelto, pronto per <i>Aggiorna Selezionati</i>. */
+    void ProponiExchange(String exchange) {
+        daSelezionare = exchange;
+    }
+
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
         // TODO add your handling code here:
         PopolaTabella();
+        for (int i = 0; daSelezionare != null && i < TabellaWallets.getRowCount(); i++) {
+            if (daSelezionare.equalsIgnoreCase(String.valueOf(TabellaWallets.getModel().getValueAt(TabellaWallets.convertRowIndexToModel(i), 1)))) TabellaWallets.setRowSelectionInterval(i, i);
+        }
     }//GEN-LAST:event_formWindowOpened
 
     private void Bottone_RimuoviChiaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_RimuoviChiaveActionPerformed

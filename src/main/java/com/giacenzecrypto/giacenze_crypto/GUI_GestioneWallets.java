@@ -810,7 +810,15 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         }
     }
 
-    /** Seleziona e mostra la riga del wallet appena aggiunto. */
+    /** Il wallet da selezionare quando la finestra si apre ({@code indirizzo (RETE)}), {@code null} per nessuno. */
+    private String daSelezionare = null;
+
+    /** Apre la finestra con questo wallet già scelto, pronto per <i>Scarica</i>. Un wallet che non è nell'elenco non cambia niente. */
+    void ProponiWallet(String walletRete) {
+        daSelezionare = walletRete;
+    }
+
+    /** Seleziona e mostra la riga di un wallet: quello appena aggiunto o quello proposto da un'altra scheda. */
     private void SelezionaWallet(String Wallet, String Rete) {
         TableModel m = TabellaWallets.getModel();
         for (int r = 0; r < m.getRowCount(); r++) {
@@ -991,6 +999,7 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 //transazione trovata) la chiusura leggerebbe il conteggio di un'importazione precedente e
                 //conserverebbe un documento a cui non punta nessun movimento
                 Importazioni.TransazioniAggiunte = 0;
+                final long InizioScarico = System.currentTimeMillis();
                 final int IdDocumentoDefi = DocumentiFonte.ApriSessione("DeFi");
                 Importazioni.DocumentoFonteCorrente = IdDocumentoDefi;
 
@@ -1049,6 +1058,10 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                     Importazioni.TransazioniAggiunte = i;
                     if (Importazioni.TransazioniAggiunte != 0) {
                         Principale.TabellaCryptodaAggiornare = true;
+                    }
+                    //I wallet letti fino in fondo, anche senza novità. La ricerca di singoli token non legge tutto il wallet
+                    if (!NodoPubblicoDefi.RicercaTokenAttiva()) {
+                        ScarichiWallet.Registra(new ArrayList<>(Importazioni.DeFi_WalletLetti), InizioScarico, i);
                     }
 
                 }
@@ -1114,6 +1127,8 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
         LeggiFileWallets();
         PopolaTabella();
+        String rete = daSelezionare == null ? "" : Principale_SituazioneImport.Rete(daSelezionare);
+        if (!rete.isEmpty()) SelezionaWallet(daSelezionare.substring(0, daSelezionare.length() - rete.length() - 3), rete);
     }//GEN-LAST:event_formWindowOpened
 
     /**

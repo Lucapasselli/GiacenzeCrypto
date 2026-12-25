@@ -637,6 +637,8 @@ public class DocumentiFonte {
         }
         //Gli scarti registrati puntano al documento per poter essere riletti: senza il file non c'e' piu' nulla
         ScartiImport.CancellaDocumento(Id);
+        //L'id si riusa (MAX+1, vedi ProssimoId): un versamento che lo tenesse avrebbe come quietanza il prossimo documento importato
+        VersamentiF24.TogliQuietanza(Id);
     }
 
     //=====================================================================================================
@@ -694,6 +696,11 @@ public class DocumentiFonte {
         }
         File f = new File(CartellaDocumenti(), d.PercorsoRelativo);
         return f.isFile() ? f : null;
+    }
+
+    /** @return {@code true} se la copia del documento c'è ancora; a differenza di {@link #FileConservato} non rilegge il registro */
+    static boolean Conservato(Documento d) {
+        return !Funzioni.noData(d.PercorsoRelativo) && new File(CartellaDocumenti(), d.PercorsoRelativo).isFile();
     }
 
     /**

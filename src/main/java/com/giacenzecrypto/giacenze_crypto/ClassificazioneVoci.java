@@ -33,8 +33,21 @@ final class ClassificazioneVoci {
         VOCI.put(cb, new Voce(titolo, sottotitolo, icona, cosa, effetto, scelta));
     }
 
+    /**
+     * Chiave di una voce che nella combo ha lo stesso testo per un deposito e per un prelievo (lo scambio differito): con la sola voce
+     * la seconda descrizione sostituirebbe la prima, e un deposito si leggerebbe descritto come un prelievo.
+     */
+    private static String PerCategoria(String cb, String categoria) {
+        return categoria + "|" + cb;
+    }
+
     private static final String CHIUSURA_PRESTITI = "Alla conferma si apre la finestra di chiusura dei prestiti.";
     private static final String CONTRATTO_ANALOGO = "Se trova movimenti analoghi sullo stesso contratto, chiede se classificarli allo stesso modo.";
+
+    /** Lo scambio creato dal programma segue le stesse regole di ogni altro scambio: il costo passa solo se non è rilevante. */
+    private static final String EFFETTO_DIFFERITO = "Se lo scambio non è fiscalmente rilevante, il costo di carico passa dalla moneta uscita a quella entrata.\n"
+            + "Se è rilevante, si calcola la plusvalenza o la minusvalenza e la moneta entrata prende un nuovo costo di carico.\n"
+            + "Scambio e trasferimento prendono la data del deposito.";
 
     static {
         // ---------------------------------------------------------------- depositi
@@ -54,9 +67,9 @@ final class ClassificazioneVoci {
                 "Segna il deposito come cripto acquistate fuori dal programma, per esempio su un servizio esterno, oppure ricevute in donazione.",
                 "Le cripto entrano nel LiFo al costo di carico indicato.\nNessuna plusvalenza al deposito.",
                 "Alla conferma si sceglie acquisto o donazione e si indica l'importo in euro.");
-        Aggiungi(GUI_ClassificazioneMovimento.CB_DC_SCAMBIODIFF, "Scambio differito", "due movimenti distanti", "TraslaOrario",
+        Aggiungi(PerCategoria(GUI_ClassificazioneMovimento.CB_DC_SCAMBIODIFF, "DC"), "Scambio differito", "due movimenti distanti", "TraslaOrario",
                 "Collega il deposito a un prelievo di un'altra moneta, come uno scambio non simultaneo.\nUn caso tipico è un token che cambia contratto.",
-                "Il costo di carico passa dalla moneta uscita a quella entrata.\nScambio e trasferimento prendono la data del deposito.",
+                EFFETTO_DIFFERITO,
                 "Il prelievo corrispondente, di una moneta diversa, nella tabella qui sotto.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_DC_ARENDITA, "Da vault", "piattaforma a rendita", "Stack",
                 "Segna il deposito come token tornato da un vault o da una piattaforma DeFi a rendita.",
@@ -94,7 +107,7 @@ final class ClassificazioneVoci {
                 "Il deposito corrispondente, nella tabella qui sotto.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_PC_SCAMBIODIFF, "Scambio differito", "due movimenti distanti", "TraslaOrario",
                 "Collega il prelievo a un deposito di un'altra moneta, come uno scambio non simultaneo.\nUn caso tipico è un token che cambia contratto.",
-                "Il costo di carico passa dalla moneta uscita a quella entrata.\nScambio e trasferimento prendono la data del deposito.",
+                EFFETTO_DIFFERITO,
                 "Il deposito corrispondente, di una moneta diversa, nella tabella qui sotto.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_PC_DARENDITA, "A vault", "piattaforma a rendita", "Stack",
                 "Segna il prelievo come token inviato a un vault o a una piattaforma DeFi a rendita.",
@@ -156,7 +169,8 @@ final class ClassificazioneVoci {
      */
     static Voce Di(String cb, String categoria) {
         if (GUI_ClassificazioneMovimento.CB_NESSUNASELEZIONE.equals(cb)) return Nessuna(categoria);
-        return VOCI.get(cb);
+        Voce v = VOCI.get(PerCategoria(cb, categoria == null ? "" : categoria.toUpperCase()));
+        return v != null ? v : VOCI.get(cb);
     }
 
     /** Vero se la voce è quella che toglie la classificazione. */

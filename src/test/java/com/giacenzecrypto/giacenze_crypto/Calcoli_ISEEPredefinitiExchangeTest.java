@@ -76,9 +76,10 @@ class Calcoli_ISEEPredefinitiExchangeTest {
         try (Statement st = DatabaseH2.connectionPersonale.createStatement()) {
             st.execute("DELETE FROM WALLETGRUPPO");
         }
-        Principale_GruppiWalletRW.raggruppaWalletExchangeNoti(
-                List.of("Binance", "Coinbase", "Kraken", "Crypto.com", "OKX", "Bitpanda", "Bitget", "KuCoin",
-                        "Bybit", "Revolut", "Nexo", "Bitstamp", "Gemini", "Bitfinex", "Gate.io", "Bybit EU"));
+        for (String nome : List.of("Binance", "Coinbase", "Kraken", "Crypto.com", "OKX", "Bitpanda", "Bitget", "KuCoin",
+                        "Bybit", "Revolut", "Nexo", "Bitstamp", "Gemini", "Bitfinex", "Gate.io", "Bybit EU")) {
+            DatabaseH2.Pers_GruppoWallet_Scrivi(nome, Principale_GruppiWalletRW.gruppoPreconfigurato(Principale_GruppiWalletRW.exchangeIdDaSorgente(nome)));
+        }
         progressivo = 0;
     }
 
@@ -124,10 +125,7 @@ class Calcoli_ISEEPredefinitiExchangeTest {
         for (DatiPredefinitiRW.ExchangePredef ex : p.exchange()) {
             if (DatabaseH2.Pers_GruppoWallet_Leggi(ex.nome, false) == null) {
                 // ether.fi e MiniPay nascono dai loro importatori di wallet, non dal nome di un exchange
-                Principale_GruppiWalletRW.raggruppaWalletExchangeNoti(List.of(ex.nome));
-                if (DatabaseH2.Pers_GruppoWallet_Leggi(ex.nome, false) == null) {
-                    DatabaseH2.Pers_GruppoWallet_Scrivi(ex.nome, ex.gruppo);
-                }
+                DatabaseH2.Pers_GruppoWallet_Scrivi(ex.nome, ex.gruppo);
             }
             assertEquals(ex.gruppo, DatabaseH2.Pers_GruppoWallet_Leggi(ex.nome, false), ex.id + ": gruppo del wallet");
             deposito("2026-03-10 10:00", ex.nome);

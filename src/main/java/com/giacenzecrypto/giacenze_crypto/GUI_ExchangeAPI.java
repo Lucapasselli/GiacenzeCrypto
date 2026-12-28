@@ -1,721 +1,147 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package com.giacenzecrypto.giacenze_crypto;
 
-import static com.giacenzecrypto.giacenze_crypto.Principale.MappaCryptoWallet;
+import com.giacenzecrypto.giacenze_crypto.Principale_ExchangeApi.Collegato;
+import com.giacenzecrypto.giacenze_crypto.Principale_ExchangeApi.Exchange;
+import com.giacenzecrypto.giacenze_crypto.Principale_ResocontoImport.Dati;
+import com.giacenzecrypto.giacenze_crypto.Principale_ResocontoImport.Uscita;
+import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.awt.GridLayout;
+import java.awt.Window;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import javax.swing.ImageIcon;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableModel;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
 /**
+ * La finestra <i>Exchange API</i>: un exchange per volta, con il suo scaricamento, la sua chiave e le sue particolarità (26/12/2026, prima tre schede con una tabella).
+ * Dati e testi in {@link Principale_ExchangeApi}, la prova delle chiavi in {@link VerificaChiaviApi}.
  *
- * @author luca.passelli
+ * <p>Una chiave si salva solo se l'exchange la accetta, o se l'utente lo chiede quando l'exchange non risponde. Con permessi in più si salva lo stesso, e la scheda lo dice.
+ * Le credenziali stanno coperte finché non si preme <i>Mostra</i>, e non vanno mai nel log.</p>
  */
-
-/*
-Funzioni da sistemare per aggiungere nuova rete
-
--> Prezzi.RecuperaCoinsCoingecko
--> Funzioni.CompilaMappaChain
--> GestioneWallets
-
-*/
-public class GUI_ExchangeAPI extends javax.swing.JDialog {
-
+final class GUI_ExchangeAPI extends JDialog {
     private static final long serialVersionUID = 1L;
-    Map<String, String> Mappa_Exchange = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-    /**
-     * Creates new form GestioneWallets
-     */
 
-    
-    public boolean TabellaDaAggiornare=false;
-    public GUI_ExchangeAPI() {
-        ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
-        this.setIconImage(icon.getImage());
-        initComponents();
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TabellaWallets);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Binance_Tabella);
-        Tabelle.ColoraTabellaSemplice(TabellaWallets);
-        Tabelle.ColoraTabellaSemplice(Binance_Tabella);
-        //Chiavi a pallini, in chiaro solo con l'occhio delle caselle o il pulsante Mostra chiavi.
-        //Dopo ColoraTabellaSemplice, di cui le colonne nascoste riusano il renderer.
-        CampiSegreti.AggiungiOcchio(TextField_ApiKey, TextField_ApiSecret, TextField_Passphrase);
-        CampiSegreti.NascondiColonne(TabellaWallets, Bottone_MostraChiavi::isSelected, 2, 3, 4);
-        Bottone_MostraChiavi.setIcon(Icone.Occhio);
-        Bottone_MostraChiavi.setSelectedIcon(Icone.OcchioBarrato);
-        OKX_CheckBox_InteressiCalcolati.setSelected("SI".equalsIgnoreCase(
-                DatabaseH2.Pers_Opzioni_Leggi(OKX_InteressiEarn.OPZIONE_RICOSTRUZIONE)));
-        OKX_CheckBox_InteressiAnniPassati.setSelected("SI".equalsIgnoreCase(
-                DatabaseH2.Pers_Opzioni_Leggi(OKX_InteressiEarn.OPZIONE_ANCHE_ANNI_PASSATI)));
-        //Gli anni fino al 2025 riguardano solo gli interessi calcolati
-        OKX_CheckBox_InteressiAnniPassati.setEnabled(OKX_CheckBox_InteressiCalcolati.isSelected());
-        AggiornaWalletCarta();
+    /** Quello che la finestra chiede al resto del programma, sostituibile nei test. */
+    interface Azioni {
+        void Scarica(List<Collegato> quali);
+
+        void CaricaFile(String exchange);
+
+        void Chiudi();
+
+        VerificaChiaviApi.Esito Prova(String exchange, String chiave, String segreto, String passphrase);
+
+        /** @return {@code true} per togliere la chiave */
+        boolean ConfermaTogli(String exchange);
+
+        /** @return {@code true} per registrare gli interessi calcolati anche negli anni fino al 2025 */
+        boolean ConfermaAnniPassati();
     }
 
+    final Pannello pannello;
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        jTabbedPane1 = new javax.swing.JTabbedPane();
-        Pannello_Chiavi = new javax.swing.JPanel();
-        ScrollPaneTabellaWallets = new javax.swing.JScrollPane();
-        TabellaWallets = new javax.swing.JTable();
-        TextField_ApiKey = new javax.swing.JPasswordField();
-        Label_IndirizzoWallet1 = new javax.swing.JLabel();
-        Label_IndirizzoWallet = new javax.swing.JLabel();
-        TextField_ApiSecret = new javax.swing.JPasswordField();
-        Label_Passphrase = new javax.swing.JLabel();
-        TextField_Passphrase = new javax.swing.JPasswordField();
-        Label_Exchange = new javax.swing.JLabel();
-        ComboBox_Exchange = new javax.swing.JComboBox<>();
-        Bottone_InserisciChiave = new javax.swing.JButton();
-        Bottone_RimuoviChiave = new javax.swing.JButton();
-        Bottone_AggiornaSelezionati = new javax.swing.JButton();
-        Bottone_Aggiorna = new javax.swing.JButton();
-        Bottone_MostraChiavi = new javax.swing.JToggleButton();
-        Label_SolaLettura = new javax.swing.JLabel();
-        Pannello_Binance = new javax.swing.JPanel();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jTextPane1 = new javax.swing.JTextPane();
-        jScrollPane2 = new javax.swing.JScrollPane();
-        Binance_Tabella = new javax.swing.JTable();
-        Binance_BottoneAggiungi = new javax.swing.JButton();
-        Binance_BottoneRimuovi = new javax.swing.JButton();
-        Pannello_OKX = new javax.swing.JPanel();
-        OKX_CheckBox_InteressiCalcolati = new javax.swing.JCheckBox();
-        OKX_CheckBox_InteressiAnniPassati = new javax.swing.JCheckBox();
-        OKX_Label_WalletCarta = new javax.swing.JLabel();
-        OKX_TextField_WalletCarta = new javax.swing.JTextField();
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setModalityType(java.awt.Dialog.ModalityType.APPLICATION_MODAL);
-        addWindowFocusListener(new java.awt.event.WindowFocusListener() {
-            public void windowGainedFocus(java.awt.event.WindowEvent evt) {
-                formWindowGainedFocus(evt);
+    GUI_ExchangeAPI(Window owner) {
+        super(owner, "Exchange API", ModalityType.APPLICATION_MODAL);
+        pannello = new Pannello(new Azioni() {
+            @Override
+            public void Scarica(List<Collegato> quali) {
+                ScaricaDavvero(quali);
             }
-            public void windowLostFocus(java.awt.event.WindowEvent evt) {
+
+            @Override
+            public void CaricaFile(String exchange) {
+                dispose();
+                GUI_CaricaFile f = new GUI_CaricaFile(owner);
+                f.ProponiFornitore(exchange);
+                f.setVisible(true);
             }
-        });
-        addWindowListener(new java.awt.event.WindowAdapter() {
-            public void windowClosed(java.awt.event.WindowEvent evt) {
-                formWindowClosed(evt);
+
+            @Override
+            public void Chiudi() {
+                dispose();
             }
-            public void windowOpened(java.awt.event.WindowEvent evt) {
-                formWindowOpened(evt);
+
+            @Override
+            public VerificaChiaviApi.Esito Prova(String exchange, String chiave, String segreto, String passphrase) {
+                return VerificaChiaviApi.Prova(exchange, chiave, segreto, passphrase);
             }
-        });
 
-        TabellaWallets.setAutoCreateRowSorter(true);
-        TabellaWallets.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null}
-            },
-            new String [] {
-                "Gruppo", "Exchange", "API Key", "API Secret", "Passphrase", "<html><center>Data Ultimo Movimento<br>Importato</html>"
+            @Override
+            public boolean ConfermaTogli(String exchange) {
+                return GUI_ExchangeAPI.this.ConfermaTogli(exchange);
             }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false
-            };
 
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
+            @Override
+            public boolean ConfermaAnniPassati() {
+                return Messaggi.Personalizzati_SINO_InteressiEarnAnniPassati(GUI_ExchangeAPI.this);
             }
-        });
-        ScrollPaneTabellaWallets.setViewportView(TabellaWallets);
-        if (TabellaWallets.getColumnModel().getColumnCount() > 0) {
-            TabellaWallets.getColumnModel().getColumn(0).setPreferredWidth(150);
-            TabellaWallets.getColumnModel().getColumn(0).setMaxWidth(150);
-            TabellaWallets.getColumnModel().getColumn(1).setPreferredWidth(150);
-            TabellaWallets.getColumnModel().getColumn(1).setMaxWidth(150);
-            TabellaWallets.getColumnModel().getColumn(4).setPreferredWidth(150);
-            TabellaWallets.getColumnModel().getColumn(4).setMaxWidth(150);
-            TabellaWallets.getColumnModel().getColumn(5).setPreferredWidth(150);
-            TabellaWallets.getColumnModel().getColumn(5).setMaxWidth(150);
-        }
-        TabellaWallets.getTableHeader().setPreferredSize(new Dimension(TabellaWallets.getColumnModel().getTotalColumnWidth(), 48));
-
-        TextField_ApiKey.setToolTipText("Usare una chiave in sola lettura, senza permessi di trading né di prelievo");
-
-        Label_IndirizzoWallet1.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        Label_IndirizzoWallet1.setText("Api Key :");
-
-        Label_IndirizzoWallet.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        Label_IndirizzoWallet.setText("Api Secret :");
-
-        TextField_ApiSecret.setToolTipText("Usare una chiave in sola lettura, senza permessi di trading né di prelievo");
-
-        Label_Passphrase.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        Label_Passphrase.setText("Passphrase :");
-        Label_Passphrase.setToolTipText("Richiesta solo da alcuni exchange (OKX, e Bitget se la chiave e' stata creata con una passphrase). Lasciare vuoto per gli altri.");
-
-        TextField_Passphrase.setToolTipText("Richiesta solo da alcuni exchange (OKX, e Bitget se la chiave e' stata creata con una passphrase). Lasciare vuoto per gli altri.");
-
-        Label_Exchange.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        Label_Exchange.setText("Exchange :");
-
-        ComboBox_Exchange.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "--- nessuna selezione ---", "Binance", "OKX", "Bitget" }));
-        ComboBox_Exchange.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                ComboBox_ExchangeActionPerformed(evt);
-            }
-        });
-
-        Bottone_InserisciChiave.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Nuovo.png"))); // NOI18N
-        Bottone_InserisciChiave.setText("Inserisci Chiave");
-        Bottone_InserisciChiave.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_InserisciChiaveActionPerformed(evt);
-            }
-        });
-
-        Bottone_RimuoviChiave.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Bottone_RimuoviChiave.setText("Rimuovi Chiave Selezionata");
-        Bottone_RimuoviChiave.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_RimuoviChiaveActionPerformed(evt);
-            }
-        });
-
-        Bottone_AggiornaSelezionati.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Bottone_AggiornaSelezionati.setText("Aggiorna Selezionati");
-        Bottone_AggiornaSelezionati.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_AggiornaSelezionatiActionPerformed(evt);
-            }
-        });
-
-        Bottone_Aggiorna.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Bottone_Aggiorna.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_AggiornaActionPerformed(evt);
-            }
-        });
-
-        Bottone_MostraChiavi.setText("Mostra chiavi");
-        Bottone_MostraChiavi.setToolTipText("Mostra in chiaro le chiavi della tabella, premere di nuovo per nasconderle");
-        Bottone_MostraChiavi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_MostraChiaviActionPerformed(evt);
-            }
-        });
-
-        Label_SolaLettura.setText("<html><b>Usare solo chiavi API in sola lettura</b>, create sul sito dell'exchange senza permessi di trading né di prelievo: al programma basta leggere i movimenti.</html>");
-
-        javax.swing.GroupLayout Pannello_ChiaviLayout = new javax.swing.GroupLayout(Pannello_Chiavi);
-        Pannello_Chiavi.setLayout(Pannello_ChiaviLayout);
-        Pannello_ChiaviLayout.setHorizontalGroup(
-            Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Pannello_ChiaviLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                    .addComponent(Label_IndirizzoWallet1, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Label_IndirizzoWallet, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Label_Passphrase, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Label_Exchange, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Pannello_ChiaviLayout.createSequentialGroup()
-                        .addComponent(ComboBox_Exchange, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGap(18, 18, 18)
-                        .addComponent(Bottone_InserisciChiave))
-                    .addComponent(TextField_Passphrase, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 453, Short.MAX_VALUE)
-                    .addComponent(TextField_ApiSecret, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 453, Short.MAX_VALUE)
-                    .addComponent(TextField_ApiKey, javax.swing.GroupLayout.Alignment.TRAILING))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Bottone_RimuoviChiave, javax.swing.GroupLayout.DEFAULT_SIZE, 289, Short.MAX_VALUE)
-                    .addComponent(Bottone_AggiornaSelezionati, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Bottone_MostraChiavi, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addGap(10, 10, 10)
-                .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.PREFERRED_SIZE, 182, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap())
-            .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(Pannello_ChiaviLayout.createSequentialGroup()
-                    .addContainerGap()
-                    .addComponent(ScrollPaneTabellaWallets, javax.swing.GroupLayout.DEFAULT_SIZE, 1015, Short.MAX_VALUE)
-                    .addContainerGap()))
-            .addGroup(Pannello_ChiaviLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Label_SolaLettura, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addContainerGap())
-        );
-        Pannello_ChiaviLayout.setVerticalGroup(
-            Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Pannello_ChiaviLayout.createSequentialGroup()
-                .addContainerGap(435, Short.MAX_VALUE)
-                .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(Pannello_ChiaviLayout.createSequentialGroup()
-                        .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(TextField_ApiKey, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(Label_IndirizzoWallet1))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(Label_IndirizzoWallet)
-                            .addComponent(TextField_ApiSecret, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(Label_Passphrase)
-                            .addComponent(TextField_Passphrase, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(ComboBox_Exchange, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(Bottone_InserisciChiave, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Label_Exchange)))
-                    .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                        .addComponent(Bottone_Aggiorna, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, Pannello_ChiaviLayout.createSequentialGroup()
-                            .addComponent(Bottone_RimuoviChiave, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                            .addComponent(Bottone_AggiornaSelezionati, javax.swing.GroupLayout.PREFERRED_SIZE, 41, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                            .addComponent(Bottone_MostraChiavi, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Label_SolaLettura, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(7, 7, 7))
-            .addGroup(Pannello_ChiaviLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(Pannello_ChiaviLayout.createSequentialGroup()
-                    .addContainerGap()
-                    .addComponent(ScrollPaneTabellaWallets, javax.swing.GroupLayout.DEFAULT_SIZE, 417, Short.MAX_VALUE)
-                    .addGap(190, 190, 190)))
-        );
-
-        Bottone_Aggiorna.setText("<html>Scarica nuovi movimenti<br>da tutti i Wallet della lista</html>");
-
-        jTabbedPane1.addTab("Chiavi API", Pannello_Chiavi);
-
-        jTextPane1.setEditable(false);
-        jTextPane1.setContentType("text/html"); // NOI18N
-        jTextPane1.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-        jTextPane1.setText("<div style=\"font-family: Noto Sans, Arial, Helvetica, sans-serif; max-width:700px; padding:14px; border-radius:10px;\n            background: linear-gradient(180deg,#ffffff,#f6f9ff); border:1px solid #d6e0ff; color:#1a1a1a;\">\n  <div style=\"display:flex; align-items:center; gap:10px; margin-bottom:8px;\">\n    <div>\n      <div style=\"font-size:16px; font-weight:700; margin-bottom:2px;\">Nota su scaricamento Trades da Binance</div>\n      <div style=\"font-size:12px; color:#4b5876;\">Leggi con attenzione</div>\n    </div>\n  </div>\n\n  <p style=\"margin:10px 0; line-height:1.45;\">\n    Binance non permette di scaricare l'elenco di <strong>tutte</strong> le transazioni tramite API: è necessario specificare la <em>coppia</em> tradata.\n  </p>\n\n  <p style=\"margin:10px 0; line-height:1.45;\">\n    Questo crea un grosso problema poiché, per cercare in tutte le coppie disponibili, il programma potrebbe impiegare delle ore.<br>\n    Per ridurre i tempi vengono applicate delle logiche euristiche per individuare le coppie più probabili nel periodo analizzato, ma potrebbe comunque sfuggirne qualcuna.\n  </p>\n\n  <div style=\"background:#fbfdff; border:1px dashed #cfe3ff; padding:10px; border-radius:8px; margin:10px 0;\">\n    <strong>Come risolvere</strong>\n    <p style=\"margin:8px 0 0 0; line-height:1.4;\">\n      Nella tabella a destra puoi inserire manualmente tutti i token di cui sei sicuro di aver usato le coppie,\n      o quelli che noti manchino nell'elenco delle transazioni: al prossimo scaricamento il programma richiederà anche\n      i trades per quei token.\n    </p>\n  </div>\n\n  <p style=\"margin:10px 0; font-weight:700; color:#8a1f1f;\">Attenzione</p>\n  <p style=\"margin:4px 0 0 0; line-height:1.45;\">\n    Se devi inserire la coppia BTCUSDC dovrai effettuare <strong>2 inserimenti</strong>: uno per BTC e uno per USDC.\n  </p>\n\n  <div style=\"margin-top:12px; font-size:12px; color:#556078;\">\n    <span style=\"display:inline-block; margin-right:10px;\">• Consiglio: inserisci solo token che sei sicuro di aver usato.</span><br>\n    <span style=\"display:inline-block; margin-left:14px;\">• Al prossimo download verranno richiesti i trades aggiuntivi.</span>\n  </div>\n</div>\n");
-        jTextPane1.setToolTipText("");
-        jScrollPane1.setViewportView(jTextPane1);
-
-        Binance_Tabella.setAutoCreateRowSorter(true);
-        Binance_Tabella.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Crypto"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        jScrollPane2.setViewportView(Binance_Tabella);
-
-        Binance_BottoneAggiungi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Nuovo.png"))); // NOI18N
-        Binance_BottoneAggiungi.setText("Aggiungi");
-        Binance_BottoneAggiungi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Binance_BottoneAggiungiActionPerformed(evt);
-            }
-        });
-
-        Binance_BottoneRimuovi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Binance_BottoneRimuovi.setText("Rimuovi");
-        Binance_BottoneRimuovi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Binance_BottoneRimuoviActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Pannello_BinanceLayout = new javax.swing.GroupLayout(Pannello_Binance);
-        Pannello_Binance.setLayout(Pannello_BinanceLayout);
-        Pannello_BinanceLayout.setHorizontalGroup(
-            Pannello_BinanceLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Pannello_BinanceLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 705, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Pannello_BinanceLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Pannello_BinanceLayout.createSequentialGroup()
-                        .addComponent(Binance_BottoneAggiungi, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(Binance_BottoneRimuovi, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 304, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap())
-        );
-        Pannello_BinanceLayout.setVerticalGroup(
-            Pannello_BinanceLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Pannello_BinanceLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Pannello_BinanceLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 551, Short.MAX_VALUE)
-                    .addGroup(Pannello_BinanceLayout.createSequentialGroup()
-                        .addComponent(jScrollPane2)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(Pannello_BinanceLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(Binance_BottoneAggiungi, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(Binance_BottoneRimuovi, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap())
-        );
-
-        jTabbedPane1.addTab("<html>Particolarita'<br>Binance</html>", Pannello_Binance);
-
-        OKX_CheckBox_InteressiCalcolati.setText("<html><b>Calcola gli interessi Earn che OKX non restituisce più : </b>OKX restituisce gli interessi Simple Earn solo per l'ultimo mese. Con questa casella il programma calcola quelli dei giorni mancanti da saldo, sottoscrizioni e riscatti (il totale di ogni periodo è esatto, la divisione per giorno è una stima) e li registra con la causale \"Simple Earn interessi ricostruiti\".<br>Senza, importa solo gli interessi restituiti dalle API di OKX. Vale dal prossimo scaricamento OKX.<br>(Spento di default)</html>");
-        OKX_CheckBox_InteressiCalcolati.setVerticalTextPosition(javax.swing.SwingConstants.TOP);
-        OKX_CheckBox_InteressiCalcolati.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                OKX_CheckBox_InteressiCalcolatiActionPerformed(evt);
-            }
-        });
-
-        OKX_CheckBox_InteressiAnniPassati.setText("<html><b>Interessi Earn calcolati anche negli anni fino al 2025 : </b>Gli interessi calcolati con la casella qui sopra si registrano dal 2026 in poi. Con questa anche negli anni fino al 2025. Vale dal prossimo scaricamento OKX.<br>(Spento di default. Attivandolo cambiano i calcoli di quegli anni)</html>");
-        OKX_CheckBox_InteressiAnniPassati.setVerticalTextPosition(javax.swing.SwingConstants.TOP);
-        OKX_CheckBox_InteressiAnniPassati.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                OKX_CheckBox_InteressiAnniPassatiActionPerformed(evt);
-            }
-        });
-
-        OKX_Label_WalletCarta.setFont(new java.awt.Font("Noto Sans", 1, 13)); // NOI18N
-        OKX_Label_WalletCarta.setText("Wallet della carta OKX su X Layer :");
-
-        OKX_TextField_WalletCarta.setEditable(false);
-        OKX_TextField_WalletCarta.setToolTipText("Individuato da solo dai trasferimenti dall'exchange verso la carta (bill 325)");
-
-        javax.swing.GroupLayout Pannello_OKXLayout = new javax.swing.GroupLayout(Pannello_OKX);
-        Pannello_OKX.setLayout(Pannello_OKXLayout);
-        Pannello_OKXLayout.setHorizontalGroup(
-            Pannello_OKXLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Pannello_OKXLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Pannello_OKXLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(OKX_CheckBox_InteressiCalcolati, javax.swing.GroupLayout.DEFAULT_SIZE, 1015, Short.MAX_VALUE)
-                    .addComponent(OKX_CheckBox_InteressiAnniPassati, javax.swing.GroupLayout.DEFAULT_SIZE, 1015, Short.MAX_VALUE)
-                    .addGroup(Pannello_OKXLayout.createSequentialGroup()
-                        .addComponent(OKX_Label_WalletCarta)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(OKX_TextField_WalletCarta)))
-                .addContainerGap())
-        );
-        Pannello_OKXLayout.setVerticalGroup(
-            Pannello_OKXLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Pannello_OKXLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(OKX_CheckBox_InteressiCalcolati, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
-                .addComponent(OKX_CheckBox_InteressiAnniPassati, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(30, 30, 30)
-                .addGroup(Pannello_OKXLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(OKX_Label_WalletCarta)
-                    .addComponent(OKX_TextField_WalletCarta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-
-        jTabbedPane1.addTab("<html>Particolarita'<br>OKX</html>", Pannello_OKX);
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jTabbedPane1)
-                .addContainerGap())
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(jTabbedPane1)
-                .addContainerGap())
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void Bottone_InserisciChiaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_InserisciChiaveActionPerformed
-        // TODO add your handling code here:
-        Map<String, String[]> MappaWallets=DatabaseH2.Pers_ExchangeApi_LeggiTabella();
-        String Key=TextField_ApiKey.getText().trim();
-        String Segreto=TextField_ApiSecret.getText().trim();
-        String Passphrase=TextField_Passphrase.getText().trim();
-        String Exchange=ComboBox_Exchange.getItemAt(ComboBox_Exchange.getSelectedIndex());
-
-        if(ComboBox_Exchange.getSelectedIndex()==0){
-            //non è valido la selezione della combobox
-            Messaggi.WarningMessage("Exchange non selezionato", "Attenzione! <br>Devi selezionare un exchange", this);
-        }
-        else if (MappaWallets.get(Exchange)!=null){
-                Messaggi.WarningMessage("Exchange gia' presente", "Attenzione! <br>Exchange gia' prensente nella lista", this);
-            }
-        else if (Exchange.trim().equalsIgnoreCase("OKX")&&Passphrase.isEmpty()){
-                //OKX firma le richieste con tre credenziali: senza passphrase non si va da nessuna parte
-                Messaggi.WarningMessage("Passphrase mancante", "Attenzione! <br>OKX richiede anche la passphrase scelta al momento della creazione della chiave API", this);
-        }
-        else if (Bitget_API.isBitget(Exchange)&&!Bitget_API.ChiaveValida(Key,Segreto,Passphrase)){
-                //Bitget si verifica online: la chiave serve solo se ha il permesso Tax, l'unico da cui si leggono i movimenti
-                Messaggi.WarningMessage("API non valide", "Attenzione! <br>Bitget non accetta la chiave, oppure la chiave non ha il permesso <b>Tax</b> in lettura, l'unico con cui si leggono i movimenti", this);
-        }
-        else if (!isValidApi(Exchange,Key,Segreto)){
-                //non è un indirizzo di wallet valido
-                Messaggi.WarningMessage("API non valide", "Attenzione! <br>Le API specificate non sono valide", this);
-        }
-        else{
-               // MappaWallets.put(Wallet+"_"+Rete, Wallet+";"+Rete);
-                DatabaseH2.Pers_ExchangeApi_Scrivi(Exchange, Key,Segreto,Passphrase);
-                //La chiave non viene scritta per intero: il log finisce nei file GiacenzeCrypto.log.*,
-                //che possono essere allegati a una segnalazione. Ne bastano le prime cifre per capire
-                //quale chiave sia stata inserita.
-                System.out.println("Scrivo le Api Exchange nel Database : "+Exchange+" "+Funzioni.MascheraCredenziale(Key));
-                 Messaggi.SuccessMessage("Chiavi API valide", "Le chiavi API fornite sono valide e sono state correttamente inserite.", this);
-                PopolaTabella();
-
-        }
-    }//GEN-LAST:event_Bottone_InserisciChiaveActionPerformed
-
-    private void Bottone_MostraChiaviActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_MostraChiaviActionPerformed
-        Bottone_MostraChiavi.setText(Bottone_MostraChiavi.isSelected() ? "Nascondi chiavi" : "Mostra chiavi");
-        TabellaWallets.repaint();
-    }//GEN-LAST:event_Bottone_MostraChiaviActionPerformed
-
-    private static boolean isValidApi(String Exchange,String Key,String Secret){
-        boolean valido=false;
-        if (Exchange.trim().equalsIgnoreCase("Binance")){
-            return Binance_testApiKeys(Key,Secret);
-        }
-        else if (Exchange.trim().equalsIgnoreCase("Crypto.com Exchange")){
-            //Per ora non faccio nessun controllo
-            return true;
-        }
-        else if (Bitget_API.isBitget(Exchange)){
-            //Verificata prima, con la passphrase (vedi Bottone_InserisciChiaveActionPerformed)
-            return true;
-        }
-        else if (Exchange.trim().equalsIgnoreCase("OKX")){
-            //Nessuna verifica online: OKX firma in base64 (non in esadecimale come hmacSHA256 qui sopra) e
-            //richiede anche la passphrase, quindi il controllo non è riusabile. Le credenziali vengono
-            //verificate di fatto al primo scaricamento, dove un errore di OKX viene mostrato all'utente.
-            return !Key.isEmpty()&&!Secret.isEmpty();
-        }
-        return valido;
-
-    }
-    
-    // Firma HMAC-SHA256
-    private static String hmacSHA256(String secret, String data) throws Exception {
-        Mac sha256_HMAC = Mac.getInstance("HmacSHA256");
-        SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        sha256_HMAC.init(secretKey);
-        byte[] hash = sha256_HMAC.doFinal(data.getBytes(StandardCharsets.UTF_8));
-
-        // Converti in esadecimale
-        StringBuilder result = new StringBuilder();
-        for (byte b : hash) {
-            result.append(String.format("%02x", b));
-        }
-        return result.toString();
-    }
-    
-    /**
-     * Verifica la validità di una coppia di chiavi API Binance interrogando l'endpoint autenticato
-     * {@code /api/v3/account}, firmando la richiesta con HMAC-SHA256 e sincronizzando il timestamp
-     * con l'orologio del server tramite {@link #Binance_getServerTime()}.
-     * @param apiKey chiave API da testare
-     * @param secret secret associato alla chiave, usato per firmare la richiesta
-     * @return {@code true} se il server risponde con codice 200 (chiavi valide), {@code false} in
-     *         caso di risposta di errore o eccezione (es. rete non raggiungibile)
-     */
-    public static boolean Binance_testApiKeys(String apiKey, String secret) {
-        try {
-            String BASE_URL = "https://api.binance.com";
-            long serverTime = Binance_getServerTime();
-            long localTime = System.currentTimeMillis();
-            long offset = serverTime - localTime;
-
-            long timestamp = localTime + offset; // sincronizzato con server
-            String query = "timestamp=" + URLEncoder.encode(String.valueOf(timestamp), "UTF-8");
-            String signature = hmacSHA256(secret, query);
-            String urlStr = BASE_URL + "/api/v3/account?" + query + "&signature=" + signature;
-
-            URL url = new URL(urlStr);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setRequestProperty("X-MBX-APIKEY", apiKey);
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
-
-            int responseCode = conn.getResponseCode();
-
-            if (responseCode == 200) {
-                // chiavi valide
-                return true;
-            } else {
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getErrorStream()))) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        System.err.println(line);
-                    }
-                }
-                return false;
-            }
-        } catch (Exception e) {
-            System.err.println("Errore test API: " + e.getMessage());
-            return false;
-        }
+        }, r -> {
+            Thread t = new Thread(r, "ExchangeApi-prova");
+            t.setDaemon(true);
+            t.start();
+        }, SwingUtilities::invokeLater);
+        ImportUI.Prepara(this, pannello, ImportUI.LARGA, ImportUI.ALTA, owner, this::dispose);
+        SwingUtilities.invokeLater(pannello.chiudi::requestFocusInWindow);
     }
 
-        
-    
-        // Legge l'orologio del server Binance
-    private static long Binance_getServerTime() throws Exception {
-        String BASE_URL = "https://api.binance.com";
-        URL url = new URL(BASE_URL + "/api/v3/time");
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setRequestMethod("GET");
-        conn.setConnectTimeout(5000);
-        conn.setReadTimeout(5000);
+    /** Apre la finestra con questo exchange già scelto, collegato o da collegare. */
+    void ProponiExchange(String exchange) {
+        pannello.Proponi(exchange);
+    }
 
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
-            StringBuilder response = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) {
-                response.append(line);
+    private boolean ConfermaTogli(String exchange) {
+        AppDialog.DialogResult r = AppDialog.builder(this).windowTitle("Togli la chiave").bodyTitle("Togliere la chiave di " + exchange + "?").showTitleInBody(true).theme().type(AppDialog.DialogType.WARNING)
+                .message("I movimenti già scaricati restano. Per scaricarne altri la chiave va rimessa.")
+                .details("La chiave resta attiva sul sito di " + exchange + ": se non ti serve più, eliminala anche lì.")
+                .action(AppDialog.DialogAction.builder("cancel", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
+                .action(AppDialog.DialogAction.builder("togli", "Togli la chiave").role(AppDialog.ActionRole.DANGER).build()).showDialog();
+        return r != null && r.isAction("togli");
+    }
+
+    // ------------------------------------------------------------------------------------------------ scaricamento
+
+    /** Un exchange dopo l'altro, con un resoconto solo. Chi non arriva in fondo ha già detto perché, e non ferma gli altri. */
+    private void ScaricaDavvero(List<Collegato> quali) {
+        Dati dati = new Dati(Principale_ResocontoImport.Fotografa(), true);
+        List<String> letti = new ArrayList<>();
+        boolean okx = false;
+        for (Collegato c : quali) {
+            Importazioni.Esito e = CcxtInterop.fetchMovimentiConBar(c.nome(), c.chiave(), c.segreto(), Principale_ExchangeApi.Partenza(c), "", c.passphrase(), this);
+            if (e != null) {
+                dati.Aggiungi(e);
+                letti.add(c.nome());
             }
-            // Risposta tipo: {"serverTime":1724677114351}
-            String json = response.toString();
-            String timeStr = json.replaceAll("\\D+",""); // estrai solo numeri
-            return Long.parseLong(timeStr);
+            if (Principale.InterrompiCiclo) break;
+            okx |= c.nome().trim().equalsIgnoreCase("OKX");
         }
-    }    
-        
-        
-    /** Movimento di Binance importato da un file CSV (documento d'origine di tipo CSV). Senza origine nota non lo e'. */
-    static boolean eBinanceDaFileCsv(String[] v, Map<Integer, Boolean> cache) {
-        return v != null && v.length > 3 && "Binance".equalsIgnoreCase(v[3]) && DocumentiFonte.EDaFileCsv(v, cache);
-    }
-
-    private void PopolaTabella(){
-        
-        
-
-        DefaultTableModel ModelloTabellaWallets = (DefaultTableModel) TabellaWallets.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModelloTabellaWallets);
-       // Map<String, String> MappaWallets=DatabaseH2.Pers_Wallets_LeggiTabella();
-        //prima di fare il tutto dovrei scorrere tutti i miei wallet e vedere se trovo corrispondenze con quelli in tabella
-        //se così è allora devo cercare la data dell'ultimo movimento e segnarlo nella tabella
-        Mappa_Exchange.clear();
-        //Per Binance la partenza dello scaricamento e' l'ultimo movimento che NON viene da un file CSV: i CSV non dicono fin dove
-        //l'API e' stata scaricata, e partire dal loro ultimo movimento lascerebbe per sempre i buchi che l'API riempie (i
-        //movimenti gia' presenti non rientrano, vedi RiconciliazioneBinance). Con un archivio fatto solo di CSV si riparte dall'inizio.
-        Map<Integer, Boolean> origineCsv = new HashMap<>();
-        for (String[] v : MappaCryptoWallet.values()) {
-            if (eBinanceDaFileCsv(v, origineCsv)) continue;
-            Mappa_Exchange.put(v[3], Funzioni.getOradaID(v[0]));
+        Uscita uscita = Uscita.CHIUDI;
+        if (!letti.isEmpty()) {
+            dati.origine = String.join(", ", letti) + ", scaricamento dalle API";
+            dati.nomeFile = "";
+            dati.file = 1;
+            uscita = GUI_ResocontoImport.Mostra(this, dati.Chiudi());
         }
-        //Questa sotto è la mappa dei wallet nella tabella
-        for (String splittata[]:DatabaseH2.Pers_ExchangeApi_LeggiTabella().values())
-        {
-                String rigaTabella[]=new String[6];
-                String w=splittata[0];
-                rigaTabella[0]=DatabaseH2.Pers_GruppoWallet_Leggi(w,true);
-                rigaTabella[0]=DatabaseH2.Pers_GruppoAlias_Leggi(rigaTabella[0])[1];
-                rigaTabella[1]=splittata[1];
-                rigaTabella[2]=splittata[2];
-                rigaTabella[3]=splittata[3];
-                rigaTabella[4]=splittata[4];
-                if (Mappa_Exchange.get(w)==null){
-                    rigaTabella[5]="0";
-                }
-                else{
-                    rigaTabella[5]=Mappa_Exchange.get(w);
-                }
-                    
-                ModelloTabellaWallets.addRow(rigaTabella);            
-            }
-        Binance_CaricaTabella();
-    }
-    
-    
-    
-    /**
-     * Avvia (tramite {@link CcxtInterop#fetchMovimentiConBar}) lo scaricamento dei movimenti da un
-     * exchange CEX a partire dalla data dell'ultimo movimento già importato, o dal 1° gennaio 2017
-     * se non è presente alcun movimento precedente.
-     * @param Exchange nome dell'exchange da interrogare
-     * @param ApiKey chiave API da usare per l'autenticazione
-     * @param ApiSecret secret associato alla chiave API
-     * @param Passphrase terza credenziale richiesta da alcuni exchange (la passphrase di OKX); stringa vuota
-     *                   per gli exchange che non la prevedono
-     * @param DataUltimoMovimento data dell'ultimo movimento già importato (formato leggibile), o
-     *                            {@code "0"} se non è presente alcun movimento
-     * @return l'esito dell'importazione da riportare nel resoconto, oppure {@code null} se lo scaricamento
-     *         non è stato portato a termine (rinuncia, interruzione o errore già segnalato all'utente)
-     */
-    public Importazioni.Esito ScaricaExchange(String Exchange,String ApiKey,String ApiSecret,String Passphrase,String DataUltimoMovimento) {
-
-            long data=Long.parseLong("1483228800000");//   01/01/2017 data di default
-            if (!DataUltimoMovimento.equals("0"))
-            {
-                data = FunzioniDate.ConvertiDatainLongSecondo(DataUltimoMovimento)+1000; // 1 = seconda colonna
-            }
-           return CcxtInterop.fetchMovimentiConBar(Exchange, ApiKey, ApiSecret, data,"",Passphrase,this);
-
-
-
-    }
-
-    /**
-     * Mostra il riepilogo di uno scaricamento via API, riusando la stessa finestra dell'import da file.
-     * <p>Quando gli exchange scaricati sono più di uno gli esiti sono già stati sommati dal chiamante, così
-     * l'utente vede <b>una sola</b> finestra invece di una per exchange.
-     * @param E esito complessivo, oppure {@code null} se nessuno scaricamento è arrivato in fondo
-     */
-    /** Mostra il wallet della carta OKX individuato da {@link OKX_WalletCarta} durante uno scaricamento. */
-    private void AggiornaWalletCarta() {
-        String walletCarta = DatabaseH2.Pers_Opzioni_Leggi(OKX_WalletCarta.OPZIONE_WALLET);
-        OKX_TextField_WalletCarta.setText(walletCarta != null && !walletCarta.isBlank() ? walletCarta
-                : "non ancora individuato, lo trova da solo il primo scaricamento OKX con un trasferimento verso la carta");
-    }
-
-    /** Se fra le righe scaricate (tutte, o quelle selezionate) c'e' OKX e lo scaricamento non e' stato interrotto. */
-    private boolean ScaricatoOKX(TableModel model, int numeroRighi, int[] selezionate) {
-        if (Principale.InterrompiCiclo) return false;
-        int n = selezionate != null ? selezionate.length : numeroRighi;
-        for (int i = 0; i < n; i++) {
-            int vista = selezionate != null ? selezionate[i] : i;
-            Object exchange = model.getValueAt(TabellaWallets.convertRowIndexToModel(vista), 1);
-            if (exchange != null && exchange.toString().trim().equalsIgnoreCase("OKX")) return true;
+        Principale_RecuperoScarti.Controlla(this, true);
+        if (okx) AggiornaWalletCartaOKX();
+        if (uscita == Uscita.CHIUDI) {
+            pannello.Rileggi();
+            return;
         }
-        return false;
+        dispose();
+        Principale.DopoImportazione(uscita, dati);
     }
 
     /**
@@ -762,286 +188,395 @@ public class GUI_ExchangeAPI extends javax.swing.JDialog {
         Messaggi.InfoMessage("Wallet della carta OKX", testo.toString(), this);
     }
 
-    private void MostraResoconto(Importazioni.Esito E) {
-        //Lo scaricamento appena finito puo' aver individuato il wallet della carta
-        AggiornaWalletCarta();
-        //Se nessuno scaricamento è arrivato all'importazione non c'è niente da riepilogare: l'interruzione
-        //o l'errore hanno già mostrato il loro avviso.
-        if (E == null) return;
+    // ================================================================================================ il contenuto
 
-        Importazioni_Resoconto res = new Importazioni_Resoconto();
-        res.ImpostaValori(E);
-        res.setLocationRelativeTo(this);
-        res.setVisible(true);
-    }
+    static final class Pannello extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private final Azioni azioni;
+        private final Executor lavoro, video;
+        private List<Collegato> collegati = List.of();
+        String scelto;
+        /** Si stanno scrivendo le credenziali: di un exchange nuovo, o al posto di quelle che ha. */
+        boolean scrive = false;
+        private boolean mostraChiave = false, inProva = false;
+        private String[] problema;
+        private boolean salvaLoStesso = false;
 
+        private final JPanel elenco = SchedaUI.Bordo(0, 0), scheda = SchedaUI.Bordo(0, 0);
+        private final JButton tutti;
+        final JButton chiudi, avanti;
+        final JPasswordField chiave = new JPasswordField(), segreto = new JPasswordField(), passphrase = new JPasswordField();
 
-    
-    /** L'exchange da selezionare quando la finestra si apre, {@code null} per nessuno. */
-    private String daSelezionare = null;
-
-    /** Apre la finestra con questo exchange già scelto, pronto per <i>Aggiorna Selezionati</i>. */
-    void ProponiExchange(String exchange) {
-        daSelezionare = exchange;
-    }
-
-    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        // TODO add your handling code here:
-        PopolaTabella();
-        for (int i = 0; daSelezionare != null && i < TabellaWallets.getRowCount(); i++) {
-            if (daSelezionare.equalsIgnoreCase(String.valueOf(TabellaWallets.getModel().getValueAt(TabellaWallets.convertRowIndexToModel(i), 1)))) TabellaWallets.setRowSelectionInterval(i, i);
+        Pannello(Azioni azioni, Executor lavoro, Executor video) {
+            super(new BorderLayout());
+            this.azioni = azioni;
+            this.lavoro = lavoro;
+            this.video = video;
+            CampiSegreti.AggiungiOcchio(chiave, segreto, passphrase);
+            tutti = ImportUI.DiTestata("Scarica da tutti", "Aggiorna", "Scarica i nuovi movimenti di ogni exchange collegato", () -> azioni.Scarica(collegati));
+            JButton guida = ImportUI.DiTestata("Guida", "Libro", "Che cosa sapere sullo scaricamento dell'exchange scelto",
+                    () -> DocumentiAiuto.Apri(DocumentiAiuto.PARTICOLARITA_EXCHANGE, scelto == null ? null : DocumentiAiuto.AncoraFornitore(scelto)));
+            chiudi = ImportUI.Pulsante("Chiudi", "Annulla", false, 38, this::Indietro);
+            avanti = ImportUI.Pulsante("Prova e collega", "Conferma", true, 38, () -> Collega(false));
+            JPanel centro = SchedaUI.Bordo(14, 0);
+            centro.add(ImportUI.Colonna(elenco, 300), BorderLayout.WEST);
+            centro.add(ImportUI.Scorri(scheda), BorderLayout.CENTER);
+            add(ImportUI.Finestra(ImportUI.Testata("Exchange API", MascheraUI.EtichettaPiccola("Scarica i movimenti direttamente dall'exchange, senza file. Usa solo chiavi in sola lettura."), tutti, guida),
+                    centro, ImportUI.Piede(null, chiudi, avanti)), BorderLayout.CENTER);
+            ImportUI.Pronto(this);
+            for (JPasswordField f : new JPasswordField[] {chiave, segreto, passphrase}) {
+                f.setFont(f.getFont().deriveFont(Math.max(f.getFont().getSize2D(), MascheraUI.CORPO_DIALOGO)));
+                f.addActionListener(e -> Collega(false));
+            }
+            Rileggi();
         }
-    }//GEN-LAST:event_formWindowOpened
 
-    private void Bottone_RimuoviChiaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_RimuoviChiaveActionPerformed
-        // TODO add your handling code here:
-              
-        
-        
-        if (TabellaWallets.getSelectedRow() >= 0) {
-            int rigaselezionata = TabellaWallets.getRowSorter().convertRowIndexToModel(TabellaWallets.getSelectedRow());
+        /** Rilegge archivio e chiavi, tenendo l'exchange scelto. */
+        void Rileggi() {
+            collegati = Principale_ExchangeApi.Collegati();
+            if (scelto == null) Scegli(collegati.isEmpty() ? Principale_ExchangeApi.EXCHANGE.get(0).nome() : collegati.get(0).nome());
+            else Scegli(scelto);
+        }
 
-            String Exchange = TabellaWallets.getModel().getValueAt(rigaselezionata, 1).toString();
-            if (Exchange != null) {
-                AppDialog.DialogResult result = AppDialog.builder(this)
-                        .windowTitle("Conferma cancellazione")
-                        .bodyTitle("Conferma di cancellazione chiave API")
-                        .showTitleInBody(false)
-                        .theme()
-                        .type(AppDialog.DialogType.WARNING)
-                        .message("")
-                        .details("Se prosegui, la chiave API salvata verrà eliminata.")
-                        .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                                .role(AppDialog.ActionRole.SECONDARY)
-                                .build())
-                        .action(AppDialog.DialogAction.builder("continua", "Elimina chiave API")
-                                .role(AppDialog.ActionRole.DANGER)
-                                .build())
-                        .showDialog();
+        void Proponi(String exchange) {
+            if (exchange != null && (Collegato(exchange) != null || Principale_ExchangeApi.Di(exchange) != null)) Scegli(exchange);
+        }
 
-                if (result != null && result.isAction("continua")) {
-                    DatabaseH2.Pers_ExchangeApi_Cancella(Exchange);
-                    PopolaTabella();
+        private Collegato Collegato(String nome) {
+            return collegati.stream().filter(c -> c.nome().equalsIgnoreCase(nome)).findFirst().orElse(null);
+        }
+
+        private void Scegli(String nome) {
+            Collegato c = Collegato(nome);
+            Exchange e = Principale_ExchangeApi.Di(nome);
+            scelto = c != null ? c.nome() : e != null ? e.nome() : nome;
+            scrive = c == null;
+            Svuota();
+            Mostra();
+        }
+
+        private void Svuota() {
+            mostraChiave = false;
+            problema = null;
+            salvaLoStesso = false;
+            for (JPasswordField f : new JPasswordField[] {chiave, segreto, passphrase}) f.setText("");
+        }
+
+        /** Dal modulo della chiave di un exchange già collegato si torna alla sua scheda, altrimenti la finestra si chiude. */
+        void Indietro() {
+            if (scrive && Collegato(scelto) != null) Scegli(scelto);
+            else azioni.Chiudi();
+        }
+
+        void Mostra() {
+            tutti.setVisible(collegati.size() > 1);
+            avanti.setVisible(scrive);
+            avanti.setEnabled(!inProva);
+            Collegato c = Collegato(scelto);
+            ImportUI.Testo(chiudi, scrive && c != null ? "Annulla" : "Chiudi");
+            ImportUI.Testo(avanti, inProva ? "Prova in corso" : c == null ? "Prova e collega" : "Prova e cambia");
+
+            List<JComponent> l = new ArrayList<>();
+            if (!collegati.isEmpty()) {
+                l.add(Titoletto("Collegati"));
+                for (Collegato x : collegati) l.add(Voce(x.nome(), x.letto() == null ? Principale_CaricaFile.Quanti(x.movimenti(), "movimento", "movimenti") : "Letto il " + Principale_ExchangeApi.Quando(x.letto()).substring(0, 10), false));
+            }
+            List<Exchange> altri = Principale_ExchangeApi.EXCHANGE.stream().filter(e -> Collegato(e.nome()) == null).toList();
+            if (!altri.isEmpty()) {
+                l.add(Titoletto("Da collegare"));
+                for (Exchange x : altri) l.add(Voce(x.nome(), null, true));
+            }
+            Runnable fuoco = ImportUI.RicordaFuoco(this, () -> scrive ? chiave : chiudi);
+            elenco.removeAll();
+            elenco.add(ImportUI.Pronto(ImportUI.Pila(0, l.toArray(JComponent[]::new))), BorderLayout.NORTH);
+            elenco.revalidate();
+            elenco.repaint();
+
+            scheda.removeAll();
+            scheda.add(scrive ? Modulo(c) : ImportUI.Pronto(Scheda(c)), BorderLayout.NORTH);
+            scheda.revalidate();
+            scheda.repaint();
+            fuoco.run();
+        }
+
+        private static JLabel Titoletto(String t) {
+            JLabel l = MascheraUI.EtichettaPiccola(t);
+            l.setBorder(BorderFactory.createEmptyBorder(8, 12, 4, 10));
+            return l;
+        }
+
+        private JComponent Voce(String nome, String sotto, boolean nuovo) {
+            JPanel r = SchedaUI.Bordo(10, 0);
+            r.add(new JLabel(ImportUI.Logo(nome, 26)), BorderLayout.WEST);
+            r.add(ImportUI.DueRighe(nome, sotto), BorderLayout.CENTER);
+            if (nuovo) r.add(new JLabel(Icone.Colorata("Nuovo", MascheraUI.ColoreSecondario())), BorderLayout.EAST);
+            return ImportUI.Riga(r, nome.equalsIgnoreCase(scelto), false, nuovo ? 8 : 6, () -> {
+                if (!inProva && !nome.equalsIgnoreCase(scelto)) Scegli(nome);
+            }, nome);
+        }
+
+        // -------------------------------------------------------------------------------------------- la scheda di un exchange collegato
+
+        private JPanel Scheda(Collegato c) {
+            List<JComponent> l = new ArrayList<>();
+            l.add(ImportUI.Intestazione(c.nome(), (c.gruppo().isBlank() ? "" : "Gruppo wallet " + c.gruppo() + ", ") + Principale_CaricaFile.Quanti(c.movimenti(), "movimento", "movimenti"),
+                    ImportUI.Pulsante("Scarica i nuovi movimenti", "Aggiorna", true, 38, () -> azioni.Scarica(List.of(c)))));
+            JPanel due = new JPanel(new GridLayout(1, 2, 12, 0));
+            due.setOpaque(false);
+            due.add(MascheraUI.Scheda("Lo scaricamento", MascheraUI.Colonna(8, Dato("Ultima lettura completa", Principale_ExchangeApi.Quando(c.letto())),
+                    Dato("Il tuo ultimo movimento", c.ultimo().isEmpty() ? "Nessuno" : Principale_ExchangeApi.Istante(c.ultimo())), Dato("Il prossimo riparte da", Principale_ExchangeApi.RiparteDa(c))), null));
+            due.add(Chiave(c));
+            l.add(due);
+            if (c.nome().equalsIgnoreCase("OKX")) {
+                l.add(Interessi());
+                l.add(Carta());
+            }
+            Exchange e = Principale_ExchangeApi.Di(c.nome());
+            if (e != null && !e.nonDa().isEmpty()) {
+                List<JComponent> x = new ArrayList<>(List.of(GUI_Dashboard.TestoACapo(e.nonDa())));
+                if (e.serveIlFile() != null) x.add(ImportUI.Fila(0, ImportUI.Pulsante(e.serveIlFile(), "Upload", false, 32, () -> azioni.CaricaFile(c.nome()))));
+                l.add(MascheraUI.Scheda("Che cosa " + c.nome() + " non dà da qui", MascheraUI.Colonna(8, x.toArray(JComponent[]::new)), null));
+            }
+            if (c.nome().equalsIgnoreCase("Binance")) l.add(Monete());
+            return ImportUI.Pila(12, l.toArray(JComponent[]::new));
+        }
+
+        private static JComponent Dato(String nome, String valore) {
+            JPanel x = SchedaUI.Bordo(0, 1);
+            x.add(MascheraUI.EtichettaPiccola(nome), BorderLayout.NORTH);
+            x.add(SchedaUI.Testuale(new JLabel(valore)), BorderLayout.CENTER);
+            return x;
+        }
+
+        private JComponent Chiave(Collegato c) {
+            VerificaChiaviApi.Provata p = c.provata();
+            List<JComponent> l = new ArrayList<>();
+            l.add(ImportUI.Fila(0, p == null ? SezioniUI.Pillola("Non ancora provata", SezioniUI.Colore.GRIGIO) : p.SolaLettura() ? SezioniUI.Pillola("Sola lettura", SezioniUI.Colore.VERDE)
+                    : SezioniUI.Pillola(p.prelievi() ? "Può prelevare" : "Può fare operazioni", SezioniUI.Colore.ARANCIO)));
+            JPanel r = SchedaUI.Bordo(8, 0);
+            r.add(SchedaUI.Grande(Principale_ExchangeApi.Coperta(c.chiave()), 0f), BorderLayout.CENTER);
+            r.add(SezioniUI.Leggero(mostraChiave ? "Nascondi" : "Mostra", mostraChiave ? "OcchioBarrato" : "Occhio", mostraChiave ? "Copre le credenziali" : "Mostra le credenziali salvate", () -> {
+                mostraChiave = !mostraChiave;
+                Mostra();
+            }), BorderLayout.EAST);
+            l.add(r);
+            if (mostraChiave) {
+                JTextArea t = new JTextArea("API key: " + c.chiave() + "\nAPI secret: " + c.segreto() + (c.passphrase().isEmpty() ? "" : "\nPassphrase: " + c.passphrase()));
+                t.setEditable(false);
+                t.setLineWrap(true);
+                t.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
+                l.add(ImportUI.Contorno(t));
+            }
+            if (problema != null) l.add(Problema());
+            else l.add(GUI_Dashboard.TestoACapo(inProva ? "Prova in corso." : Principale_ExchangeApi.CheCosaPuo(c)));
+            JPanel b = new JPanel(new GridLayout(1, 3, 8, 0));
+            b.setOpaque(false);
+            JButton prova = OpzioniUI.Pulsante("Prova", "Conferma", false, () -> ProvaSalvata(c));
+            prova.setEnabled(!inProva);
+            b.add(prova);
+            b.add(OpzioniUI.Pulsante("Cambia", "Modifica", false, () -> {
+                scrive = true;
+                Svuota();
+                Mostra();
+                chiave.requestFocusInWindow();
+            }));
+            b.add(OpzioniUI.Pulsante("Togli", "Cestino", false, () -> {
+                if (!azioni.ConfermaTogli(c.nome())) return;
+                DatabaseH2.Pers_ExchangeApi_Cancella(c.nome());
+                VerificaChiaviApi.Dimentica(c.nome());
+                scelto = null;
+                Rileggi();
+            }));
+            l.add(b);
+            return MascheraUI.Scheda("La chiave", MascheraUI.Colonna(9, l.toArray(JComponent[]::new)), null);
+        }
+
+        private JTextArea Problema() {
+            JTextArea t = GUI_Dashboard.TestoACapo(problema[0] + "\n" + problema[1]);
+            t.setForeground((problema.length > 2 ? SezioniUI.Colore.ARANCIO : SezioniUI.Colore.ROSSO).Da());
+            return t;
+        }
+
+        private JComponent Monete() {
+            JPanel f = SezioniUI.FilaACapo(6);
+            for (String m : DatabaseH2.Pers_ExchangeTokens_LeggiTokensExchange("Binance")) {
+                JButton b = ImportUI.Pulsante(m, "Cestino", false, 30, () -> {
+                    DatabaseH2.Pers_ExchangeTokens_Cancella("Binance", m);
+                    Mostra();
+                });
+                b.setToolTipText("Togli " + m);
+                f.add(b);
+            }
+            JTextField n = new JTextField(9);
+            n.putClientProperty("JTextField.placeholderText", "Per esempio BTC");
+            Runnable aggiungi = () -> {
+                String m = n.getText().trim().toUpperCase(java.util.Locale.ROOT);
+                if (m.isEmpty()) return;
+                DatabaseH2.Pers_ExchangeTokens_Scrivi("Binance", m);
+                Mostra();
+            };
+            n.addActionListener(e -> aggiungi.run());
+            f.add(n);
+            f.add(ImportUI.Pulsante("Aggiungi", "Nuovo", false, 30, aggiungi));
+            return MascheraUI.Scheda("Monete di cui cercare sempre gli scambi", MascheraUI.Colonna(8, GUI_Dashboard.TestoACapo("Binance dà gli scambi solo una coppia per volta, e il programma prova le più probabili.\n"
+                    + "Se ne manca uno, aggiungi qui tutte e due le sue monete: per BTC/USDC servono BTC e USDC."), f), null);
+        }
+
+        private JComponent Interessi() {
+            boolean si = "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(OKX_InteressiEarn.OPZIONE_RICOSTRUZIONE)), passati = "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(OKX_InteressiEarn.OPZIONE_ANCHE_ANNI_PASSATI));
+            List<JComponent> l = List.of(
+                    Scelta("Calcola gli interessi Earn che OKX non dà più", "I giorni che mancano si ricavano da saldo, sottoscrizioni e riscatti. Il totale è esatto, la divisione per giorno è una stima", si, true, 0, false,
+                            v -> DatabaseH2.Pers_Opzioni_Scrivi(OKX_InteressiEarn.OPZIONE_RICOSTRUZIONE, v ? "SI" : "NO")),
+                    Scelta("Anche negli anni fino al 2025", passati ? "Gli interessi calcolati si registrano anche in quegli anni, e i loro numeri cambiano" : "Spento: gli interessi calcolati si registrano dal 2026 in poi", passati, si, 30, true, v -> {
+                        if (v && !azioni.ConfermaAnniPassati()) return;
+                        DatabaseH2.Pers_Opzioni_Scrivi(OKX_InteressiEarn.OPZIONE_ANCHE_ANNI_PASSATI, v ? "SI" : "NO");
+                    }));
+            return ImportUI.Pila(0, ImportUI.TitoloGruppo("Interessi Earn", "vale dal prossimo scaricamento"), ImportUI.Elenco(l));
+        }
+
+        private JComponent Scelta(String nome, String sotto, boolean accesa, boolean attiva, int rientro, boolean ultima, Consumer<Boolean> cambia) {
+            Interruttore i = new Interruttore(nome, accesa);
+            i.setEnabled(attiva);
+            i.addActionListener(e -> {
+                cambia.accept(i.isSelected());
+                Mostra();
+            });
+            JPanel r = SchedaUI.Bordo(10, 0), t = SchedaUI.Bordo(0, 0);
+            r.setBorder(BorderFactory.createEmptyBorder(0, rientro, 0, 0));
+            r.add(ImportUI.AlCentro(i), BorderLayout.WEST);
+            JLabel n = SchedaUI.Grande(nome, 0f);
+            if (!attiva) n.setForeground(MascheraUI.ColoreSecondario());
+            t.add(n, BorderLayout.NORTH);
+            JTextArea s = OpzioniUI.Spento(sotto);
+            s.setFont(MascheraUI.EtichettaPiccola("").getFont());
+            t.add(s, BorderLayout.CENTER);
+            r.add(t, BorderLayout.CENTER);
+            return ImportUI.Riga(r, false, ultima, 6, null, null);
+        }
+
+        private JComponent Carta() {
+            String w = DatabaseH2.Pers_Opzioni_Leggi(OKX_WalletCarta.OPZIONE_WALLET);
+            boolean no = Funzioni.noData(w);
+            JTextArea t = GUI_Dashboard.TestoACapo(no ? "Il programma trova da solo il wallet della carta, alla prima ricarica che scarica."
+                    : "Il wallet della carta su X Layer è " + w.trim() + ".\nLo ha trovato il programma, e si aggiorna insieme a OKX.");
+            return MascheraUI.Scheda("La carta OKX", MascheraUI.Colonna(6, t, OpzioniUI.Spento("Il valore esatto delle spese arriva con l'estratto conto in PDF, da Carica un file.")), null);
+        }
+
+        // -------------------------------------------------------------------------------------------- il modulo della chiave
+
+        private JComponent Modulo(Collegato c) {
+            Exchange e = Principale_ExchangeApi.Di(scelto);
+            List<JComponent> l = new ArrayList<>();
+            l.add(ImportUI.Pronto(ImportUI.Intestazione(scelto, c == null ? "Non ancora collegato" : "La chiave nuova prende il posto di quella di adesso", null)));
+            if (e != null) {
+                l.add(ImportUI.Pronto(MascheraUI.Scheda("1. Crea la chiave sul sito di " + e.nome(), MascheraUI.Colonna(8, GUI_Dashboard.TestoACapo(e.comeSiCrea() + "\nNon dare permessi di trading né di prelievo: al programma basta leggere."),
+                        ImportUI.Fila(8, ImportUI.Pulsante("Apri " + e.nome(), "ApriLink", false, 32, () -> Funzioni.ApriWeb(e.pagina())),
+                                ImportUI.Pulsante("Che cosa sapere", "Libro", false, 32, () -> DocumentiAiuto.Apri(DocumentiAiuto.PARTICOLARITA_EXCHANGE, DocumentiAiuto.AncoraFornitore(e.nome()))))), null)));
+            }
+            JPanel due = new JPanel(new GridLayout(1, e != null && e.passphrase() == null ? 1 : 2, 14, 0));
+            due.setOpaque(false);
+            due.add(Campo("API secret", segreto));
+            if (e == null || e.passphrase() != null) {
+                passphrase.putClientProperty("JTextField.placeholderText", e == null ? "Se l'exchange la chiede" : e.passphrase());
+                due.add(Campo("Passphrase", passphrase));
+            }
+            JTextArea nota = ImportUI.Pronto(GUI_Dashboard.TestoACapo("Il programma la prova subito, e la salva sul tuo computer solo se " + scelto + " la accetta."));
+            JPanel campi = MascheraUI.Scheda("2. Copiala qui", MascheraUI.Colonna(10, Campo("API key", chiave), due, nota), null);
+            //i campi restano gli stessi da una volta all'altra: i loro caratteri sono già cresciuti, il titolo della scheda no
+            MascheraUI.CaratteriDaDialogo(campi.getComponent(0));
+            l.add(campi);
+            if (problema != null) {
+                JButton salva = ImportUI.Pulsante("Salva senza provarla", "Salva", false, 32, () -> Collega(true));
+                SchedaUI.Striscia s = salvaLoStesso ? new SchedaUI.Striscia(SezioniUI.Colore.ARANCIO, salva) : new SchedaUI.Striscia(SezioniUI.Colore.ROSSO);
+                s.Mostra(problema[0], problema[1]);
+                l.add(ImportUI.Pronto(s));
+            }
+            int daFile = c == null && scelto.equalsIgnoreCase("Bitget") ? Bitget_API.MovimentiNonDaAPI() : 0;
+            if (daFile > 0) {
+                l.add(ImportUI.Pronto(SchedaUI.Avviso(SezioniUI.Colore.ARANCIO, "Hai già " + Principale_CaricaFile.Quanti(daFile, "movimento", "movimenti") + " di Bitget che non " + (daFile == 1 ? "viene" : "vengono") + " dalle API",
+                        "File e API non si riconoscono fra loro, perché il file scrive gli orari spostati: scaricando adesso entrerebbero due volte.\nPrima di scaricare elimina quelli del file, da Gestione documentale.")));
+            }
+            return ImportUI.Pila(12, l.toArray(JComponent[]::new));
+        }
+
+        private static JComponent Campo(String nome, JPasswordField f) {
+            JPanel p = SchedaUI.Bordo(0, 4);
+            p.add(ImportUI.Pronto(ImportUI.Fila(0, SchedaUI.Grande(nome, 0f))), BorderLayout.NORTH);
+            f.setPreferredSize(new Dimension(100, 34));
+            p.add(f, BorderLayout.CENTER);
+            return p;
+        }
+
+        private static String Testo(JPasswordField f) {
+            return new String(f.getPassword()).trim();
+        }
+
+        /** @param senzaProvarla solo dopo che l'exchange non ha risposto e l'utente lo chiede */
+        void Collega(boolean senzaProvarla) {
+            if (inProva) return;
+            String k = Testo(chiave), s = Testo(segreto), p = Testo(passphrase), nome = scelto;
+            Exchange e = Principale_ExchangeApi.Di(nome);
+            if (k.isEmpty() || s.isEmpty() || p.isEmpty() && e != null && e.passphraseObbligatoria()) {
+                Problema("Manca qualcosa", k.isEmpty() ? "Scrivi la API key." : s.isEmpty() ? "Scrivi l'API secret." : nome + " chiede anche la passphrase scelta creando la chiave.", false);
+                return;
+            }
+            if (senzaProvarla) {
+                Salva(nome, k, s, p, null);
+                return;
+            }
+            Prova(nome, k, s, p, r -> {
+                switch (r.stato()) {
+                    case VALIDA -> Salva(nome, k, s, p, r);
+                    case RIFIUTATA -> Problema("La chiave non va bene", r.messaggio(), false);
+                    default -> Problema("La chiave non è stata provata", r.messaggio(), true);
                 }
-            }
-        } else {
-            Messaggi.WarningMessage("Nessuna API selezionata", "Attenzione! <br>Devi selezionare un rigo per poterlo eliminare", this);
-        }
-                
-                
-                
-                
-    }//GEN-LAST:event_Bottone_RimuoviChiaveActionPerformed
-
-    private void Bottone_AggiornaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiornaActionPerformed
-        // TODO add your handling code here:
-      //  AggiornaWallets(null);
-       int numeroRighi=TabellaWallets.getRowCount();
-        if (numeroRighi == 0) {
-            return;
-            }
-        TableModel model = TabellaWallets.getModel();
-
-        //Gli esiti dei singoli exchange vengono sommati e mostrati in un'unica finestra a fine giro:
-        //altrimenti l'utente si troverebbe a chiudere un resoconto per ogni exchange della lista.
-        Importazioni.Esito Riepilogo = null;
-        for (int i=0;i<numeroRighi;i++) {
-            int modelRow = TabellaWallets.convertRowIndexToModel(i);
-            String wallet = model.getValueAt(modelRow, 1).toString(); // 1 = seconda colonna
-            String ApiKey = model.getValueAt(modelRow, 2).toString(); // 1 = seconda colonna
-            String ApiSecret = model.getValueAt(modelRow, 3).toString(); // 1 = seconda colonna
-            String Passphrase = model.getValueAt(modelRow, 4).toString();
-            String DataConSecondi =model.getValueAt(modelRow, 5).toString();
-
-            Importazioni.Esito E = ScaricaExchange(wallet,ApiKey,ApiSecret,Passphrase,DataConSecondi);
-            if (E != null) {
-                if (Riepilogo == null) Riepilogo = new Importazioni.Esito();
-                Riepilogo.Somma(E);
-            }
-            //INTERROMPI deve fermare il giro, non solo l'exchange in corso. Il controllo è sul flag e non
-            //su E==null: ScaricaExchange restituisce null anche quando l'utente rinuncia al dialogo dello
-            //storico OKX, e in quel caso gli exchange successivi vanno scaricati lo stesso.
-            if (Principale.InterrompiCiclo) break;
-        }
-        //Prima aggiorno la tabella e poi mostro il resoconto: il resoconto è modale e il refresh
-        //resterebbe altrimenti in attesa che l'utente lo chiuda.
-        PopolaTabella();
-        MostraResoconto(Riepilogo);
-        //Dopo il resoconto: movimenti scartati da scaricamenti precedenti che le mappe ora riconoscono
-        //(vedi ScartiImport). Se ne aggiunge, il ricalcolo parte al ritorno sulla finestra principale.
-        Principale_RecuperoScarti.Controlla(this, true);
-        if (ScaricatoOKX(model, numeroRighi, null)) AggiornaWalletCartaOKX();
-
-    }//GEN-LAST:event_Bottone_AggiornaActionPerformed
-
-    private void formWindowClosed(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosed
-        // TODO add your handling code here:
-       // TransazioniCrypto_Funzioni_AggiornaPlusvalenze();
-        
-    }//GEN-LAST:event_formWindowClosed
-
-    private void formWindowGainedFocus(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowGainedFocus
-        // TODO add your handling code here:
-    }//GEN-LAST:event_formWindowGainedFocus
-
-    private void Bottone_AggiornaSelezionatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AggiornaSelezionatiActionPerformed
-        // TODO add your handling code here:
-        int[] selectedRows = TabellaWallets.getSelectedRows();
-        if (selectedRows.length == 0) {
-            return;
-            }
-        TableModel model = TabellaWallets.getModel();
-
-        //Come per lo scaricamento di tutta la lista: un solo resoconto, anche se le righe selezionate sono più d'una
-        Importazioni.Esito Riepilogo = null;
-        for (int viewRow : selectedRows) {
-            int modelRow = TabellaWallets.convertRowIndexToModel(viewRow);
-            String wallet = model.getValueAt(modelRow, 1).toString(); // 1 = seconda colonna
-            String ApiKey = model.getValueAt(modelRow, 2).toString(); // 1 = seconda colonna
-            String ApiSecret = model.getValueAt(modelRow, 3).toString(); // 1 = seconda colonna
-            String Passphrase = model.getValueAt(modelRow, 4).toString();
-            String DataConSecondi =model.getValueAt(modelRow, 5).toString();
-
-            Importazioni.Esito E = ScaricaExchange(wallet,ApiKey,ApiSecret,Passphrase,DataConSecondi);
-            if (E != null) {
-                if (Riepilogo == null) Riepilogo = new Importazioni.Esito();
-                Riepilogo.Somma(E);
-            }
-            //Come sopra: INTERROMPI ferma tutta la selezione, la rinuncia al dialogo dello storico no.
-            if (Principale.InterrompiCiclo) break;
-        }
-        PopolaTabella();
-        MostraResoconto(Riepilogo);
-        Principale_RecuperoScarti.Controlla(this, true);
-        if (ScaricatoOKX(model, 0, selectedRows)) AggiornaWalletCartaOKX();
-
-    }//GEN-LAST:event_Bottone_AggiornaSelezionatiActionPerformed
-
-    private void Binance_BottoneAggiungiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Binance_BottoneAggiungiActionPerformed
-         String testo = "Inserisci il nome del token:";
-         String token=null;
-        AppDialog.DialogResult result = AppDialog.builder(this)
-                .windowTitle("Nuovo Token")
-                .bodyTitle("Nuovo Token")
-                .showTitleInBody(false)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("")
-                .details(testo)
-                .inputField("")
-                .inputColumns(18)
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("Conferma", "Conferma")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .showDialog();
-        if (result != null && result.isAction("Conferma")) {
-            token = result.getInputValue();        
-        }
-        
-        
-        
-     /*   String token = Dialoghi.showInputDialog(
-                this,
-                "Inserisci il nome del token:",
-                "Nuovo Token",
-                JOptionPane.PLAIN_MESSAGE
-        );*/
-
-        if (token != null && !token.trim().isEmpty()) {
-            //Questo è l'elenco dei token gestiti di Binance di cui devo cercare le coppie
-            DatabaseH2.Pers_ExchangeTokens_Scrivi("Binance", token.trim().toUpperCase());
+            });
         }
 
-        Binance_CaricaTabella();
-    }//GEN-LAST:event_Binance_BottoneAggiungiActionPerformed
-
-    private void OKX_CheckBox_InteressiCalcolatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_OKX_CheckBox_InteressiCalcolatiActionPerformed
-        boolean attiva = OKX_CheckBox_InteressiCalcolati.isSelected();
-        DatabaseH2.Pers_Opzioni_Scrivi(OKX_InteressiEarn.OPZIONE_RICOSTRUZIONE, attiva ? "SI" : "NO");
-        OKX_CheckBox_InteressiAnniPassati.setEnabled(attiva);
-    }//GEN-LAST:event_OKX_CheckBox_InteressiCalcolatiActionPerformed
-
-    private void OKX_CheckBox_InteressiAnniPassatiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_OKX_CheckBox_InteressiAnniPassatiActionPerformed
-        boolean attiva = OKX_CheckBox_InteressiAnniPassati.isSelected();
-        //Accenderla aggiunge redditi in anni forse gia' dichiarati: si chiede conferma, spegnerla no
-        if (attiva && !Messaggi.Personalizzati_SINO_InteressiEarnAnniPassati(this)) {
-            OKX_CheckBox_InteressiAnniPassati.setSelected(false);
-            return;
+        private void ProvaSalvata(Collegato c) {
+            Prova(c.nome(), c.chiave(), c.segreto(), c.passphrase(), r -> {
+                VerificaChiaviApi.Ricorda(c.nome(), c.chiave(), r);
+                Rileggi();
+                if (r.stato() == VerificaChiaviApi.Stato.VALIDA) return;
+                problema = r.stato() == VerificaChiaviApi.Stato.RIFIUTATA ? new String[] {"La chiave non funziona più.", r.messaggio()} : new String[] {"La chiave non è stata provata.", r.messaggio(), ""};
+                Mostra();
+            });
         }
-        DatabaseH2.Pers_Opzioni_Scrivi(OKX_InteressiEarn.OPZIONE_ANCHE_ANNI_PASSATI, attiva ? "SI" : "NO");
-    }//GEN-LAST:event_OKX_CheckBox_InteressiAnniPassatiActionPerformed
 
-    private void Binance_BottoneRimuoviActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Binance_BottoneRimuoviActionPerformed
-        // TODO add your handling code here:
-        if (Binance_Tabella.getSelectedRow() >= 0) {
-            int righeselezionate[] = Tabelle.Funzioni_getRigheSelezionate(Binance_Tabella);
-            for (int riga : righeselezionate) {
-                String Token = Binance_Tabella.getModel().getValueAt(riga, 0).toString();
-                DatabaseH2.Pers_ExchangeTokens_Cancella("Binance", Token);
-
-            }
-
+        private void Prova(String nome, String k, String s, String p, Consumer<VerificaChiaviApi.Esito> poi) {
+            inProva = true;
+            problema = null;
+            Mostra();
+            lavoro.execute(() -> {
+                VerificaChiaviApi.Esito r;
+                try {
+                    r = azioni.Prova(nome, k, s, p);
+                } catch (RuntimeException ex) {
+                    LoggerGC.ScriviErrore(ex);
+                    r = new VerificaChiaviApi.Esito(VerificaChiaviApi.Stato.NON_PROVATA, false, false, "La prova non è riuscita. Riprova fra poco.");
+                }
+                VerificaChiaviApi.Esito esito = r;
+                video.execute(() -> {
+                    inProva = false;
+                    poi.accept(esito);
+                });
+            });
         }
-        
-        
-        Binance_CaricaTabella();
-    }//GEN-LAST:event_Binance_BottoneRimuoviActionPerformed
 
-    private void ComboBox_ExchangeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ComboBox_ExchangeActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_ComboBox_ExchangeActionPerformed
+        private void Problema(String titolo, String testo, boolean lascia) {
+            problema = new String[] {titolo, testo};
+            salvaLoStesso = lascia;
+            Mostra();
+        }
 
-     private void Binance_CaricaTabella(){
-         DefaultTableModel ModelloTabellaCrypto = (DefaultTableModel) Binance_Tabella.getModel();
-         Tabelle.Funzioni_PulisciTabella(ModelloTabellaCrypto);
-         Tabelle.ColoraTabellaSemplice(Binance_Tabella);
-         List<String> lista=DatabaseH2.Pers_ExchangeTokens_LeggiTokensExchange("Binance");
-         for (String item : lista) {
-            // System.out.println(item);
-            ModelloTabellaCrypto.addRow(new Object[]{item});
-            }
+        private void Salva(String nome, String k, String s, String p, VerificaChiaviApi.Esito r) {
+            DatabaseH2.Pers_ExchangeApi_Scrivi(nome, k, s, p);
+            //nel log la chiave è mascherata: il log può essere allegato a una segnalazione
+            System.out.println("Scrivo le Api Exchange nel Database : " + nome + " " + Funzioni.MascheraCredenziale(k));
+            if (r != null) VerificaChiaviApi.Ricorda(nome, k, r);
+            scelto = nome;
+            scrive = false;
+            Rileggi();
+        }
     }
-    
-    
-    
-
-    
-    
-    
-    
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton Binance_BottoneAggiungi;
-    private javax.swing.JButton Binance_BottoneRimuovi;
-    private javax.swing.JTable Binance_Tabella;
-    private javax.swing.JButton Bottone_Aggiorna;
-    private javax.swing.JButton Bottone_AggiornaSelezionati;
-    private javax.swing.JButton Bottone_InserisciChiave;
-    private javax.swing.JToggleButton Bottone_MostraChiavi;
-    private javax.swing.JButton Bottone_RimuoviChiave;
-    private javax.swing.JComboBox<String> ComboBox_Exchange;
-    private javax.swing.JLabel Label_Exchange;
-    private javax.swing.JLabel Label_IndirizzoWallet;
-    private javax.swing.JLabel Label_IndirizzoWallet1;
-    private javax.swing.JLabel Label_Passphrase;
-    private javax.swing.JLabel Label_SolaLettura;
-    private javax.swing.JCheckBox OKX_CheckBox_InteressiAnniPassati;
-    private javax.swing.JCheckBox OKX_CheckBox_InteressiCalcolati;
-    private javax.swing.JLabel OKX_Label_WalletCarta;
-    private javax.swing.JTextField OKX_TextField_WalletCarta;
-    private javax.swing.JPanel Pannello_Binance;
-    private javax.swing.JPanel Pannello_Chiavi;
-    private javax.swing.JPanel Pannello_OKX;
-    private javax.swing.JScrollPane ScrollPaneTabellaWallets;
-    private javax.swing.JTable TabellaWallets;
-    private javax.swing.JPasswordField TextField_ApiKey;
-    private javax.swing.JPasswordField TextField_ApiSecret;
-    private javax.swing.JPasswordField TextField_Passphrase;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JTabbedPane jTabbedPane1;
-    private javax.swing.JTextPane jTextPane1;
-    // End of variables declaration//GEN-END:variables
 }

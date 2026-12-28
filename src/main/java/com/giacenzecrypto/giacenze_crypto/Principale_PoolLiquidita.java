@@ -108,14 +108,6 @@ final class Principale_PoolLiquidita {
             Wallet = wallet;
             Tipo = tipo;
         }
-
-        String TestoDati() {
-            return Testo(Dati);
-        }
-
-        String TestoRicevuti() {
-            return Testo(Ricevuti);
-        }
     }
 
     /** Una posizione: un episodio di un token di pool, dall'entrata a quando la quantità torna a zero. */
@@ -126,13 +118,17 @@ final class Principale_PoolLiquidita {
         /** Il token della posizione (NFT, LP, o la coppia per una pool interna). */
         final String Token, NomeEsteso, Address, Rete;
         String Gruppo = "";
+        /** Gli exchange e wallet ({@code [3]}) da cui è passato il token della posizione, dal primo. */
         final Set<String> Wallet = new LinkedHashSet<>();
         String PrimoId, UltimoId, Apertura = "", Chiusura = "", IdChiusura = "", TxChiusura = "";
         boolean Aperta = true;
         BigDecimal Quantita = BigDecimal.ZERO, QtaMassima = BigDecimal.ZERO;
         BigDecimal Versato = BigDecimal.ZERO, Ritirato = BigDecimal.ZERO, Commissioni = BigDecimal.ZERO, CostiRete = BigDecimal.ZERO,
                 Ricompense = BigDecimal.ZERO, Plusvalenze = BigDecimal.ZERO;
+        /** Una riga della posizione non ha un prezzo e conta zero: il risultato non si può dire (B30). */
         boolean ValoriMancanti;
+        /** Il token della pool è entrato o uscito senza le monete corrispondenti: il confronto col tenere non si può fare (B31). */
+        boolean SenzaContropartita;
         final Map<String, Token> TokenVersati = new LinkedHashMap<>(), TokenRitirati = new LinkedHashMap<>(),
                 TokenCommissioni = new LinkedHashMap<>();
         final List<Operazione> Operazioni = new ArrayList<>();
@@ -161,6 +157,8 @@ final class Principale_PoolLiquidita {
         volatile boolean Valutata;
         BigDecimal ValoreAttuale, ValoreTenuti, ValoreRitiratiFine, ValoreCommissioniFine;
         String DataFine = "", NotaValutazione = "";
+        /** Le monete senza un prezzo alla data di fine, come scritte nei movimenti. */
+        volatile List<String> MoneteSenzaPrezzo = List.of();
         /** Con che prezzi è valutata una posizione aperta: di adesso, o con l'ultimo prezzo salvato (vuoto per le chiuse). */
         String PrezziUsati = "";
 
@@ -178,8 +176,12 @@ final class Principale_PoolLiquidita {
             return Identita + "#" + Episodio;
         }
 
-        /** Ritirato + commissioni + valore attuale (se aperta) − versato − costi di rete; {@code null} se manca il valore attuale. */
+        /**
+         * Ritirato + commissioni + valore attuale (se aperta) − versato − costi di rete. {@code null} se manca il valore attuale, o se una riga
+         * non ha un prezzo: conterebbe zero, e un versamento senza prezzo sembrerebbe un guadagno.
+         */
         BigDecimal Risultato() {
+            if (ValoriMancanti) return null;
             BigDecimal r = Ritirato.add(Commissioni).subtract(Versato).subtract(CostiRete);
             if (!Aperta) return r;
             return ValoreAttuale == null ? null : r.add(ValoreAttuale);
@@ -195,14 +197,45 @@ final class Principale_PoolLiquidita {
             return ValoreRitiratiFine.add(Aperta ? ValoreAttuale : BigDecimal.ZERO).subtract(ValoreTenuti);
         }
 
-        /** Pool contro tenere fermi più le commissioni raccolte a parte, valutate alla fine. */
+        /** Quello che la pool ha dato, ai prezzi della data di fine: ritirato, valore attuale e commissioni, meno i costi di rete. {@code null} come {@link #RispettoAlTenere}. */
+        BigDecimal ValoreConLaPool() {
+            BigDecimal r = RispettoAlTenere();
+            return r == null ? null : r.add(ValoreTenuti);
+        }
+
+        /**
+         * Pool contro tenere fermi, più le commissioni raccolte a parte valutate alla fine, meno i costi di rete (B32, decisione dell'utente del
+         * 26/12/2026): chi tiene ferme le monete non li paga, e senza toglierli il confronto contraddirebbe il {@link #Risultato}. {@code null} se
+         * manca un prezzo o se il token è entrato o uscito senza contropartita: di quella parte non si sa quali monete tenere ferme.
+         */
         BigDecimal RispettoAlTenere() {
-            BigDecimal pi = PoolControTenere();
-            return pi == null || ValoreCommissioniFine == null ? null : pi.add(ValoreCommissioniFine);
+            BigDecimal pi = SenzaContropartita ? null : PoolControTenere();
+            return pi == null || ValoreCommissioniFine == null ? null : pi.add(ValoreCommissioniFine).subtract(CostiRete);
         }
     }
 
-    record Problema(String Id, String Data, String Pool, boolean Avviso, String Testo) {
+    /** Che cosa non torna: decide i testi e il pulsante della scheda ({@link Principale_PoolVista}). */
+    enum Genere {
+        /** Il token della pool esce con un prelievo da classificare. */
+        USCITA_DA_CLASSIFICARE,
+        /** Il token della pool entra senza le monete versate. */
+        ENTRATA_SENZA_MONETE,
+        /** Commissioni che nessuna posizione, o più di una, può aver raccolto. */
+        COMMISSIONI_SENZA_POSIZIONE,
+        /** Un deposito o prelievo da classificare sulla pool di una posizione NFT. */
+        DA_CLASSIFICARE,
+        /** Pool interna: un'operazione che non ha due monete. */
+        MONETE_INTERNA,
+        /** Pool interna: un ritiro senza versamenti. */
+        RITIRO_SENZA_VERSAMENTI,
+        /** Esce più token di quanto ne è entrato. */
+        TROPPO_RITIRATO,
+        /** Una riga non ha un prezzo. */
+        SENZA_PREZZO
+    }
+
+    /** @param Posizione la posizione toccata, {@code null} se non si sa */
+    record Problema(String Id, String Data, String Pool, boolean Avviso, String Testo, Genere Genere, Posizione Posizione) {
     }
 
     /** Un token di pool fungibile visto nell'archivio, per la scheda dei token. */
@@ -222,8 +255,12 @@ final class Principale_PoolLiquidita {
      * (è un filtro per l'utente, non la pila del LiFo: non dipende dall'opzione delle plusvalenze per wallet).
      */
     static Quadro Calcola() {
-        return Calcola(new ArrayList<>(Principale.MappaCryptoWallet.values()), Prestiti.Gruppo(true), TokenPool.Riconoscitore.Attuale(),
-                SottoWalletDalleConfigurazioni());
+        return Calcola(TokenPool.Riconoscitore.Attuale());
+    }
+
+    /** Come {@link #Calcola()} con un altro riconoscimento dei token: serve a vedere che cosa cambierebbe, prima di scegliere. */
+    static Quadro Calcola(TokenPool.Riconoscitore R) {
+        return Calcola(new ArrayList<>(Principale.MappaCryptoWallet.values()), Prestiti.Gruppo(true), R, SottoWalletDalleConfigurazioni());
     }
 
     /** Come {@link #Calcola(Collection, Function, TokenPool.Riconoscitore, List)} senza sotto-wallet dalle configurazioni. */
@@ -298,7 +335,7 @@ final class Principale_PoolLiquidita {
             p.Nome = NomePosizione(p);
             if (p.Tipo != Tipo.INTERNA && p.Quantita.compareTo(p.QtaMassima.multiply(SOGLIA_CHIUSURA_LP).negate()) < 0) {
                 S.Problemi.add(new Problema(p.UltimoId, Data(p.UltimoId, Ordinate), p.Nome, false,
-                        "Esce più token della pool di quanto ne è entrato: manca una parte della storia (un'importazione o un movimento)"));
+                        "Esce più token della pool di quanto ne è entrato: manca una parte della storia (un'importazione o un movimento)", Genere.TROPPO_RITIRATO, p));
             }
         }
         List<Operazione> Tutte = new ArrayList<>();
@@ -395,6 +432,7 @@ final class Principale_PoolLiquidita {
                 Posizione p = Posizione(U, v, true);
                 BigDecimal q = Abs(v[10]);
                 p.Quantita = p.Quantita.subtract(q);
+                if (!DueGambe) p.SenzaContropartita = true;
                 Operazione op = Op(p, v, t, "U");
                 op.Valore = op.Valore.add(Abs(v[15]));
                 Aggiungi(op.Dati, v, true, q);
@@ -412,7 +450,8 @@ final class Principale_PoolLiquidita {
                     p.Plusvalenze = p.Plusvalenze.add(pl);
                 }
                 if (t == TipoOperazione.USCITA && c18.isEmpty()) {
-                    Problemi.add(new Problema(v[0], v[1], p.Token, false, "Il token della pool esce senza che sia indicato dove va: prelievo da classificare"));
+                    Problemi.add(new Problema(v[0], v[1], p.Token, false, "Il token della pool esce senza che sia indicato dove va: prelievo da classificare",
+                            Genere.USCITA_DA_CLASSIFICARE, p));
                 }
                 Chiudi(p, op);
             }
@@ -439,9 +478,12 @@ final class Principale_PoolLiquidita {
                         //Anche il token di un'altra pool (LP versato in un vault): il confronto col tenere lo valuta come gli altri
                         Aggiungi(op.Dati, v, true, Abs(v[10]));
                         Aggiungi(p.TokenVersati, v, true, Abs(v[10]));
-                    } else if (T(v[18]).isEmpty()) {
+                    } else {
+                        p.SenzaContropartita = true;
+                    }
+                    if (!DueGambe && T(v[18]).isEmpty()) {
                         Problemi.add(new Problema(v[0], v[1], p.Token, true,
-                                "Il token della pool entra senza contropartita: vale il suo valore di mercato come versato"));
+                                "Il token della pool entra senza contropartita: vale il suo valore di mercato come versato", Genere.ENTRATA_SENZA_MONETE, p));
                     }
                 }
             }
@@ -497,6 +539,16 @@ final class Principale_PoolLiquidita {
             }
             op.Ids.add(v[0]);
             return op;
+        }
+
+        /** Una riga senza prezzo conta zero: la posizione resta senza risultato finché il prezzo non c'è. */
+        void SenzaPrezzo(Posizione p, Operazione op, String[] v) {
+            if ("SI".equalsIgnoreCase(T(v[32])) || Abs(v[15]).signum() != 0) return;
+            p.ValoriMancanti = true;
+            op.SenzaPrezzo = true;
+            //uno scambio fra due token di pool tocca due posizioni, ma il prezzo da scrivere è uno
+            if (Problemi.stream().anyMatch(x -> x.Genere() == Genere.SENZA_PREZZO && x.Id().equals(v[0]))) return;
+            Problemi.add(new Problema(v[0], v[1], p.Token, false, "Una riga della posizione non ha un prezzo", Genere.SENZA_PREZZO, p));
         }
 
         /** Dopo un'uscita: la posizione si chiude se la quantità torna a zero (per gli LP sotto la soglia). */
@@ -563,7 +615,7 @@ final class Principale_PoolLiquidita {
                 String[] v0 = e.getValue().get(0);
                 if (Q.size() != 2) {
                     Problemi.add(new Problema(v0[0], v0[1], SottoWallet, true, "Operazione della pool interna con " + Q.size()
-                            + (Q.size() == 1 ? " moneta" : " monete") + ": non si attribuisce a una pool (servono due monete nello stesso secondo)"));
+                            + (Q.size() == 1 ? " moneta" : " monete") + ": non si attribuisce a una pool (servono due monete nello stesso secondo)", Genere.MONETE_INTERNA, null));
                     continue;
                 }
                 String Coppia = String.join("/", Q.keySet());
@@ -572,7 +624,8 @@ final class Principale_PoolLiquidita {
                 Posizione p = Cor.get(Id);
                 if (p == null || !p.Aperta) {
                     if (!Versamento) {
-                        Problemi.add(new Problema(v0[0], v0[1], Coppia, false, "Ritiro dalla pool interna senza versamenti noti: manca l'importazione dei versamenti"));
+                        Problemi.add(new Problema(v0[0], v0[1], Coppia, false, "Ritiro dalla pool interna senza versamenti noti: manca l'importazione dei versamenti",
+                                Genere.RITIRO_SENZA_VERSAMENTI, null));
                         continue;
                     }
                     int ep = Ep.merge(Id, 1, Integer::sum);
@@ -678,7 +731,7 @@ final class Principale_PoolLiquidita {
                 }
                 if (p == null) {
                     Problemi.add(new Problema(v[0], v[1], T(v[11]), true,
-                            "Commissioni della pool che non si sanno attribuire a una posizione: più posizioni sulla stessa pool, o nessuna"));
+                            "Commissioni della pool che non si sanno attribuire a una posizione: più posizioni sulla stessa pool, o nessuna", Genere.COMMISSIONI_SENZA_POSIZIONE, null));
                     continue;
                 }
                 Operazione op = Op(p, v, TipoOperazione.COMMISSIONI, "C");
@@ -723,40 +776,12 @@ final class Principale_PoolLiquidita {
                     if (p.PrimoId.compareToIgnoreCase(v[0]) < 0 && (p.Aperta || p.UltimoId.compareToIgnoreCase(v[0]) >= 0)) {
                         Problemi.add(new Problema(v[0], v[1], NomePosizione(p), false, cat.equalsIgnoreCase("DC")
                                 ? "Deposito da classificare sulla pool di una posizione aperta: un ritiro o una raccolta di commissioni (Ritiro da posizione di liquidità)"
-                                : "Prelievo da classificare sulla pool di una posizione aperta: un versamento nella posizione (Versamento in posizione di liquidità)"));
+                                : "Prelievo da classificare sulla pool di una posizione aperta: un versamento nella posizione (Versamento in posizione di liquidità)", Genere.DA_CLASSIFICARE, p));
                         break;
                     }
                 }
             }
         }
-    }
-
-    // ------------------------------------------------------------------------------------------------------ dettaglio della riga scelta
-
-    /**
-     * Una riga del dettaglio sotto le tabelle della scheda: un campo (etichetta, valore e una nota breve sotto il valore), il titolo di
-     * una parte della colonna o una frase. Valore e nota hanno una frase per riga ({@code \n} fra le frasi).
-     */
-    record RigaDettaglio(TipoDettaglio Tipo, String Etichetta, String Valore, String Nota) {
-        static RigaDettaglio Campo(String Etichetta, String Valore) {
-            return new RigaDettaglio(TipoDettaglio.CAMPO, Etichetta, Valore, "");
-        }
-
-        static RigaDettaglio Campo(String Etichetta, String Valore, String Nota) {
-            return new RigaDettaglio(TipoDettaglio.CAMPO, Etichetta, Valore, Nota == null ? "" : Nota);
-        }
-
-        static RigaDettaglio Sezione(String t) {
-            return new RigaDettaglio(TipoDettaglio.SEZIONE, "", t, "");
-        }
-    }
-
-    enum TipoDettaglio {
-        SEZIONE, CAMPO
-    }
-
-    /** Il dettaglio di una riga, in due colonne: a sinistra i dati, a destra il calcolo (o lo stato del capitale per un prestito). */
-    record Dettaglio(String Titolo, List<RigaDettaglio> Sinistra, String TitoloDestra, List<RigaDettaglio> Destra) {
     }
 
     // ------------------------------------------------------------------------------------------------------ valutazione
@@ -912,6 +937,7 @@ final class Principale_PoolLiquidita {
         p.ValoreTenuti = Somma(p.TokenVersati, p, P, Fine, Mancanti, false);
         p.ValoreRitiratiFine = Somma(p.TokenRitirati, p, P, Fine, Mancanti, false);
         p.ValoreCommissioniFine = Somma(p.TokenCommissioni, p, P, Fine, Mancanti, false);
+        p.MoneteSenzaPrezzo = List.copyOf(new LinkedHashSet<>(Mancanti));
         p.NotaValutazione = Mancanti.isEmpty() ? "" : SENZA_PREZZO_ALLA_DATA + String.join(", ", new LinkedHashSet<>(Mancanti));
         p.Valutata = true;
     }
@@ -932,94 +958,6 @@ final class Principale_PoolLiquidita {
             }
         }
         return Manca ? null : Tot;
-    }
-
-    // ------------------------------------------------------------------------------------------------------ dettaglio
-
-    static Dettaglio DettaglioPosizione(Posizione p) {
-        List<RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
-        S.add(RigaDettaglio.Campo("Tipo", p.Tipo.Testo, p.Riconoscimento.isEmpty() ? "" : "Riconosciuto da: " + p.Riconoscimento));
-        S.add(RigaDettaglio.Campo("Token della posizione", p.Token, p.NomeEsteso));
-        if (!p.Rete.isEmpty()) S.add(RigaDettaglio.Campo("Rete", p.Rete));
-        S.add(RigaDettaglio.Campo("Wallet", String.join(", ", p.Wallet), "Gruppo " + p.Gruppo));
-        S.add(RigaDettaglio.Campo("Aperta il", p.Apertura));
-        S.add(RigaDettaglio.Campo("Stato", p.Aperta ? "Aperta" : "Chiusa il " + p.Chiusura,
-                p.Tipo == Tipo.INTERNA ? "" : "Quantità nei libri: " + Q(p.Quantita)));
-        S.add(RigaDettaglio.Campo("Operazioni", String.valueOf(p.Operazioni.size())));
-        S.add(RigaDettaglio.Sezione("Token"));
-        S.add(RigaDettaglio.Campo("Versati", Testo(p.TokenVersati).isEmpty() ? "nessuno" : Testo(p.TokenVersati)));
-        S.add(RigaDettaglio.Campo("Ritirati", Testo(p.TokenRitirati).isEmpty() ? "nessuno" : Testo(p.TokenRitirati)));
-        if (!p.TokenCommissioni.isEmpty()) S.add(RigaDettaglio.Campo("Commissioni incassate", Testo(p.TokenCommissioni)));
-
-        D.add(RigaDettaglio.Campo("Versato", E(p.Versato), "Valore dei token versati quando sono entrati nella posizione"));
-        D.add(RigaDettaglio.Campo("Ritirato", E(p.Ritirato), "Valore dei token ritirati quando sono usciti"));
-        D.add(RigaDettaglio.Campo("Commissioni della pool", E(p.Commissioni), "Valore delle commissioni raccolte quando sono arrivate"));
-        D.add(RigaDettaglio.Campo("Costi di rete", E(p.CostiRete), "Commissioni pagate alla rete nelle transazioni della posizione"));
-        if (p.CommissioniLette.signum() > 0) {
-            D.add(RigaDettaglio.Campo("Commissioni lette dalla blockchain", E(p.CommissioniLette),
-                    "Alla chiusura Orca restituisce capitale e commissioni insieme e i movimenti importati hanno una quantità sola per token.\n"
-                    + "Qui le commissioni sono separate leggendo la transazione, solo a video: nei movimenti sono ancora dentro il ritirato.\n"
-                    + "Il risultato economico non cambia, cambia come si divide"));
-        }
-        if (!p.NotaCommissioniLette.isEmpty()) D.add(RigaDettaglio.Campo("", "", p.NotaCommissioniLette));
-        if (p.Ricompense.signum() != 0) {
-            D.add(RigaDettaglio.Campo("Ricompense nel token della pool", E(p.Ricompense),
-                    "Token della pool ricevuti senza versare niente: il loro valore è già nel ritirato quando escono"));
-        }
-        if (p.Aperta) {
-            D.add(RigaDettaglio.Campo("Valore attuale", p.Valutata ? ND(p.ValoreAttuale) : "in calcolo", p.Tipo == Tipo.INTERNA
-                    ? "Stima: le monete versate e non ritirate, senza gli scambi che la pool ha fatto nel frattempo" : "Valore di oggi del token della posizione"));
-        }
-        BigDecimal r = p.Risultato();
-        D.add(RigaDettaglio.Campo("Risultato economico", r == null ? (p.Valutata ? "n.d." : "in calcolo") : E(r),
-                "Ritirato più commissioni" + (p.Aperta ? " più valore attuale" : "") + ", meno versato e costi di rete"));
-        D.add(RigaDettaglio.Sezione("Confronto col tenere fermi i token, alla data " + (p.Aperta ? "di oggi" : "della chiusura")));
-        D.add(RigaDettaglio.Campo("Se tenuti fermi", p.Valutata ? ND(p.ValoreTenuti) : "in calcolo", "Valore alla data dei token versati"));
-        D.add(RigaDettaglio.Campo("Ritirati, alla data", p.Valutata ? ND(p.ValoreRitiratiFine) : "in calcolo",
-                "Valore alla data dei token ritirati" + (p.Aperta ? ", a cui si aggiunge il valore attuale" : "")));
-        D.add(RigaDettaglio.Campo("Pool contro tenere fermi", p.Valutata ? ND(p.PoolControTenere()) : "in calcolo",
-                "Ritirati" + (p.Aperta ? " più valore attuale" : "") + " meno tenuti fermi: quanto la pool ha reso rispetto al tenere, senza le commissioni raccolte a parte.\n"
-                + "Positivo se la pool ha reso più dei token fermi. Dentro ci sono i rendimenti dei vault e le commissioni già nel token LP, e conta anche l'uscita con token diversi da quelli versati: non è la perdita impermanente"));
-        D.add(RigaDettaglio.Campo("Rispetto al tenere", p.Valutata ? ND(p.RispettoAlTenere()) : "in calcolo",
-                "Pool contro tenere fermi più le commissioni raccolte a parte, valutate alla stessa data"));
-        if (!p.PrezziUsati.isEmpty()) D.add(RigaDettaglio.Campo("Prezzi usati", "", p.PrezziUsati));
-        if (!p.NotaValutazione.isEmpty()) D.add(RigaDettaglio.Campo("", "", p.NotaValutazione));
-        D.add(RigaDettaglio.Sezione("Fiscale"));
-        D.add(RigaDettaglio.Campo("Plusvalenze fiscali", E(p.Plusvalenze),
-                "Somma delle plusvalenze scritte dal calcolo sulle righe della posizione.\nÈ un dato a parte: non si somma al risultato economico."));
-        if (p.ValoriMancanti) D.add(RigaDettaglio.Campo("", "", "Alcune righe della posizione non hanno un prezzo: i totali le contano a zero."));
-        return new Dettaglio(p.Nome + " · " + p.Tipo.Testo + (p.Aperta ? " aperta" : " chiusa"), S, "Calcolo", D);
-    }
-
-    static Dettaglio DettaglioOperazione(Operazione o) {
-        List<RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
-        S.add(RigaDettaglio.Campo("Data", o.Data));
-        S.add(RigaDettaglio.Campo("Operazione", o.Tipo.Testo));
-        S.add(RigaDettaglio.Campo("Posizione", o.Posizione.Nome, o.Posizione.Tipo.Testo));
-        S.add(RigaDettaglio.Campo("Wallet", o.Wallet));
-        S.add(RigaDettaglio.Campo("Righe", String.valueOf(o.Ids.size()), "Le righe della stessa transazione sono unite"));
-        if (!o.TestoDati().isEmpty()) S.add(RigaDettaglio.Campo("Dati", o.TestoDati()));
-        if (!o.TestoRicevuti().isEmpty()) S.add(RigaDettaglio.Campo("Ricevuti", o.TestoRicevuti()));
-        D.add(RigaDettaglio.Campo("Valore", E(o.Valore), switch (o.Tipo) {
-            case APERTURA, VERSAMENTO, ENTRATA -> "Conta nel versato della posizione";
-            case RITIRO, CHIUSURA, USCITA -> "Conta nel ritirato della posizione";
-            case COMMISSIONI -> "Conta nelle commissioni della pool";
-            case RICOMPENSA -> "Non conta nel versato: il token è arrivato senza versare niente";
-            case SCAMBIO_POOL -> "Scambio fra le monete della pool, non è un versamento né un ritiro";
-        }));
-        D.add(RigaDettaglio.Campo("Plusvalenza fiscale", E(o.Plusvalenza), "Scritta dal calcolo delle plusvalenze sulle righe"));
-        if (o.SenzaPrezzo) D.add(RigaDettaglio.Campo("", "", "Una riga dell'operazione non ha un prezzo."));
-        if (!o.Note.isEmpty()) D.add(RigaDettaglio.Campo("Nota", o.Note));
-        return new Dettaglio(o.Tipo.Testo + " del " + o.Data, S, "Valori", D);
-    }
-
-    static Dettaglio DettaglioProblema(Problema x) {
-        List<RigaDettaglio> S = new ArrayList<>(), D = new ArrayList<>();
-        S.add(RigaDettaglio.Campo("Data", x.Data()));
-        S.add(RigaDettaglio.Campo("Pool o token", x.Pool()));
-        S.add(RigaDettaglio.Campo("Gravità", x.Avviso() ? "Avviso" : "Da correggere"));
-        D.add(RigaDettaglio.Campo("Problema", x.Testo(), x.Avviso() ? "La sezione ha comunque contato la riga" : "La sezione non può contare la riga in modo esatto"));
-        return new Dettaglio("Problema del " + x.Data(), S, "Cosa non torna", D);
     }
 
     // ------------------------------------------------------------------------------------------------------ utilità
@@ -1050,26 +988,9 @@ final class Principale_PoolLiquidita {
         p.PrezziPerTx.computeIfAbsent(Tx(v), k -> new HashMap<>()).put(t.Chiave(), val.divide(q, MC));
     }
 
-    private static void SenzaPrezzo(Posizione p, Operazione op, String[] v) {
-        if (!"SI".equalsIgnoreCase(T(v[32])) && Abs(v[15]).signum() == 0) {
-            p.ValoriMancanti = true;
-            op.SenzaPrezzo = true;
-        }
-    }
-
     private static boolean Ricompensa(String[] v) {
         String c5 = T(v[5]).toUpperCase(Locale.ROOT), c18 = T(v[18]).toUpperCase(Locale.ROOT);
         return c5.contains("REWARD") || c5.contains("AIRDROP") || c18.startsWith("DAI");
-    }
-
-    static String Testo(Map<String, Token> m) {
-        StringBuilder sb = new StringBuilder();
-        for (Token t : m.values()) {
-            if (t.Qta.signum() == 0) continue;
-            if (sb.length() > 0) sb.append(" + ");
-            sb.append(Q(t.Qta)).append(' ').append(t.Simbolo);
-        }
-        return sb.toString();
     }
 
     private static String Categoria(String[] v) {
@@ -1086,8 +1007,7 @@ final class Principale_PoolLiquidita {
     }
 
     private static String Wallet(String[] v) {
-        String w = T(v[3]), s = T(v[4]);
-        return s.isEmpty() || s.equalsIgnoreCase("Principale") ? w : w + " (" + s + ")";
+        return T(v[3]);
     }
 
     /** La rete della riga senza toccarla: {@code [34]}, o dall'ID dei movimenti DeFi. */
@@ -1125,19 +1045,5 @@ final class Principale_PoolLiquidita {
     private static BigDecimal Abs(String s) {
         BigDecimal b = Num(s);
         return b == null ? BigDecimal.ZERO : b.abs();
-    }
-
-    static String Q(BigDecimal b) {
-        if (b == null) return "";
-        BigDecimal x = b.abs().compareTo(BigDecimal.ONE) >= 0 ? b.setScale(8, RoundingMode.HALF_UP) : b.round(new MathContext(8, RoundingMode.HALF_UP));
-        return x.stripTrailingZeros().toPlainString();
-    }
-
-    static String E(BigDecimal b) {
-        return b == null ? "" : b.setScale(2, RoundingMode.HALF_UP).toPlainString();
-    }
-
-    static String ND(BigDecimal b) {
-        return b == null ? "n.d." : E(b);
     }
 }

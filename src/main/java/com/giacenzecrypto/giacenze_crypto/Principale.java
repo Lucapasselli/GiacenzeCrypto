@@ -58,7 +58,6 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import javax.swing.DefaultCellEditor;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JCheckBox;
@@ -92,19 +91,12 @@ private static final long serialVersionUID = 3L;
     
 
 
-    //=== VARIABILI LOCALI RELATIVE AL FIAT E CARD WALLET DI CRYPTO.COM
-    Map<Integer, List<String>> CDC_CardWallet_ListaSaldi;
-    Map<String, String> CDC_CardWallet_Mappa = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);   
-    Map<String, String> CDC_FiatWallet_MappaErrori = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-    Map<String, String> CDC_FiatWallet_Mappa = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    //=== PERIODO DI TRANSAZIONI E DELLE DUE PAGINE CRYPTO.COM
     String CDC_DataFinale = "";
     String CDC_DataIniziale = "";
-    String CDC_FiatWallet_DataSaldoIniziale = "";
-    String CDC_CardWallet_DataSaldoIniziale = "";
-    String CDC_CardWallet_SaldoIniziale = "0";
-    boolean CDC_FiatWallet_ConsideroValoreMassimoGiornaliero = false;
-    String CDC_FiatWallet_SaldoIniziale = "0";
-    boolean CDC_CardWallet_ConsideroValoreMassimoGiornaliero = false;
+    /** I due conti in euro dell'app Crypto.com: righe, giacenza iniziale e modo della giacenza media. Le pagine sono {@link GUI_ContoCryptoCom_Pannello}. */
+    final transient ContoCryptoCom CDC_Carta = new ContoCryptoCom(ContoCryptoCom.Quale.CARTA), CDC_Fiat = new ContoCryptoCom(ContoCryptoCom.Quale.FIAT);
+    private transient GUI_ContoCryptoCom_Pannello CDC_Carta_Pagina, CDC_Fiat_Pagina;
     
     
     
@@ -139,7 +131,6 @@ private static final long serialVersionUID = 3L;
     static public Map<String, List<Moneta>> Mappa_RW_GiacenzeInizioPeriodo = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     static public Map<String, List<Moneta>> Mappa_RW_GiacenzeFinePeriodo = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     static List<String> DepositiPrelieviDaCategorizzare;//viene salvata la lista degli id dei depositi e prelievi ancora da categorizzare
-    static public Map<Integer, List<String>> CDC_FiatWallet_ListaSaldi;
     static public volatile boolean TabellaCryptodaAggiornare=false;
     /**
      * Segnala che le righe della tabella movimenti non sono state ricostruite nell'ultimo
@@ -158,7 +149,7 @@ private static final long serialVersionUID = 3L;
      * che una casella non l'ha mai avuta.
      *
      * <p>Le due date qui dentro <b>non</b> valgono: vengono sovrascritte a ogni uso con quelle dei
-     * selettori in alto a destra. Vedi {@link #FiltriMovimenti_Correnti}.
+     * comando del periodo ({@link GUI_Periodo}). Vedi {@link #FiltriMovimenti_Correnti}.
      */
     private Principale_FiltriMovimenti.FiltriMovimenti FiltriCorrenti =
             Principale_FiltriMovimenti.Nessuno(0, 0);
@@ -196,7 +187,6 @@ private static final long serialVersionUID = 3L;
      * fine ciclo, mai la si svuota, perché il ciclo può girare fuori dal thread grafico.
      */
     private volatile java.util.List<Principale_FiltriMovimenti.MovimentoFiltrabile> FiltriMovimenti_Movimenti = new ArrayList<>();
-    static public boolean GestioneTokenScamDaAggiornare=true;
     static public boolean TransazioniCrypto_DaSalvare=false;//implementata per uso futuro attualmente non ancora utilizzata
     
     
@@ -333,25 +323,6 @@ private static final long serialVersionUID = 3L;
     /** Testo del suggerimento del pulsante degli errori, tolto dal pulsante finché non ce ne sono */
     private String SuggerimentoErrori;
 
-    /**
-     * Gruppi wallet i cui periodi di detenzione non concordano sul bollo : per quelle righe il toggle
-     * "Bollo Pagato dall'Intermediario" (colonna 3 di {@code Opzioni_GruppoWallet_Tabella}) va bloccato.
-     * Ricalcolata da {@code Opzioni_GruppoWallet_CaricaGruppiWallet}, letta dal renderer di colonna 3
-     * (che così non interroga il DB a ogni repaint).
-     */
-    private final java.util.Set<String> Opzioni_GruppoWallet_BolloMisto = new java.util.HashSet<>();
-
-    /**
-     * Sezione "Info su Gruppo Wallet selezionato" sotto la tabella exchange↔gruppo : tre tabelle di
-     * sola lettura (wallet associati con date primo/ultimo movimento, dati fiscali del gruppo, periodi
-     * di detenzione) riempite da {@code Opzioni_GruppoWallet_AggiornaInfoGruppo} alla selezione di una
-     * riga. Costruite a mano dopo {@code initComponents()} e messe come viewport di
-     * {@code Opzioni_GruppoWallet_ScrollInfo}.
-     */
-    private javax.swing.JLabel Opzioni_GruppoWallet_InfoLabel;
-    private javax.swing.JTable Opzioni_GruppoWallet_InfoTabellaWallet;
-    private javax.swing.JTable Opzioni_GruppoWallet_InfoTabellaFiscali;
-    private javax.swing.JTable Opzioni_GruppoWallet_InfoTabellaPeriodi;
 
     public Principale() {
     //Salvo la versione nei log
@@ -431,11 +402,6 @@ private static final long serialVersionUID = 3L;
         SplashAvvio.fase(SplashAvvio.Fase.INTERFACCIA);
         initComponents();
         RW_AggiungiAnni();
-        //Le ApiKey delle Opzioni a pallini, in chiaro solo con l'occhio dentro la casella
-        CampiSegreti.AggiungiOcchio(Opzioni_ApiKey_Helius_TextField, Opzioni_ApiKey_Etherscan_TextField,
-                Opzioni_ApiKey_Coingecko_TextField, Opzioni_ApiKey_Moralis_TextField, Opzioni_ApiKey_Cronos_TextField,
-                Opzioni_ApiKey_UniSat_TextField, Opzioni_ProviderDefi_ApiKeyBlockscout_TextField,
-                Opzioni_ProviderDefi_ApiKeyNodeReal_TextField);
         //Il suggerimento del pulsante degli errori parla di errori da correggere, e non ha senso quando
         //il pulsante è spento perché non ce ne sono. Non basta contare sul fatto che sia disabilitato:
         //verificato su schermo virtuale, un JButton disabilitato mostra il suo tooltip esattamente come
@@ -481,15 +447,14 @@ private static final long serialVersionUID = 3L;
         SituazioneImport_Pannello = new GUI_SituazioneImport_Pannello(new GUI_SituazioneImport_Pannello.Azioni() {
             @Override
             public void CaricaCsv(String exchange) {
-                Importazioni_Gestione gest = new Importazioni_Gestione();
+                GUI_CaricaFile gest = new GUI_CaricaFile(Principale.this);
                 gest.ProponiFornitore(exchange);
                 SituazioneImport_Apri(gest);
             }
 
             @Override
             public void ExchangeApi(String exchange) {
-                GUI_ExchangeAPI gui = new GUI_ExchangeAPI();
-                gui.setTitle("Gestione API Exchange");
+                GUI_ExchangeAPI gui = new GUI_ExchangeAPI(Principale.this);
                 gui.ProponiExchange(exchange);
                 SituazioneImport_Apri(gui);
             }
@@ -560,10 +525,45 @@ private static final long serialVersionUID = 3L;
             }
         });
         //Scheda "Carte" (senza .form), prima della "Crypto.com" che contiene la carta di cui legge i dati: la posizione si ricava dal componente
-        Carte = new GUI_Carte(this::Carte_Aggiorna, id -> {
-            if (MappaCryptoWallet.get(id) != null) Funzione_ApriDettaglioMovimento(id, this, false);
+        Carte = new GUI_Carte(new GUI_Carte.Azioni() {
+            @Override
+            public void Rileggi() {
+                Carte_Aggiorna();
+            }
+
+            @Override
+            public void ApriMovimento(String id) {
+                if (MappaCryptoWallet.get(id) == null) return;
+                Funzione_ApriDettaglioMovimento(id, Principale.this, false);
+                Carte_Aggiorna();
+            }
+
+            @Override
+            public void ScriviPrezzo(String id) {
+                if (MappaCryptoWallet.get(id) == null) return;
+                Transazioni_ComeDalMenu(id);
+                PopUp_DopoModifica = Principale.this::Carte_Aggiorna;
+                MenuItem_ModificaPrezzoActionPerformed(null);
+                PopUp_DopoModifica = null;
+            }
+
+            @Override
+            public void CaricaFile(String fornitore) {
+                GUI_CaricaFile f = new GUI_CaricaFile(Principale.this);
+                f.ProponiFornitore(fornitore);
+                f.setLocationRelativeTo(Principale.this);
+                f.setVisible(true);
+                Carte_Aggiorna();
+            }
+
+            @Override
+            public void Portafogli() {
+                TransazioniCrypto_Bottone_InserisciWallet.doClick(0);
+                Carte_Aggiorna();
+            }
         });
         CDC.insertTab("Carte", null, Carte, null, SchedeAdattabili.Indice(CDC, CryptoCom));
+        CDC_CreaPagine();
         CDC.addChangeListener(e -> {
             if (SchedeAdattabili.Selezionata(CDC) == Carte) Carte_Aggiorna();
         });
@@ -576,13 +576,74 @@ private static final long serialVersionUID = 3L;
                 Funzioni_RichiamaPopUpdaTabella(RT_Derivati.Tabella(), evt, Principale_RT_Derivati.COLONNA_ID_RIQUADRO);
             }
         });
+        //Analisi Crypto, la pagina "Token scam" (scritta a mano) nella scheda vuota del .form
+        TokenScam_Pagina = new GUI_TokenScam_Pannello(new GUI_TokenScam_Pannello.Azioni() {
+            @Override
+            public void MovimentiCambiati() {
+                //Il flag si spegne subito dopo, altrimenti la ripresa del fuoco lasciata da un dialogo rifarebbe lo stesso lavoro
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+            }
+
+            @Override
+            public void Salva() {
+                Movimenti_Salva();
+            }
+
+            @Override
+            public void Annulla() {
+                TransazioniCrypto_Bottone_AnnullaActionPerformed(null);
+            }
+
+            @Override
+            public void Apri(Principale_Menu.Voce pagina) {
+                Cornice_Apri(pagina);
+            }
+
+            @Override
+            public GUI_TokenScam_Pannello.Risposta Controlla(List<Principale_TokenScamVista.Token> token) {
+                return TokenScam_ControllaInRete(token);
+            }
+        });
+        GestioneTokenScam.add(TokenScam_Pagina, java.awt.BorderLayout.CENTER);
         //Analisi Crypto, scheda "Fallimenti piattaforme" (scritta a mano, senza .form): subito dopo Giacenze a Data, si
         //rilegge da sola ogni volta che diventa visibile perché i movimenti si caricano dopo il costruttore
         //Il valore dei crediti (A/B/C) non tocca movimenti né plusvalenze: come l'opzione DefiLlama dei prezzi, segnala
         //solo che le tabelle valorizzate dal vivo vanno ricalcolate
-        AnalisiCrypto_Fallimenti_Pannello = new GUI_FallimentiPiattaforme_Pannello(this::Funzioni_AggiornaTutto, () -> {
-            if (RW_Tabella.getRowCount() > 0) RW_Label_SegnalaRicalcolo.setVisible(true);
-            if (GiacenzeaData_Tabella.getRowCount() > 0) GiacenzeaData_Label_Aggiornare.setVisible(true);
+        AnalisiCrypto_Fallimenti_Pannello = new GUI_FallimentiPiattaforme_Pannello(new GUI_FallimentiPiattaforme_Pannello.Azioni() {
+            @Override
+            public void MovimentiCambiati() {
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+            }
+
+            @Override
+            public void ValoriCambiati() {
+                if (RW_Tabella.getRowCount() > 0) RW_Label_SegnalaRicalcolo.setVisible(true);
+                if (GiacenzeaData_Tabella.getRowCount() > 0) GiacenzeaData_Label_Aggiornare.setVisible(true);
+            }
+
+            @Override
+            public void DaSalvare() {
+                TransazioniCrypto_DaSalvare = true;
+                TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+            }
+
+            @Override
+            public void Salva() {
+                Movimenti_Salva();
+            }
+
+            @Override
+            public void Annulla() {
+                TransazioniCrypto_Bottone_AnnullaActionPerformed(null);
+            }
+
+            @Override
+            public void VediMovimenti(String wallet, String sottoWallet, java.time.LocalDate giorno) {
+                Funzioni_ApriTransazioni(new Principale_FiltriMovimenti.FiltriMovimenti(wallet, sottoWallet, Principale_FiltriMovimenti.TUTTI, Principale_FiltriMovimenti.DOC_TUTTI, 0, 0,
+                        false, false, false, false), giorno, giorno);
+            }
         });
         AnalisiCrypto.insertTab("Fallimenti piattaforme", null, AnalisiCrypto_Fallimenti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, GiacenzeaData) + 1);
@@ -615,7 +676,37 @@ private static final long serialVersionUID = 3L;
         AnalisiCrypto.insertTab("Prestiti", null, AnalisiCrypto_Prestiti_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Fallimenti_Pannello) + 1);
         //Analisi Crypto, scheda "Pool di liquidità" (scritta a mano, informativa): posizioni, operazioni e risultati ricavati dai movimenti (12/12/2026)
-        AnalisiCrypto_PoolLiquidita_Pannello = new GUI_PoolLiquidita_Pannello();
+        AnalisiCrypto_PoolLiquidita_Pannello = new GUI_PoolLiquidita_Pannello(new GUI_PoolLiquidita_Pannello.Azioni() {
+            @Override
+            public void ApriMovimenti(String wallet, String sottoWallet, String moneta, java.time.LocalDate dal, java.time.LocalDate al) {
+                Funzioni_ApriTransazioni(new Principale_FiltriMovimenti.FiltriMovimenti(wallet, sottoWallet, moneta, Principale_FiltriMovimenti.DOC_TUTTI, 0, 0,
+                        false, false, false, false), dal, al);
+            }
+
+            @Override
+            public void Dettaglio(String id) {
+                if (MappaCryptoWallet.get(id) != null) Funzione_ApriDettaglioMovimento(id, Principale.this, false);
+            }
+
+            @Override
+            public void Classifica(String id) {
+                if (MappaCryptoWallet.get(id) != null && MovimentoClassificatoAMano(id)) AnalisiCrypto_PoolLiquidita_Pannello.Ricarica();
+            }
+
+            @Override
+            public void ScriviPrezzo(String id) {
+                if (MappaCryptoWallet.get(id) == null) return;
+                Transazioni_ComeDalMenu(id);
+                PopUp_DopoModifica = AnalisiCrypto_PoolLiquidita_Pannello::Ricarica;
+                MenuItem_ModificaPrezzoActionPerformed(null);
+                PopUp_DopoModifica = null;
+            }
+
+            @Override
+            public void Portafogli() {
+                TransazioniCrypto_Bottone_InserisciWallet.doClick(0);
+            }
+        });
         AnalisiCrypto.insertTab("Pool di liquidità", null, AnalisiCrypto_PoolLiquidita_Pannello, null,
                 SchedeAdattabili.Indice(AnalisiCrypto, AnalisiCrypto_Prestiti_Pannello) + 1);
         //Dichiarazioni, scheda "Giustificativi acquisti" (scritta a mano, informativa): per ogni deposito FIAT o acquisto diretto il
@@ -680,17 +771,27 @@ private static final long serialVersionUID = 3L;
         Dichiarazioni_TabbedPane.insertTab("Riporti", null, Dichiarazioni_Riporti_Pannello, null,
                 SchedeAdattabili.Indice(Dichiarazioni_TabbedPane, Dichiarazioni_Versamenti_Pannello) + 1);
         //Opzioni, scheda "Profili" (scritta a mano): i contribuenti dell'installazione, uno aperto per volta (ProfiliUtente, 06/12/2026)
-        Opzioni_Profili_Pannello = new GUI_Profili(this::Funzioni_ApriProfilo, this::Funzioni_AggiornaTitoloProfilo);
+        Opzioni_Profili_Pannello = new GUI_Profili_Pannello(new GUI_Profili_Pannello.Azioni() {
+            @Override
+            public void ApriProfilo(String id) {
+                Funzioni_ApriProfilo(id);
+            }
+
+            @Override
+            public void NomiCambiati() {
+                Funzioni_AggiornaTitoloProfilo();
+            }
+
+            @Override
+            public void Apri(Principale_Menu.Voce pagina) {
+                Cornice_Apri(pagina);
+            }
+        });
         Opzioni_TabbedPane.addTab("Profili", Opzioni_Profili_Pannello);
         //Scheda "Grafico" del dettaglio di Giacenze a data: il clic su un marcatore mostra il movimento nella tabella
         GiacenzeaData_Grafico = new GiacenzeaData_Grafico();
         GiacenzeaData_Grafico.setAlClicMovimento(this::GiacenzeaData_MostraMovimentoInTabella);
         GiacenzeaData_Pannello_Grafico.add(GiacenzeaData_Grafico, java.awt.BorderLayout.CENTER);
-        Tabelle.Tabelle_InizializzaHeader(CDC_CardWallet_Tabella1);
-        Tabelle.Tabelle_InizializzaHeader(CDC_CardWallet_Tabella2);
-        Tabelle.Tabelle_InizializzaHeader(CDC_FiatWallet_Tabella1);
-        Tabelle.Tabelle_InizializzaHeader(CDC_FiatWallet_Tabella2);
-        Tabelle.Tabelle_InizializzaHeader(CDC_FiatWallet_Tabella3);
         Tabelle.Tabelle_InizializzaHeader(GiacenzeaData_Tabella);
         //In coda al dettaglio (dalla 19) le colonne della tabella dei movimenti, che l'utente puo' scegliere di vedere:
         //il model si sostituisce prima di inizializzarne l'header e i filtri
@@ -716,8 +817,6 @@ private static final long serialVersionUID = 3L;
         LayoutColonneMovimenti.applica(GiacenzeaData_TabellaDettaglioMovimenti, null, LayoutColonneMovimenti.PROFILO_GIACENZE_DETTAGLIO);
         //Solo Quantita' e Differenza valore - costo sono verdi/rosse, il resto della riga resta del colore normale
         GiacenzeaData_TabellaDettaglioMovimenti.putClientProperty(Tabelle.PROP_COLORA_SOLO_QTA_E_DIFFERENZA, Boolean.TRUE);
-        Tabelle.Tabelle_InizializzaHeader(GestioneTokenScam_Tabella);
-        Tabelle.Tabelle_InizializzaHeader(GestioneTokenScam_TabellaMovimenti);
         // Tabelle senza filtri: header semplice bold+centrato
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TransazioniCrypto_Tabella_Dettagli);
         FiltriMovimenti_InizializzaSchedaFiltriEDettaglio();
@@ -725,22 +824,7 @@ private static final long serialVersionUID = 3L;
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(RW_Tabella);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(RW_Tabella_DettaglioMovimenti);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(RT_Tabella_Principale);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Opzioni_GruppoWallet_Tabella);
         Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Opzioni_Emoney_Tabella);
-        //Config W/RW per gruppo (Fase 2): i pulsanti "Riferimento estero..." / "Periodi di detenzione..."
-        //agiscono sulla riga selezionata, quindi restano spenti finché non c'è una selezione. La colonna 3
-        //"Bollo Pagato dall'Intermediario" ha un renderer proprio che la disabilita, con tooltip, quando i
-        //periodi del gruppo non concordano sul bollo (vedi Opzioni_GruppoWallet_BolloMisto).
-        Opzioni_GruppoWallet_Tabella.getColumnModel().getColumn(3).setCellRenderer(new Opzioni_GruppoWallet_BolloRenderer());
-        Opzioni_GruppoWallet_CostruisciContenutoInfo();
-        Opzioni_GruppoWallet_Tabella.getSelectionModel().addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) {
-                return;
-            }
-            boolean sel = Opzioni_GruppoWallet_Tabella.getSelectedRow() >= 0;
-            Opzioni_GruppoWallet_Bottone_Periodi.setEnabled(sel);
-            Opzioni_GruppoWallet_AggiornaInfoGruppo();
-        });
       //  OverrideTabellaCrypto();
         SettaIcone();
         //Il popup dei movimenti non è figlio di nessun contenitore finché non viene mostrato, quindi
@@ -750,16 +834,8 @@ private static final long serialVersionUID = 3L;
         //dal file ChatbotIA.json, così l'elenco si aggiorna senza ricompilare
         ChatbotIA.PopolaMenu(MenuItem_ChiediIA, this);
         PopUp_AvvolgiAzioni();
-        //Se nuova versione disponibile fa vedere il pulsante con il quale è possibile scaricarla. Sta in coda alla riga delle
-        //schede, sotto il titolo con la versione, perché si veda da tutte le schede e non solo da Transazioni Crypto. Non nella
-        //riga del titolo: sotto i 1200 pixel circa di larghezza (1366x768 al 125%) lì non c'è posto, e GroupLayout allargherebbe
-        //tutta la finestra oltre lo schermo. FlatLaf dà al contenitore lo spazio rimasto dopo le schede: resta sempre agganciato,
-        //si mostra e si nasconde solo il pulsante (nascosto, il contenitore non occupa niente)
+        //Se c'è una versione nuova lo dice il menu laterale (Cornice_Costruisci), da qualunque pagina
         Bottone_NuovaVersione.setVisible(false);
-        javax.swing.JPanel codaSchede = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
-        codaSchede.setOpaque(false);
-        codaSchede.add(Bottone_NuovaVersione);
-        CDC.putClientProperty(com.formdev.flatlaf.FlatClientProperties.TABBED_PANE_TRAILING_COMPONENT, codaSchede);
         Funzioni_NuovaVersioneDisponibile();
         //L'edizione Store non scarica i movimenti dai conti exchange: è l'unico punto d'ingresso della
         //funzione, e nasconderlo la spegne tutta (vedi VarStatiche.EdizioneStore()). GroupLayout rispetta
@@ -768,19 +844,6 @@ private static final long serialVersionUID = 3L;
         Funzioni_AggiornamentoImportConfig();
         //Mappa_MoneteStessoPrezzo si riempie piu' sotto, in VarCondivise.CompilaMappaChain(), insieme agli
         //alias per address: entrambe vengono da config/varie/AliasPrezziToken.json (AliasPrezziToken.Carica)
-        Bottone_Titolo.setText(VarStatiche.Titolo);
-        //Il titolo è l'unico elemento presente su tutte le schede, ed è da lì che si apre la finestra
-        //Informazioni: è la sede delle attribuzioni dovute a CoinGecko ed Etherscan, che vanno mostrate
-        //in un punto visibile e vicino ai dati (vedi GUI_Informazioni).
-        Bottone_Titolo.setToolTipText("Informazioni sul programma, fonti dei dati e licenze");
-        Bottone_Titolo.addActionListener(e -> GUI_Informazioni.Mostra(this));
-        //Colori del pulsante del titolo: nel form sono grigio chiaro fisso, che sul tema scuro e sul blu stona. Il tema li dichiara
-        //con due chiavi proprie (Temi/*.properties): senza (tema Chiaro) restano quelli del form
-        java.awt.Color titoloSfondo = UIManager.getColor("Giacenze.titoloSfondo");
-        java.awt.Color titoloTesto = UIManager.getColor("Giacenze.titoloTesto");
-        if (titoloSfondo != null) Bottone_Titolo.setBackground(titoloSfondo);
-        if (titoloTesto != null) Bottone_Titolo.setForeground(titoloTesto);
-
         SplashAvvio.fase(SplashAvvio.Fase.IMPOSTAZIONI);
 
               if (tema!=null&&tema.equalsIgnoreCase("Scuro"))
@@ -788,13 +851,7 @@ private static final long serialVersionUID = 3L;
             ((JTextFieldDateEditor)CDC_DataChooser_Iniziale.getDateEditor()).setBackground(Color.lightGray);
             ((JTextFieldDateEditor)CDC_DataChooser_Finale.getDateEditor()).setBackground(Color.lightGray);
             ((JTextFieldDateEditor)GiacenzeaData_Data_DataChooser.getDateEditor()).setBackground(Color.lightGray);
-            ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Iniziale.getDateEditor()).setBackground(Color.lightGray);
-            ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Finale.getDateEditor()).setBackground(Color.lightGray);
-            Opzioni_Varie_Checkbox_TemaScuro.setSelected(true);
-        }else if (FlatTemaBluLaf.is(tema)) {
-            //Il tema Blu è chiaro: non va riportato a "Chiaro", o l'opzione salvata andrebbe persa al primo salvataggio
-            Opzioni_Varie_Checkbox_TemaBlu.setSelected(true);
-        }else tema="Chiaro";
+        }else if (!FlatTemaBluLaf.is(tema)) tema="Chiaro";
       
       //System.out.println("test");
       
@@ -820,9 +877,6 @@ private static final long serialVersionUID = 3L;
         }
         
         VarCondivise.CompilaMappaChain();
-        this.CDC_FiatWallet_Label_Errore1.setVisible(false);
-        this.CDC_FiatWallet_Label_Errore2.setVisible(false);
-        this.CDC_FiatWallet_Bottone_Errore.setVisible(false);
         TransazioniCrypto_Label_MovimentiNonSalvati.setVisible(false);
         this.RT_Label_Avviso.setVisible(false);
         this.RW_Label_SegnalaRicalcolo.setVisible(false);
@@ -837,6 +891,7 @@ private static final long serialVersionUID = 3L;
         RT_CostruisciMaschera();
         RW_CostruisciMaschera();
         Transazioni_CostruisciMaschera();
+        Opzioni_CostruisciPagine();
         //Gruppo, wallet e sotto-wallet si influenzano a vicenda (la regola e i listener sono in SelettoriWallet,
         //la stessa classe della finestra Filtri dei movimenti). Ogni cambio lascia la tabella com'era e lo segnala.
         GiacenzeaData_Selettori = new SelettoriWallet(GiacenzeaData_Gruppo_ComboBox, GiacenzeaData_Wallet_ComboBox,
@@ -856,8 +911,8 @@ private static final long serialVersionUID = 3L;
         
         CDC_LeggiFileDatiDB();
         TransazioniCrypto_Funzioni_NascondiColonneTabellaCrypto();
-        CDC_FiatWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCFiatWallet()); 
-        CDC_CardWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCCardWallet());
+        CDC_Fiat.Rileggi();
+        CDC_Carta.Rileggi();
         
         DatabaseH2.Pers_Emoney_PopolaMappaEmoney();//Popolo la mappa delle emoneytoken prima di proseguire
         //Se è vuota faccio uscire un avviso che mi ricorda di popolarla
@@ -906,6 +961,7 @@ private static final long serialVersionUID = 3L;
         //scheda può essere lo scorrimento che avvolge la pagina: si seleziona e si confronta solo con SchedeAdattabili
         MinimoPiccoloSchede(CDC);
         SchedeAdattabili.Avvolgi(CDC);
+        Cornice_Costruisci();
         SplashAvvio.fase(SplashAvvio.Fase.FINE);
         FineCaricamentoDati=true;
         //All'apertura si parte dalla Dashboard, ora che i movimenti sono caricati. Se era già la scheda scelta il cambio non scatta,
@@ -951,7 +1007,7 @@ private static final long serialVersionUID = 3L;
             //Prima delle novità: se l'aggiornamento automatico non è riuscito, l'utente lo deve sapere per primo
             GUI_Aggiornamento.ControllaEsitoInstallazione(this);
             GUI_NovitaVersione.MostraSeNuovaVersione(this, MappaCryptoWallet.isEmpty());
-            if (Principale_Opzioni_Pulizie.RicompenseEarnDoppie_Gestisci(this, true)) {
+            if (Principale_Opzioni_Pulizie.RicompenseEarnDoppie_Avvisa(this)) {
                 Funzioni_AggiornaTutto();
                 TabellaCryptodaAggiornare = false;
             }
@@ -1124,75 +1180,11 @@ private static final long serialVersionUID = 3L;
         GiacenzeaData_Bottone_ColonneDettaglio = new javax.swing.JButton();
         GiacenzeaData_Bottone_ConfermaPrezzoZero = new javax.swing.JButton();
         GestioneTokenScam = new javax.swing.JPanel();
-        GestioneTokenScam_ScrollPane = new javax.swing.JScrollPane();
-        GestioneTokenScam_Tabella = new javax.swing.JTable();
-        GestioneTokenScam_Bottone_RimuoviScam = new javax.swing.JButton();
-        GestioneTokenScam_Bottone_EliminaMovimenti = new javax.swing.JButton();
-        GestioneTokenScam_Label_Movimenti = new javax.swing.JLabel();
-        GestioneTokenScam_ScrollPaneMovimenti = new javax.swing.JScrollPane();
-        GestioneTokenScam_TabellaMovimenti = new javax.swing.JTable();
         GestioneDocumentale = new javax.swing.JPanel();
         CryptoCom = new javax.swing.JPanel();
         CryptoCom_TabbedPane = new javax.swing.JTabbedPane();
         CDC_CardWallet_Pannello = new javax.swing.JPanel();
-        CDC_CardWallet_Bottone_CaricaCSV = new javax.swing.JButton();
-        CDC_CardWallet_Label_PrimaData = new javax.swing.JLabel();
-        CDC_CardWallet_Text_PrimaData = new javax.swing.JTextField();
-        CDC_CardWallet_Label_UltimaData = new javax.swing.JLabel();
-        CDC_CardWallet_Text_UltimaData = new javax.swing.JTextField();
-        CDC_CardWallet_Label_GiacenzaIniziale = new javax.swing.JLabel();
-        CDC_CardWallet_Text_GiacenzaIniziale = new javax.swing.JTextField();
-        CDC_CardWallet_Checkbox_ConsideraValoreMaggiore = new javax.swing.JCheckBox();
-        jSeparator2 = new javax.swing.JSeparator();
-        CDC_CardWallet_Label_GiacenzaMedia = new javax.swing.JLabel();
-        CDC_CardWallet_Text_GiacenzaMedia = new javax.swing.JTextField();
-        CDC_CardWallet_Label_Spese = new javax.swing.JLabel();
-        CDC_CardWallet_Label_Entrate = new javax.swing.JLabel();
-        CDC_CardWallet_Text_Entrate = new javax.swing.JTextField();
-        CDC_CardWallet_Text_Spese = new javax.swing.JTextField();
-        CDC_CardWallet_Label_SaldoIniziale = new javax.swing.JLabel();
-        CDC_CardWallet_Text_SaldoIniziale = new javax.swing.JTextField();
-        CDC_CardWallet_Label_SaldoFinale = new javax.swing.JLabel();
-        CDC_CardWallet_Text_SaldoFinale = new javax.swing.JTextField();
-        CDC_CardWallet_Tabella1Scroll = new javax.swing.JScrollPane();
-        CDC_CardWallet_Tabella1 = new javax.swing.JTable();
-        CDC_CardWallet_Tabella2Scroll = new javax.swing.JScrollPane();
-        CDC_CardWallet_Tabella2 = new javax.swing.JTable();
-        CDC_CardWallet_Label_Tabella1 = new javax.swing.JLabel();
-        CDC_CardWallet_Label_Tabella2 = new javax.swing.JLabel();
-        CDC_CardWallet_Label_FiltroTabelle = new javax.swing.JLabel();
-        CDC_CardWallet_Text_FiltroTabelle = new javax.swing.JTextField();
-        CDC_CardWallet_Bottone_StampaRapporto = new javax.swing.JButton();
         CDC_FiatWallet_Pannello = new javax.swing.JPanel();
-        CDC_FiatWallet_Bottone_CaricaCSV = new javax.swing.JButton();
-        CDC_FiatWallet_Label_PrimaData = new javax.swing.JLabel();
-        CDC_FiatWallet_Label_UltimaData = new javax.swing.JLabel();
-        CDC_FiatWallet_Text_PrimaData = new javax.swing.JTextField();
-        CDC_FiatWallet_Text_UltimaData = new javax.swing.JTextField();
-        CDC_FiatWallet_Label_GiacenzaIniziale = new javax.swing.JLabel();
-        CDC_FiatWallet_Text_GiacenzaIniziale = new javax.swing.JTextField();
-        CDC_FiatWallet_Label_GiacenzaMedia = new javax.swing.JLabel();
-        CDC_FiatWallet_Text_GiacenzaMedia = new javax.swing.JTextField();
-        jSeparator1 = new javax.swing.JSeparator();
-        CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore = new javax.swing.JCheckBox();
-        CDC_FiatWallet_Text_SaldoIniziale = new javax.swing.JTextField();
-        CDC_FiatWallet_Label_SaldoIniziale = new javax.swing.JLabel();
-        CDC_FiatWallet_Label_SaldoFinale = new javax.swing.JLabel();
-        CDC_FiatWallet_Text_SaldoFinale = new javax.swing.JTextField();
-        CDC_FiatWallet_Tabella1Scroll = new javax.swing.JScrollPane();
-        CDC_FiatWallet_Tabella1 = new javax.swing.JTable();
-        CDC_FiatWallet_Tabella2Scroll = new javax.swing.JScrollPane();
-        CDC_FiatWallet_Tabella2 = new javax.swing.JTable();
-        CDC_FiatWallet_Label_Tabella2 = new javax.swing.JLabel();
-        CDC_FiatWallet_Label_Errore1 = new javax.swing.JLabel();
-        CDC_FiatWallet_Label_Errore2 = new javax.swing.JLabel();
-        CDC_FiatWallet_Bottone_Errore = new javax.swing.JButton();
-        CDC_FiatWallet_Label_FiltroTabella = new javax.swing.JLabel();
-        CDC_FiatWallet_Text_FiltroTabella = new javax.swing.JTextField();
-        CDC_FiatWallet_Tabella3Scroll = new javax.swing.JScrollPane();
-        CDC_FiatWallet_Tabella3 = new javax.swing.JTable();
-        CDC_FiatWallet_Label_Tabella3 = new javax.swing.JLabel();
-        CDC_FiatWallet_Bottone_StampaRapporto = new javax.swing.JButton();
         Dichiarazioni = new javax.swing.JPanel();
         Dichiarazioni_TabbedPane = new javax.swing.JTabbedPane();
         RW = new javax.swing.JPanel();
@@ -1256,14 +1248,6 @@ private static final long serialVersionUID = 3L;
         Opzioni = new javax.swing.JPanel();
         Opzioni_TabbedPane = new javax.swing.JTabbedPane();
         Opzioni_GruppoWallet_Pannello = new javax.swing.JPanel();
-        Opzioni_GruppoWallet_ScrollTabella = new javax.swing.JScrollPane();
-        Opzioni_GruppoWallet_Tabella = new javax.swing.JTable();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jTextArea1 = new javax.swing.JTextArea();
-        Opzioni_GruppoWallet_Bottone_Rinomina = new javax.swing.JButton();
-        Opzioni_GruppoWallet_Bottone_Periodi = new javax.swing.JButton();
-        Opzioni_GruppoWallet_Bottone_RaggruppaExchange = new javax.swing.JButton();
-        Opzioni_GruppoWallet_ScrollInfo = new javax.swing.JScrollPane();
         Opzioni_Emoney_Pannello = new javax.swing.JPanel();
         Opzioni_Emoney_ScrollPane = new javax.swing.JScrollPane();
         Opzioni_Emoney_Tabella = new javax.swing.JTable();
@@ -1273,11 +1257,6 @@ private static final long serialVersionUID = 3L;
         Opzioni_Emoney_Bottone_Aggiungi = new javax.swing.JButton();
         Opzioni_Emoney_Bottone_Precompila = new javax.swing.JButton();
         Opzioni_Export_Pannello = new javax.swing.JPanel();
-        Opzioni_Bottone_DocumentiFonte = new javax.swing.JButton();
-        Opzioni_Export_Wallets_Combobox = new javax.swing.JComboBox<>();
-        jLabel9 = new javax.swing.JLabel();
-        Opzioni_Export_Tatax_Bottone = new javax.swing.JButton();
-        Opzioni_Export_EsportaPrezzi_CheckBox = new javax.swing.JCheckBox();
         Opzioni_Rewards_Pannello = new javax.swing.JPanel();
         OpzioniRewards_JCB_PDD_CashBack = new javax.swing.JCheckBox();
         OpzioniRewards_JCB_PDD_Staking = new javax.swing.JCheckBox();
@@ -1340,102 +1319,10 @@ private static final long serialVersionUID = 3L;
         RW_Opzioni_Text_FiatSogliaPrelievi = new javax.swing.JTextField();
         RW_Opzioni_CheckBox_LiFoSubMovimenti = new javax.swing.JCheckBox();
         RW_Bottone_Documentazione1 = new javax.swing.JButton();
-        Opzioni_Temi = new javax.swing.JPanel();
-        Opzioni_Varie_Checkbox_TemaScuro = new javax.swing.JCheckBox();
-        Opzioni_Varie_Checkbox_TemaBlu = new javax.swing.JCheckBox();
         Opzioni_Varie = new javax.swing.JPanel();
-        Opzioni_Varie_Titolo_Documentazione = new javax.swing.JLabel();
-        Opzioni_Varie_Separatore_Documentazione = new javax.swing.JSeparator();
-        Opzioni_Varie_Bottone_Disclaimer = new javax.swing.JButton();
-        Opzioni_Varie_Bottone_ProblemiNoti = new javax.swing.JButton();
-        Opzioni_Varie_Titolo_Diagnostica = new javax.swing.JLabel();
-        Opzioni_Varie_Separatore_Diagnostica = new javax.swing.JSeparator();
-        Opzioni_Varie_Checkbox_LogJsonDefi = new javax.swing.JCheckBox();
-        Opzioni_Varie_Checkbox_LogJsonPrezzi = new javax.swing.JCheckBox();
-        Opzioni_Varie_Bottone_InviaLog = new javax.swing.JButton();
-        Opzioni_Varie_Bottone_VerificaServizi = new javax.swing.JButton();
-        Opzioni_Varie_Titolo_ModificheManuali = new javax.swing.JLabel();
-        Opzioni_Varie_Separatore_ModificheManuali = new javax.swing.JSeparator();
-        Opzioni_Varie_Etichetta_ModificheManuali = new javax.swing.JLabel();
-        Opzioni_Varie_Bottone_ModificheManuali = new javax.swing.JButton();
-        Opzioni_Varie_Bottone_RipristinoModificheManuali = new javax.swing.JButton();
-        Opzioni_Varie_Bottone_CancellaDaCsv = new javax.swing.JButton();
         Opzioni_Pulizie = new javax.swing.JPanel();
-        jTabbedPane2 = new javax.swing.JTabbedPane();
-        Opzioni_CardWallet_Pannello = new javax.swing.JPanel();
-        CDC_Opzioni_Bottone_CancellaCardWallet = new javax.swing.JButton();
-        Opzioni_FiatWallet_Pannello = new javax.swing.JPanel();
-        CDC_Opzioni_Bottone_CancellaFiatWallet = new javax.swing.JButton();
-        CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet = new javax.swing.JButton();
-        Opzioni_Crypto_Pannello = new javax.swing.JPanel();
-        Opzioni_Bottone_CancellaTransazioniCrypto = new javax.swing.JButton();
-        Opzioni_Bottone_CancellaTransazioniCryptoXwallet = new javax.swing.JButton();
-        jLabel8 = new javax.swing.JLabel();
-        Opzioni_Combobox_CancellaTransazioniCryptoXwallet = new javax.swing.JComboBox<>();
-        Opzioni_PrezziKO_Pannello = new javax.swing.JPanel();
-        Opzioni_Bottone_PuliziaPrezziKO = new javax.swing.JButton();
-        Opzioni_Compattazione_Pannello = new javax.swing.JPanel();
-        Opzioni_Bottone_Compattazione = new javax.swing.JButton();
-        Opzioni_Label_StatoCompattazione = new javax.swing.JLabel();
-        Opzioni_CommissioniCollegate_Pannello = new javax.swing.JPanel();
-        Opzioni_Bottone_CommissioniCollegate = new javax.swing.JButton();
-        Opzioni_Label_CommissioniCollegate = new javax.swing.JLabel();
-        Opzioni_RicompenseEarn_Pannello = new javax.swing.JPanel();
-        Opzioni_Bottone_RicompenseEarn = new javax.swing.JButton();
-        Opzioni_Label_RicompenseEarn = new javax.swing.JLabel();
-        Opzioni_Pulizie_DataChooser_Iniziale = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
-        Opzioni_Pulizie_DataChooser_Finale = new com.giacenzecrypto.giacenze_crypto.SelettoreData();
-        jLabel18 = new javax.swing.JLabel();
-        jLabel19 = new javax.swing.JLabel();
-        jLabel20 = new javax.swing.JLabel();
         Opzioni_Donazioni = new javax.swing.JPanel();
-        jLabel22 = new javax.swing.JLabel();
-        jLabel23 = new javax.swing.JLabel();
-        jLabel24 = new javax.swing.JLabel();
-        jLabel25 = new javax.swing.JLabel();
-        jLabel26 = new javax.swing.JLabel();
-        Donazioni_Bottone1 = new javax.swing.JButton();
-        Donazioni_Bottone2 = new javax.swing.JButton();
-        jLabel29 = new javax.swing.JLabel();
-        jLabel30 = new javax.swing.JLabel();
-        jButton1 = new javax.swing.JButton();
         Opzioni_ApiKey = new javax.swing.JPanel();
-        Opzioni_ApiKey_Helius_Label = new javax.swing.JLabel();
-        Opzioni_ApiKey_Helius_TextField = new javax.swing.JPasswordField();
-        Opzioni_ApiKey_Helius_LabelSito = new javax.swing.JLabel();
-        Opzioni_ApiKey_Bottone_Salva = new javax.swing.JButton();
-        Opzioni_ApiKey_Bottone_Annulla = new javax.swing.JButton();
-        Opzioni_ApiKey_Etherscan_TextField = new javax.swing.JPasswordField();
-        Opzioni_ApiKey_Etherscan_Label = new javax.swing.JLabel();
-        Opzioni_ApiKey_Etherscan_LabelSito = new javax.swing.JLabel();
-        Opzioni_ApiKey_Coingecko_Label = new javax.swing.JLabel();
-        Opzioni_ApiKey_Coingecko_TextField = new javax.swing.JPasswordField();
-        Opzioni_ApiKey_Coingecko_LabelSito = new javax.swing.JLabel();
-        Opzioni_ApiKey_Moralis_TextField = new javax.swing.JPasswordField();
-        Opzioni_ApiKey_Moralis_Label = new javax.swing.JLabel();
-        Opzioni_ApiKey_Moralis_LabelSito = new javax.swing.JLabel();
-        Opzioni_ApiKey_Cronos_TextField = new javax.swing.JPasswordField();
-        Opzioni_ApiKey_Cronos_Label = new javax.swing.JLabel();
-        Opzioni_ApiKey_Cronos_LabelSito = new javax.swing.JLabel();
-        Opzioni_ApiKey_UniSat_Label = new javax.swing.JLabel();
-        Opzioni_ApiKey_UniSat_TextField = new javax.swing.JPasswordField();
-        Opzioni_ApiKey_UniSat_LabelSito = new javax.swing.JLabel();
-        Opzioni_ApiKey_MoralisNB_Label = new javax.swing.JLabel();
-        Opzioni_ProviderDefi_ApiKeyBlockscout_Label = new javax.swing.JLabel();
-        Opzioni_ProviderDefi_ApiKeyBlockscout_TextField = new javax.swing.JPasswordField();
-        Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSito = new javax.swing.JLabel();
-        Opzioni_ProviderDefi_ApiKeyNodeReal_Label = new javax.swing.JLabel();
-        Opzioni_ProviderDefi_ApiKeyNodeReal_TextField = new javax.swing.JPasswordField();
-        Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSito = new javax.swing.JLabel();
-        Opzioni_ProviderDefi_Pannello = new javax.swing.JPanel();
-        Opzioni_ProviderDefi_ScrollTabella = new javax.swing.JScrollPane();
-        Opzioni_ProviderDefi_Tabella = new javax.swing.JTable();
-        Opzioni_ProviderDefi_LabelTitoloIstruzioni = new javax.swing.JLabel();
-        Opzioni_ProviderDefi_ScrollIstruzioni = new javax.swing.JScrollPane();
-        Opzioni_ProviderDefi_TextAreaIstruzioni = new javax.swing.JTextArea();
-        Opzioni_ProviderDefi_Bottone_Salva = new javax.swing.JButton();
-        Opzioni_ProviderDefi_Bottone_Annulla = new javax.swing.JButton();
-        Opzioni_ProviderDefi_Bottone_Ripristina = new javax.swing.JButton();
         Opzioni_Backup_Pannello = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
@@ -1913,7 +1800,7 @@ private static final long serialVersionUID = 3L;
         Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 44, 45);
 
         TransazioniCrypto_Bottone_Importa.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
-        TransazioniCrypto_Bottone_Importa.setText("<html><center><b>Carica CSV</b></html>");
+        TransazioniCrypto_Bottone_Importa.setText("<html><center><b>Carica un file</b></html>");
         TransazioniCrypto_Bottone_Importa.setMaximumSize(new java.awt.Dimension(139, 41));
         TransazioniCrypto_Bottone_Importa.setMinimumSize(new java.awt.Dimension(139, 41));
         TransazioniCrypto_Bottone_Importa.setPreferredSize(new java.awt.Dimension(139, 41));
@@ -3340,146 +3227,7 @@ private static final long serialVersionUID = 3L;
 
         AnalisiCrypto.addTab("Giacenze a Data", GiacenzeaData);
 
-        GestioneTokenScam.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentShown(java.awt.event.ComponentEvent evt) {
-                GestioneTokenScamComponentShown(evt);
-            }
-        });
-
-        GestioneTokenScam_Tabella.setAutoCreateRowSorter(true);
-        GestioneTokenScam_Tabella.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Nome Token", "Address", "Rete", "Numero Movimenti"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Integer.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        GestioneTokenScam_Tabella.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                GestioneTokenScam_TabellaMouseReleased(evt);
-            }
-        });
-        GestioneTokenScam_Tabella.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                GestioneTokenScam_TabellaKeyReleased(evt);
-            }
-        });
-        GestioneTokenScam_ScrollPane.setViewportView(GestioneTokenScam_Tabella);
-        GestioneTokenScam_Tabella.getTableHeader().setPreferredSize(new Dimension(GestioneTokenScam_Tabella.getColumnModel().getTotalColumnWidth(), 42));
-
-        GestioneTokenScam_Bottone_RimuoviScam.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Banana.png"))); // NOI18N
-        GestioneTokenScam_Bottone_RimuoviScam.setText("Rimuovi da SCAM");
-        GestioneTokenScam_Bottone_RimuoviScam.setEnabled(false);
-        GestioneTokenScam_Bottone_RimuoviScam.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                GestioneTokenScam_Bottone_RimuoviScamActionPerformed(evt);
-            }
-        });
-
-        GestioneTokenScam_Bottone_EliminaMovimenti.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        GestioneTokenScam_Bottone_EliminaMovimenti.setText("Elimina Movimenti del Token");
-        GestioneTokenScam_Bottone_EliminaMovimenti.setEnabled(false);
-        GestioneTokenScam_Bottone_EliminaMovimenti.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                GestioneTokenScam_Bottone_EliminaMovimentiActionPerformed(evt);
-            }
-        });
-
-        GestioneTokenScam_Label_Movimenti.setText("Movimenti in memoria del token selezionato :");
-
-        GestioneTokenScam_TabellaMovimenti.setFont(new java.awt.Font("Noto Sans", 0, 12)); // NOI18N
-        GestioneTokenScam_TabellaMovimenti.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Data", "Wallet", "Moneta", "Address Moneta", "Tipo Movimento", "Quantita'", "Valore in Euro", "Qta Residua", "ID", "SaldiNegativiPrecedenti", "null", "null", "null"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        GestioneTokenScam_ScrollPaneMovimenti.setViewportView(GestioneTokenScam_TabellaMovimenti);
-        if (GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumnCount() > 0) {
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(0).setMinWidth(130);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(0).setPreferredWidth(130);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(0).setMaxWidth(130);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(2).setPreferredWidth(50);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(6).setMinWidth(100);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(6).setPreferredWidth(100);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(6).setMaxWidth(100);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(8).setMinWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(8).setPreferredWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(8).setMaxWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(9).setMinWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(9).setPreferredWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(9).setMaxWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(10).setMinWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(10).setPreferredWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(10).setMaxWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(11).setMinWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(11).setPreferredWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(11).setMaxWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(12).setMinWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(12).setPreferredWidth(0);
-            GestioneTokenScam_TabellaMovimenti.getColumnModel().getColumn(12).setMaxWidth(0);
-        }
-        GestioneTokenScam_TabellaMovimenti.getTableHeader().setPreferredSize(new Dimension(GestioneTokenScam_TabellaMovimenti.getColumnModel().getTotalColumnWidth(), 42));
-
-        javax.swing.GroupLayout GestioneTokenScamLayout = new javax.swing.GroupLayout(GestioneTokenScam);
-        GestioneTokenScam.setLayout(GestioneTokenScamLayout);
-        GestioneTokenScamLayout.setHorizontalGroup(
-            GestioneTokenScamLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(GestioneTokenScamLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(GestioneTokenScamLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(GestioneTokenScam_ScrollPane, javax.swing.GroupLayout.DEFAULT_SIZE, 1423, Short.MAX_VALUE)
-                    .addComponent(GestioneTokenScam_ScrollPaneMovimenti)
-                    .addComponent(GestioneTokenScam_Label_Movimenti, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addGroup(GestioneTokenScamLayout.createSequentialGroup()
-                        .addComponent(GestioneTokenScam_Bottone_RimuoviScam, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(GestioneTokenScam_Bottone_EliminaMovimenti, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE)))
-                .addContainerGap())
-        );
-        GestioneTokenScamLayout.setVerticalGroup(
-            GestioneTokenScamLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(GestioneTokenScamLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(GestioneTokenScam_ScrollPane, javax.swing.GroupLayout.DEFAULT_SIZE, 405, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(GestioneTokenScamLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(GestioneTokenScam_Bottone_RimuoviScam, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(GestioneTokenScam_Bottone_EliminaMovimenti, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(GestioneTokenScam_Label_Movimenti)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(GestioneTokenScam_ScrollPaneMovimenti, javax.swing.GroupLayout.PREFERRED_SIZE, 361, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap())
-        );
-
+        GestioneTokenScam.setLayout(new java.awt.BorderLayout());
         AnalisiCrypto.addTab("Gestione Token Scam", GestioneTokenScam);
 
         GestioneDocumentale.addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -3521,632 +3269,10 @@ private static final long serialVersionUID = 3L;
 
         CryptoCom_TabbedPane.setTabPlacement(javax.swing.JTabbedPane.LEFT);
 
-        CDC_CardWallet_Bottone_CaricaCSV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
-        CDC_CardWallet_Bottone_CaricaCSV.setText("Carica Dati Carta");
-        CDC_CardWallet_Bottone_CaricaCSV.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_CardWallet_Bottone_CaricaCSVActionPerformed(evt);
-            }
-        });
-
-        CDC_CardWallet_Label_PrimaData.setText("Data prima transazione disponibile : ");
-
-        CDC_CardWallet_Text_PrimaData.setEditable(false);
-
-        CDC_CardWallet_Label_UltimaData.setText("Data ultima transazione disponibile : ");
-
-        CDC_CardWallet_Text_UltimaData.setEditable(false);
-        CDC_CardWallet_Text_UltimaData.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_CardWallet_Text_UltimaDataActionPerformed(evt);
-            }
-        });
-
-        CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in euro al : ");
-
-        CDC_CardWallet_Text_GiacenzaIniziale.setEditable(false);
-        CDC_CardWallet_Text_GiacenzaIniziale.setText("0");
-        CDC_CardWallet_Text_GiacenzaIniziale.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                CDC_CardWallet_Text_GiacenzaInizialeKeyReleased(evt);
-            }
-        });
-
-        CDC_CardWallet_Checkbox_ConsideraValoreMaggiore.setText("Per il calcolo della giacenza media considera il valore più alto della giornata");
-        CDC_CardWallet_Checkbox_ConsideraValoreMaggiore.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                CDC_CardWallet_Checkbox_ConsideraValoreMaggioreMouseClicked(evt);
-            }
-        });
-
-        CDC_CardWallet_Label_GiacenzaMedia.setText("GiacenzaMedia : ");
-
-        CDC_CardWallet_Text_GiacenzaMedia.setEditable(false);
-        CDC_CardWallet_Text_GiacenzaMedia.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-
-        CDC_CardWallet_Label_Spese.setText("Totale Spese :");
-
-        CDC_CardWallet_Label_Entrate.setText("Totale Entrate :");
-
-        CDC_CardWallet_Text_Entrate.setEditable(false);
-
-        CDC_CardWallet_Text_Spese.setEditable(false);
-
-        CDC_CardWallet_Label_SaldoIniziale.setText("Saldo Inizio Periodo :");
-
-        CDC_CardWallet_Text_SaldoIniziale.setEditable(false);
-        CDC_CardWallet_Text_SaldoIniziale.setToolTipText("Saldo ad Inizio Giornata");
-
-        CDC_CardWallet_Label_SaldoFinale.setText("Saldo Fine Periodo :");
-
-        CDC_CardWallet_Text_SaldoFinale.setEditable(false);
-        CDC_CardWallet_Text_SaldoFinale.setToolTipText("Saldo a Fine Giornata");
-
-        CDC_CardWallet_Tabella1.setAutoCreateRowSorter(true);
-        CDC_CardWallet_Tabella1.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Causale", "Ammontare"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Double.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        CDC_CardWallet_Tabella1.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                CDC_CardWallet_Tabella1MouseReleased(evt);
-            }
-        });
-        CDC_CardWallet_Tabella1Scroll.setViewportView(CDC_CardWallet_Tabella1);
-        if (CDC_CardWallet_Tabella1.getColumnModel().getColumnCount() > 0) {
-            CDC_CardWallet_Tabella1.getColumnModel().getColumn(1).setPreferredWidth(100);
-            CDC_CardWallet_Tabella1.getColumnModel().getColumn(1).setMaxWidth(100);
-        }
-        CDC_CardWallet_Tabella1.getTableHeader().setPreferredSize(new Dimension(TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 40));
-        Tabelle.ColoraTabellaSemplice(CDC_CardWallet_Tabella1);
-
-        CDC_CardWallet_Tabella2.setAutoCreateRowSorter(true);
-        CDC_CardWallet_Tabella2.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Data", "Controparte", "Valore", "Rimanenze"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Double.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        CDC_CardWallet_Tabella2.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                CDC_CardWallet_Tabella2MouseReleased(evt);
-            }
-        });
-        CDC_CardWallet_Tabella2Scroll.setViewportView(CDC_CardWallet_Tabella2);
-        if (CDC_CardWallet_Tabella2.getColumnModel().getColumnCount() > 0) {
-            CDC_CardWallet_Tabella2.getColumnModel().getColumn(0).setPreferredWidth(200);
-            CDC_CardWallet_Tabella2.getColumnModel().getColumn(0).setMaxWidth(200);
-            CDC_CardWallet_Tabella2.getColumnModel().getColumn(2).setPreferredWidth(100);
-            CDC_CardWallet_Tabella2.getColumnModel().getColumn(2).setMaxWidth(100);
-            CDC_CardWallet_Tabella2.getColumnModel().getColumn(3).setPreferredWidth(100);
-            CDC_CardWallet_Tabella2.getColumnModel().getColumn(3).setMaxWidth(100);
-        }
-        CDC_CardWallet_Tabella2.getTableHeader().setPreferredSize(new Dimension(TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 40));
-        Tabelle.ColoraTabellaSemplice(CDC_CardWallet_Tabella2);
-
-        CDC_CardWallet_Label_Tabella1.setBackground(new java.awt.Color(255, 255, 255));
-        CDC_CardWallet_Label_Tabella1.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_CardWallet_Label_Tabella1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        CDC_CardWallet_Label_Tabella1.setText("TABELLA MOVIMENTI RAGRUPPATI PER CAUSALE");
-
-        CDC_CardWallet_Label_Tabella2.setBackground(new java.awt.Color(255, 255, 255));
-        CDC_CardWallet_Label_Tabella2.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_CardWallet_Label_Tabella2.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        CDC_CardWallet_Label_Tabella2.setText("TABELLA MOVIMENTI");
-
-        CDC_CardWallet_Label_FiltroTabelle.setText("Filtro Tabelle : ");
-
-        CDC_CardWallet_Text_FiltroTabelle.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                CDC_CardWallet_Text_FiltroTabelleKeyReleased(evt);
-            }
-        });
-
-        CDC_CardWallet_Bottone_StampaRapporto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_PDF.png"))); // NOI18N
-        CDC_CardWallet_Bottone_StampaRapporto.setText("Stampa Rapporto PDF");
-        CDC_CardWallet_Bottone_StampaRapporto.setMaximumSize(new java.awt.Dimension(150, 23));
-        CDC_CardWallet_Bottone_StampaRapporto.setMinimumSize(new java.awt.Dimension(150, 23));
-        CDC_CardWallet_Bottone_StampaRapporto.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_CardWallet_Bottone_StampaRapportoActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout CDC_CardWallet_PannelloLayout = new javax.swing.GroupLayout(CDC_CardWallet_Pannello);
-        CDC_CardWallet_Pannello.setLayout(CDC_CardWallet_PannelloLayout);
-        CDC_CardWallet_PannelloLayout.setHorizontalGroup(
-            CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jSeparator2)
-            .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                        .addComponent(CDC_CardWallet_Label_FiltroTabelle)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(CDC_CardWallet_Text_FiltroTabelle))
-                    .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(CDC_CardWallet_Label_Tabella1, javax.swing.GroupLayout.DEFAULT_SIZE, 689, Short.MAX_VALUE)
-                            .addComponent(CDC_CardWallet_Tabella1Scroll, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(CDC_CardWallet_Tabella2Scroll, javax.swing.GroupLayout.DEFAULT_SIZE, 920, Short.MAX_VALUE)
-                            .addComponent(CDC_CardWallet_Label_Tabella2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(CDC_CardWallet_Bottone_StampaRapporto, javax.swing.GroupLayout.PREFERRED_SIZE, 210, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                                .addContainerGap()
-                                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(CDC_CardWallet_Label_Spese)
-                                    .addComponent(CDC_CardWallet_Label_Entrate))
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                    .addComponent(CDC_CardWallet_Text_Spese)
-                                    .addComponent(CDC_CardWallet_Text_Entrate, javax.swing.GroupLayout.PREFERRED_SIZE, 135, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                .addGap(140, 140, 140)
-                                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                    .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                                        .addComponent(CDC_CardWallet_Label_GiacenzaMedia)
-                                        .addGap(26, 26, 26)
-                                        .addComponent(CDC_CardWallet_Text_GiacenzaMedia))
-                                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                                        .addComponent(CDC_CardWallet_Label_SaldoFinale)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                        .addComponent(CDC_CardWallet_Text_SaldoFinale))
-                                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                                        .addComponent(CDC_CardWallet_Label_SaldoIniziale)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(CDC_CardWallet_Text_SaldoIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, 135, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                            .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                                .addComponent(CDC_CardWallet_Label_GiacenzaIniziale)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(CDC_CardWallet_Text_GiacenzaIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, 142, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(CDC_CardWallet_Checkbox_ConsideraValoreMaggiore, javax.swing.GroupLayout.PREFERRED_SIZE, 455, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                                .addComponent(CDC_CardWallet_Bottone_CaricaCSV, javax.swing.GroupLayout.PREFERRED_SIZE, 173, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                .addComponent(CDC_CardWallet_Label_PrimaData)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(CDC_CardWallet_Text_PrimaData, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(46, 46, 46)
-                                .addComponent(CDC_CardWallet_Label_UltimaData)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(CDC_CardWallet_Text_UltimaData, javax.swing.GroupLayout.PREFERRED_SIZE, 139, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(0, 653, Short.MAX_VALUE)))
-                .addContainerGap())
-        );
-        CDC_CardWallet_PannelloLayout.setVerticalGroup(
-            CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CDC_CardWallet_Label_PrimaData)
-                    .addComponent(CDC_CardWallet_Text_PrimaData, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(CDC_CardWallet_Label_UltimaData)
-                    .addComponent(CDC_CardWallet_Text_UltimaData, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(CDC_CardWallet_Bottone_CaricaCSV))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(CDC_CardWallet_Checkbox_ConsideraValoreMaggiore)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CDC_CardWallet_Label_GiacenzaIniziale)
-                    .addComponent(CDC_CardWallet_Text_GiacenzaIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_CardWallet_Label_SaldoIniziale)
-                            .addComponent(CDC_CardWallet_Text_SaldoIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(CDC_CardWallet_Bottone_StampaRapporto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_CardWallet_Label_SaldoFinale)
-                            .addComponent(CDC_CardWallet_Text_SaldoFinale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_CardWallet_Text_GiacenzaMedia, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(CDC_CardWallet_Label_GiacenzaMedia)))
-                    .addGroup(CDC_CardWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_CardWallet_Label_Spese)
-                            .addComponent(CDC_CardWallet_Text_Spese, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(7, 7, 7)
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_CardWallet_Text_Entrate, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(CDC_CardWallet_Label_Entrate))
-                        .addGap(82, 82, 82)
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_CardWallet_Label_Tabella1)
-                            .addComponent(CDC_CardWallet_Label_Tabella2))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(CDC_CardWallet_Tabella2Scroll)
-                            .addComponent(CDC_CardWallet_Tabella1Scroll))))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CDC_CardWallet_Label_FiltroTabelle)
-                    .addComponent(CDC_CardWallet_Text_FiltroTabelle, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap())
-        );
-
+        CDC_CardWallet_Pannello.setLayout(new java.awt.BorderLayout());
         CryptoCom_TabbedPane.addTab("Carta", CDC_CardWallet_Pannello);
 
-        CDC_FiatWallet_Bottone_CaricaCSV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
-        CDC_FiatWallet_Bottone_CaricaCSV.setText("Carica Dati Fiat Wallet");
-        CDC_FiatWallet_Bottone_CaricaCSV.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_FiatWallet_Bottone_CaricaCSVActionPerformed(evt);
-            }
-        });
-
-        CDC_FiatWallet_Label_PrimaData.setText("Data prima transazione disponibile : ");
-
-        CDC_FiatWallet_Label_UltimaData.setText("Data ultima transazione disponibile : ");
-
-        CDC_FiatWallet_Text_PrimaData.setEditable(false);
-
-        CDC_FiatWallet_Text_UltimaData.setEditable(false);
-        CDC_FiatWallet_Text_UltimaData.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_FiatWallet_Text_UltimaDataActionPerformed(evt);
-            }
-        });
-
-        CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in euro al : ");
-
-        CDC_FiatWallet_Text_GiacenzaIniziale.setEditable(false);
-        CDC_FiatWallet_Text_GiacenzaIniziale.setText("0");
-        CDC_FiatWallet_Text_GiacenzaIniziale.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                CDC_FiatWallet_Text_GiacenzaInizialeKeyReleased(evt);
-            }
-        });
-
-        CDC_FiatWallet_Label_GiacenzaMedia.setText("GiacenzaMedia : ");
-
-        CDC_FiatWallet_Text_GiacenzaMedia.setEditable(false);
-        CDC_FiatWallet_Text_GiacenzaMedia.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-
-        CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore.setText("Per il calcolo della giacenza media considera il valore più alto della giornata");
-        CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                CDC_FiatWallet_Checkbox_ConsideraValoreMaggioreMouseClicked(evt);
-            }
-        });
-
-        CDC_FiatWallet_Text_SaldoIniziale.setEditable(false);
-        CDC_FiatWallet_Text_SaldoIniziale.setToolTipText("Saldo ad Inizio Giornata");
-
-        CDC_FiatWallet_Label_SaldoIniziale.setText("Saldo Inizio Periodo :");
-
-        CDC_FiatWallet_Label_SaldoFinale.setText("Saldo Fine Periodo :");
-
-        CDC_FiatWallet_Text_SaldoFinale.setEditable(false);
-        CDC_FiatWallet_Text_SaldoFinale.setToolTipText("Saldo a Fine Giornata");
-
-        CDC_FiatWallet_Tabella1.setAutoCreateRowSorter(true);
-        CDC_FiatWallet_Tabella1.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Causale", "Ammontare"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Double.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        CDC_FiatWallet_Tabella1.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                CDC_FiatWallet_Tabella1MouseReleased(evt);
-            }
-        });
-        CDC_FiatWallet_Tabella1Scroll.setViewportView(CDC_FiatWallet_Tabella1);
-        if (CDC_FiatWallet_Tabella1.getColumnModel().getColumnCount() > 0) {
-            CDC_FiatWallet_Tabella1.getColumnModel().getColumn(1).setPreferredWidth(100);
-            CDC_FiatWallet_Tabella1.getColumnModel().getColumn(1).setMaxWidth(100);
-        }
-        CDC_FiatWallet_Tabella1.getTableHeader().setPreferredSize(new Dimension(TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 40));
-        Tabelle.ColoraTabellaSemplice(CDC_FiatWallet_Tabella1);
-
-        CDC_FiatWallet_Tabella2.setAutoCreateRowSorter(true);
-        CDC_FiatWallet_Tabella2.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Data", "Causale", "Dettaglio", "Valore", "Rimanenze"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Double.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        CDC_FiatWallet_Tabella2.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                CDC_FiatWallet_Tabella2MouseReleased(evt);
-            }
-        });
-        CDC_FiatWallet_Tabella2Scroll.setViewportView(CDC_FiatWallet_Tabella2);
-        if (CDC_FiatWallet_Tabella2.getColumnModel().getColumnCount() > 0) {
-            CDC_FiatWallet_Tabella2.getColumnModel().getColumn(0).setPreferredWidth(130);
-            CDC_FiatWallet_Tabella2.getColumnModel().getColumn(0).setMaxWidth(130);
-            CDC_FiatWallet_Tabella2.getColumnModel().getColumn(3).setPreferredWidth(100);
-            CDC_FiatWallet_Tabella2.getColumnModel().getColumn(3).setMaxWidth(100);
-            CDC_FiatWallet_Tabella2.getColumnModel().getColumn(4).setPreferredWidth(100);
-            CDC_FiatWallet_Tabella2.getColumnModel().getColumn(4).setMaxWidth(100);
-        }
-        CDC_FiatWallet_Tabella2.getTableHeader().setPreferredSize(new Dimension(TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 40));
-        Tabelle.ColoraTabellaSemplice(CDC_FiatWallet_Tabella2);
-
-        CDC_FiatWallet_Label_Tabella2.setBackground(new java.awt.Color(255, 255, 255));
-        CDC_FiatWallet_Label_Tabella2.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_FiatWallet_Label_Tabella2.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        CDC_FiatWallet_Label_Tabella2.setText("TABELLA MOVIMENTI");
-
-        CDC_FiatWallet_Label_Errore1.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_FiatWallet_Label_Errore1.setForeground(new java.awt.Color(255, 0, 51));
-        CDC_FiatWallet_Label_Errore1.setText("Attenzione ci sono dei movimenti non contabilizzati!");
-
-        CDC_FiatWallet_Label_Errore2.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_FiatWallet_Label_Errore2.setForeground(new java.awt.Color(255, 0, 0));
-        CDC_FiatWallet_Label_Errore2.setText("Premere sul pulsante qui sotto per visualizzarli!");
-
-        CDC_FiatWallet_Bottone_Errore.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_FiatWallet_Bottone_Errore.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Attenzione.png"))); // NOI18N
-        CDC_FiatWallet_Bottone_Errore.setText("Vedi Errori");
-        CDC_FiatWallet_Bottone_Errore.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_FiatWallet_Bottone_ErroreActionPerformed(evt);
-            }
-        });
-
-        CDC_FiatWallet_Label_FiltroTabella.setText("Filtro Tabella Movimenti : ");
-
-        CDC_FiatWallet_Text_FiltroTabella.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                CDC_FiatWallet_Text_FiltroTabellaKeyReleased(evt);
-            }
-        });
-
-        CDC_FiatWallet_Tabella3.setAutoCreateRowSorter(true);
-        CDC_FiatWallet_Tabella3.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Causale", "Ammontare"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Double.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        CDC_FiatWallet_Tabella3.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                CDC_FiatWallet_Tabella3MouseReleased(evt);
-            }
-        });
-        CDC_FiatWallet_Tabella3Scroll.setViewportView(CDC_FiatWallet_Tabella3);
-        if (CDC_FiatWallet_Tabella3.getColumnModel().getColumnCount() > 0) {
-            CDC_FiatWallet_Tabella3.getColumnModel().getColumn(1).setPreferredWidth(100);
-            CDC_FiatWallet_Tabella3.getColumnModel().getColumn(1).setMaxWidth(100);
-        }
-        CDC_FiatWallet_Tabella3.getTableHeader().setPreferredSize(new Dimension(TransazioniCryptoTabella.getColumnModel().getTotalColumnWidth(), 40));
-        Tabelle.ColoraTabellaSemplice(CDC_FiatWallet_Tabella3);
-
-        CDC_FiatWallet_Label_Tabella3.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
-        CDC_FiatWallet_Label_Tabella3.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        CDC_FiatWallet_Label_Tabella3.setText("Tabella Dettagli Aggregati");
-
-        CDC_FiatWallet_Bottone_StampaRapporto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_PDF.png"))); // NOI18N
-        CDC_FiatWallet_Bottone_StampaRapporto.setText("Stampa Rapporto PDF");
-        CDC_FiatWallet_Bottone_StampaRapporto.setMaximumSize(new java.awt.Dimension(150, 23));
-        CDC_FiatWallet_Bottone_StampaRapporto.setMinimumSize(new java.awt.Dimension(150, 23));
-        CDC_FiatWallet_Bottone_StampaRapporto.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_FiatWallet_Bottone_StampaRapportoActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout CDC_FiatWallet_PannelloLayout = new javax.swing.GroupLayout(CDC_FiatWallet_Pannello);
-        CDC_FiatWallet_Pannello.setLayout(CDC_FiatWallet_PannelloLayout);
-        CDC_FiatWallet_PannelloLayout.setHorizontalGroup(
-            CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                        .addGap(6, 6, 6)
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jSeparator1)
-                            .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                .addComponent(CDC_FiatWallet_Label_FiltroTabella)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(CDC_FiatWallet_Text_FiltroTabella))))
-                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                        .addComponent(CDC_FiatWallet_Tabella1Scroll, javax.swing.GroupLayout.PREFERRED_SIZE, 380, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(46, 46, 46)
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(CDC_FiatWallet_Label_Errore1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(CDC_FiatWallet_Label_Errore2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                .addGap(0, 0, Short.MAX_VALUE)
-                                .addComponent(CDC_FiatWallet_Bottone_StampaRapporto, javax.swing.GroupLayout.PREFERRED_SIZE, 205, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                        .addComponent(CDC_FiatWallet_Label_SaldoIniziale)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(CDC_FiatWallet_Text_SaldoIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addComponent(CDC_FiatWallet_Bottone_Errore, javax.swing.GroupLayout.PREFERRED_SIZE, 333, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(CDC_FiatWallet_Label_SaldoFinale)
-                                            .addComponent(CDC_FiatWallet_Label_GiacenzaMedia))
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                            .addComponent(CDC_FiatWallet_Text_GiacenzaMedia, javax.swing.GroupLayout.DEFAULT_SIZE, 155, Short.MAX_VALUE)
-                                            .addComponent(CDC_FiatWallet_Text_SaldoFinale))))
-                                .addGap(0, 0, Short.MAX_VALUE))))
-                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(CDC_FiatWallet_Tabella3Scroll, javax.swing.GroupLayout.DEFAULT_SIZE, 379, Short.MAX_VALUE)
-                            .addComponent(CDC_FiatWallet_Label_Tabella3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(CDC_FiatWallet_Label_Tabella2, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(CDC_FiatWallet_Tabella2Scroll)))
-                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                .addContainerGap()
-                                .addComponent(CDC_FiatWallet_Label_GiacenzaIniziale)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(CDC_FiatWallet_Text_GiacenzaIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, 142, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore, javax.swing.GroupLayout.PREFERRED_SIZE, 455, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                                .addComponent(CDC_FiatWallet_Bottone_CaricaCSV, javax.swing.GroupLayout.PREFERRED_SIZE, 191, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(CDC_FiatWallet_Label_PrimaData)
-                                .addGap(10, 10, 10)
-                                .addComponent(CDC_FiatWallet_Text_PrimaData, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(CDC_FiatWallet_Label_UltimaData)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(CDC_FiatWallet_Text_UltimaData, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(0, 643, Short.MAX_VALUE)))
-                .addContainerGap())
-        );
-        CDC_FiatWallet_PannelloLayout.setVerticalGroup(
-            CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(CDC_FiatWallet_Label_UltimaData)
-                    .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(CDC_FiatWallet_Label_PrimaData)
-                        .addComponent(CDC_FiatWallet_Text_UltimaData, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(CDC_FiatWallet_Bottone_CaricaCSV)
-                        .addComponent(CDC_FiatWallet_Text_PrimaData, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CDC_FiatWallet_Label_GiacenzaIniziale)
-                    .addComponent(CDC_FiatWallet_Text_GiacenzaIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jSeparator1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(CDC_FiatWallet_PannelloLayout.createSequentialGroup()
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_FiatWallet_Label_SaldoIniziale)
-                            .addComponent(CDC_FiatWallet_Text_SaldoIniziale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(CDC_FiatWallet_Bottone_StampaRapporto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_FiatWallet_Label_SaldoFinale)
-                            .addComponent(CDC_FiatWallet_Text_SaldoFinale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(CDC_FiatWallet_Label_GiacenzaMedia)
-                            .addComponent(CDC_FiatWallet_Text_GiacenzaMedia, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(CDC_FiatWallet_Label_Errore1)
-                        .addGap(2, 2, 2)
-                        .addComponent(CDC_FiatWallet_Label_Errore2)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(CDC_FiatWallet_Bottone_Errore))
-                    .addComponent(CDC_FiatWallet_Tabella1Scroll, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CDC_FiatWallet_Label_Tabella2)
-                    .addComponent(CDC_FiatWallet_Label_Tabella3))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(CDC_FiatWallet_Tabella2Scroll, javax.swing.GroupLayout.DEFAULT_SIZE, 515, Short.MAX_VALUE)
-                    .addComponent(CDC_FiatWallet_Tabella3Scroll, javax.swing.GroupLayout.DEFAULT_SIZE, 515, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(CDC_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(CDC_FiatWallet_Text_FiltroTabella, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(CDC_FiatWallet_Label_FiltroTabella))
-                .addGap(6, 6, 6))
-        );
-
+        CDC_FiatWallet_Pannello.setLayout(new java.awt.BorderLayout());
         CryptoCom_TabbedPane.addTab("Fiat Wallet", CDC_FiatWallet_Pannello);
 
         javax.swing.GroupLayout CryptoComLayout = new javax.swing.GroupLayout(CryptoCom);
@@ -5067,128 +4193,7 @@ private static final long serialVersionUID = 3L;
 
         Opzioni_TabbedPane.setTabPlacement(javax.swing.JTabbedPane.LEFT);
 
-        Opzioni_GruppoWallet_Tabella.setAutoCreateRowSorter(true);
-        Opzioni_GruppoWallet_Tabella.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Nome Wallet", "Gruppo Wallet", "Alias", "Bollo Pagato dall' Intermediario", "Origine"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Boolean.class, java.lang.Object.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, true, false, false, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        Opzioni_GruppoWallet_Tabella.addFocusListener(new java.awt.event.FocusAdapter() {
-            public void focusGained(java.awt.event.FocusEvent evt) {
-                Opzioni_GruppoWallet_TabellaFocusGained(evt);
-            }
-        });
-        Opzioni_GruppoWallet_Tabella.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_GruppoWallet_TabellaMouseClicked(evt);
-            }
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_GruppoWallet_TabellaMouseReleased(evt);
-            }
-        });
-        Opzioni_GruppoWallet_Tabella.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
-            public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                Opzioni_GruppoWallet_TabellaPropertyChange(evt);
-            }
-        });
-        Opzioni_GruppoWallet_Tabella.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_GruppoWallet_TabellaKeyReleased(evt);
-            }
-        });
-        Opzioni_GruppoWallet_ScrollTabella.setViewportView(Opzioni_GruppoWallet_Tabella);
-
-        jScrollPane1.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
-
-        jTextArea1.setEditable(false);
-        jTextArea1.setColumns(20);
-        jTextArea1.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-        jTextArea1.setRows(3);
-        jTextArea1.setText("Per ogni Wallet selezionare un gruppo di appartenenza (più Nomi Wallet possono essere associati allo stesso Gruppo Wallet).\nVerrà generato un Quadro RW per ogni Gruppo.");
-        jTextArea1.setPreferredSize(new java.awt.Dimension(774, 44));
-        jScrollPane1.setViewportView(jTextArea1);
-
-        Opzioni_GruppoWallet_Bottone_Rinomina.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
-        Opzioni_GruppoWallet_Bottone_Rinomina.setText("<html><h2>Rinomina Alias</h2></html>");
-        Opzioni_GruppoWallet_Bottone_Rinomina.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_GruppoWallet_Bottone_RinominaActionPerformed(evt);
-            }
-        });
-
-        Opzioni_GruppoWallet_Bottone_Periodi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
-        Opzioni_GruppoWallet_Bottone_Periodi.setText("Periodi di detenzione e dati fiscali");
-        Opzioni_GruppoWallet_Bottone_Periodi.setToolTipText("Periodi di detenzione (righi CRYPTO / FIAT) del gruppo selezionato, con Stato estero e identificativo fiscale sui righi FIAT");
-        Opzioni_GruppoWallet_Bottone_Periodi.setEnabled(false);
-        Opzioni_GruppoWallet_Bottone_Periodi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_GruppoWallet_Bottone_PeriodiActionPerformed(evt);
-            }
-        });
-
-        Opzioni_GruppoWallet_Bottone_RaggruppaExchange.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
-        Opzioni_GruppoWallet_Bottone_RaggruppaExchange.setText("Raggruppa exchange noti");
-        Opzioni_GruppoWallet_Bottone_RaggruppaExchange.setToolTipText("Assegna i wallet degli exchange riconosciuti ai gruppi preconfigurati (Wallet 101...) - cambia la suddivisione dei righi RW");
-        Opzioni_GruppoWallet_Bottone_RaggruppaExchange.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_GruppoWallet_Bottone_RaggruppaExchangeActionPerformed(evt);
-            }
-        });
-
-        Opzioni_GruppoWallet_ScrollInfo.setBorder(null);
-
-        javax.swing.GroupLayout Opzioni_GruppoWallet_PannelloLayout = new javax.swing.GroupLayout(Opzioni_GruppoWallet_Pannello);
-        Opzioni_GruppoWallet_Pannello.setLayout(Opzioni_GruppoWallet_PannelloLayout);
-        Opzioni_GruppoWallet_PannelloLayout.setHorizontalGroup(
-            Opzioni_GruppoWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_GruppoWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_GruppoWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_GruppoWallet_ScrollTabella, javax.swing.GroupLayout.DEFAULT_SIZE, 1448, Short.MAX_VALUE)
-                    .addComponent(jScrollPane1)
-                    .addComponent(Opzioni_GruppoWallet_ScrollInfo)
-                    .addGroup(Opzioni_GruppoWallet_PannelloLayout.createSequentialGroup()
-                        .addComponent(Opzioni_GruppoWallet_Bottone_Rinomina, javax.swing.GroupLayout.PREFERRED_SIZE, 210, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(Opzioni_GruppoWallet_Bottone_Periodi)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Opzioni_GruppoWallet_Bottone_RaggruppaExchange)
-                        .addGap(0, 0, Short.MAX_VALUE))))
-        );
-        Opzioni_GruppoWallet_PannelloLayout.setVerticalGroup(
-            Opzioni_GruppoWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Opzioni_GruppoWallet_PannelloLayout.createSequentialGroup()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 52, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_GruppoWallet_ScrollTabella, javax.swing.GroupLayout.DEFAULT_SIZE, 339, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_GruppoWallet_ScrollInfo, javax.swing.GroupLayout.DEFAULT_SIZE, 470, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Opzioni_GruppoWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_GruppoWallet_Bottone_Rinomina, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_GruppoWallet_Bottone_Periodi, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_GruppoWallet_Bottone_RaggruppaExchange, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(20, 20, 20))
-        );
-
+        Opzioni_GruppoWallet_Pannello.setLayout(new java.awt.BorderLayout());
         Opzioni_TabbedPane.addTab("Gruppi Wallet Crypto", Opzioni_GruppoWallet_Pannello);
 
         Opzioni_Emoney_Tabella.setFont(new java.awt.Font("Noto Sans", 1, 14)); // NOI18N
@@ -5295,62 +4300,7 @@ private static final long serialVersionUID = 3L;
         );
 
         Opzioni_TabbedPane.addTab("E-Money Token (EMT)", Opzioni_Emoney_Pannello);
-
-        Opzioni_Bottone_DocumentiFonte.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Documento.png"))); // NOI18N
-        Opzioni_Bottone_DocumentiFonte.setText("Gestione dei documenti di origine dei movimenti");
-        Opzioni_Bottone_DocumentiFonte.setToolTipText("Apre la scheda Gestione Documentale di Analisi Crypto");
-        Opzioni_Bottone_DocumentiFonte.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_DocumentiFonteActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Export_Wallets_Combobox.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
-
-        jLabel9.setText("Scegli il wallet da esportare : ");
-
-        Opzioni_Export_Tatax_Bottone.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Tabella.png"))); // NOI18N
-        Opzioni_Export_Tatax_Bottone.setText("Genera File per Tatax (Versione pre 2026)");
-        Opzioni_Export_Tatax_Bottone.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Export_Tatax_BottoneActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Export_EsportaPrezzi_CheckBox.setText("Esporta Prezzi se presenti");
-
-        javax.swing.GroupLayout Opzioni_Export_PannelloLayout = new javax.swing.GroupLayout(Opzioni_Export_Pannello);
-        Opzioni_Export_Pannello.setLayout(Opzioni_Export_PannelloLayout);
-        Opzioni_Export_PannelloLayout.setHorizontalGroup(
-            Opzioni_Export_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_Export_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_Export_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(Opzioni_Export_PannelloLayout.createSequentialGroup()
-                        .addComponent(jLabel9)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Opzioni_Export_Wallets_Combobox, javax.swing.GroupLayout.PREFERRED_SIZE, 419, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Opzioni_Export_Tatax_Bottone)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Opzioni_Export_EsportaPrezzi_CheckBox))
-                    .addComponent(Opzioni_Bottone_DocumentiFonte))
-                .addContainerGap(392, Short.MAX_VALUE))
-        );
-        Opzioni_Export_PannelloLayout.setVerticalGroup(
-            Opzioni_Export_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_Export_PannelloLayout.createSequentialGroup()
-                .addGap(4, 4, 4)
-                .addGroup(Opzioni_Export_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Export_EsportaPrezzi_CheckBox, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(Opzioni_Export_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jLabel9)
-                        .addComponent(Opzioni_Export_Wallets_Combobox, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(Opzioni_Export_Tatax_Bottone, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addGap(145, 145, 145)
-                .addComponent(Opzioni_Bottone_DocumentiFonte, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(609, Short.MAX_VALUE))
-        );
+        Opzioni_Export_Pannello.setLayout(new java.awt.BorderLayout());
 
         Opzioni_TabbedPane.addTab("Export", Opzioni_Export_Pannello);
 
@@ -5579,7 +4529,7 @@ private static final long serialVersionUID = 3L;
             }
         });
 
-        Prezzi_Opzioni_CheckBox_ServizioOnchain.setText("<html><b>Prezzi condivisi on-chain (giacenzecrypto.it) : </b>Prova a recuperare i prezzi da una cache condivisa, letta direttamente dallo stato delle pool DEX (nessun dato dagli exchange), prima dello scaricamento locale<br>(Attivo di default: monete gestite, dati disponibili e pool usate sono elencati e verificabili su giacenzecrypto.it/v1/monete)</html>");
+        Prezzi_Opzioni_CheckBox_ServizioOnchain.setText("<html><b>Prezzi condivisi on-chain (giacenzecrypto.it) : </b>Prova a recuperare i prezzi da una cache condivisa, letta direttamente dallo stato delle pool DEX (nessun dato dagli exchange), prima dello scaricamento locale<br>(Non attivo di default.<br>Monete gestite, dati disponibili e pool usate sono elencati e verificabili su giacenzecrypto.it/v1/monete)</html>");
         Prezzi_Opzioni_CheckBox_ServizioOnchain.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 Prezzi_Opzioni_CheckBox_ServizioOnchainActionPerformed(evt);
@@ -5670,15 +4620,15 @@ private static final long serialVersionUID = 3L;
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementale, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Prezzi_Opzioni_CheckBox_ServizioOnchain, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(Prezzi_Opzioni_CheckBox_ServizioOnchain, javax.swing.GroupLayout.PREFERRED_SIZE, 72, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama, javax.swing.GroupLayout.PREFERRED_SIZE, 69, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Prezzi_Opzioni_CheckBox_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(Prezzi_Opzioni_CheckBox_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 124, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto, javax.swing.GroupLayout.PREFERRED_SIZE, 124, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Plusvalenze_Opzioni_CheckBox_ContoDerivati, javax.swing.GroupLayout.PREFERRED_SIZE, 72, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -5994,1109 +4944,20 @@ private static final long serialVersionUID = 3L;
         );
 
         Opzioni_TabbedPane.addTab("Opzioni Calcolo RW/W", Opzioni_RW_Pannello);
-
-        Opzioni_Varie_Checkbox_TemaScuro.setText("Usa Tema Scuro");
-        Opzioni_Varie_Checkbox_TemaScuro.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Checkbox_TemaScuroActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Checkbox_TemaBlu.setText("Usa Tema Blu");
-        Opzioni_Varie_Checkbox_TemaBlu.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Checkbox_TemaBluActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_TemiLayout = new javax.swing.GroupLayout(Opzioni_Temi);
-        Opzioni_Temi.setLayout(Opzioni_TemiLayout);
-        Opzioni_TemiLayout.setHorizontalGroup(
-            Opzioni_TemiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_TemiLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_TemiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Varie_Checkbox_TemaScuro, javax.swing.GroupLayout.PREFERRED_SIZE, 474, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Checkbox_TemaBlu, javax.swing.GroupLayout.PREFERRED_SIZE, 474, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-        Opzioni_TemiLayout.setVerticalGroup(
-            Opzioni_TemiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_TemiLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Varie_Checkbox_TemaScuro)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Checkbox_TemaBlu)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-
-        Opzioni_TabbedPane.addTab("Temi", Opzioni_Temi);
-
-        Opzioni_Varie_Titolo_Documentazione.setFont(Opzioni_Varie_Titolo_Documentazione.getFont().deriveFont(Opzioni_Varie_Titolo_Documentazione.getFont().getStyle() | java.awt.Font.BOLD));
-        Opzioni_Varie_Titolo_Documentazione.setText("Documentazione");
-
-        Opzioni_Varie_Bottone_Disclaimer.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Info.png"))); // NOI18N
-        Opzioni_Varie_Bottone_Disclaimer.setText("Disclaimer");
-        Opzioni_Varie_Bottone_Disclaimer.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_DisclaimerActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Bottone_ProblemiNoti.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Attenzione.png"))); // NOI18N
-        Opzioni_Varie_Bottone_ProblemiNoti.setText("Avvertenze / Problemi Noti");
-        Opzioni_Varie_Bottone_ProblemiNoti.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_ProblemiNotiActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Titolo_Diagnostica.setFont(Opzioni_Varie_Titolo_Diagnostica.getFont().deriveFont(Opzioni_Varie_Titolo_Diagnostica.getFont().getStyle() | java.awt.Font.BOLD));
-        Opzioni_Varie_Titolo_Diagnostica.setText("Diagnostica");
-
-        Opzioni_Varie_Checkbox_LogJsonDefi.setText("Scrivi nel log i JSON scaricati durante l'importazione dei wallet DeFi");
-        Opzioni_Varie_Checkbox_LogJsonDefi.setToolTipText("Attiva la registrazione nel file GiacenzeCrypto.log delle risposte JSON degli explorer (Etherscan, Solana, Bitcoin, Moralis). Utile per il debug, ma il log cresce molto rapidamente.");
-        Opzioni_Varie_Checkbox_LogJsonDefi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Checkbox_LogJsonDefiActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Checkbox_LogJsonPrezzi.setText("Scrivi nel log i JSON scaricati durante il recupero dei prezzi");
-        Opzioni_Varie_Checkbox_LogJsonPrezzi.setToolTipText("Attiva la registrazione nel file GiacenzeCrypto.log delle risposte JSON dei servizi di prezzo (Coingecko, Binance, Coinbase, DefiLlama). Utile per il debug, ma il log cresce molto rapidamente.");
-        Opzioni_Varie_Checkbox_LogJsonPrezzi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Checkbox_LogJsonPrezziActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Bottone_InviaLog.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Invia.png"))); // NOI18N
-        Opzioni_Varie_Bottone_InviaLog.setText("Invia log all'autore per una segnalazione");
-        Opzioni_Varie_Bottone_InviaLog.setToolTipText("Apre una finestra in cui rivedere e modificare i log anonimizzati prima di inviarli all'autore per la diagnosi di un problema.");
-        Opzioni_Varie_Bottone_InviaLog.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_InviaLogActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Bottone_VerificaServizi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cerca.png"))); // NOI18N
-        Opzioni_Varie_Bottone_VerificaServizi.setText("Verifica la disponibilità dei servizi");
-        Opzioni_Varie_Bottone_VerificaServizi.setToolTipText("Controlla la raggiungibilità e i tempi di risposta dei servizi esterni che usa il programma (prezzi, tassi di cambio, blockchain, exchange, aggiornamenti) e di Node.js, e dice cosa non va.");
-        Opzioni_Varie_Bottone_VerificaServizi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_VerificaServiziActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Titolo_ModificheManuali.setFont(Opzioni_Varie_Titolo_ModificheManuali.getFont().deriveFont(Opzioni_Varie_Titolo_ModificheManuali.getFont().getStyle() | java.awt.Font.BOLD));
-        Opzioni_Varie_Titolo_ModificheManuali.setText("Modifiche manuali dei movimenti");
-
-        Opzioni_Varie_Etichetta_ModificheManuali.setText("Elenco dei movimenti modificati a mano, per conservarlo e riapplicarlo dopo una reimportazione.");
-
-        Opzioni_Varie_Bottone_ModificheManuali.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Upload.png"))); // NOI18N
-        Opzioni_Varie_Bottone_ModificheManuali.setText("Esporta le modifiche manuali dei movimenti (CSV)");
-        Opzioni_Varie_Bottone_ModificheManuali.setToolTipText("Scrive in un file CSV l'elenco dei movimenti modificati a mano (orario, prezzo, quantità, unione e altro) con la riga iniziale, quella finale e i campi cambiati.");
-        Opzioni_Varie_Bottone_ModificheManuali.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_ModificheManualiActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Bottone_RipristinoModificheManuali.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecciaSotto.png"))); // NOI18N
-        Opzioni_Varie_Bottone_RipristinoModificheManuali.setText("Ripristina le modifiche manuali da CSV");
-        Opzioni_Varie_Bottone_RipristinoModificheManuali.setToolTipText("Legge un file esportato con il pulsante qui sopra, mostra quante modifiche si ritrovano nell'archivio attuale e, dopo conferma, le applica in memoria. Nulla è scritto su disco finché non premi Salva.");
-        Opzioni_Varie_Bottone_RipristinoModificheManuali.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_RipristinoModificheManualiActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Varie_Bottone_CancellaDaCsv.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Opzioni_Varie_Bottone_CancellaDaCsv.setText("Cancella movimenti da un elenco CSV");
-        Opzioni_Varie_Bottone_CancellaDaCsv.setToolTipText("Legge un file CSV con un elenco di ID o di valori di campi, mostra quali movimenti corrispondono e, dopo conferma, li cancella in memoria. Nulla è scritto su disco finché non premi Salva.");
-        Opzioni_Varie_Bottone_CancellaDaCsv.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Varie_Bottone_CancellaDaCsvActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_VarieLayout = new javax.swing.GroupLayout(Opzioni_Varie);
-        Opzioni_Varie.setLayout(Opzioni_VarieLayout);
-        Opzioni_VarieLayout.setHorizontalGroup(
-            Opzioni_VarieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_VarieLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_VarieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Varie_Titolo_Documentazione)
-                    .addComponent(Opzioni_Varie_Separatore_Documentazione, javax.swing.GroupLayout.PREFERRED_SIZE, 560, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Bottone_Disclaimer, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Bottone_ProblemiNoti, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Titolo_Diagnostica)
-                    .addComponent(Opzioni_Varie_Separatore_Diagnostica, javax.swing.GroupLayout.PREFERRED_SIZE, 560, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Checkbox_LogJsonDefi)
-                    .addComponent(Opzioni_Varie_Checkbox_LogJsonPrezzi)
-                    .addComponent(Opzioni_Varie_Bottone_InviaLog, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Bottone_VerificaServizi, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Titolo_ModificheManuali)
-                    .addComponent(Opzioni_Varie_Separatore_ModificheManuali, javax.swing.GroupLayout.PREFERRED_SIZE, 560, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Etichetta_ModificheManuali)
-                    .addComponent(Opzioni_Varie_Bottone_ModificheManuali, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Bottone_RipristinoModificheManuali, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_Varie_Bottone_CancellaDaCsv, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-        Opzioni_VarieLayout.setVerticalGroup(
-            Opzioni_VarieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_VarieLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Varie_Titolo_Documentazione)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Separatore_Documentazione, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_Disclaimer)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_ProblemiNoti)
-                .addGap(26, 26, 26)
-                .addComponent(Opzioni_Varie_Titolo_Diagnostica)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Separatore_Diagnostica, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Checkbox_LogJsonDefi)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Checkbox_LogJsonPrezzi)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_InviaLog)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_VerificaServizi)
-                .addGap(26, 26, 26)
-                .addComponent(Opzioni_Varie_Titolo_ModificheManuali)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Separatore_ModificheManuali, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Etichetta_ModificheManuali)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_ModificheManuali)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_RipristinoModificheManuali)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Varie_Bottone_CancellaDaCsv)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
+        Opzioni_Varie.setLayout(new java.awt.BorderLayout());
 
         Opzioni_TabbedPane.addTab("Varie", Opzioni_Varie);
 
-        CDC_Opzioni_Bottone_CancellaCardWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        CDC_Opzioni_Bottone_CancellaCardWallet.setText("Elimina tutti i dati dal Card Wallet");
-        CDC_Opzioni_Bottone_CancellaCardWallet.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_Opzioni_Bottone_CancellaCardWalletActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_CardWallet_PannelloLayout = new javax.swing.GroupLayout(Opzioni_CardWallet_Pannello);
-        Opzioni_CardWallet_Pannello.setLayout(Opzioni_CardWallet_PannelloLayout);
-        Opzioni_CardWallet_PannelloLayout.setHorizontalGroup(
-            Opzioni_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_CardWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(CDC_Opzioni_Bottone_CancellaCardWallet, javax.swing.GroupLayout.DEFAULT_SIZE, 1430, Short.MAX_VALUE)
-                .addContainerGap())
-        );
-        Opzioni_CardWallet_PannelloLayout.setVerticalGroup(
-            Opzioni_CardWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_CardWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(CDC_Opzioni_Bottone_CancellaCardWallet, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(680, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Pulizia CDC Card Wallet", Opzioni_CardWallet_Pannello);
-
-        CDC_Opzioni_Bottone_CancellaFiatWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        CDC_Opzioni_Bottone_CancellaFiatWallet.setText("Elimina tutti i dati dal Fiat Wallet");
-        CDC_Opzioni_Bottone_CancellaFiatWallet.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_Opzioni_Bottone_CancellaFiatWalletActionPerformed(evt);
-            }
-        });
-
-        CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet.setText("Elimina personalizzazioni movimenti Fiat Wallet");
-        CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWalletActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_FiatWallet_PannelloLayout = new javax.swing.GroupLayout(Opzioni_FiatWallet_Pannello);
-        Opzioni_FiatWallet_Pannello.setLayout(Opzioni_FiatWallet_PannelloLayout);
-        Opzioni_FiatWallet_PannelloLayout.setHorizontalGroup(
-            Opzioni_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_FiatWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(CDC_Opzioni_Bottone_CancellaFiatWallet, javax.swing.GroupLayout.DEFAULT_SIZE, 1430, Short.MAX_VALUE)
-                    .addComponent(CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet, javax.swing.GroupLayout.DEFAULT_SIZE, 1430, Short.MAX_VALUE))
-                .addContainerGap())
-        );
-        Opzioni_FiatWallet_PannelloLayout.setVerticalGroup(
-            Opzioni_FiatWallet_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_FiatWallet_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(CDC_Opzioni_Bottone_CancellaFiatWallet, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(625, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Pulizia CDC Fiat Wallet", Opzioni_FiatWallet_Pannello);
-
-        Opzioni_Bottone_CancellaTransazioniCrypto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Opzioni_Bottone_CancellaTransazioniCrypto.setText("Elimina tutte le transazioni Crypto");
-        Opzioni_Bottone_CancellaTransazioniCrypto.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_CancellaTransazioniCryptoActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Bottone_CancellaTransazioniCryptoXwallet.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Opzioni_Bottone_CancellaTransazioniCryptoXwallet.setText("Elimina Dati singolo Wallet/Exchange");
-        Opzioni_Bottone_CancellaTransazioniCryptoXwallet.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_CancellaTransazioniCryptoXwalletActionPerformed(evt);
-            }
-        });
-
-        jLabel8.setText("->");
-
-        Opzioni_Combobox_CancellaTransazioniCryptoXwallet.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-        Opzioni_Combobox_CancellaTransazioniCryptoXwallet.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "----------" }));
-
-        javax.swing.GroupLayout Opzioni_Crypto_PannelloLayout = new javax.swing.GroupLayout(Opzioni_Crypto_Pannello);
-        Opzioni_Crypto_Pannello.setLayout(Opzioni_Crypto_PannelloLayout);
-        Opzioni_Crypto_PannelloLayout.setHorizontalGroup(
-            Opzioni_Crypto_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_Crypto_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_Crypto_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Bottone_CancellaTransazioniCrypto, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addGroup(Opzioni_Crypto_PannelloLayout.createSequentialGroup()
-                        .addComponent(Opzioni_Bottone_CancellaTransazioniCryptoXwallet, javax.swing.GroupLayout.PREFERRED_SIZE, 301, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jLabel8)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Opzioni_Combobox_CancellaTransazioniCryptoXwallet, 0, 1106, Short.MAX_VALUE)))
-                .addContainerGap())
-        );
-        Opzioni_Crypto_PannelloLayout.setVerticalGroup(
-            Opzioni_Crypto_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_Crypto_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Bottone_CancellaTransazioniCrypto, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Opzioni_Crypto_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_Bottone_CancellaTransazioniCryptoXwallet, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel8)
-                    .addComponent(Opzioni_Combobox_CancellaTransazioniCryptoXwallet, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(624, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Pulizia Crypto", Opzioni_Crypto_Pannello);
-
-        Opzioni_Bottone_PuliziaPrezziKO.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Opzioni_Bottone_PuliziaPrezziKO.setText("Elimina record PrezziKO nel periodo selezionato");
-        Opzioni_Bottone_PuliziaPrezziKO.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_PuliziaPrezziKOActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_PrezziKO_PannelloLayout = new javax.swing.GroupLayout(Opzioni_PrezziKO_Pannello);
-        Opzioni_PrezziKO_Pannello.setLayout(Opzioni_PrezziKO_PannelloLayout);
-        Opzioni_PrezziKO_PannelloLayout.setHorizontalGroup(
-            Opzioni_PrezziKO_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_PrezziKO_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Bottone_PuliziaPrezziKO, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addContainerGap())
-        );
-        Opzioni_PrezziKO_PannelloLayout.setVerticalGroup(
-            Opzioni_PrezziKO_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_PrezziKO_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Bottone_PuliziaPrezziKO, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(680, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Pulizia PrezziKO", Opzioni_PrezziKO_Pannello);
-
-        Opzioni_Compattazione_Pannello.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentShown(java.awt.event.ComponentEvent evt) {
-                Opzioni_Compattazione_PannelloComponentShown(evt);
-            }
-        });
-
-        Opzioni_Bottone_Compattazione.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_FrecceContrapposte.png"))); // NOI18N
-        Opzioni_Bottone_Compattazione.setText("Compatta i file dei database (non cancella nessun dato)");
-        Opzioni_Bottone_Compattazione.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_CompattazioneActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Label_StatoCompattazione.setText(" ");
-
-        javax.swing.GroupLayout Opzioni_Compattazione_PannelloLayout = new javax.swing.GroupLayout(Opzioni_Compattazione_Pannello);
-        Opzioni_Compattazione_Pannello.setLayout(Opzioni_Compattazione_PannelloLayout);
-        Opzioni_Compattazione_PannelloLayout.setHorizontalGroup(
-            Opzioni_Compattazione_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_Compattazione_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_Compattazione_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Bottone_Compattazione, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Opzioni_Label_StatoCompattazione, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap())
-        );
-        Opzioni_Compattazione_PannelloLayout.setVerticalGroup(
-            Opzioni_Compattazione_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_Compattazione_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Label_StatoCompattazione)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Bottone_Compattazione, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(650, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Compattazione database", Opzioni_Compattazione_Pannello);
-
-        Opzioni_Bottone_CommissioniCollegate.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Catena.png"))); // NOI18N
-        Opzioni_Bottone_CommissioniCollegate.setText("Collega le commissioni dell'archivio ai loro movimenti");
-        Opzioni_Bottone_CommissioniCollegate.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_CommissioniCollegateActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Label_CommissioniCollegate.setText("<html>Collega ogni commissione al movimento a cui appartiene (stesso hash o id d'ordine, oppure unico movimento nello stesso secondo sullo stesso wallet). Serve per le commissioni importate prima di questa funzione. Il collegamento è solo informativo e non cambia nessun calcolo; le commissioni già collegate non vengono toccate.</html>");
-
-        javax.swing.GroupLayout Opzioni_CommissioniCollegate_PannelloLayout = new javax.swing.GroupLayout(Opzioni_CommissioniCollegate_Pannello);
-        Opzioni_CommissioniCollegate_Pannello.setLayout(Opzioni_CommissioniCollegate_PannelloLayout);
-        Opzioni_CommissioniCollegate_PannelloLayout.setHorizontalGroup(
-            Opzioni_CommissioniCollegate_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_CommissioniCollegate_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_CommissioniCollegate_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Bottone_CommissioniCollegate, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Opzioni_Label_CommissioniCollegate))
-                .addContainerGap())
-        );
-        Opzioni_CommissioniCollegate_PannelloLayout.setVerticalGroup(
-            Opzioni_CommissioniCollegate_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_CommissioniCollegate_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Label_CommissioniCollegate, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Bottone_CommissioniCollegate, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(600, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Commissioni collegate", Opzioni_CommissioniCollegate_Pannello);
-
-        Opzioni_Bottone_RicompenseEarn.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Cestino.png"))); // NOI18N
-        Opzioni_Bottone_RicompenseEarn.setText("Rimuovi i bonus Binance Earn importati due volte");
-        Opzioni_Bottone_RicompenseEarn.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_Bottone_RicompenseEarnActionPerformed(evt);
-            }
-        });
-
-        Opzioni_Label_RicompenseEarn.setText("<html>Dagli export del 2026 Binance scrive ogni bonus giornaliero di Simple Earn sia sul conto Earn (Rewards Income) sia sul conto Spot (Interest o Rewards), e fino alla configurazione di importazione 1.017 entravano tutte e due come reddito. La pulizia toglie solo le righe del conto Earn che hanno la gemella sul conto Spot, con la stessa moneta e quantità. Fino al Salva si può annullare. Dopo la pulizia possono comparire giacenze negative su Binance: sono le ricompense Real-Time APR, che Binance non esporta e vanno aggiunte a parte.</html>");
-
-        javax.swing.GroupLayout Opzioni_RicompenseEarn_PannelloLayout = new javax.swing.GroupLayout(Opzioni_RicompenseEarn_Pannello);
-        Opzioni_RicompenseEarn_Pannello.setLayout(Opzioni_RicompenseEarn_PannelloLayout);
-        Opzioni_RicompenseEarn_PannelloLayout.setHorizontalGroup(
-            Opzioni_RicompenseEarn_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_RicompenseEarn_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_RicompenseEarn_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Bottone_RicompenseEarn, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Opzioni_Label_RicompenseEarn))
-                .addContainerGap())
-        );
-        Opzioni_RicompenseEarn_PannelloLayout.setVerticalGroup(
-            Opzioni_RicompenseEarn_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_RicompenseEarn_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Opzioni_Label_RicompenseEarn, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_Bottone_RicompenseEarn, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(600, Short.MAX_VALUE))
-        );
-
-        jTabbedPane2.addTab("Ricompense Binance doppie", Opzioni_RicompenseEarn_Pannello);
-
-        Opzioni_Pulizie_DataChooser_Iniziale.setDateFormatString("dd/MM/yyyy");
-        Opzioni_Pulizie_DataChooser_Iniziale.setFont(Opzioni_Pulizie_DataChooser_Iniziale.getFont().deriveFont(Opzioni_Pulizie_DataChooser_Iniziale.getFont().getStyle() | java.awt.Font.BOLD));
-        Opzioni_Pulizie_DataChooser_Iniziale.setMinimumSize(new java.awt.Dimension(100, 31));
-        Opzioni_Pulizie_DataChooser_Iniziale.setPreferredSize(new java.awt.Dimension(100, 31));
-        Opzioni_Pulizie_DataChooser_Iniziale.addFocusListener(new java.awt.event.FocusAdapter() {
-            public void focusLost(java.awt.event.FocusEvent evt) {
-                Opzioni_Pulizie_DataChooser_InizialeFocusLost(evt);
-            }
-        });
-        Opzioni_Pulizie_DataChooser_Iniziale.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
-            public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                Opzioni_Pulizie_DataChooser_InizialePropertyChange(evt);
-            }
-        });
-        Opzioni_Pulizie_DataChooser_Iniziale.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                Opzioni_Pulizie_DataChooser_InizialeKeyPressed(evt);
-            }
-        });
-
-        Opzioni_Pulizie_DataChooser_Finale.setDateFormatString("dd/MM/yyyy");
-        Opzioni_Pulizie_DataChooser_Finale.setFont(Opzioni_Pulizie_DataChooser_Finale.getFont().deriveFont(Opzioni_Pulizie_DataChooser_Finale.getFont().getStyle() | java.awt.Font.BOLD));
-        Opzioni_Pulizie_DataChooser_Finale.setMinimumSize(new java.awt.Dimension(100, 31));
-        Opzioni_Pulizie_DataChooser_Finale.setPreferredSize(new java.awt.Dimension(100, 31));
-        Opzioni_Pulizie_DataChooser_Finale.addFocusListener(new java.awt.event.FocusAdapter() {
-            public void focusLost(java.awt.event.FocusEvent evt) {
-                Opzioni_Pulizie_DataChooser_FinaleFocusLost(evt);
-            }
-        });
-        Opzioni_Pulizie_DataChooser_Finale.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
-            public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                Opzioni_Pulizie_DataChooser_FinalePropertyChange(evt);
-            }
-        });
-        Opzioni_Pulizie_DataChooser_Finale.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                Opzioni_Pulizie_DataChooser_FinaleKeyPressed(evt);
-            }
-        });
-
-        jLabel18.setFont(new java.awt.Font("Noto Sans", 0, 18)); // NOI18N
-        jLabel18.setText("Selezionare in che range di date deve essere effettuata la pulizia dei dati :");
-
-        jLabel19.setText("Inizio : ");
-
-        jLabel20.setText("Fine : ");
-
-        javax.swing.GroupLayout Opzioni_PulizieLayout = new javax.swing.GroupLayout(Opzioni_Pulizie);
-        Opzioni_Pulizie.setLayout(Opzioni_PulizieLayout);
-        Opzioni_PulizieLayout.setHorizontalGroup(
-            Opzioni_PulizieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_PulizieLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_PulizieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jTabbedPane2)
-                    .addGroup(Opzioni_PulizieLayout.createSequentialGroup()
-                        .addGroup(Opzioni_PulizieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(Opzioni_PulizieLayout.createSequentialGroup()
-                                .addComponent(jLabel19)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(Opzioni_Pulizie_DataChooser_Iniziale, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(61, 61, 61)
-                                .addComponent(jLabel20)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(Opzioni_Pulizie_DataChooser_Finale, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(jLabel18, javax.swing.GroupLayout.PREFERRED_SIZE, 652, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(0, 0, Short.MAX_VALUE)))
-                .addContainerGap())
-        );
-        Opzioni_PulizieLayout.setVerticalGroup(
-            Opzioni_PulizieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_PulizieLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jLabel18, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_PulizieLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_Pulizie_DataChooser_Iniziale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel19)
-                    .addComponent(Opzioni_Pulizie_DataChooser_Finale, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel20))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jTabbedPane2)
-                .addContainerGap())
-        );
-
+        Opzioni_Pulizie.setLayout(new java.awt.BorderLayout());
         Opzioni_TabbedPane.addTab("Pulizie", Opzioni_Pulizie);
-
-        jLabel22.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/qrcode_ethereum.png"))); // NOI18N
-        jLabel22.setToolTipText("");
-        jLabel22.setVerticalAlignment(javax.swing.SwingConstants.BOTTOM);
-
-        jLabel23.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/qrcode_solana.png"))); // NOI18N
-
-        jLabel24.setFont(new java.awt.Font("Noto Sans", 1, 24)); // NOI18N
-        jLabel24.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel24.setText("<html><center>Ti piace questo software? <br>\nConsidera una piccola crypto donazione.<br>\nAiuti a mantenerlo libero, utile e migliorabile.</html>");
-
-        jLabel25.setFont(new java.awt.Font("Noto Sans", 1, 20)); // NOI18N
-        jLabel25.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel25.setText("<html>\n  <body style='font-family:Noto Sans, sans-serif; font-size:18px;'>\n    <b>Indirizzo per Reti:</b><br><br>\n    • BSC<br>\n    • CRONOS<br>\n    • ETHEREUM<br>\n    • BASE<br>\n    • ARBITRUM\n  </body>\n</html>");
-
-        jLabel26.setFont(new java.awt.Font("Noto Sans", 1, 20)); // NOI18N
-        jLabel26.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel26.setText("<html>\n  <body style='font-family:Noto Sans, sans-serif; font-size:18px;'>\n    <b>Indirizzo per Reti:</b><br><br>\n    • SOLANA<br>\n  </body>\n</html>");
-
-        Donazioni_Bottone1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Copia.png"))); // NOI18N
-        Donazioni_Bottone1.setText("Copia Indirizzo");
-        Donazioni_Bottone1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Donazioni_Bottone1ActionPerformed(evt);
-            }
-        });
-
-        Donazioni_Bottone2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Copia.png"))); // NOI18N
-        Donazioni_Bottone2.setText("Copia Indirizzo");
-        Donazioni_Bottone2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Donazioni_Bottone2ActionPerformed(evt);
-            }
-        });
-
-        jLabel29.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/qrcode_paypal.png"))); // NOI18N
-
-        jLabel30.setFont(new java.awt.Font("Noto Sans", 1, 64)); // NOI18N
-        jLabel30.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel30.setText("PayPal");
-
-        jButton1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Reward.png"))); // NOI18N
-        jButton1.setText("Apri Browser");
-        jButton1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton1ActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_DonazioniLayout = new javax.swing.GroupLayout(Opzioni_Donazioni);
-        Opzioni_Donazioni.setLayout(Opzioni_DonazioniLayout);
-        Opzioni_DonazioniLayout.setHorizontalGroup(
-            Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                .addComponent(jLabel24, javax.swing.GroupLayout.PREFERRED_SIZE, 1276, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 178, Short.MAX_VALUE))
-            .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                .addGap(43, 43, 43)
-                .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Donazioni_Bottone2, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                        .addComponent(jLabel23)
-                        .addGap(18, 18, 18)
-                        .addComponent(jLabel26, javax.swing.GroupLayout.PREFERRED_SIZE, 375, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                        .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabel22)
-                            .addComponent(Donazioni_Bottone1, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(18, 18, 18)
-                        .addComponent(jLabel25, javax.swing.GroupLayout.PREFERRED_SIZE, 375, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(121, 121, 121)
-                        .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jLabel29, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(18, 18, 18)
-                        .addComponent(jLabel30, javax.swing.GroupLayout.PREFERRED_SIZE, 293, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-        Opzioni_DonazioniLayout.setVerticalGroup(
-            Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jLabel24, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                        .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                                .addGap(33, 33, 33)
-                                .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                    .addComponent(jLabel22, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(jLabel29, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                            .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                                .addGap(61, 61, 61)
-                                .addComponent(jLabel30, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jButton1)
-                            .addComponent(Donazioni_Bottone1)))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Opzioni_DonazioniLayout.createSequentialGroup()
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jLabel25, javax.swing.GroupLayout.PREFERRED_SIZE, 236, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addGroup(Opzioni_DonazioniLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                        .addGap(44, 44, 44)
-                        .addComponent(jLabel23, javax.swing.GroupLayout.PREFERRED_SIZE, 202, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(Opzioni_DonazioniLayout.createSequentialGroup()
-                        .addGap(95, 95, 95)
-                        .addComponent(jLabel26, javax.swing.GroupLayout.PREFERRED_SIZE, 107, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Donazioni_Bottone2)
-                .addContainerGap(183, Short.MAX_VALUE))
-        );
+        Opzioni_Donazioni.setLayout(new java.awt.BorderLayout());
 
         Opzioni_TabbedPane.addTab("Donazioni", Opzioni_Donazioni);
-
-        Opzioni_ApiKey_Helius_Label.setText("ApiKey Helius x Solana :");
-
-        Opzioni_ApiKey_Helius_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Helius_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ApiKey_Helius_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ApiKey_Helius_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Helius_LabelSito.setText("https://dashboard.helius.dev/dashboard");
-        Opzioni_ApiKey_Helius_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Helius_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Helius_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Helius_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Bottone_Salva.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Salva.png"))); // NOI18N
-        Opzioni_ApiKey_Bottone_Salva.setText("Salva");
-        Opzioni_ApiKey_Bottone_Salva.setEnabled(false);
-        Opzioni_ApiKey_Bottone_Salva.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_ApiKey_Bottone_SalvaActionPerformed(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Bottone_Annulla.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Annulla.png"))); // NOI18N
-        Opzioni_ApiKey_Bottone_Annulla.setText("Annulla");
-        Opzioni_ApiKey_Bottone_Annulla.setEnabled(false);
-        Opzioni_ApiKey_Bottone_Annulla.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_ApiKey_Bottone_AnnullaActionPerformed(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Etherscan_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Etherscan_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ApiKey_Etherscan_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ApiKey_Etherscan_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Etherscan_Label.setText("ApiKey Etherscan :");
-
-        Opzioni_ApiKey_Etherscan_LabelSito.setText("https://etherscan.io/apidashboard");
-        Opzioni_ApiKey_Etherscan_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Etherscan_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Etherscan_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Etherscan_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Coingecko_Label.setText("ApiKey Coingecko :");
-
-        Opzioni_ApiKey_Coingecko_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Coingecko_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ApiKey_Coingecko_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ApiKey_Coingecko_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Coingecko_LabelSito.setText("https://www.coingecko.com/it/developers/dashboard");
-        Opzioni_ApiKey_Coingecko_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Coingecko_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Coingecko_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Coingecko_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Moralis_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Moralis_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ApiKey_Moralis_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ApiKey_Moralis_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Moralis_Label.setText("ApiKey Moralis (richiede un piano a pagamento) :");
-
-        Opzioni_ApiKey_Moralis_LabelSito.setText("https://admin.moralis.com/login");
-        Opzioni_ApiKey_Moralis_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Moralis_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Moralis_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Moralis_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Cronos_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Cronos_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ApiKey_Cronos_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ApiKey_Cronos_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ApiKey_Cronos_Label.setText("ApiKey Cronos :");
-
-        Opzioni_ApiKey_Cronos_LabelSito.setText("https://explorer.cronos.org/login");
-        Opzioni_ApiKey_Cronos_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Cronos_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Cronos_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_Cronos_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ApiKey_UniSat_Label.setText("ApiKey UniSat (BTC Runes/BRC-20) :");
-
-        Opzioni_ApiKey_UniSat_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_UniSat_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ApiKey_UniSat_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ApiKey_UniSat_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ApiKey_UniSat_LabelSito.setText("https://developer.unisat.io/dashboard/bitcoin/mainnet");
-        Opzioni_ApiKey_UniSat_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_UniSat_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_UniSat_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ApiKey_UniSat_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ApiKey_MoralisNB_Label.setText("<html>NB : Moralis non offre più un piano gratuito (serve un abbonamento a pagamento, minimo piano Starter): senza un abbonamento attivo le richieste falliscono e la chain BSC userà NodeReal.<br>Con un abbonamento attivo, ricorda che i movimenti scaricati per ogni chiamata sono comunque limitati a circa 1.000, per scaricarne altri rifare la chiamata</html>");
-
-        Opzioni_ProviderDefi_ApiKeyBlockscout_Label.setText("ApiKey Blockscout (opzionale) :");
-
-        Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSito.setText("https://dev.blockscout.com/");
-        Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseExited(evt);
-            }
-        });
-
-        Opzioni_ProviderDefi_ApiKeyNodeReal_Label.setText("ApiKey NodeReal (BSC) :");
-
-        Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldMouseReleased(evt);
-            }
-        });
-        Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldKeyReleased(evt);
-            }
-        });
-
-        Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSito.setText("https://dashboard.nodereal.io/");
-        Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSito.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseEntered(evt);
-            }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseExited(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_ApiKeyLayout = new javax.swing.GroupLayout(Opzioni_ApiKey);
-        Opzioni_ApiKey.setLayout(Opzioni_ApiKeyLayout);
-        Opzioni_ApiKeyLayout.setHorizontalGroup(
-            Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                        .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(Opzioni_ApiKey_Helius_Label, javax.swing.GroupLayout.DEFAULT_SIZE, 153, Short.MAX_VALUE)
-                            .addComponent(Opzioni_ApiKey_Etherscan_Label, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ApiKey_Helius_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(Opzioni_ApiKey_Helius_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ApiKey_Etherscan_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(Opzioni_ApiKey_Etherscan_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                    .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                        .addGap(6, 6, 6)
-                        .addComponent(Opzioni_ApiKey_MoralisNB_Label, javax.swing.GroupLayout.PREFERRED_SIZE, 1151, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                        .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(Opzioni_ProviderDefi_ApiKeyBlockscout_Label, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Opzioni_ProviderDefi_ApiKeyNodeReal_Label, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Opzioni_ApiKey_Coingecko_Label, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Opzioni_ApiKey_Moralis_Label, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(Opzioni_ApiKey_Cronos_Label, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 151, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(Opzioni_ApiKey_UniSat_Label, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(4, 4, 4)
-                        .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ProviderDefi_ApiKeyBlockscout_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ProviderDefi_ApiKeyNodeReal_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ApiKey_Bottone_Salva, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(Opzioni_ApiKey_Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ApiKey_Cronos_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(Opzioni_ApiKey_Cronos_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addComponent(Opzioni_ApiKey_UniSat_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 658, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(Opzioni_ApiKey_UniSat_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                .addGap(2, 2, 2)
-                                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                        .addComponent(Opzioni_ApiKey_Coingecko_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 656, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(Opzioni_ApiKey_Coingecko_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                                        .addComponent(Opzioni_ApiKey_Moralis_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, 656, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(Opzioni_ApiKey_Moralis_LabelSito, javax.swing.GroupLayout.PREFERRED_SIZE, 381, javax.swing.GroupLayout.PREFERRED_SIZE)))))))
-                .addContainerGap(201, Short.MAX_VALUE))
-        );
-        Opzioni_ApiKeyLayout.setVerticalGroup(
-            Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_ApiKeyLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_Helius_Label)
-                    .addComponent(Opzioni_ApiKey_Helius_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_Helius_LabelSito))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_Etherscan_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_Etherscan_Label)
-                    .addComponent(Opzioni_ApiKey_Etherscan_LabelSito))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_Coingecko_Label)
-                    .addComponent(Opzioni_ApiKey_Coingecko_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_Coingecko_LabelSito))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_Moralis_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_Moralis_LabelSito)
-                    .addComponent(Opzioni_ApiKey_Moralis_Label))
-                .addGap(8, 8, 8)
-                .addComponent(Opzioni_ApiKey_MoralisNB_Label, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_Cronos_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_Cronos_Label)
-                    .addComponent(Opzioni_ApiKey_Cronos_LabelSito))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_UniSat_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_UniSat_Label)
-                    .addComponent(Opzioni_ApiKey_UniSat_LabelSito))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ProviderDefi_ApiKeyBlockscout_Label)
-                    .addComponent(Opzioni_ProviderDefi_ApiKeyBlockscout_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSito))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ProviderDefi_ApiKeyNodeReal_Label)
-                    .addComponent(Opzioni_ProviderDefi_ApiKeyNodeReal_TextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSito))
-                .addGap(18, 18, 18)
-                .addGroup(Opzioni_ApiKeyLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ApiKey_Bottone_Salva, javax.swing.GroupLayout.PREFERRED_SIZE, 60, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ApiKey_Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 60, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(478, Short.MAX_VALUE))
-        );
+        Opzioni_ApiKey.setLayout(new java.awt.BorderLayout());
 
         Opzioni_TabbedPane.addTab("ApiKey", Opzioni_ApiKey);
 
-        Opzioni_ProviderDefi_Tabella.setAutoCreateRowSorter(true);
-        Opzioni_ProviderDefi_Tabella.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Chain", "Provider Attuale", "Provider Scelto", "URL Blockscout personalizzato"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, true, true
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        Opzioni_ProviderDefi_ScrollTabella.setViewportView(Opzioni_ProviderDefi_Tabella);
-
-        Opzioni_ProviderDefi_LabelTitoloIstruzioni.setFont(new java.awt.Font("Noto Sans", 1, 15)); // NOI18N
-        Opzioni_ProviderDefi_LabelTitoloIstruzioni.setText("Come scegliere il provider");
-
-        Opzioni_ProviderDefi_ScrollIstruzioni.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setEditable(false);
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setColumns(20);
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setFont(new java.awt.Font("Noto Sans", 0, 14)); // NOI18N
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setLineWrap(true);
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setRows(7);
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setWrapStyleWord(true);
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setText("Per ogni rete puoi scegliere quale servizio (provider) scarica lo storico dei movimenti dei wallet DeFi. Per la maggior parte delle reti il provider già impostato funziona senza bisogno di configurazione; alcuni provider richiedono comunque una chiave API, gratuita o a pagamento a seconda del caso, prima di poter scaricare qualcosa (la colonna \"Provider Attuale\" mostra quello in uso). Cambia il provider scelto se preferisci un'alternativa o se un download si interrompe per troppe richieste.\n\nI provider pubblici usati senza chiave concedono poche richieste ogni tot minuti per indirizzo IP; superato il limite lo scaricamento si ferma con un avviso esplicito, non con un errore silenzioso. Inserendo una tua chiave API personale nel tab \"ApiKey\" (Blockscout o NodeReal, gratuite; Moralis, a pagamento) il limite sale sensibilmente, o lo scaricamento diventa possibile. Eccezione: per Cronos la chiave da usare è sempre quella \"Cronos\" del tab \"ApiKey\", anche scegliendo Blockscout.\n\nNella colonna \"URL Blockscout personalizzato\" puoi indicare un'istanza Blockscout diversa da quella pubblica del programma, ad esempio una tua istanza privata.");
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 14, 10, 14));
-        Opzioni_ProviderDefi_TextAreaIstruzioni.setPreferredSize(new java.awt.Dimension(774, 150));
-        Opzioni_ProviderDefi_ScrollIstruzioni.setViewportView(Opzioni_ProviderDefi_TextAreaIstruzioni);
-
-        Opzioni_ProviderDefi_Bottone_Salva.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Salva.png"))); // NOI18N
-        Opzioni_ProviderDefi_Bottone_Salva.setText("Salva");
-        Opzioni_ProviderDefi_Bottone_Salva.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_ProviderDefi_Bottone_SalvaActionPerformed(evt);
-            }
-        });
-
-        Opzioni_ProviderDefi_Bottone_Annulla.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Annulla.png"))); // NOI18N
-        Opzioni_ProviderDefi_Bottone_Annulla.setText("Annulla");
-        Opzioni_ProviderDefi_Bottone_Annulla.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_ProviderDefi_Bottone_AnnullaActionPerformed(evt);
-            }
-        });
-
-        Opzioni_ProviderDefi_Bottone_Ripristina.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Opzioni_ProviderDefi_Bottone_Ripristina.setText("Ripristina impostazioni predefinite");
-        Opzioni_ProviderDefi_Bottone_Ripristina.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Opzioni_ProviderDefi_Bottone_RipristinaActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_ProviderDefi_PannelloLayout = new javax.swing.GroupLayout(Opzioni_ProviderDefi_Pannello);
-        Opzioni_ProviderDefi_Pannello.setLayout(Opzioni_ProviderDefi_PannelloLayout);
-        Opzioni_ProviderDefi_PannelloLayout.setHorizontalGroup(
-            Opzioni_ProviderDefi_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(Opzioni_ProviderDefi_PannelloLayout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(Opzioni_ProviderDefi_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Opzioni_ProviderDefi_ScrollTabella, javax.swing.GroupLayout.DEFAULT_SIZE, 1448, Short.MAX_VALUE)
-                    .addComponent(Opzioni_ProviderDefi_LabelTitoloIstruzioni, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(Opzioni_ProviderDefi_ScrollIstruzioni)
-                    .addGroup(Opzioni_ProviderDefi_PannelloLayout.createSequentialGroup()
-                        .addComponent(Opzioni_ProviderDefi_Bottone_Salva, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Opzioni_ProviderDefi_Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(Opzioni_ProviderDefi_Bottone_Ripristina, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE))))
-        );
-        Opzioni_ProviderDefi_PannelloLayout.setVerticalGroup(
-            Opzioni_ProviderDefi_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, Opzioni_ProviderDefi_PannelloLayout.createSequentialGroup()
-                .addComponent(Opzioni_ProviderDefi_LabelTitoloIstruzioni)
-                .addGap(6, 6, 6)
-                .addComponent(Opzioni_ProviderDefi_ScrollIstruzioni, javax.swing.GroupLayout.DEFAULT_SIZE, 150, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Opzioni_ProviderDefi_ScrollTabella, javax.swing.GroupLayout.DEFAULT_SIZE, 646, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(Opzioni_ProviderDefi_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Opzioni_ProviderDefi_Bottone_Salva, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ProviderDefi_Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Opzioni_ProviderDefi_Bottone_Ripristina, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(64, 64, 64))
-        );
-
-        Opzioni_TabbedPane.addTab("Preferenze Provider DeFi", Opzioni_ProviderDefi_Pannello);
-
-        Opzioni_Backup_Pannello.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentShown(java.awt.event.ComponentEvent evt) {
-                Opzioni_Backup_PannelloComponentShown(evt);
-            }
-        });
-
-        javax.swing.GroupLayout Opzioni_Backup_PannelloLayout = new javax.swing.GroupLayout(Opzioni_Backup_Pannello);
-        Opzioni_Backup_Pannello.setLayout(Opzioni_Backup_PannelloLayout);
-        Opzioni_Backup_PannelloLayout.setHorizontalGroup(
-            Opzioni_Backup_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1465, Short.MAX_VALUE)
-        );
-        Opzioni_Backup_PannelloLayout.setVerticalGroup(
-            Opzioni_Backup_PannelloLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 856, Short.MAX_VALUE)
-        );
-
+        Opzioni_Backup_Pannello.setLayout(new java.awt.BorderLayout());
         Opzioni_TabbedPane.addTab("Backup / Ripristino", Opzioni_Backup_Pannello);
 
         javax.swing.GroupLayout OpzioniLayout = new javax.swing.GroupLayout(Opzioni);
@@ -7253,13 +5114,309 @@ private void SettaIcone(){
 
 
     
-    /**
-     * Aggiorna le tabelle dei wallet fiat e delle carte Crypto.com sulla GUI con i dati correnti.
-     */
+    /** Dopo che periodo o righe dei due conti Crypto.com sono cambiati. */
     public void CDC_AggiornaGui() {
-        CDC_FiatWallet_AggiornaDatisuGUI();
-        CDC_CardWallet_AggiornaDatisuGUI();
+        //la giacenza iniziale vale prima della prima riga: se quella ha cambiato giorno torna a zero, e la pagina lo dice
+        if (CDC_Carta.ControllaSaldoIniziale() | CDC_Fiat.ControllaSaldoIniziale()) CDC_ScriviFileDatiDB();
+        CDC_Fiat_Pagina.Ricarica();
+        CDC_Carta_Pagina.Ricarica();
+        Cornice_AggiornaPeriodo();
+    }
 
+    // ------------------------------------------------------------------------------------------------ cornice della finestra (25/12/2026)
+
+    /** Il menu a sinistra, {@code null} finché {@link #Cornice_Costruisci} non l'ha creato: molti caricamenti dell'avvio vengono prima. */
+    private GUI_Menu Cornice_Menu;
+    /** I comandi del periodo, uno per ogni pagina che lo usa: mostrano tutti {@code CDC_DataIniziale} e {@code CDC_DataFinale}. */
+    private final java.util.List<GUI_Periodo> Cornice_Periodi = new ArrayList<>();
+    private String Cornice_VersioneNuova = "";
+    /** Conta i calcoli di {@link #Cornice_AggiornaDaSalvare}: vale solo l'ultimo. */
+    private int Cornice_GiroDaSalvare;
+
+    /** In {@code personale.mv.db}: {@code SI} o {@code NO} se l'utente ha scelto, niente se il menu segue la larghezza della finestra. */
+    static final String CORNICE_OPZIONE_STRETTO = "Menu_Stretto";
+    /** Sotto questa larghezza della finestra il menu nasce stretto. */
+    private static final int CORNICE_LARGHEZZA_MENU = 1500;
+
+    /**
+     * Mette intorno alle pagine il menu laterale al posto di titolo, date e linguette: la riga in alto del {@code .form} non si vede più, restano in
+     * uso i suoi campi data, che tengono il periodo, e i giorni che finiscono nelle stampe Crypto.com. Va chiamato dopo che tutte le schede sono state aggiunte: le
+     * linguette restano nel programma ma non si vedono, quindi una scheda senza voce in {@link Principale_Menu} non si raggiungerebbe.
+     */
+    private void Cornice_Costruisci() {
+        for (Principale_Menu.Schede gruppo : Principale_Menu.Schede.values()) {
+            javax.swing.JTabbedPane schede = Cornice_Schede(gruppo);
+            LinguetteNascoste.Nascondi(schede);
+            schede.addChangeListener(e -> Cornice_SeguiScheda(gruppo));
+        }
+        Cornice_Menu = new GUI_Menu(new GUI_Menu.Azioni() {
+            @Override
+            public void Apri(Principale_Menu.Voce voce) {
+                Cornice_Apri(voce);
+            }
+
+            @Override
+            public void Informazioni() {
+                GUI_Informazioni.Mostra(Principale.this);
+            }
+
+            @Override
+            public void VaiA() {
+                Cornice_VaiA();
+            }
+
+            @Override
+            public void Errori() {
+                Bottone_Errori.doClick(0);
+            }
+
+            @Override
+            public void Salva() {
+                TransazioniCrypto_Bottone_Salva.doClick(0);
+            }
+
+            @Override
+            public void Annulla() {
+                TransazioniCrypto_Bottone_Annulla.doClick(0);
+            }
+
+            @Override
+            public void NuovaVersione() {
+                Bottone_NuovaVersioneActionPerformed(null);
+            }
+
+            @Override
+            public void Profili(java.awt.Component accanto) {
+                Cornice_Profili(accanto);
+            }
+
+            @Override
+            public void Stretto(boolean si) {
+                DatabaseH2.Pers_Opzioni_Scrivi(CORNICE_OPZIONE_STRETTO, si ? "SI" : "NO");
+                Cornice_Menu.Stretto(si);
+            }
+        });
+        for (Principale_Menu.Schede gruppo : Principale_Menu.Schede.values()) Cornice_SeguiScheda(gruppo);
+        Cornice_Menu.Errori(ContatoriErrori());
+        Cornice_Menu.Profilo(Cornice_NomeProfilo());
+        Cornice_Menu.VersioneNuova(Cornice_VersioneNuova);
+        Cornice_AggiornaDaSalvare();
+        Cornice_AllargaCryptoCom();
+        javax.swing.JPanel pagine = new javax.swing.JPanel(new java.awt.BorderLayout());
+        pagine.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 4, 4, 0));
+        pagine.add(CDC, java.awt.BorderLayout.CENTER);
+        java.awt.Container k = getContentPane();
+        k.removeAll();
+        k.setLayout(new java.awt.BorderLayout());
+        k.add(Cornice_Menu, java.awt.BorderLayout.WEST);
+        k.add(pagine, java.awt.BorderLayout.CENTER);
+        Cornice_LarghezzaMenu();
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                Cornice_LarghezzaMenu();
+            }
+        });
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent e) {
+                Dashboard.requestFocusInWindow();
+            }
+        });
+        getRootPane().getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW).put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_K,
+                java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), "Cornice_VaiA");
+        getRootPane().getActionMap().put("Cornice_VaiA", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                Cornice_VaiA();
+            }
+        });
+    }
+
+    private void Cornice_LarghezzaMenu() {
+        String scelto = DatabaseH2.Pers_Opzioni_Leggi(CORNICE_OPZIONE_STRETTO);
+        if (scelto != null) Cornice_Menu.Stretto("SI".equalsIgnoreCase(scelto));
+        else if (getWidth() > 0) Cornice_Menu.Stretto(getWidth() < CORNICE_LARGHEZZA_MENU);
+    }
+
+    private javax.swing.JTabbedPane Cornice_Schede(Principale_Menu.Schede gruppo) {
+        return switch (gruppo) {
+            case FINESTRA -> CDC;
+            case ANALISI -> AnalisiCrypto;
+            case CRYPTOCOM -> CryptoCom_TabbedPane;
+            case DICHIARAZIONI -> Dichiarazioni_TabbedPane;
+            case OPZIONI -> Opzioni_TabbedPane;
+        };
+    }
+
+    private void Cornice_Apri(Principale_Menu.Voce voce) {
+        javax.swing.JTabbedPane schede = Cornice_Schede(voce.schede);
+        int posto = schede.indexOfTab(voce.linguetta);
+        if (posto < 0) return;
+        java.awt.Component fuoco = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        //va letto prima: cambiando pagina il menu si ridisegna e il pulsante che ha il fuoco non è più quello
+        boolean dalMenu = fuoco != null && SwingUtilities.isDescendingFrom(fuoco, Cornice_Menu);
+        schede.setSelectedIndex(posto);
+        if (voce.schede.contenitore != null) CDC.setSelectedIndex(CDC.indexOfTab(voce.schede.contenitore));
+        //la pagina di prima si nasconde e il fuoco andrebbe al primo pulsante della finestra: va a quella nuova, salvo a chi usa il menu da tastiera
+        if (!dalMenu) SchedeAdattabili.Selezionata(schede).requestFocusInWindow();
+    }
+
+    /** La voce della scheda scelta in un gruppo, {@code null} per una scheda della finestra che ne contiene altre. */
+    private Principale_Menu.Voce Cornice_VoceScelta(Principale_Menu.Schede gruppo) {
+        javax.swing.JTabbedPane schede = Cornice_Schede(gruppo);
+        int posto = schede.getSelectedIndex();
+        if (posto < 0) return null;
+        String titolo = schede.getTitleAt(posto);
+        for (Principale_Menu.Voce v : Principale_Menu.Voce.values()) if (v.schede == gruppo && v.linguetta.equals(titolo)) return v;
+        return null;
+    }
+
+    /** È cambiata la scheda di un gruppo, dal menu o da un pulsante di una pagina: il menu segna quella che si vede. */
+    private void Cornice_SeguiScheda(Principale_Menu.Schede gruppo) {
+        if (Cornice_Menu == null || CDC.getSelectedIndex() < 0) return;
+        Principale_Menu.Voce v = Cornice_VoceScelta(gruppo);
+        if (gruppo == Principale_Menu.Schede.FINESTRA) {
+            String titolo = CDC.getTitleAt(CDC.getSelectedIndex());
+            for (Principale_Menu.Schede dentro : Principale_Menu.Schede.values()) if (titolo.equals(dentro.contenitore)) v = Cornice_VoceScelta(dentro);
+            if (v != null) Cornice_Menu.Aperta(v);
+        } else if (v != null) {
+            if (gruppo.contenitore.equals(CDC.getTitleAt(CDC.getSelectedIndex()))) Cornice_Menu.Aperta(v);
+            //le due pagine Crypto.com stanno sotto Carte, che ha una pagina sua: non si ricorda quella che nessuno ha aperto
+            else if (gruppo != Principale_Menu.Schede.CRYPTOCOM) Cornice_Menu.Ultima(v);
+        }
+    }
+
+    private static String Cornice_NomeProfilo() {
+        ProfiliUtente.Profilo p = ProfiliUtente.Aperto();
+        return p == null || p.nome() == null || p.nome().isBlank() ? ProfiliUtente.NOME_PREDEFINITO : p.nome();
+    }
+
+    /** Gli altri profili e la loro gestione. Con un profilo solo si va subito alla pagina che li crea. */
+    private void Cornice_Profili(java.awt.Component accanto) {
+        java.util.List<ProfiliUtente.Profilo> tutti = ProfiliUtente.Leggi(VarStatiche.getCartellaComune()).Elenco();
+        if (tutti.size() < 2) {
+            Cornice_Apri(Principale_Menu.Voce.PROFILI);
+            return;
+        }
+        javax.swing.JPopupMenu m = new javax.swing.JPopupMenu();
+        for (ProfiliUtente.Profilo p : tutti) {
+            boolean aperto = p.id().equals(ProfiliUtente.Aperto().id());
+            javax.swing.JMenuItem v = new javax.swing.JMenuItem();
+            v.putClientProperty("html.disable", Boolean.TRUE);
+            v.setText(aperto ? p.nome() + " (aperto)" : "Apri " + p.nome());
+            v.setEnabled(!aperto);
+            //il nome di un profilo non va mai nel log
+            LoggerGC.NonRegistrare(v);
+            v.addActionListener(e -> Funzioni_ApriProfilo(p.id()));
+            m.add(v);
+        }
+        m.addSeparator();
+        javax.swing.JMenuItem gestisci = new javax.swing.JMenuItem("Gestisci i profili");
+        gestisci.addActionListener(e -> Cornice_Apri(Principale_Menu.Voce.PROFILI));
+        m.add(gestisci);
+        java.awt.Dimension d = m.getPreferredSize();
+        m.show(accanto, accanto.getWidth() + 8, accanto.getHeight() - d.height);
+    }
+
+    /**
+     * Quanti movimenti ci sono da salvare, nel menu. Il confronto con l'ultimo salvataggio legge tutto l'archivio, quindi si fa fuori dall'EDT su una
+     * copia dell'elenco: se intanto arriva un'altra modifica vale il calcolo dopo.
+     */
+    private void Cornice_AggiornaDaSalvare() {
+        if (Cornice_Menu == null) return;
+        int giro = ++Cornice_GiroDaSalvare;
+        if (!TransazioniCrypto_Bottone_Salva.isEnabled()) {
+            Cornice_Menu.DaSalvare("");
+            return;
+        }
+        final List<String[]> movimenti = new ArrayList<>(MappaCryptoWallet.values());
+        Thread t = new Thread(() -> {
+            String testo;
+            try {
+                testo = Principale_Menu.TestoDaSalvare(MovimentiDaSalvare.Confronta(movimenti));
+            } catch (RuntimeException ex) {
+                //un movimento cambiato mentre lo si legge: il numero arriva con il prossimo aggiornamento, l'avviso subito
+                testo = Principale_Menu.TestoDaSalvare(null);
+            }
+            final String scritta = testo;
+            SwingUtilities.invokeLater(() -> {
+                if (giro == Cornice_GiroDaSalvare && TransazioniCrypto_Bottone_Salva.isEnabled()) Cornice_Menu.DaSalvare(scritta);
+            });
+        }, "MovimentiDaSalvare");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    // ------------------------------------------------------------------------------------------------ periodo
+
+    /** Un comando del periodo per una pagina, che conta le righe di quella pagina. */
+    private GUI_Periodo Cornice_NuovoPeriodo(java.util.function.Supplier<java.util.Collection<String>> date, String nota) {
+        GUI_Periodo p = new GUI_Periodo(() -> Principale_Periodo.Da(CDC_DataIniziale, CDC_DataFinale), () -> Principale_Periodo.PerMese(date.get()), this::Cornice_CambiaPeriodo, nota);
+        Cornice_Periodi.add(p);
+        return p;
+    }
+
+    private void Cornice_CambiaPeriodo(Principale_Periodo p) {
+        CDC_ImpostaPeriodo(p.dal().toString(), p.al().toString());
+        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
+    }
+
+    private void Cornice_AggiornaPeriodo() {
+        for (GUI_Periodo p : Cornice_Periodi) p.Aggiorna();
+    }
+
+    /** Le due pagine Crypto.com arrivano fino ai bordi, come le altre: il loro margine ce l'hanno già. */
+    private void Cornice_AllargaCryptoCom() {
+        CryptoCom.removeAll();
+        CryptoCom.setLayout(new java.awt.BorderLayout());
+        CryptoCom.add(CryptoCom_TabbedPane, java.awt.BorderLayout.CENTER);
+    }
+
+    // ------------------------------------------------------------------------------------------------ Vai a
+
+    private void Cornice_VaiA() {
+        GUI_VaiA.Mostra(this, Cornice_Opzioni(), r -> {
+            Cornice_Apri(r.voce());
+            if (r.opzione() != null && r.opzione().componente() instanceof Runnable mostra) mostra.run();
+            else if (r.opzione() != null && r.opzione().componente() instanceof javax.swing.JComponent c) Cornice_MostraOpzione(c);
+        });
+    }
+
+    /**
+     * Le caselle e i pulsanti delle pagine di <i>Opzioni</i>, con il testo che si legge a video: un'opzione nuova si trova da sola. I <i>Salva</i> e gli
+     * altri pulsanti di una parola non dicono niente fuori dalla loro pagina. I profili restano fuori, hanno nomi di persone.
+     */
+    private java.util.List<Principale_Menu.Opzione> Cornice_Opzioni() {
+        java.util.List<Principale_Menu.Opzione> l = new ArrayList<>();
+        for (Principale_Menu.Voce v : Principale_Menu.Sezione.OPZIONI.Voci()) {
+            int posto = Opzioni_TabbedPane.indexOfTab(v.linguetta);
+            if (posto >= 0 && v != Principale_Menu.Voce.PROFILI) Cornice_Opzioni(l, v, Opzioni_TabbedPane.getComponentAt(posto));
+        }
+        return l;
+    }
+
+    private static void Cornice_Opzioni(java.util.List<Principale_Menu.Opzione> l, Principale_Menu.Voce v, java.awt.Component c) {
+        if (c instanceof Principale_Menu.ConOpzioni p) {
+            l.addAll(p.Opzioni(v));
+        } else if (c instanceof javax.swing.AbstractButton b) {
+            String t = Principale_Menu.TestoOpzione(b.getText());
+            if (t.contains(" ")) l.add(new Principale_Menu.Opzione(v, t, b));
+        } else if (c instanceof java.awt.Container k) {
+            for (java.awt.Component x : k.getComponents()) Cornice_Opzioni(l, v, x);
+        }
+    }
+
+    /** Porta a video un'opzione, aprendo anche la scheda interna che la contiene (le Pulizie ne hanno più di una). */
+    private static void Cornice_MostraOpzione(javax.swing.JComponent c) {
+        for (java.awt.Component x = c; x != null && x.getParent() != null; x = x.getParent()) {
+            if (x.getParent() instanceof javax.swing.JTabbedPane t && t.indexOfComponent(x) >= 0) t.setSelectedIndex(t.indexOfComponent(x));
+        }
+        //la pagina è a video solo dopo gli eventi già in coda (SchedeAdattabili)
+        SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> {
+            c.scrollRectToVisible(new java.awt.Rectangle(0, 0, c.getWidth(), c.getHeight()));
+            c.requestFocusInWindow();
+        }));
     }
     
     /** I sei contatori degli errori come li legge il pulsante e il dialogo, con l'opzione delle plusvalenze per wallet. */
@@ -7282,6 +5439,8 @@ private void SettaIcone(){
     private void Errori_AggiornaPulsante(){
         //La scheda Dashboard mostra gli stessi contatori: anche i tre dei controlli secondari arrivano dopo il caricamento
         if (Dashboard != null) Dashboard.ImpostaContatori(ContatoriErrori());
+        if (Cornice_Menu != null) Cornice_Menu.Errori(ContatoriErrori());
+        Cornice_AggiornaDaSalvare();
         int err = ContatoriErrori().totale();
         if (err == 0) {
             Bottone_Errori.setEnabled(false);
@@ -7399,9 +5558,6 @@ private void SettaIcone(){
     private void AggiornaSpunte() throws ParseException{
         
    
-        //Scrivo la data sulle pulizie
-        Opzioni_Pulizie_DataChooser_Iniziale.setDate(new SimpleDateFormat("yyyy-MM-dd").parse("2010-01-01"));
-        Opzioni_Pulizie_DataChooser_Finale.setDate(new SimpleDateFormat("yyyy-MM-dd").parse("2030-12-31"));
         //Aggiorno lo stato del checkbox relativo al calcolo delle plusvalenze
         String PlusXWallet=DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet");
         if(PlusXWallet!=null && PlusXWallet.equalsIgnoreCase("SI")){
@@ -7483,9 +5639,7 @@ private void SettaIcone(){
         Plusvalenze_Opzioni_CheckBox_ContoDerivati.setSelected(ContoDerivati.Attivo());
         Plusvalenze_Opzioni_CheckBox_ContoDerivati.setVisible(ContoDerivati.P1Disponibile);
 
-        //Log verboso dei JSON scaricati: allineo sia il checkbox che il flag condiviso letto dalle
-        //funzioni di importazione/prezzatura, che devono avere il valore corretto anche se l'utente
-        //non tocca mai il checkbox.
+        //Log verboso dei JSON scaricati: il flag condiviso letto dalle funzioni di importazione e dei prezzi
         String LogJsonDefi=DatabaseH2.Pers_Opzioni_Leggi("LogJsonDefi");
         if(LogJsonDefi==null)
         {
@@ -7493,7 +5647,6 @@ private void SettaIcone(){
             LogJsonDefi="NO";
         }
         VarCondivise.LogJsonDefi="SI".equalsIgnoreCase(LogJsonDefi);
-        Opzioni_Varie_Checkbox_LogJsonDefi.setSelected(VarCondivise.LogJsonDefi);
 
         String LogJsonPrezzi=DatabaseH2.Pers_Opzioni_Leggi("LogJsonPrezzi");
         if(LogJsonPrezzi==null)
@@ -7502,7 +5655,6 @@ private void SettaIcone(){
             LogJsonPrezzi="NO";
         }
         VarCondivise.LogJsonPrezzi="SI".equalsIgnoreCase(LogJsonPrezzi);
-        Opzioni_Varie_Checkbox_LogJsonPrezzi.setSelected(VarCondivise.LogJsonPrezzi);
 
         //Verifico se esiste l'opzione rilevanza e in caso la creo e gli assegno il valore C, qua sotto la simbologia
             //Rilevanza A = Solo Valori iniziali e finali
@@ -7563,9 +5715,8 @@ private void SettaIcone(){
         }else DatabaseH2.Pers_Opzioni_Scrivi("RW_ChiudiRWsuTrasferimento","NO");*/
         
         String RW_MostraGiacenzeSePagaBollo=DatabaseH2.Pers_Opzioni_Leggi("RW_MostraGiacenzeSePagaBollo");
-        if(RW_MostraGiacenzeSePagaBollo!=null && RW_MostraGiacenzeSePagaBollo.equalsIgnoreCase("SI")){
-            this.RW_Opzioni_CheckBox_MostraGiacenzeSePagaBollo.setSelected(true);
-        }else DatabaseH2.Pers_Opzioni_Scrivi("RW_MostraGiacenzeSePagaBollo","SI");
+        //Di norma accesa: si scrive solo se manca, una scelta "NO" resta "NO" (bug B26: prima ogni avvio la riaccendeva)
+        if(RW_MostraGiacenzeSePagaBollo==null) DatabaseH2.Pers_Opzioni_Scrivi("RW_MostraGiacenzeSePagaBollo","SI");
 
         //Parte FIAT del quadro W/RW : DISATTIVA di default (codice bene 14).
         String RW_FiatInRW=DatabaseH2.Pers_Opzioni_Leggi("RW_FiatInRW");
@@ -7670,15 +5821,6 @@ private void SettaIcone(){
             OpzioniRewards_JCB_PDD_Interessi.setSelected(false);
         }
         
-        Opzioni_ApiKey_Helius_TextField.setText(DatabaseH2.Opzioni_Leggi("ApiKey_Helius"));
-        Opzioni_ApiKey_Etherscan_TextField.setText(DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan"));
-        Opzioni_ApiKey_Coingecko_TextField.setText(DatabaseH2.Opzioni_Leggi("ApiKey_Coingecko"));
-        Opzioni_ApiKey_Moralis_TextField.setText(DatabaseH2.Opzioni_Leggi("ApiKey_Moralis"));
-        Opzioni_ApiKey_Cronos_TextField.setText(DatabaseH2.Opzioni_Leggi("ApiKey_Cronos"));
-        Opzioni_ApiKey_UniSat_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_UniSat")));
-        Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout")));
-        Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY)));
-
         //Layout colonne personalizzato della tabella movimenti (preferenza utente, personale.mv.db).
         //Va dopo TransazioniCrypto_Funzioni_NascondiColonneTabellaCrypto() del costruttore: applica()
         //riparte comunque dal default e poi sovrappone le scelte salvate. Valore assente o di schema
@@ -7721,6 +5863,9 @@ private void SettaIcone(){
         }
 
       //  System.out.println(RW_Opzioni_RilenvanteScambiFIAT.isSelected());
+
+        //Per ultime, quando ogni opzione mancante ha il suo valore: le caselle seguono sempre il database, anche dopo un ripristino che ne spegne una
+        Opzioni_AllineaCaselle();
     }
     
     private void CDC_LeggiFileDatiDB() { //CDC_FileDatiDB
@@ -7736,12 +5881,12 @@ private void SettaIcone(){
                         {
                             if (splittata[0].equalsIgnoreCase("DataIniziale")){CDC_DataIniziale=splittata[1];}
                             if (splittata[0].equalsIgnoreCase("DataFinale")){CDC_DataFinale=splittata[1];}
-                            if (splittata[0].equalsIgnoreCase("CDC_FiatWallet_SaldoIniziale")){CDC_FiatWallet_SaldoIniziale=splittata[1];}
-                            if (splittata[0].equalsIgnoreCase("CDC_FiatWallet_DataSaldoIniziale")){CDC_FiatWallet_DataSaldoIniziale=splittata[1];}
-                            if (splittata[0].equalsIgnoreCase("CDC_FiatWallet_ConsideraValoreMassimoGiornaliero")){CDC_FiatWallet_ConsideroValoreMassimoGiornaliero=Boolean.parseBoolean(splittata[1]);}
-                            if (splittata[0].equalsIgnoreCase("CDC_CardWallet_SaldoIniziale")){CDC_CardWallet_SaldoIniziale=splittata[1];}
-                            if (splittata[0].equalsIgnoreCase("CDC_CardWallet_DataSaldoIniziale")){CDC_CardWallet_DataSaldoIniziale=splittata[1];}
-                            if (splittata[0].equalsIgnoreCase("CDC_CardWallet_ConsideraValoreMassimoGiornaliero")){CDC_CardWallet_ConsideroValoreMassimoGiornaliero=Boolean.parseBoolean(splittata[1]);}
+                            if (splittata[0].equalsIgnoreCase("CDC_FiatWallet_SaldoIniziale")){CDC_Fiat.saldoIniziale=splittata[1];}
+                            if (splittata[0].equalsIgnoreCase("CDC_FiatWallet_DataSaldoIniziale")){CDC_Fiat.dataSaldoIniziale=splittata[1];}
+                            if (splittata[0].equalsIgnoreCase("CDC_FiatWallet_ConsideraValoreMassimoGiornaliero")){CDC_Fiat.massimoDelGiorno=Boolean.parseBoolean(splittata[1]);}
+                            if (splittata[0].equalsIgnoreCase("CDC_CardWallet_SaldoIniziale")){CDC_Carta.saldoIniziale=splittata[1];}
+                            if (splittata[0].equalsIgnoreCase("CDC_CardWallet_DataSaldoIniziale")){CDC_Carta.dataSaldoIniziale=splittata[1];}
+                            if (splittata[0].equalsIgnoreCase("CDC_CardWallet_ConsideraValoreMassimoGiornaliero")){CDC_Carta.massimoDelGiorno=Boolean.parseBoolean(splittata[1]);}
                         }
                 }
                 
@@ -7797,18 +5942,13 @@ private void SettaIcone(){
             this.CDC_DataChooser_Iniziale.setDate(d);
             d = f.parse(CDC_DataFinale);
             this.CDC_DataChooser_Finale.setDate(d);
-            this.CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore.setSelected(CDC_FiatWallet_ConsideroValoreMassimoGiornaliero);
-            this.CDC_CardWallet_Checkbox_ConsideraValoreMaggiore.setSelected(CDC_CardWallet_ConsideroValoreMassimoGiornaliero);
 
             //Aggiorno la Data su Giacenze a Data
+            //Mai dopo oggi: il periodo di Transazioni può finire nel futuro (l'anno in corso intero) e le giacenze no
             String GiacenzeAData_Data = DatabaseH2.Pers_Opzioni_Leggi("GiacenzeAData_Data");
-            if (GiacenzeAData_Data != null) {
-                d = f.parse(DatabaseH2.Pers_Opzioni_Leggi("GiacenzeAData_Data"));
-                this.GiacenzeaData_Data_DataChooser.setDate(d);
-            } else {
-                DatabaseH2.Pers_Opzioni_Scrivi("GiacenzeAData_Data", CDC_DataFinale);
-                this.GiacenzeaData_Data_DataChooser.setDate(d);
-            }
+            String Data = Principale_GiacenzeaData.DataPossibile(GiacenzeAData_Data != null ? GiacenzeAData_Data : CDC_DataFinale, LocalDate.now());
+            if (!Data.equals(GiacenzeAData_Data)) DatabaseH2.Pers_Opzioni_Scrivi("GiacenzeAData_Data", Data);
+            this.GiacenzeaData_Data_DataChooser.setDate(f.parse(Data));
         } catch (ParseException ex) {
                LoggerGC.ScriviErrore(ex);
         }
@@ -7822,14 +5962,12 @@ private void SettaIcone(){
        BufferedWriter b=new BufferedWriter (w);
        b.write("DataIniziale="+CDC_DataIniziale+"\n");
        b.write("DataFinale="+CDC_DataFinale+"\n");
-       if ( CDC_FiatWallet_SaldoIniziale.equalsIgnoreCase(""))CDC_FiatWallet_SaldoIniziale="0";
-       b.write("CDC_FiatWallet_SaldoIniziale="+CDC_FiatWallet_SaldoIniziale+"\n"); 
-       b.write("CDC_FiatWallet_DataSaldoIniziale="+CDC_FiatWallet_DataSaldoIniziale+"\n");
-       b.write("CDC_FiatWallet_ConsideraValoreMassimoGiornaliero="+CDC_FiatWallet_ConsideroValoreMassimoGiornaliero+"\n");
-       b.write("CDC_CardWallet_SaldoIniziale="+CDC_CardWallet_SaldoIniziale+"\n"); 
-       b.write("CDC_CardWallet_DataSaldoIniziale="+CDC_CardWallet_DataSaldoIniziale+"\n");       
-       b.write("CDC_CardWallet_ConsideraValoreMassimoGiornaliero="+CDC_CardWallet_ConsideroValoreMassimoGiornaliero+"\n");
-       //System.out.println(CDC_FiatWallet_ConsideroValoreMassimoGiornaliero);
+       b.write("CDC_FiatWallet_SaldoIniziale="+CDC_Fiat.saldoIniziale+"\n"); 
+       b.write("CDC_FiatWallet_DataSaldoIniziale="+CDC_Fiat.dataSaldoIniziale+"\n");
+       b.write("CDC_FiatWallet_ConsideraValoreMassimoGiornaliero="+CDC_Fiat.massimoDelGiorno+"\n");
+       b.write("CDC_CardWallet_SaldoIniziale="+CDC_Carta.saldoIniziale+"\n"); 
+       b.write("CDC_CardWallet_DataSaldoIniziale="+CDC_Carta.dataSaldoIniziale+"\n");       
+       b.write("CDC_CardWallet_ConsideraValoreMassimoGiornaliero="+CDC_Carta.massimoDelGiorno+"\n");
        b.close();
        w.close();
 
@@ -7841,531 +5979,94 @@ private void SettaIcone(){
             
     
     /**
-     * Importa in memoria (in {@code CDC_FiatWallet_Mappa}) i movimenti del wallet fiat Crypto.com
-     * dal file CSV indicato, scartando le righe malformate (che non hanno esattamente 10 campi),
-     * quelle senza data valida e i tipi movimento di "lock/unlock" degli ordini limite (transitori,
-     * non movimenti fiscalmente rilevanti). Ricarica anche la mappa dei tipi movimento riconosciuti
-     * (default più eventuali personalizzazioni salvate su file) e ricalcola infine la lista dei
-     * saldi tramite {@link #CDC_FiatWallet_Funzione_CalcolaListaSaldi()}.
-     * @param fiatwallet percorso del file CSV del wallet fiat da importare
-     */
-    public void CDC_FiatWallet_Funzione_ImportaWallet(String fiatwallet) {
-        //Questa funzione importa i dati del wallet, presi dal file csv o dal database interno e li mette nelle mappe
-        //questo per rendere le operazioni molto più veloci visto che il tutto viene gestito in ram
-        //non vengono utilizzati database visto che i dati sono relativamente pochi
-        //La lettura del file e le regole (righe da importare, colonna euro, tipi movimento) stanno in
-        //CDC_FiatECardWallet perche' le condivide con la parte FIAT del quadro W/RW.
-        CDC_FiatWallet_Mappa.putAll(CDC_FiatECardWallet.LeggiRigheFiatWallet(fiatwallet));
-        CDC_FiatECardWallet.CaricaTipiMovimento();
-
-        CDC_FiatWallet_ListaSaldi = CDC_FiatWallet_Funzione_CalcolaListaSaldi();
-
-    }
-
-        /**
-         * Importa in memoria (in {@code CDC_CardWallet_Mappa}) i movimenti della carta Crypto.com
-         * dal file CSV indicato, scartando le righe malformate (meno di 9 campi) e quelle senza data
-         * valida. Ricalcola infine la lista dei saldi tramite {@code CDC_CardWallet_Funzione_CalcolaListaSaldi()}.
-         * @param cardwallet percorso del file CSV della carta da importare
-         */
-        public void CDC_CardWallet_Funzione_ImportaWallet(String cardwallet) {
-        //La lettura (chiave di deduplica compresa) sta in CDC_FiatECardWallet, vicino a quella del Fiat Wallet
-        CDC_CardWallet_Mappa.putAll(CDC_FiatECardWallet.LeggiRigheCarta(cardwallet));
-        
-        CDC_CardWallet_ListaSaldi=CDC_CardWallet_Funzione_CalcolaListaSaldi();
-
-
-   }
-
-    /**
-     * Carica uno o piu' CSV del Fiat Wallet o della carta Crypto.com: e' quello che fanno i pulsanti <i>Carica Dati
-     * Fiat Wallet</i> e <i>Carica Dati Carta</i> e le voci <i>Crypto.com - Fiat Wallet CSV</i> e <i>Carta CSV</i>
-     * della finestra di importazione, quindi i dati finiscono negli stessi file interni qualunque sia la strada.
-     * Le righe gia' presenti non si duplicano (stessa chiave), il file interno si riscrive e la sotto-scheda si
-     * aggiorna una volta sola alla fine. Non tocca i movimenti.
-     * @param percorsi i CSV da caricare, nell'ordine
-     * @param fiatWallet {@code true} per il Fiat Wallet, {@code false} per la carta
+     * Carica uno o piu' CSV del Fiat Wallet o della carta Crypto.com nel loro file: la strada e' questa sola, per i pulsanti delle due pagine e per la
+     * finestra di importazione ({@link CaricaCsvCryptoCom}). Non tocca i movimenti.
      * @return righe nuove entrate e righe totali dopo il caricamento
+     * @throws java.io.UncheckedIOException se il file non si puo' scrivere
      */
-    int[] CDC_CaricaCsv(java.util.List<String> percorsi, boolean fiatWallet) {
-        Map<String, String> mappa = fiatWallet ? CDC_FiatWallet_Mappa : CDC_CardWallet_Mappa;
-        int prima = mappa.size();
-        for (String percorso : percorsi) {
-            if (fiatWallet) {
-                CDC_FiatWallet_Funzione_ImportaWallet(percorso);
-            } else {
-                CDC_CardWallet_Funzione_ImportaWallet(percorso);
-            }
+    int[] CDC_CaricaCsv(java.util.List<String> percorsi, ContoCryptoCom.Quale quale) {
+        try {
+            return CDC_Conto(quale).Carica(percorsi);
+        } finally {
+            CDC_AggiornaGui();
         }
-        if (fiatWallet) {
-            CDC_FiatWallet_Funzione_Scrivi();
-            CDC_FiatWallet_AggiornaDatisuGUI();
-        } else {
-            CDC_CardWallet_Funzione_Scrivi();
-            CDC_CardWallet_AggiornaDatisuGUI();
-        }
-        return new int[]{mappa.size() - prima, mappa.size()};
     }
 
     /**
-     * {@link #CDC_CaricaCsv} sulla finestra principale aperta, per la finestra di importazione.
-     * @return come {@link #CDC_CaricaCsv}, oppure {@code null} se la finestra principale non e' aperta
+     * {@link #CDC_CaricaCsv} sulla finestra principale aperta.
+     * @return {@code null} se la finestra principale non e' aperta
      */
-    static int[] CDC_CaricaCsvDaImportazione(java.util.List<String> percorsi, boolean fiatWallet) {
+    static int[] CDC_CaricaCsvDaImportazione(java.util.List<String> percorsi, ContoCryptoCom.Quale quale) {
         Principale P = Istanza();
-        return P == null ? null : P.CDC_CaricaCsv(percorsi, fiatWallet);
+        return P == null ? null : P.CDC_CaricaCsv(percorsi, quale);
     }
-    
-    
-    
-   private void CDC_FiatWallet_AggiornaDatisuGUI() {
-       
-//       CDC_FiatWallet_Text_PeriodoRiferimento.setText(CDC_DataIniziale+"     ->     "+CDC_DataFinale);
-       //scrivo le date relative a tutto quello che ho in pancia come dati
-       //In questa prima parte recupero i dati essenziali che mi servono poi per i calcoli
-        CDC_FiatWallet_Mappa.size();
-       int i=0;
-       for (String value : CDC_FiatWallet_Mappa.values()) {
-           if (i==0) {
-               this.CDC_FiatWallet_Text_PrimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
-               //verifico ora che la primadata corrisponda con quella del file db salvato
-               if (Funzioni_Date_ConvertiDatainLong(value.split(",")[0].split(" ")[0])<Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale))
-                   {
-               this.CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(value.split(",")[0].split(" ")[0])+" (Data Primo Movimento Importato) : ");
-               }
-               else
-                   {
-                   this.CDC_FiatWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(CDC_DataIniziale)+" : ");    
-                   }
-               CDC_FiatWallet_Text_GiacenzaIniziale.setEditable(true);
-               if(CDC_FiatWallet_DataSaldoIniziale.equalsIgnoreCase(value.split(",")[0].split(" ")[0]))
-                   {
-                       //se corrisponde allora prendo il saldo iniziale e lo imposto nella gui
-                       this.CDC_FiatWallet_Text_GiacenzaIniziale.setText(CDC_FiatWallet_SaldoIniziale);
-                   }
-               else
-               {
-                   //se non corrisponde lascio il saldo iniziale a zero
-                   //e aggiorno i dati sul file di configurazione
-                    CDC_FiatWallet_SaldoIniziale="0";
-                    CDC_FiatWallet_DataSaldoIniziale=value.split(",")[0].split(" ")[0];
-                   this.CDC_FiatWallet_Text_GiacenzaIniziale.setText("0");
-                   CDC_ScriviFileDatiDB();
-                   
-               }
-                       }
-           if (i==CDC_FiatWallet_Mappa.size()-1) this.CDC_FiatWallet_Text_UltimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
-           i++;
-       }
-       
-       
-       
-       
-       //adesso trovo la lista dei saldi completa
-       
-     //    CDC_FiatWallet_ListaSaldi=CDC_FiatWallet_Funzione_CalcolaListaSaldi();
-          
-                            
-           //TROVO GIACENZA MEDIA
 
-           //String DataIniziale="2021-11-23";
-           //BigDecimal SaldoIniziale= new BigDecimal(CDC_FiatWallet_SaldoIniziale);
-           //String Saldi[]=Funzioni_Calcolo_SaldieMedie(CDC_FiatWallet_ListaSaldi, CDC_DataIniziale, CDC_DataFinale, CDC_FiatWallet_SaldoIniziale, CDC_FiatWallet_ConsideroValoreMassimoGiornaliero);
-           String Saldi[]=CDC_FiatECardWallet.calcolaSaldiEMedia(CDC_FiatWallet_ListaSaldi, 
-                   CDC_DataIniziale, CDC_DataFinale, 
-                   CDC_FiatWallet_SaldoIniziale, CDC_FiatWallet_ConsideroValoreMassimoGiornaliero);
-           this.CDC_FiatWallet_Text_GiacenzaMedia.setText("€ "+Saldi[2]);
-           this.CDC_FiatWallet_Text_SaldoIniziale.setText("€ "+Saldi[0]);
-           this.CDC_FiatWallet_Text_SaldoFinale.setText("€ "+Saldi[1]);
-           this.CDC_Text_Giorni.setText(Saldi[3]);
-           CDC_FiatWallet_Funzione_Totali_per_tipo_movimento();
-
-   } 
-    
-    private void CDC_CardWallet_AggiornaDatisuGUI() {
-       
-//       CDC_CardWallet_Text_PeriodoRiferimento.setText(CDC_DataIniziale+"     ->     "+CDC_DataFinale);
-       //scrivo le date relative a tutto quello che ho in pancia come dati
-       //In questa prima parte recupero i dati essenziali che mi servono poi per i calcoli
-        CDC_CardWallet_Mappa.size();
-       int i=0;
-       for (String value : CDC_CardWallet_Mappa.values()) {
-           if (i==0) {
-               this.CDC_CardWallet_Text_PrimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
-               //verifico ora che la primadata corrisponda con quella del file db salvato
-               if (Funzioni_Date_ConvertiDatainLong(value.split(",")[0].split(" ")[0])<Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale))
-                   {
-               this.CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(value.split(",")[0].split(" ")[0])+" (Data Primo Movimento Importato) : ");
-               }
-               else
-                   {
-                   this.CDC_CardWallet_Label_GiacenzaIniziale.setText("Inserire la giacenza iniziale in Euro al  "+FunzioniDate.DataItaliana(CDC_DataIniziale)+" : ");    
-                   }
-               CDC_CardWallet_Text_GiacenzaIniziale.setEditable(true);
-               if(CDC_CardWallet_DataSaldoIniziale.equalsIgnoreCase(value.split(",")[0].split(" ")[0]))
-                   {
-                       //se corrisponde allora prendo il saldo iniziale e lo imposto nella gui
-                       this.CDC_CardWallet_Text_GiacenzaIniziale.setText(CDC_CardWallet_SaldoIniziale);
-                   }
-               else
-               {
-                   //se non corrisponde lascio il saldo iniziale a zero
-                   //e aggiorno i dati sul file di configurazione
-                    CDC_CardWallet_SaldoIniziale="0";
-                    CDC_CardWallet_DataSaldoIniziale=value.split(",")[0].split(" ")[0];
-                   this.CDC_CardWallet_Text_GiacenzaIniziale.setText("0");
-                   CDC_ScriviFileDatiDB();
-                   
-               }
-                       }
-           if (i==CDC_CardWallet_Mappa.size()-1) this.CDC_CardWallet_Text_UltimaData.setText(FunzioniDate.DataItaliana(value.split(",")[0]));
-           i++;
-       }
-       
-       
-       
-       
-       //adesso trovo la lista dei saldi completa
-       
-        // CDC_CardWallet_ListaSaldi=CDC_CardWallet_Funzione_CalcolaListaSaldi();
-          
-                            
-           //TROVO GIACENZA MEDIA
-
-           //String DataIniziale="2021-11-23";
-           //BigDecimal SaldoIniziale= new BigDecimal(CDC_FiatWallet_SaldoIniziale);
-           //String Saldi[]=Funzioni_Calcolo_SaldieMedie(CDC_CardWallet_ListaSaldi, CDC_DataIniziale, CDC_DataFinale, CDC_CardWallet_SaldoIniziale, CDC_CardWallet_ConsideroValoreMassimoGiornaliero);
-           String Saldi[]=CDC_FiatECardWallet.calcolaSaldiEMedia(CDC_CardWallet_ListaSaldi, 
-                   CDC_DataIniziale, CDC_DataFinale, 
-                   CDC_CardWallet_SaldoIniziale, 
-                   CDC_CardWallet_ConsideroValoreMassimoGiornaliero);
-           this.CDC_CardWallet_Text_GiacenzaMedia.setText("€ "+Saldi[2]);
-           this.CDC_CardWallet_Text_SaldoIniziale.setText("€ "+Saldi[0]);
-           this.CDC_CardWallet_Text_SaldoFinale.setText("€ "+Saldi[1]);
-           this.CDC_Text_Giorni.setText(Saldi[3]);
-           CDC_CardWallet_Funzione_Totali_per_tipo_movimento();
-
-   } 
-    
-   /**
-    * Ricalcola, a partire da {@code CDC_FiatWallet_Mappa}, l'andamento giorno per giorno del saldo
-    * del wallet fiat Crypto.com: per ogni movimento riconosciuto (tramite
-    * {@code VarCondivise.CDC_FiatWallet_MappaTipiMovimenti}) somma o sottrae l'importo al totale
-    * corrente, registrando sia il saldo di fine giornata sia il picco massimo intra-day. I
-    * movimenti non riconosciuti (colonna euro non trovata, o tipo movimento sconosciuto) vengono
-    * segnalati in {@code CDC_FiatWallet_MappaErrori} e mostrati come errore sulla GUI, ma non
-    * vengono contabilizzati.
-    * @return mappa con chiave {@code 0} → lista dei saldi di fine giornata ({@code "data,saldo"});
-    *         chiave {@code 1} → lista dei saldi che considerano il picco massimo giornaliero
-    */
-   public Map<Integer, List<String>> CDC_FiatWallet_Funzione_CalcolaListaSaldi() {
-       
-        this.CDC_FiatWallet_Label_Errore1.setVisible(false);
-        this.CDC_FiatWallet_Label_Errore2.setVisible(false);
-        this.CDC_FiatWallet_Bottone_Errore.setVisible(false);
-        CDC_FiatWallet_MappaErrori.clear();
-        int errori=0;
-       
-       boolean TrovataCorrispondenzaTipo;//=false;
-       List<String> listaSaldi=new ArrayList<>();
-       List<String> listaSaldiconMassimoGiornaliero=new ArrayList<>();
-            String UltimaData="";
-            BigDecimal totale= new BigDecimal("0");
-            BigDecimal piccoGiornata=new BigDecimal("0");
-            for (String value : CDC_FiatWallet_Mappa.values())
-            {
-                TrovataCorrispondenzaTipo=false;
-                String splittata[]=value.split(",");
-                String Data=splittata[0].split(" ")[0];//prendo solo la data e non l'ora
-                if (!Data.equalsIgnoreCase(UltimaData)&&!UltimaData.equalsIgnoreCase(""))
-                        {                            
-                            
-                                listaSaldiconMassimoGiornaliero.add(UltimaData+","+piccoGiornata);
-                               // System.out.println(UltimaData+","+piccoGiornata);
-                                if (Funzioni_Date_ConvertiDatainLong(Data)-Funzioni_Date_ConvertiDatainLong(UltimaData)!=86400000){
-                 //QUESTO SERVE PER AGGIUNGERE UNA RIGA CON IL VALORE CORRETTO DEL GIORNO DOPO QUALORA NON VI SIA GIà UN VALORE DA CONSIDERARE
-                 //INFATTI SE CONSIDERO IL PICCO MASSIMO , IL PRIMO GIORNO METTO IL PICCO MASSIMO MA QUELLO DOPO DEVO CONSIDERARE IL VALORE NORMALE
-                                    listaSaldiconMassimoGiornaliero.add(Funzioni_Date_ConvertiDatadaLong(Funzioni_Date_ConvertiDatainLong(UltimaData)+86400000)+","+totale);
-
-                                }
-
-                                 
-                            
-                                listaSaldi.add(UltimaData+","+totale);
-                               // System.out.println(UltimaData+","+totale);
-                                
-                            piccoGiornata=totale;
-    //                   //     System.out.println("----------------------------"+UltimaData+","+totale+"---------------------------");
-                        }
-                //CDC_FiatWallet_FileTipiMovimentiDB
-            int Colonna=CDC_Funzione_trovaColonnaEuro(value);
-            if (Colonna!=999){
-                //il segno viene dalla mappa dei tipi movimento: la colonna [3] e' sempre positiva
-                String Segno=CDC_FiatECardWallet.SegnoTipoMovimento(splittata[9]);
-                if (Segno!=null){
-                    TrovataCorrispondenzaTipo=true;
-                    if (Segno.equalsIgnoreCase("+")){
-                        totale=totale.add(new BigDecimal(splittata[Colonna]).abs());
-                        if (totale.compareTo(piccoGiornata)>0) piccoGiornata=totale;
-                    }
-                    else
-                    {
-                        totale=totale.subtract(new BigDecimal(splittata[Colonna]).abs());
-                    }
-                }
-            }
-            if(!TrovataCorrispondenzaTipo)
-                {
-                    this.CDC_FiatWallet_Label_Errore1.setVisible(true);
-                    this.CDC_FiatWallet_Label_Errore2.setVisible(true);
-                    this.CDC_FiatWallet_Bottone_Errore.setVisible(true);
-                    String TipoErrore;
-                    if (Colonna==999){
-                        TipoErrore="1";//Movimento non in Euro, non viene contabilizzato
-                    }else
-                    {
-                        TipoErrore="2";//Movimento sconosciuto, non viene contabilizzato per la giacenza media
-                    }
-                    CDC_FiatWallet_MappaErrori.put(String.valueOf(errori), value+","+TipoErrore);
-                    //System.out.println(value+","+TipoErrore);
-                    errori++;
-                }
- 
-
-                    UltimaData=Data;
-            }
-                          
-                                
-                                listaSaldiconMassimoGiornaliero.add(UltimaData+","+piccoGiornata);
-                                listaSaldiconMassimoGiornaliero.add(Funzioni_Date_ConvertiDatadaLong(Funzioni_Date_ConvertiDatainLong(UltimaData)+86400000)+","+totale);
-                            
-                                listaSaldi.add(UltimaData+","+totale);
-                Map<Integer, List<String>> map = new HashMap<>();  
-                map.put(0, listaSaldi);
-                map.put(1, listaSaldiconMassimoGiornaliero);
-                  /* List<String>[] group2 = (ArrayList<String>[]) new ArrayList[2];
-    group2[0]=listaSaldi;
-    group2[1]=listaSaldiconMassimoGiornaliero;*/
-    return map;
-   }
-   
-    
-     private Map<Integer, List<String>> CDC_CardWallet_Funzione_CalcolaListaSaldi() {
-      //da rivedere le doppie liste
-            
-       List<String> listaSaldi=new ArrayList<>();
-       List<String> listaSaldiconMassimoGiornaliero=new ArrayList<>();
-            String UltimaData="";
-            BigDecimal totale= new BigDecimal("0");
-            BigDecimal piccoGiornata=new BigDecimal("0");
-            for (String value : CDC_CardWallet_Mappa.values())
-            {
-
-                
-                String splittata[]=value.split(",");
-                String Data=splittata[0].split(" ")[0];//prendo solo la data e non l'ora
-                if (!Data.equalsIgnoreCase(UltimaData)&&!UltimaData.equalsIgnoreCase(""))
-                        {                            
-                            
-                                listaSaldiconMassimoGiornaliero.add(UltimaData+","+piccoGiornata);
-                               // System.out.println(UltimaData+","+piccoGiornata);
-                                if (Funzioni_Date_ConvertiDatainLong(Data)-Funzioni_Date_ConvertiDatainLong(UltimaData)!=86400000){
-                 //QUESTO SERVE PER AGGIUNGERE UNA RIGA CON IL VALORE CORRETTO DEL GIORNO DOPO QUALORA NON VI SIA GIà UN VALORE DA CONSIDERARE
-                 //INFATTI SE CONSIDERO IL PICCO MASSIMO , IL PRIMO GIORNO METTO IL PICCO MASSIMO MA QUELLO DOPO DEVO CONSIDERARE IL VALORE NORMALE
-                                    listaSaldiconMassimoGiornaliero.add(Funzioni_Date_ConvertiDatadaLong(Funzioni_Date_ConvertiDatainLong(UltimaData)+86400000)+","+totale);
-                                    //System.out.println(ConvertiDatadaLong(ConvertiDatainLong(UltimaData)+86400000)+","+totale);
-
-                                }
-
-                                 
-                            
-                                listaSaldi.add(UltimaData+","+totale);
-                                //System.out.println(UltimaData+","+totale);
-                                
-                            piccoGiornata=totale;
-    //                  //      System.out.println("----------------------------"+UltimaData+","+totale+"---------------------------");
-                        }
-                int Colonna=CDC_Funzione_trovaColonnaEuro(value);
-                if (Colonna!=999){
-                //se è un valore positivo lo salvo nel picco giornata
-                if ((new BigDecimal(splittata[Colonna])).compareTo(BigDecimal.ZERO) > 0)
-               // if (splittata[1].contains("EUR Deposit"))
-                        {
-                            
-                                
-                                totale=totale.add(new BigDecimal(splittata[Colonna]));
-                                
-                                //System.out.println(totale+" , "+piccoGiornata+" , "+ totale.compareTo(piccoGiornata));
-                                if (totale.compareTo(piccoGiornata)>0) piccoGiornata=totale;
-                         }   
-                            else
-                             {
-                                 totale=totale.add(new BigDecimal(splittata[Colonna]));
-                                
-                             }   
-                        
-                         }
- 
-
-                    UltimaData=Data;
-                   
-            }
-            
-
-          
-                                listaSaldiconMassimoGiornaliero.add(UltimaData+","+piccoGiornata);
-                                //System.out.println(UltimaData+","+piccoGiornata);
-                                listaSaldiconMassimoGiornaliero.add(Funzioni_Date_ConvertiDatadaLong(Funzioni_Date_ConvertiDatainLong(UltimaData)+86400000)+","+totale);
-                                //System.out.println(ConvertiDatadaLong(ConvertiDatainLong(UltimaData)+86400000)+","+totale);
-                              
-                                listaSaldi.add(UltimaData+","+totale);
-                                //System.out.println(UltimaData+","+totale);
-                                
-    //                  //      System.out.println("----------------------------"+UltimaData+","+totale+"---------------------------");
-    Map<Integer, List<String>> map = new HashMap<>();  
-    map.put(0, listaSaldi);
-    map.put(1, listaSaldiconMassimoGiornaliero);
-    return map;
-   /* List<String>[] group2 = (ArrayList<String>[]) new ArrayList[2];
-    group2[0]=listaSaldi;
-    group2[1]=listaSaldiconMassimoGiornaliero;
-    return group2;*/
-    /*if (conPicco)
-    return listaSaldiconMassimoGiornaliero;
-    else return listaSaldi;*/
-    
-   }
-   
-     private int CDC_Funzione_trovaColonnaEuro(String riga) {
-       return CDC_FiatECardWallet.ColonnaEuro(riga);
-   }
-   
-    private void CDC_FiatWallet_Funzione_Totali_per_tipo_movimento() {
-        //calcola i totali sui bonifici, topupcarta e acquisti crypto passati per il fiat wallet
-
-        DefaultTableModel CDC_FiatWallet_ModelloTabella1 = (DefaultTableModel) CDC_FiatWallet_Tabella1.getModel();
-        DefaultTableModel CDC_FiatWallet_ModelloTabella2 = (DefaultTableModel) CDC_FiatWallet_Tabella2.getModel();
-        DefaultTableModel CDC_FiatWallet_ModelloTabella3 = (DefaultTableModel) CDC_FiatWallet_Tabella3.getModel();
-        Tabelle.Funzioni_PulisciTabella(CDC_FiatWallet_ModelloTabella1);
-        Tabelle.Funzioni_PulisciTabella(CDC_FiatWallet_ModelloTabella2);
-        Tabelle.Funzioni_PulisciTabella(CDC_FiatWallet_ModelloTabella3);
-        Tabelle.Tabelle_FiltroColonne(CDC_FiatWallet_Tabella1,null,popup);
-        Tabelle.Tabelle_FiltroColonne(CDC_FiatWallet_Tabella2,null,popup);
-        Tabelle.Tabelle_FiltroColonne(CDC_FiatWallet_Tabella3,null,popup);
-
-        Map<String, String> CDC_FiatWallet_MappaCausali = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        Map<String, String> CDC_FiatWallet_Descrizioni = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        //String SaldoIniziale=this.CDC_FiatWallet_Text_GiacenzaIniziale.getText().replace("€", "").trim();
-       // BigDecimal Totale=new BigDecimal(SaldoIniziale);
-        BigDecimal Totale=new BigDecimal (CDC_FiatWallet_Text_SaldoIniziale.getText().substring(2));
-       // Totale=Totale.add(SaldoInizioPeriodo);
-        for (String value : CDC_FiatWallet_Mappa.values()) {
-
-            String splittata[] = value.split(",");
-            String Data = splittata[0].split(" ")[0];//prendo solo la data e non l'ora
-            
-            if (Funzioni_Date_ConvertiDatainLong(Data) >= Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale) && Funzioni_Date_ConvertiDatainLong(Data) <= Funzioni_Date_ConvertiDatainLong(CDC_DataFinale)) {    //CDC_FiatWallet_FileTipiMovimentiDB
-                boolean trovato = false;
-                Object CDC_FiatWallet_RigaTabella2[]=new Object[5];
-                int Colonna=CDC_Funzione_trovaColonnaEuro(value);
-                if (Colonna!=999){
-                for (String tempo : VarCondivise.CDC_FiatWallet_MappaTipiMovimenti.values()) {   
-                   // String Colonna = tempo.split(";")[2];
-                   // String Segno = tempo.split(";")[1];
-                    String Descrizione = tempo.split(";")[3];
-                    String DescrizioneOriginale = tempo.split(";")[0];
-                    if (splittata[9].trim().equalsIgnoreCase(DescrizioneOriginale.trim())) {
-                        trovato = true;
-                        CDC_FiatWallet_RigaTabella2[0]=splittata[0];
-                        CDC_FiatWallet_RigaTabella2[1]=Descrizione;
-                        CDC_FiatWallet_RigaTabella2[2]=splittata[1];
-                        //System.out.println("-"+splittata[Colonna]+"-");
-                        //System.out.println(tempo.split(";")[1]+splittata[Colonna]);
-                        CDC_FiatWallet_RigaTabella2[3]=Double.valueOf(splittata[Colonna]);
-                        String numString=(tempo.split(";")[1]+splittata[Colonna]);
-                        BigDecimal Adde2 = new BigDecimal(numString);
-                        Totale=Totale.add(Adde2);
-                        CDC_FiatWallet_RigaTabella2[4]=Double.valueOf(Totale.toString());
-                        if (CDC_FiatWallet_MappaCausali.get(Descrizione) == null) {
-                            // se è una controparte nuova allora la aggiungo alla mappa
-                            // altrimenti la aggiorno con il valore corretto
-                            CDC_FiatWallet_MappaCausali.put(Descrizione, splittata[Colonna]);
-                           // CDC_FiatWallet_RigaTabella2[4]=Double.parseDouble(splittata[Colonna]);
-                        } else {
-                            BigDecimal Addendo1 = new BigDecimal(CDC_FiatWallet_MappaCausali.get(Descrizione));
-                            BigDecimal Addendo2 = new BigDecimal(splittata[Colonna]);
-                            String Somma = Addendo1.add(Addendo2).toString();
-                            //CDC_FiatWallet_RigaTabella2[4]=Double.parseDouble(Somma);
-                            CDC_FiatWallet_MappaCausali.put(Descrizione, Somma);
-                        }
-
-                    }
-                }
-                // se non trovo la decodifica faccio le somme tenendo come descrizione la colonna 9
-                if (!trovato) {
-                    CDC_FiatWallet_RigaTabella2[0]=splittata[0];
-                    CDC_FiatWallet_RigaTabella2[1]=splittata[9];
-                    CDC_FiatWallet_RigaTabella2[2]=splittata[1];
-                    CDC_FiatWallet_RigaTabella2[3]=Double.valueOf(splittata[Colonna]);
-                    if (CDC_FiatWallet_MappaCausali.get(splittata[9]) == null) {
-                        // se è una controparte nuova allora la aggiungo alla mappa
-                        // altrimenti la aggiorno con il valore corretto
-                        CDC_FiatWallet_MappaCausali.put(splittata[9], splittata[Colonna]);
-                        //CDC_FiatWallet_RigaTabella2[4]=Double.parseDouble(splittata[Colonna]);
-                    } else {
-                        BigDecimal Addendo1 = new BigDecimal(CDC_FiatWallet_MappaCausali.get(splittata[9]));
-                        BigDecimal Addendo2 = new BigDecimal(splittata[Colonna]);
-                        String Somma = Addendo1.add(Addendo2).toString();
-                       // CDC_FiatWallet_RigaTabella2[4]=Double.parseDouble(Somma);
-                        CDC_FiatWallet_MappaCausali.put(splittata[9], Somma);
-                    }
-                }
-                CDC_FiatWallet_ModelloTabella2.addRow(CDC_FiatWallet_RigaTabella2);
-                //creo movimenti tabella 3
-                if (CDC_FiatWallet_Descrizioni.get(splittata[1]) == null) {
-                        // se è una controparte nuova allora la aggiungo alla mappa
-                        // altrimenti la aggiorno con il valore corretto
-                        CDC_FiatWallet_Descrizioni.put(splittata[1], splittata[Colonna]);
-                    } else {
-                        BigDecimal Addendo1 = new BigDecimal(CDC_FiatWallet_Descrizioni.get(splittata[1]));
-                        BigDecimal Addendo2 = new BigDecimal(splittata[Colonna]);
-                        String Somma = Addendo1.add(Addendo2).toString();
-                        CDC_FiatWallet_Descrizioni.put(splittata[1], Somma);
-                    }
-                
-                }else{
-                //errore, non ho trovato movimentazioni in euro
-                    
-                }
-                    
-               // CDC_FiatWallet_ModelloTabella2.addRow(CDC_FiatWallet_RigaTabella2);
-            }
-        }
-
-        for (String key : CDC_FiatWallet_MappaCausali.keySet()) {
-            Object CDC_FiatWallet_RigaTabella1[] = new Object[2];
-            CDC_FiatWallet_RigaTabella1[0] = key;
-            CDC_FiatWallet_RigaTabella1[1] = Double.valueOf(CDC_FiatWallet_MappaCausali.get(key));
-            CDC_FiatWallet_ModelloTabella1.addRow(CDC_FiatWallet_RigaTabella1);
-        }
-        for (String key : CDC_FiatWallet_Descrizioni.keySet()) {
-           // System.out.println(Double.valueOf(CDC_FiatWallet_Descrizioni.get(key)));
-            Object CDC_FiatWallet_RigaTabella3[] = new Object[2];
-            CDC_FiatWallet_RigaTabella3[0] = key;
-            CDC_FiatWallet_RigaTabella3[1] = Double.valueOf(CDC_FiatWallet_Descrizioni.get(key));
-            CDC_FiatWallet_ModelloTabella3.addRow(CDC_FiatWallet_RigaTabella3);
-        }
-
+    /** @return perche' la giacenza iniziale di un conto e' tornata a zero, {@code null} se non e' successo */
+    static String CDC_GiacenzaAzzerata(ContoCryptoCom.Quale quale) {
+        Principale P = Istanza();
+        ContoCryptoCom.Azzerata a = P == null ? null : P.CDC_Conto(quale).azzerata;
+        return a == null ? null : a.Testo();
     }
-   
-   
-   
-     
 
-     
- 
-     
-     
+    private ContoCryptoCom CDC_Conto(ContoCryptoCom.Quale quale) {
+        return quale == ContoCryptoCom.Quale.CARTA ? CDC_Carta : CDC_Fiat;
+    }
+
+    private void CDC_CreaPagine() {
+        CDC_Carta_Pagina = CDC_CreaPagina(CDC_Carta, CDC_Fiat);
+        CDC_Fiat_Pagina = CDC_CreaPagina(CDC_Fiat, CDC_Carta);
+        CDC_CardWallet_Pannello.add(CDC_Carta_Pagina, java.awt.BorderLayout.CENTER);
+        CDC_FiatWallet_Pannello.add(CDC_Fiat_Pagina, java.awt.BorderLayout.CENTER);
+    }
+
+    private GUI_ContoCryptoCom_Pannello CDC_CreaPagina(ContoCryptoCom conto, ContoCryptoCom altro) {
+        return new GUI_ContoCryptoCom_Pannello(conto, altro, new GUI_ContoCryptoCom_Pannello.Azioni() {
+            @Override
+            public Principale_Periodo Periodo() {
+                return Principale_Periodo.Da(CDC_DataIniziale, CDC_DataFinale);
+            }
+
+            @Override
+            public void Periodo(Principale_Periodo p) {
+                Cornice_CambiaPeriodo(p);
+            }
+
+            @Override
+            public javax.swing.JComponent ComandoPeriodo(java.util.function.Supplier<java.util.Collection<String>> date) {
+                return Cornice_NuovoPeriodo(date, "Vale per le due pagine Crypto.com e per Transazioni.\nDashboard e dichiarazioni hanno il loro anno.");
+            }
+
+            @Override
+            public void ContoCambiato() {
+                CDC_ScriviFileDatiDB();
+                CDC_AggiornaGui();
+            }
+
+            @Override
+            public void TipiCambiati() {
+                CDC_Fiat.DaRileggere();
+                CDC_AggiornaGui();
+            }
+
+            @Override
+            public void Vedi(ContoCryptoCom.Quale quale, ContoCryptoCom.Riga riga) {
+                boolean carta = quale == ContoCryptoCom.Quale.CARTA;
+                Cornice_Apri(carta ? Principale_Menu.Voce.CARTA_CRYPTOCOM : Principale_Menu.Voce.FIAT_WALLET_CRYPTOCOM);
+                (carta ? CDC_Carta_Pagina : CDC_Fiat_Pagina).Mostra(riga);
+            }
+
+            @Override
+            public void Apri(Principale_Menu.Voce pagina) {
+                Cornice_Apri(pagina);
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent evento) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, evento, -1);
+            }
+        });
+    }
+
     private void Funzioni_Tabelle_FiltraTabella(JTable Tabella, String filtro, int colonna) {
             
                  DefaultTableModel model = (DefaultTableModel) Tabella.getModel();
@@ -8385,119 +6086,6 @@ private void SettaIcone(){
 
     }
 
-      private void CDC_CardWallet_Funzione_Totali_per_tipo_movimento() {
-          
-        
-
-        DefaultTableModel CDC_CardWallet_ModelloTabella1 = (DefaultTableModel) CDC_CardWallet_Tabella1.getModel();
-        DefaultTableModel CDC_CardWallet_ModelloTabella2 = (DefaultTableModel) CDC_CardWallet_Tabella2.getModel();
-        
-        Tabelle.Funzioni_PulisciTabella(CDC_CardWallet_ModelloTabella2);
-        Tabelle.Funzioni_PulisciTabella(CDC_CardWallet_ModelloTabella1);
-        
-        Tabelle.Tabelle_FiltroColonne(CDC_CardWallet_Tabella1,null,popup);
-        Tabelle.Tabelle_FiltroColonne(CDC_CardWallet_Tabella2,null,popup);
-          
-       //calcola i totali sui bonifici, topupcarta e acquisti crypto passati per il fiat wallet
-        BigDecimal TotaleSpese= new BigDecimal("0");
-        BigDecimal TotaleTopUpCarta= new BigDecimal("0"); 
-      //  String SaldoIniziale=this.CDC_CardWallet_Text_GiacenzaIniziale.getText().replace("€", "").trim();
-       // BigDecimal Totale=new BigDecimal(SaldoIniziale);
-        BigDecimal Totale=new BigDecimal (CDC_CardWallet_Text_SaldoIniziale.getText().substring(2));
-       // Totale=Totale.add(SaldoInizioPeriodo);
-        Map<String, String> CDC_CardWallet_MappaCausali = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            for (String value : CDC_CardWallet_Mappa.values())
-            {
-                
-                String splittata[]=value.split(",");
-                String Data=splittata[0].split(" ")[0];//prendo solo la data e non l'ora
-                if (Funzioni_Date_ConvertiDatainLong(Data)>=Funzioni_Date_ConvertiDatainLong(CDC_DataIniziale)&&Funzioni_Date_ConvertiDatainLong(Data)<=Funzioni_Date_ConvertiDatainLong(CDC_DataFinale))
-
-                {    
-                    int Colonna=CDC_Funzione_trovaColonnaEuro(value);
-                    if (Colonna!=999){
-                    //CDC_FiatWallet_FileTipiMovimentiDB
-                   // System.out.println(CDC_CardWallet_MappaCausali.get(splittata[1]));
-                    if (CDC_CardWallet_MappaCausali.get(splittata[1])==null) {
-                        // se è una controparte nuova allora la aggiungo alla mappa
-                        // altrimenti la aggiorno con il valore corretto
-                        CDC_CardWallet_MappaCausali.put(splittata[1], splittata[Colonna]);
-                    }
-                    else
-                    {
-                        BigDecimal Addendo1= new BigDecimal(CDC_CardWallet_MappaCausali.get(splittata[1]));
-                        BigDecimal Addendo2= new BigDecimal(splittata[Colonna]);
-                        String Somma=Addendo1.add(Addendo2).toString();
-                        CDC_CardWallet_MappaCausali.put(splittata[1], Somma);
-                    }
-                    Object CDC_CardWallet_RigaTabella2[]=new Object[4];
-                    CDC_CardWallet_RigaTabella2[0]=splittata[0];
-                    CDC_CardWallet_RigaTabella2[1]=splittata[1];
-                    CDC_CardWallet_RigaTabella2[2]=Double.valueOf(splittata[Colonna]);
-                    BigDecimal Adde2 = new BigDecimal(splittata[Colonna]);
-                    Totale=Totale.add(Adde2);
-                    CDC_CardWallet_RigaTabella2[3]=Double.valueOf(Totale.toString());
-                    CDC_CardWallet_ModelloTabella2.addRow(CDC_CardWallet_RigaTabella2);
-
-                    if ((new BigDecimal(splittata[3])).compareTo(BigDecimal.ZERO) > 0)
-                    
-                            {
-                                TotaleTopUpCarta=TotaleTopUpCarta.add(new BigDecimal(splittata[Colonna]));
-                            }
-                    else
-                            {
-                                TotaleSpese=TotaleSpese.add(new BigDecimal(splittata[Colonna]));
-                            }       
-  }
-                }
-            }
-            for (String key : CDC_CardWallet_MappaCausali.keySet())
-            {
-                Object CDC_CardWallet_RigaTabella1[]=new Object[2];
-                CDC_CardWallet_RigaTabella1[0]=key;
-                CDC_CardWallet_RigaTabella1[1]=Double.parseDouble(CDC_CardWallet_MappaCausali.get(key));
-                CDC_CardWallet_ModelloTabella1.addRow(CDC_CardWallet_RigaTabella1);
-            }
-            this.CDC_CardWallet_Text_Spese.setText("€ "+TotaleSpese.multiply(new BigDecimal ("-1")).toString());
-            this.CDC_CardWallet_Text_Entrate.setText("€ "+TotaleTopUpCarta.toString());
-                                  
-   }
-      
-
-   
-    private void CDC_FiatWallet_Funzione_Scrivi() {
-         try { 
-       FileWriter w=new FileWriter(VarStatiche.getFile_CDCFiatWallet());
-       BufferedWriter b=new BufferedWriter (w);
-
-       for (String value : CDC_FiatWallet_Mappa.values()) {
-           b.write(value+"\n");
-          // System.out.println(value);
-       }
-       b.close();
-       w.close();
-    }catch (IOException ex) {
-                   LoggerGC.ScriviErrore(ex);
-               }
-    }
-    
-        private void CDC_CardWallet_Funzione_Scrivi() {
-         try { 
-       FileWriter w=new FileWriter(VarStatiche.getFile_CDCCardWallet());
-       BufferedWriter b=new BufferedWriter (w);
-
-       for (String value : CDC_CardWallet_Mappa.values()) {
-           b.write(value+"\n");
-          // System.out.println(value);
-       }
-       b.close();
-       w.close();
-    }catch (IOException ex) {
-                   LoggerGC.ScriviErrore(ex);
-               }
-    }
-    
-    
     private void CDC_DataChooser_InizialePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_CDC_DataChooser_InizialePropertyChange
         // TODO add your handling code here:
 
@@ -8540,210 +6128,6 @@ private void SettaIcone(){
             }
         }
     }//GEN-LAST:event_CDC_DataChooser_FinalePropertyChange
-
-    private void CDC_FiatWallet_Checkbox_ConsideraValoreMaggioreMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Checkbox_ConsideraValoreMaggioreMouseClicked
-        // TODO add your handling code here:
-        CDC_FiatWallet_ConsideroValoreMassimoGiornaliero=this.CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore.isSelected();
-        CDC_ScriviFileDatiDB();
-        CDC_FiatWallet_AggiornaDatisuGUI();
-    }//GEN-LAST:event_CDC_FiatWallet_Checkbox_ConsideraValoreMaggioreMouseClicked
-
-    private void CDC_FiatWallet_Text_GiacenzaInizialeKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Text_GiacenzaInizialeKeyReleased
-        // TODO add your handling code here:
-
-        if (!CDC_FiatWallet_SaldoIniziale.equalsIgnoreCase(this.CDC_FiatWallet_Text_GiacenzaIniziale.getText())&&Funzioni_isNumeric(this.CDC_FiatWallet_Text_GiacenzaIniziale.getText(),true)){
-            CDC_FiatWallet_SaldoIniziale=this.CDC_FiatWallet_Text_GiacenzaIniziale.getText().replaceFirst("^0+(?!$)", "");
-
-            //if (CDC_FiatWallet_Text_GiacenzaIniziale.getText().equalsIgnoreCase("")) CDC_FiatWallet_SaldoIniziale="0";
-            this.CDC_ScriviFileDatiDB();
-
-        }
-        else CDC_FiatWallet_Text_GiacenzaIniziale.setText(CDC_FiatWallet_SaldoIniziale.replaceFirst("^0+(?!$)", ""));
-
-        CDC_FiatWallet_AggiornaDatisuGUI();
-
-    }//GEN-LAST:event_CDC_FiatWallet_Text_GiacenzaInizialeKeyReleased
-
-    private void CDC_FiatWallet_Text_UltimaDataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Text_UltimaDataActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_CDC_FiatWallet_Text_UltimaDataActionPerformed
-
-    private void CDC_FiatWallet_Bottone_CaricaCSVActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Bottone_CaricaCSVActionPerformed
-        // TODO add your handling code here:
-        //Create a file chooser
-        JFileChooser fc = new JFileChooser();
-
-        //In response to a button click:
-        int returnVal = fc.showOpenDialog(CDC_FiatWallet_Pannello);
-        if (returnVal == JFileChooser.APPROVE_OPTION) {
-
-            CDC_CaricaCsv(java.util.List.of(fc.getSelectedFile().getAbsolutePath()), true);
-
-            //   TextFiatWallet.setText(fc.getSelectedFile().getAbsolutePath());
-
-        } else {
-        }
-    }//GEN-LAST:event_CDC_FiatWallet_Bottone_CaricaCSVActionPerformed
-
-    private void CDC_CardWallet_Text_FiltroTabelleKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Text_FiltroTabelleKeyReleased
-        // TODO add your handling code here:
-        this.Funzioni_Tabelle_FiltraTabella(CDC_CardWallet_Tabella1, CDC_CardWallet_Text_FiltroTabelle.getText(), 999);
-        this.Funzioni_Tabelle_FiltraTabella(CDC_CardWallet_Tabella2, CDC_CardWallet_Text_FiltroTabelle.getText(), 999);
-    }//GEN-LAST:event_CDC_CardWallet_Text_FiltroTabelleKeyReleased
-
-    private void CDC_CardWallet_Checkbox_ConsideraValoreMaggioreMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Checkbox_ConsideraValoreMaggioreMouseClicked
-        // TODO add your handling code here:
-        CDC_CardWallet_ConsideroValoreMassimoGiornaliero=this.CDC_CardWallet_Checkbox_ConsideraValoreMaggiore.isSelected();
-        CDC_ScriviFileDatiDB();
-        CDC_CardWallet_AggiornaDatisuGUI();
-    }//GEN-LAST:event_CDC_CardWallet_Checkbox_ConsideraValoreMaggioreMouseClicked
-
-    private void CDC_CardWallet_Text_GiacenzaInizialeKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Text_GiacenzaInizialeKeyReleased
-        // TODO add your handling code here:
-        if (!CDC_CardWallet_SaldoIniziale.equalsIgnoreCase(this.CDC_CardWallet_Text_GiacenzaIniziale.getText())&&Funzioni_isNumeric(this.CDC_CardWallet_Text_GiacenzaIniziale.getText(),true)){
-            if (CDC_CardWallet_Text_GiacenzaIniziale.getText().equalsIgnoreCase(""))CDC_CardWallet_Text_GiacenzaIniziale.setText("0");
-            CDC_CardWallet_SaldoIniziale=this.CDC_CardWallet_Text_GiacenzaIniziale.getText().replaceFirst("^0+(?!$)", "");
-
-            //if (CDC_FiatWallet_Text_GiacenzaIniziale.getText().equalsIgnoreCase("")) CDC_FiatWallet_SaldoIniziale="0";
-            this.CDC_ScriviFileDatiDB();
-
-        }
-        else CDC_CardWallet_Text_GiacenzaIniziale.setText(CDC_CardWallet_SaldoIniziale.replaceFirst("^0+(?!$)", ""));
-
-        CDC_CardWallet_AggiornaDatisuGUI();
-    }//GEN-LAST:event_CDC_CardWallet_Text_GiacenzaInizialeKeyReleased
-
-    private void CDC_CardWallet_Text_UltimaDataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Text_UltimaDataActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_CDC_CardWallet_Text_UltimaDataActionPerformed
-
-    private void CDC_CardWallet_Bottone_CaricaCSVActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Bottone_CaricaCSVActionPerformed
-        // TODO add your handling code here:
-        // TODO add your handling code here:
-        //Create a file chooser
-        JFileChooser fc = new JFileChooser();
-
-        //In response to a button click:
-        int returnVal = fc.showOpenDialog(CDC_CardWallet_Pannello);
-        if (returnVal == JFileChooser.APPROVE_OPTION) {
-
-            CDC_CaricaCsv(java.util.List.of(fc.getSelectedFile().getAbsolutePath()), false);
-
-            //   TextFiatWallet.setText(fc.getSelectedFile().getAbsolutePath());
-
-        } else {
-        }
-    }//GEN-LAST:event_CDC_CardWallet_Bottone_CaricaCSVActionPerformed
-
-    private void CDC_FiatWallet_Text_FiltroTabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Text_FiltroTabellaKeyReleased
-        // TODO add your handling code here:
-        this.Funzioni_Tabelle_FiltraTabella(CDC_FiatWallet_Tabella2, CDC_FiatWallet_Text_FiltroTabella.getText(), 999);
-        this.Funzioni_Tabelle_FiltraTabella(CDC_FiatWallet_Tabella3, CDC_FiatWallet_Text_FiltroTabella.getText(), 999);
-    }//GEN-LAST:event_CDC_FiatWallet_Text_FiltroTabellaKeyReleased
-
-    private void CDC_FiatWallet_Bottone_ErroreActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Bottone_ErroreActionPerformed
-        // TODO add your handling code here:
-                Gestione_Errori mod = new Gestione_Errori();
-                mod.CompilaTabellaErrori(CDC_FiatWallet_MappaErrori);
-                mod.setLocationRelativeTo(this);
-                mod.setVisible(true);
-                CDC_FiatWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCFiatWallet());
-                CDC_FiatWallet_AggiornaDatisuGUI();
-    }//GEN-LAST:event_CDC_FiatWallet_Bottone_ErroreActionPerformed
-
-    private void CDC_FiatWallet_Bottone_StampaRapportoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Bottone_StampaRapportoActionPerformed
-        try {
-            // TODO add your handling code here:
-           
-            
-            
-            //Tabella Totali
-            Stampe stampa=new Stampe("temp.pdf");
-            String DataIniziale=CDC_DataIniziale.split("-")[2]+"/"+CDC_DataIniziale.split("-")[1]+"/"+CDC_DataIniziale.split("-")[0];
-            String DataFinale=CDC_DataFinale.split("-")[2]+"/"+CDC_DataFinale.split("-")[1]+"/"+CDC_DataFinale.split("-")[0];
-            //String piede="Stampa generata da "+this.getTitle()+"  - https://sourceforge.net/projects/giacenze-crypto-com";
-            String piede="REPORT FIAT WALLET  -  Periodi di competenza : "+DataIniziale+" - "+DataFinale+" ";
-            stampa.Piede(piede);
-            stampa.ApriDocumento();
-            stampa.AggiungiTesto("     REPORT FIAT WALLET di Crypto.com\n\n",Font.BOLD,20);
-            stampa.AggiungiTesto("Periodo di riferimento        : "+DataIniziale+" - "+DataFinale+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Numero di giorni del periodo  : "+this.CDC_Text_Giorni.getText()+"\n\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Saldo Iniziale al "+DataIniziale.trim()+"        :  "+this.CDC_FiatWallet_Text_SaldoIniziale.getText()+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Saldo Finale al "+DataFinale.trim()+"          :  "+this.CDC_FiatWallet_Text_SaldoFinale.getText()+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Giacenza media del periodo          :  "+this.CDC_FiatWallet_Text_GiacenzaMedia.getText()+"\n\n\n",Font.BOLD,12);
-            stampa.NuovaPagina();
-            stampa.AggiungiTesto("TABELLA TOTALI\n",Font.UNDERLINE,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            List<String[]> tabella1=Funzioni_Tabelle_ListaTabella(CDC_FiatWallet_Tabella1);
-            String Titoli1[]=new String[]{"Tipologia","Valore in Euro"};
-            stampa.AggiungiTabella(Titoli1,tabella1);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            stampa.NuovaPagina();
-            stampa.AggiungiTesto("TABELLA TOTALI PER DETTAGLIO\n",Font.UNDERLINE,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            tabella1=Funzioni_Tabelle_ListaTabella(CDC_FiatWallet_Tabella3);
-            Titoli1=new String[]{"Tipologia","Valore in Euro"};
-            stampa.AggiungiTabella(Titoli1,tabella1);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            stampa.NuovaPagina();
-            stampa.AggiungiTesto("TABELLA MOVIMENTI\n",Font.UNDERLINE,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            tabella1=Funzioni_Tabelle_ListaTabella(CDC_FiatWallet_Tabella2);
-            Titoli1=new String[]{"Data","Causale","Dettaglio","Valore in Euro","Rimanenze"};
-            stampa.AggiungiTabella(Titoli1,tabella1);
-            stampa.ScriviPDF();
-            
-        } catch (FileNotFoundException ex) {
-            LoggerGC.ScriviErrore(ex);
-        }
-    }//GEN-LAST:event_CDC_FiatWallet_Bottone_StampaRapportoActionPerformed
-
-    private void CDC_CardWallet_Bottone_StampaRapportoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Bottone_StampaRapportoActionPerformed
-        // TODO add your handling code here:
-                try {
-            // TODO add your handling code here:
-           
-            
-            
-            //Tabella Totali
-            Stampe stampa=new Stampe("temp.pdf");
-            String DataIniziale=CDC_DataIniziale.split("-")[2]+"/"+CDC_DataIniziale.split("-")[1]+"/"+CDC_DataIniziale.split("-")[0];
-            String DataFinale=CDC_DataFinale.split("-")[2]+"/"+CDC_DataFinale.split("-")[1]+"/"+CDC_DataFinale.split("-")[0];
-            //String piede="Stampa generata da "+this.getTitle()+"  - https://sourceforge.net/projects/giacenze-crypto-com";
-            String piede="REPORT CARD WALLET  -  Periodi di competenza : "+DataIniziale+" - "+DataFinale+" ";
-            stampa.Piede(piede);
-            stampa.ApriDocumento();
-           // stampa.AggiungiTitolo("Titolo");
-            stampa.AggiungiTesto("      REPORT CARD WALLET di Crypto.com\n\n",Font.BOLD,20);
-            stampa.AggiungiTesto("Periodo di riferimento        : "+DataIniziale+" - "+DataFinale+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Numero di giorni del periodo  : "+this.CDC_Text_Giorni.getText()+"\n\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Saldo Iniziale al "+DataIniziale.trim()+"         :  "+this.CDC_CardWallet_Text_SaldoIniziale.getText()+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Saldo Finale al "+DataFinale.trim()+"           :  "+this.CDC_CardWallet_Text_SaldoFinale.getText()+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Giacenza media del periodo           :  "+this.CDC_CardWallet_Text_GiacenzaMedia.getText()+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Totale Spese (Uscite)                :  "+this.CDC_CardWallet_Text_Spese.getText()+"\n",Font.BOLD,12);
-            stampa.AggiungiTesto("Totale Ricariche/Rimborsi (Entrate)  :  "+this.CDC_CardWallet_Text_Entrate.getText()+"\n\n\n",Font.BOLD,12);
-            stampa.NuovaPagina();
-            stampa.AggiungiTesto("TABELLA TOTALI RAGGRUPPATA PER CONTROPARTE/CAUSALE IN ORDINE ALFABETICO\n",Font.UNDERLINE,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            List<String[]> tabella1=Funzioni_Tabelle_ListaTabella(CDC_CardWallet_Tabella1);
-            String Titoli1[]=new String[]{"Controparte/Causale","Valore in Euro"};
-            stampa.AggiungiTabella(Titoli1,tabella1);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            stampa.NuovaPagina();
-            stampa.AggiungiTesto("TABELLA DETTAGLIO IN ORDINE DI DATA\n",Font.UNDERLINE,12);
-            stampa.AggiungiTesto("\n",Font.NORMAL,12);
-            tabella1=Funzioni_Tabelle_ListaTabella(CDC_CardWallet_Tabella2);
-            Titoli1=new String[]{"Data","Controparte/Causale","Valore in Euro","Rimanenze in Euro"};
-            stampa.AggiungiTabella(Titoli1,tabella1);
-            stampa.ScriviPDF();
-            
-        } catch (FileNotFoundException ex) {
-            LoggerGC.ScriviErrore(ex);
-        }
-    }//GEN-LAST:event_CDC_CardWallet_Bottone_StampaRapportoActionPerformed
 
     
     
@@ -9391,222 +6775,6 @@ private void SettaIcone(){
         }
     }
     
-    /**
-     * Renderer della colonna 3 ("Bollo Pagato dall'Intermediario") della tabella "Gruppi Wallet".
-     * Disegna la spunta come il renderer booleano di {@link Tabelle}, ma per i gruppi in
-     * {@link #Opzioni_GruppoWallet_BolloMisto} (periodi con bollo non uniforme) la mostra disabilitata
-     * e con un tooltip che elenca lo stato del bollo periodo per periodo.
-     */
-    private class Opzioni_GruppoWallet_BolloRenderer extends javax.swing.JCheckBox implements javax.swing.table.TableCellRenderer {
-
-        Opzioni_GruppoWallet_BolloRenderer() {
-            setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-            setOpaque(true);
-        }
-
-        @Override
-        public java.awt.Component getTableCellRendererComponent(javax.swing.JTable table, Object value,
-                boolean isSelected, boolean hasFocus, int row, int col) {
-            setSelected(value instanceof Boolean && (Boolean) value);
-            setForeground(table.getForeground());
-            if (table.isCellSelected(row, col)) {
-                setBackground(Tabelle.SfondoSelezione(row));
-            } else if (table.isRowSelected(row)) {
-                setBackground(Tabelle.SfondoSelezione(row).brighter());
-            } else {
-                setBackground(Tabelle.SfondoRigaAlternata(row));
-            }
-            String gruppo = null;
-            Object g = table.getModel().getValueAt(table.convertRowIndexToModel(row), 1);
-            if (g != null) {
-                gruppo = g.toString().split("\\(")[0].trim();
-            }
-            boolean misto = gruppo != null && Opzioni_GruppoWallet_BolloMisto.contains(gruppo);
-            setEnabled(!misto);
-            setToolTipText(misto
-                    ? Principale_GruppiWalletRW.descriviBolloPeriodi(gruppo)
-                    : "Clic per indicare se l'intermediario ha gia' assolto l'imposta di bollo per questo gruppo");
-            return this;
-        }
-    }
-
-    /**
-     * Costruisce a mano il contenuto della sezione "Info su Gruppo Wallet selezionato" e lo mette come
-     * viewport di {@code Opzioni_GruppoWallet_ScrollInfo}. Layout: tabella "wallet del gruppo" e tabella
-     * "dati fiscali" affiancate in alto, tabella "periodi di detenzione" a larghezza piena sotto.
-     * La sezione parte nascosta: la mostra {@link #Opzioni_GruppoWallet_AggiornaInfoGruppo()} alla
-     * selezione di una riga.
-     */
-    private void Opzioni_GruppoWallet_CostruisciContenutoInfo() {
-        Opzioni_GruppoWallet_InfoLabel = new javax.swing.JLabel("Info su Gruppo Wallet selezionato");
-        Opzioni_GruppoWallet_InfoLabel.setFont(Opzioni_GruppoWallet_InfoLabel.getFont().deriveFont(java.awt.Font.BOLD, 15f));
-
-        Opzioni_GruppoWallet_InfoTabellaWallet = Opzioni_GruppoWallet_NuovaTabellaInfo(
-                new String[]{"Wallet / exchange", "Movimenti", "Primo movimento", "Ultimo movimento"});
-        Opzioni_GruppoWallet_InfoTabellaFiscali = Opzioni_GruppoWallet_NuovaTabellaInfo(
-                new String[]{"Campo", "Valore"});
-        Opzioni_GruppoWallet_InfoTabellaPeriodi = Opzioni_GruppoWallet_NuovaTabellaInfo(
-                new String[]{"Tipo", "Progr.", "Data inizio", "Data fine",
-                    "Calcolo iniziale", "Calcolo finale", "Stato estero", "Ident. fiscale",
-                    "Bollo", "Origine"});
-
-        javax.swing.JPanel affiancate = new javax.swing.JPanel(new java.awt.GridLayout(1, 2, 12, 0));
-        affiancate.add(Opzioni_GruppoWallet_RiquadroInfo("Exchange / wallet del gruppo", Opzioni_GruppoWallet_InfoTabellaWallet, 170));
-        affiancate.add(Opzioni_GruppoWallet_RiquadroInfo("Dati fiscali del gruppo", Opzioni_GruppoWallet_InfoTabellaFiscali, 170));
-
-        javax.swing.JPanel contenuto = new javax.swing.JPanel();
-        contenuto.setLayout(new javax.swing.BoxLayout(contenuto, javax.swing.BoxLayout.Y_AXIS));
-        contenuto.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 6, 6, 6));
-        Opzioni_GruppoWallet_InfoLabel.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        affiancate.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        contenuto.add(Opzioni_GruppoWallet_InfoLabel);
-        contenuto.add(javax.swing.Box.createVerticalStrut(6));
-        contenuto.add(affiancate);
-        contenuto.add(javax.swing.Box.createVerticalStrut(10));
-        javax.swing.JPanel riquadroPeriodi = Opzioni_GruppoWallet_RiquadroInfo(
-                "Periodi di detenzione", Opzioni_GruppoWallet_InfoTabellaPeriodi, 130);
-        riquadroPeriodi.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        contenuto.add(riquadroPeriodi);
-
-        Opzioni_GruppoWallet_ScrollInfo.setViewportView(contenuto);
-        Opzioni_GruppoWallet_ScrollInfo.setVisible(false);
-    }
-
-    /** Una tabella di sola lettura per la sezione info (header in grassetto, righe alternate). */
-    private javax.swing.JTable Opzioni_GruppoWallet_NuovaTabellaInfo(String[] colonne) {
-        javax.swing.JTable t = new javax.swing.JTable(new DefaultTableModel(new Object[0][colonne.length], colonne) {
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
-            }
-        });
-        t.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
-        t.getTableHeader().setReorderingAllowed(false);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(t);
-        return t;
-    }
-
-    /** Riquadro con titolo in alto e la tabella (in uno scroll) al centro; altezza preferita fissa. */
-    private javax.swing.JPanel Opzioni_GruppoWallet_RiquadroInfo(String titolo, javax.swing.JTable tabella, int altezza) {
-        javax.swing.JPanel p = new javax.swing.JPanel(new java.awt.BorderLayout(0, 3));
-        javax.swing.JLabel l = new javax.swing.JLabel(titolo);
-        l.setFont(l.getFont().deriveFont(java.awt.Font.BOLD));
-        p.add(l, java.awt.BorderLayout.NORTH);
-        javax.swing.JScrollPane sp = new javax.swing.JScrollPane(tabella);
-        sp.setPreferredSize(new java.awt.Dimension(200, altezza));
-        p.add(sp, java.awt.BorderLayout.CENTER);
-        return p;
-    }
-
-    /**
-     * Riempie le tre tabelle della sezione info con i dati del gruppo della riga selezionata e mostra
-     * la sezione. Nessuna selezione (o riga senza gruppo) → sezione nascosta.
-     */
-    private void Opzioni_GruppoWallet_AggiornaInfoGruppo() {
-        int riga = Opzioni_GruppoWallet_Tabella.getSelectedRow();
-        if (riga < 0) {
-            Opzioni_GruppoWallet_NascondiInfoGruppo();
-            return;
-        }
-        int rm = Opzioni_GruppoWallet_Tabella.getRowSorter() != null
-                ? Opzioni_GruppoWallet_Tabella.getRowSorter().convertRowIndexToModel(riga) : riga;
-        Object g = Opzioni_GruppoWallet_Tabella.getModel().getValueAt(rm, 1);
-        if (g == null) {
-            Opzioni_GruppoWallet_NascondiInfoGruppo();
-            return;
-        }
-        String gruppo = g.toString().split("\\(")[0].trim();
-        Opzioni_GruppoWallet_InfoLabel.setText("Info su Gruppo Wallet selezionato — "
-                + Principale_GruppiWalletRW.etichettaGruppo(gruppo));
-        Opzioni_GruppoWallet_RiempiTabellaInfo(Opzioni_GruppoWallet_InfoTabellaWallet,
-                Principale_GruppiWalletRW.infoWalletDelGruppo(gruppo));
-        Opzioni_GruppoWallet_RiempiTabellaInfo(Opzioni_GruppoWallet_InfoTabellaFiscali,
-                Principale_GruppiWalletRW.datiFiscaliGruppo(gruppo));
-        Opzioni_GruppoWallet_RiempiTabellaInfo(Opzioni_GruppoWallet_InfoTabellaPeriodi,
-                Principale_GruppiWalletRW.periodiPerVista(gruppo));
-        Opzioni_GruppoWallet_ScrollInfo.setVisible(true);
-        Opzioni_GruppoWallet_Pannello.revalidate();
-        Opzioni_GruppoWallet_Pannello.repaint();
-    }
-
-    private void Opzioni_GruppoWallet_NascondiInfoGruppo() {
-        if (Opzioni_GruppoWallet_ScrollInfo.isVisible()) {
-            Opzioni_GruppoWallet_ScrollInfo.setVisible(false);
-            Opzioni_GruppoWallet_Pannello.revalidate();
-            Opzioni_GruppoWallet_Pannello.repaint();
-        }
-    }
-
-    private static void Opzioni_GruppoWallet_RiempiTabellaInfo(javax.swing.JTable t, java.util.List<String[]> righe) {
-        DefaultTableModel m = (DefaultTableModel) t.getModel();
-        m.setRowCount(0);
-        for (String[] r : righe) {
-            m.addRow(r);
-        }
-    }
-
-    private void Opzioni_GruppoWallet_CaricaGruppiWallet(){
-        DefaultTableModel GruppoWallet_ModelloTabella = (DefaultTableModel) this.Opzioni_GruppoWallet_Tabella.getModel();
-        Tabelle.Funzioni_PulisciTabella(GruppoWallet_ModelloTabella);
-        //Stesso motivo a righe alternate delle altre tabelle (vedi Opzioni_Emoney_CaricaTabellaEmoney)
-        Tabelle.ColoraTabellaSemplice(Opzioni_GruppoWallet_Tabella);
-        Map<String, String[]> Mappa_GruppiAlias=DatabaseH2.Pers_GruppoAlias_LeggiTabella();
-        JComboBox<String> comboBox = new JComboBox<>();
-        JCheckBox CheckBox=new JCheckBox();
-        // Wallet 99 sempre primo nella lista
-        String[] w99 = Mappa_GruppiAlias.get("Wallet 99");
-        if (w99 != null) {
-            comboBox.addItem(Principale_GruppiWalletRW.etichettaComboGruppo(w99[0], w99[1]));
-        }
-        //Ordine numerico dei nomi "Wallet <n>": senza, l'ordine stringa di Pers_GruppoAlias_LeggiTabella
-        //infila Wallet 101..114 fra Wallet 10 e Wallet 11.
-        List<String[]> gruppiOrdinati = new ArrayList<>(Mappa_GruppiAlias.values());
-        gruppiOrdinati.sort(Comparator.comparing((String[] g) -> g[0], Principale_GruppiWalletRW.ORDINE_GRUPPO));
-        for (String[] Item : gruppiOrdinati) {
-            if (!Item[0].equalsIgnoreCase("Wallet 99")) {
-                comboBox.addItem(Principale_GruppiWalletRW.etichettaComboGruppo(Item[0], Item[1]));
-            }
-        }
- 
-TableColumn testColumn = Opzioni_GruppoWallet_Tabella.getColumnModel().getColumn(1);
-testColumn.setCellEditor(new DefaultCellEditor(comboBox));
-TableColumn testColumn2 = Opzioni_GruppoWallet_Tabella.getColumnModel().getColumn(3);
-testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
-        
-        Opzioni_GruppoWallet_BolloMisto.clear();
-        //statoBolloPeriodi() interroga GRUPPO_PERIODO_RW: più wallet condividono lo stesso gruppo,
-        //quindi memorizzo l'esito per gruppo per non rifare la stessa query a ogni riga.
-        Map<String, String> statoBolloPerGruppo = new HashMap<>();
-        for (String a: Mappa_Wallet.keySet()){
-            Object rigaTabella[]=new Object[5];
-            rigaTabella[0]=a;
-            String Gruppo=DatabaseH2.Pers_GruppoWallet_Leggi(a,true);
-            String Valori[]=DatabaseH2.Pers_GruppoAlias_Leggi(Gruppo);
-            rigaTabella[1]=Principale_GruppiWalletRW.etichettaComboGruppo(Gruppo, Valori[1]);
-            rigaTabella[2]=Valori[1];
-            rigaTabella[4]=Principale_GruppiWalletRW.descrizioneOrigineGruppo(Gruppo);
-            //Se il gruppo ha periodi di detenzione, il bollo si legge da lì: uniforme -> quel valore,
-            //misto -> cella bloccata (il renderer di colonna 3 usa Opzioni_GruppoWallet_BolloMisto).
-            String statoBollo = statoBolloPerGruppo.computeIfAbsent(Gruppo,
-                    Principale_GruppiWalletRW::statoBolloPeriodi);
-            boolean PagaBollo;
-            if (Principale_GruppiWalletRW.BOLLO_STATO_TUTTI_SI.equals(statoBollo)) {
-                PagaBollo = true;
-            } else if (Principale_GruppiWalletRW.BOLLO_STATO_TUTTI_NO.equals(statoBollo)) {
-                PagaBollo = false;
-            } else {
-                PagaBollo = Valori[2].equals("S");
-                if (Principale_GruppiWalletRW.BOLLO_STATO_MISTI.equals(statoBollo)) {
-                    Opzioni_GruppoWallet_BolloMisto.add(Gruppo);
-                }
-            }
-            rigaTabella[3]=PagaBollo;
-            GruppoWallet_ModelloTabella.addRow(rigaTabella);
-        }
-        //La tabella è stata ricostruita: la selezione (e quindi la sezione "Info su Gruppo Wallet
-        //selezionato") va persa/riallineata.
-        Opzioni_GruppoWallet_AggiornaInfoGruppo();
-    }
 
     /**
      * Registra il wallet del movimento passato in {@code Mappa_Wallet} e aggiunge il suo dettaglio
@@ -9649,19 +6817,13 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     
     /**
      * Ricostruisce da zero, a partire da {@code MappaCryptoWallet}, le mappe {@code Mappa_Wallet} e
-     * {@code Mappa_Wallets_e_Dettagli}, e ripopola la combo box per la cancellazione delle
-     * transazioni per wallet nella scheda Opzioni.
+     * {@code Mappa_Wallets_e_Dettagli}.
      */
     public void Opzioni_RicreaListaWalletDisponibili(){
-        Opzioni_Combobox_CancellaTransazioniCryptoXwallet.removeAllItems();
-        Opzioni_Combobox_CancellaTransazioniCryptoXwallet.addItem("----------");
           Mappa_Wallet.clear();
           Mappa_Wallets_e_Dettagli.clear();
           for (String[] v : MappaCryptoWallet.values()) {
                 Funzione_AggiornaMappaWallets(v);
-          }
-          for (String v : Mappa_Wallet.keySet()) {
-              this.Opzioni_Combobox_CancellaTransazioniCryptoXwallet.addItem(v);
           }
     }
     
@@ -9690,66 +6852,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     }
 
     /**
-     * Handler del pulsante "Raggruppa exchange noti…" (<i>Opzioni → Gruppi Wallet</i>) : su richiesta
-     * esplicita dell'utente assegna i wallet degli exchange riconosciuti ai gruppi preconfigurati
-     * ({@code Wallet 101..}), anche sul pregresso che {@link #AutoAssociaGruppiPreconfiguratiExchange()}
-     * lascia deliberatamente fermo. Non tocca i wallet che l'utente ha già messo in un gruppo suo.
-     */
-    private void Opzioni_GruppoWallet_RaggruppaExchangeNoti() {
-        java.util.Set<String> sorgenti = new java.util.HashSet<>();
-        for (String[] v : MappaCryptoWallet.values()) {
-            if (v != null && v.length > 3 && v[3] != null && !v[3].isBlank()) {
-                sorgenti.add(v[3].trim());
-            }
-        }
-        int candidati = 0;
-        for (String s : sorgenti) {
-            if (!Principale_GruppiWalletRW.exchangeIdDaSorgente(s).isEmpty()) {
-                candidati++;
-            }
-        }
-        if (candidati == 0) {
-            Messaggi.InfoMessage("Nessun exchange noto",
-                    "Non ci sono movimenti di exchange riconosciuti (Binance, Coinbase, Kraken, …) da raggruppare.", this);
-            return;
-        }
-        int scelta = Dialoghi.showConfirmDialog(this,
-                "<html><div style='width: 460px'>Assegno i wallet degli exchange riconosciuti ai rispettivi gruppi "
-                + "preconfigurati (<b>Wallet 101…</b>), utili al quadro RW.<br><br>"
-                + "Vengono spostati solo i wallet ancora \"da classificare\" (Wallet 99) : quelli che hai già "
-                + "messo in un gruppo tuo restano dove sono.<br><br>"
-                + "<b>Questo cambia la suddivisione dei righi del quadro RW</b> : se hai già presentato una "
-                + "dichiarazione per un anno, il ricalcolo di quell'anno non coinciderà più con quanto presentato. "
-                + "Procedere?</div></html>",
-                "Raggruppa i wallet degli exchange noti", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (scelta != JOptionPane.YES_OPTION) {
-            return;
-        }
-        java.util.List<String[]> spostati = Principale_GruppiWalletRW.raggruppaWalletExchangeNoti(sorgenti);
-        if (spostati.isEmpty()) {
-            Messaggi.InfoMessage("Niente da spostare",
-                    "I wallet degli exchange riconosciuti sono già associati a un gruppo : non ho spostato nulla.", this);
-            return;
-        }
-        StringBuilder sb = new StringBuilder("<html>Wallet spostati nei gruppi preconfigurati:<br>");
-        for (String[] m : spostati) {
-            sb.append("&nbsp;&nbsp;<b>").append(m[0]).append("</b> nel gruppo ")
-                    .append(Principale_GruppiWalletRW.etichettaGruppo(m[1])).append("<br>");
-        }
-        sb.append("<br>Ricontrolla il quadro RW.</html>");
-        AccendiLabelRicalcolo();
-        if (!Opzioni_GruppoWallet_CheckBox_PlusManuali.isSelected()) {
-            Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
-        } else {
-            //Calcolo manuale: il cambio di gruppo sposta le pile LIFO ma qui non si ricalcola, e non passando da
-            //Funzioni_AggiornaTutto il pulsante non compariva: i numeri restavano vecchi senza nessun avviso
-            Funzioni_SegnalaPlusvalenzeDaRicalcolare();
-        }
-        Opzioni_GruppoWallet_CaricaGruppiWallet();
-        Messaggi.InfoMessage("Wallet raggruppati", sb.toString(), this);
-    }
-
-    /**
      * Ricalcola e aggiorna l'intera vista principale dopo una modifica ai movimenti: segnala che la
      * tabella RT/Giacenze va ricalcolata, marca i dati come da salvare, ricalcola le plusvalenze
      * (a meno che l'utente non abbia scelto il calcolo manuale) e ricarica la tabella delle
@@ -9762,7 +6864,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
         //Emetto messaggio di ricalcolo sulla tabella RT se già compilata e
-       //Segnalo che la tabella Gestione Token Scam va ricaricata alla prossima apertura del tab
         AccendiLabelRicalcolo();
         //Primo import/inserimento di un exchange noto -> associazione al gruppo wallet preconfigurato
         AutoAssociaGruppiPreconfiguratiExchange();
@@ -9785,6 +6886,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
         this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
         //Un'importazione lanciata dalla Dashboard la lascia selezionata: senza questo mostrerebbe i numeri di prima fino al prossimo cambio scheda
         if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
+        PagineAperte_Rileggi();
         
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         //DepositiPrelievi_Caricatabella();
@@ -10402,9 +7504,6 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     private void Analisi_CryptoComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_Analisi_CryptoComponentShown
         //componentShown del tab interno NON scatta quando si torna sul tab "Analisi Crypto" e quello interno
         //era già quello selezionato : senza questo inoltro il contenuto resterebbe fermo a com'era.
-        if (SchedeAdattabili.Selezionata(AnalisiCrypto) == GestioneTokenScam) {
-            GestioneTokenScamComponentShown(evt);
-        }
         if (SchedeAdattabili.Selezionata(AnalisiCrypto) == GestioneDocumentale) {
             GestioneDocumentaleComponentShown(evt);
         }
@@ -10476,6 +7575,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
      * documenti e chi li usa cambiano da tante parti, e la lettura costa pochi millisecondi.
      */
     private GUI_GestioneDocumentale_Pannello GestioneDocumentale_Pannello = null;
+    private GUI_TokenScam_Pannello TokenScam_Pagina;
     //Scheda "Fallimenti piattaforme" di Analisi Crypto, aggiunta nel costruttore dopo initComponents
     private GUI_FallimentiPiattaforme_Pannello AnalisiCrypto_Fallimenti_Pannello;
     private GUI_Prestiti_Pannello AnalisiCrypto_Prestiti_Pannello;
@@ -10488,7 +7588,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     //Scheda "Riporti" di Dichiarazioni, aggiunta nel costruttore dopo la scheda dei versamenti
     private GUI_Riporti_Pannello Dichiarazioni_Riporti_Pannello;
     //Scheda "Profili" di Opzioni, aggiunta nel costruttore dopo initComponents
-    private GUI_Profili Opzioni_Profili_Pannello;
+    private GUI_Profili_Pannello Opzioni_Profili_Pannello;
 
     private void GestioneDocumentaleComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_GestioneDocumentaleComponentShown
         if (GestioneDocumentale_Pannello != null) {
@@ -10558,29 +7658,7 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
     }//GEN-LAST:event_NormativaComponentShown
 
     /**
-     * Il pannello di backup montato nel sotto-tab di Opzioni, creato alla prima apertura.
-     * <p>Lazy come quello della gestione documentale : il suo costruttore legge la cartella degli
-     * archivi e ne apre i manifest, lavoro che all'avvio sarebbe fatto per niente.
-     */
-    private GUI_Backup_Pannello Backup_Pannello = null;
-
-    private void Opzioni_Backup_PannelloComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_Opzioni_Backup_PannelloComponentShown
-        if (Backup_Pannello == null) {
-            Backup_Pannello = new GUI_Backup_Pannello();
-            //Il ricaricamento dopo un ripristino resta qui : tocca metodi privati di questa classe, e
-            //soprattutto è dove sta tutto l'altro refresh
-            Backup_Pannello.ImpostaAzionePostRipristino(this::Backup_DopoRipristino);
-            Opzioni_Backup_Pannello.setLayout(new java.awt.BorderLayout());
-            Opzioni_Backup_Pannello.add(Backup_Pannello, java.awt.BorderLayout.CENTER);
-            Opzioni_Backup_Pannello.revalidate();
-            Opzioni_Backup_Pannello.repaint();
-        } else {
-            Backup_Pannello.Ricarica();
-        }
-    }//GEN-LAST:event_Opzioni_Backup_PannelloComponentShown
-
-    /**
-     * Rimette l'applicazione in linea con i dati appena ripristinati, e verifica che i calcoli tornino.
+     * Rimette l'applicazione in linea con i dati appena ripristinati e rifà i calcoli. Va chiamata anche dopo un ripristino fermato a metà: i dati cambiati sono già sul disco.
      *
      * <p>Le <b>invalidazioni</b> delle cache in memoria (stato incrementale del motore, cache delle
      * opzioni, mappa wallet→gruppo, mappa EMoney) non sono qui: le fa {@code Backup_Restore} appena
@@ -10588,24 +7666,22 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
      * risultati sbagliati senza alcun errore visibile. Qui resta il <b>ricaricamento</b>, che tocca
      * metodi privati di questa classe.
      *
-     * <p>Si ricalcola una volta sola, alla fine, e si confronta l'impronta delle plusvalenze con quella
-     * registrata nel backup : è l'unico controllo che distingue "ripristinato" da "ristampa identica".
-     * Il confronto viene saltato quando il ripristino è parziale — vedi
-     * {@code Principale_Backup.VerificaDopoRipristino}.
+     * <p>Si ricalcola una volta sola, alla fine: la pagina confronta poi l'impronta delle plusvalenze con quella
+     * registrata nel backup, è l'unico controllo che distingue "ripristinato" da "ristampa identica".
+     *
+     * @return {@code false} se il ricaricamento non è riuscito: i dati sono sul disco ma il programma ha in memoria quelli di prima
      */
-    private void Backup_DopoRipristino(Backup_Restore.EsitoRipristino esito) {
-        if (esito == null || !esito.Riuscito) {
-            Messaggi.WarningMessage("Ripristino non riuscito",
-                    "Il ripristino non è stato completato.",
-                    esito == null ? "" : String.join("<br>", esito.Avvisi), this);
-            return;
-        }
+    private boolean Backup_DopoRipristino(Backup_Restore.EsitoRipristino esito) {
         setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
         try {
             CDC_LeggiFileDatiDB();
-            CDC_FiatWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCFiatWallet());
-            CDC_CardWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCCardWallet());
+            CDC_Fiat.Rileggi();
+            CDC_Carta.Rileggi();
             if (esito.MovimentiRipristinati) {
+                //Le modifiche non salvate non ci sono più: come in Annulla, le loro code si scartano PRIMA di ricaricare, o finirebbero nel database (B48)
+                Movimenti_ScartaCode();
+                //Un backup di una versione vecchia passa dalle stesse sistemazioni di un aggiornamento, che altrimenti non arriverebbero mai: qui la versione del programma non è cambiata
+                if (!VarStatiche.Versione.equals(esito.Versione)) VersioneCambiata = true;
                 TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaFile();
             }
             AggiornaSpunte();
@@ -10620,30 +7696,61 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
             //Il ricalcolo è appena stato fatto : la successiva riacquisizione del focus non deve rifarlo
             TabellaCryptodaAggiornare = false;
             CDC_AggiornaGui();
+            //Funzioni_AggiornaTutto accende sempre il Salva: se movimenti e costi sono quelli del file non c'è niente da salvare
+            if (esito.MovimentiRipristinati && MovimentiDaSalvare.Confronta(MappaCryptoWallet.values()).Nessuna() 
+                    && Backup_Restore.ImprontaPlusvalenze().equals(Backup_Restore.ImprontaPlusvalenze(CopieMovimenti.Leggi(new File(VarStatiche.getFile_CryptoWallet()))))) {
+                TransazioniCrypto_DaSalvare = false;
+                TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+            }
+            return true;
         } catch (Exception e) {
             LoggerGC.ScriviErrore(e);
-            Messaggi.WarningMessage("Ripristino",
-                    "I dati sono stati ripristinati ma il ricaricamento è fallito.",
-                    "Chiudi e riapri Giacenze Crypto per lavorare sui dati ripristinati.<br><br>"
-                    + "Dettaglio : " + e.getMessage(), this);
-            return;
+            return false;
         } finally {
             setCursor(java.awt.Cursor.getDefaultCursor());
         }
-        Principale_Backup.VerificaDopoRipristino(esito, this);
+    }
+
+    /**
+     * Le code che il Salva riverserebbe nel database: documenti da eliminare, storico delle modifiche e letture dei wallet. Si scartano quando i movimenti in memoria vengono sostituiti da altri
+     * (<i>Annulla</i>, un ripristino, una copia dei movimenti), e sempre <b>prima</b> di ricaricarli: vedi il pulsante Annulla.
+     */
+    private static void Movimenti_ScartaCode() {
+        DocumentiFonte.ScartaBuffer();
+        MovimentiStorico.ScartaBuffer();
+        ScarichiWallet.ScartaBuffer();
+        FallimentiPiattaforme.ScartaBuffer();
+    }
+
+    /**
+     * Mette in memoria i movimenti di una copia fatta dal programma ({@link CopieMovimenti}). Restano da salvare: con Annulla tornano quelli del file.
+     *
+     * @return {@code false} se la copia non si è potuta leggere: in memoria tornano i movimenti del file
+     */
+    private boolean Movimenti_TornaA(CopieMovimenti.Copia copia) {
+        boolean versioneCambiata = VersioneCambiata;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            Movimenti_ScartaCode();
+            TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaFile(copia.file());
+            Funzioni_AggiornaTutto();
+            TabellaCryptodaAggiornare = false;
+            return true;
+        } catch (IOException | RuntimeException e) {
+            LoggerGC.ScriviErrore(e);
+            VersioneCambiata = versioneCambiata;
+            TransazioniCrypto_Bottone_AnnullaActionPerformed(null);
+            Messaggi.WarningMessage("Copie dei movimenti", "La copia non si legge", "I movimenti sono quelli salvati, com'erano.<br>Il dettaglio è nel log.", this);
+            return false;
+        } finally {
+            setCursor(Cursor.getDefaultCursor());
+        }
     }
 
     private void GiacenzeaDataComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_GiacenzeaDataComponentShown
         // TODO add your handling code here:
       //  Funzione_AggiornaComboBox();
     }//GEN-LAST:event_GiacenzeaDataComponentShown
-
-    private void GestioneTokenScamComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_GestioneTokenScamComponentShown
-        //Ricarico la tabella principale solo se ci sono state modifiche ai movimenti dall'ultimo caricamento
-        if (GestioneTokenScamDaAggiornare) {
-            GestioneTokenScam_CaricaTabellaPrincipale();
-        }
-    }//GEN-LAST:event_GestioneTokenScamComponentShown
 
     private void GiacenzeaData_Bottone_ModificaValoreMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_GiacenzeaData_Bottone_ModificaValoreMouseClicked
         // TODO add your handling code here:
@@ -10726,14 +7833,14 @@ testColumn2.setCellEditor(new DefaultCellEditor(CheckBox));
                 }
                 else IPr = new Prezzi.InfoPrezzo(null, "", 0, new BigDecimal(Prezzo), null, mon);
                 long df=DataRiferimento;
-                Component c = this;
-                Download progress = new Download();
-                progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
-                progress.setLocationRelativeTo(this);
                 String Ritorno[]=new String[2];
-                GUI_ModificaPrezzo.MostraDopoAttesa(progress, () -> new GUI_ModificaPrezzo(MU, null, IPr, df, MU.Rete, Ritorno), c,
-                        "la scelta del prezzo", this);
-                
+                Prezzi.InfoPrezzo Adesso=IPr;
+                Principale_PrezzoVista.Scelta Scelto = GUI_ModificaPrezzo.Chiedi(GUI_ModificaPrezzo.Attesa(this),
+                        () -> Principale_PrezzoVista.DiMonete(Principale_PrezzoVista.Uso.MONETA, MU, null, Adesso, df, MU.Rete, Principale_PrezzoVista.DoveVale(mon)).Leggi(), this, "la ricerca dei prezzi");
+                if (Scelto != null) {
+                    Ritorno[0]=Scelto.valore();
+                    Ritorno[1]=Scelto.riferimento();
+                }
                 
                 String m=Ritorno[0];
                 Prezzi.InfoPrezzo InfoRitorno=new Prezzi.InfoPrezzo();
@@ -11258,150 +8365,6 @@ GiacenzeaData_CompilaTabellaToken(true);
        
     }//GEN-LAST:event_GiacenzeaData_Bottone_ScamActionPerformed
 
-    private void GestioneTokenScam_TabellaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_GestioneTokenScam_TabellaMouseReleased
-        GestioneTokenScam_CaricaTabellaMovimenti();
-    }//GEN-LAST:event_GestioneTokenScam_TabellaMouseReleased
-
-    private void GestioneTokenScam_TabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_GestioneTokenScam_TabellaKeyReleased
-        GestioneTokenScam_CaricaTabellaMovimenti();
-    }//GEN-LAST:event_GestioneTokenScam_TabellaKeyReleased
-
-    private void GestioneTokenScam_Bottone_RimuoviScamActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_GestioneTokenScam_Bottone_RimuoviScamActionPerformed
-        int[] righeSelezionate = GestioneTokenScam_Tabella.getSelectedRows();
-        if (righeSelezionate.length == 0) return;
-
-        //Copio Nome/Address/Rete di tutti i token selezionati prima di modificare la tabella,
-        //altrimenti gli indici di riga cambierebbero durante il ciclo
-        List<String[]> tokenSelezionati = new ArrayList<>();
-        for (int rigaVista : righeSelezionate) {
-            int riga = GestioneTokenScam_Tabella.getRowSorter().convertRowIndexToModel(rigaVista);
-            String NomeToken = GestioneTokenScam_Tabella.getModel().getValueAt(riga, 0).toString();
-            String Address = GestioneTokenScam_Tabella.getModel().getValueAt(riga, 1).toString();
-            String Rete = GestioneTokenScam_Tabella.getModel().getValueAt(riga, 2).toString();
-            tokenSelezionati.add(new String[]{NomeToken, Address, Rete});
-        }
-
-        if (tokenSelezionati.size() == 1) {
-            //Selezione singola: mantengo il flusso interattivo esistente, condiviso con
-            //GiacenzeaData_Bottone_ScamActionPerformed e DepositiPrelievi_Bottone_ScamActionPerformed
-            String[] token = tokenSelezionati.get(0);
-            GiacenzeaData_Funzione_IdentificaComeScam(token[0], token[1], token[2], "Tutti");
-        } else {
-            AppDialog.DialogResult result = AppDialog.builder(this)
-                    .windowTitle("Rimozione stato SCAM")
-                    .bodyTitle("Rimuovere lo stato SCAM dai token selezionati?")
-                    .showTitleInBody(true)
-                    .theme()
-                    .type(AppDialog.DialogType.WARNING)
-                    .message("Hai selezionato " + tokenSelezionati.size() + " token.")
-                    .details("Lo stato SCAM verrà rimosso da tutti i token selezionati, senza ulteriori richieste di conferma.")
-                    .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                            .role(AppDialog.ActionRole.SECONDARY)
-                            .build())
-                    .action(AppDialog.DialogAction.builder("continue", "Continua")
-                            .role(AppDialog.ActionRole.DANGER)
-                            .build())
-                    .showDialog();
-            if (result == null || !result.isAction("continue")) {
-                return;
-            }
-
-            //Modifica massiva senza conferma per singolo token e senza ricalcolo delle tabelle ad ogni
-            //iterazione: GiacenzeaData_Funzione_IdentificaComeScam chiamata token per token innescherebbe,
-            //alla riacquisizione del focus della finestra principale dopo la chiusura di ogni dialog,
-            //il ricalcolo di Funzioni_AggiornaTutto() (tramite TabellaCryptodaAggiornare), con forti
-            //rallentamenti in caso di selezioni numerose. La finestra di attesa Download resta invece aperta
-            //e modale per l'intera durata dell'operazione, che viene eseguita in un thread separato.
-            Download progress = new Download();
-            progress.setLocationRelativeTo(this);
-            progress.NascondiInterrompi();
-
-            progress.EseguiBloccante(() -> {
-                progress.Titolo("Rimozione stato SCAM");
-                progress.SetLabel("Rimozione dello stato SCAM in corso....");
-                progress.SetMassimo(tokenSelezionati.size());
-                int i = 0;
-                for (String[] token : tokenSelezionati) {
-                    i++;
-                    progress.SetAvanzamento(i);
-                    GiacenzeaData_Funzione_RimuoviScamSenzaConferma(token[0], token[1], token[2], "Tutti");
-                }
-            }, "la rimozione dello stato SCAM", this);// Blocca finché il lavoro non finisce, anche in errore
-        }
-
-        //Ricalcolo le tabelle una sola volta, per tutta la selezione, e azzero il flag in modo che
-        //la successiva riacquisizione del focus non lo rifaccia inutilmente una seconda volta
-        Funzioni_AggiornaTutto();
-        TabellaCryptodaAggiornare = false;
-        GestioneTokenScam_CaricaTabellaPrincipale();
-        Tabelle.Funzioni_PulisciTabella((DefaultTableModel) GestioneTokenScam_TabellaMovimenti.getModel());
-        GestioneTokenScam_Bottone_RimuoviScam.setEnabled(false);
-        GestioneTokenScam_Bottone_EliminaMovimenti.setEnabled(false);
-    }//GEN-LAST:event_GestioneTokenScam_Bottone_RimuoviScamActionPerformed
-
-    private void GestioneTokenScam_Bottone_EliminaMovimentiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_GestioneTokenScam_Bottone_EliminaMovimentiActionPerformed
-        int[] righeSelezionate = GestioneTokenScam_Tabella.getSelectedRows();
-        if (righeSelezionate.length == 0) return;
-
-        List<String> nomiToken = new ArrayList<>();
-        for (int rigaVista : righeSelezionate) {
-            int riga = GestioneTokenScam_Tabella.getRowSorter().convertRowIndexToModel(rigaVista);
-            nomiToken.add(GestioneTokenScam_Tabella.getModel().getValueAt(riga, 0).toString());
-        }
-
-        //Raccolgo gli ID di tutti i movimenti attualmente mostrati nella tabella di dettaglio (colonna 8, nascosta)
-        //che ora contiene i movimenti di tutti i token selezionati in GestioneTokenScam_Tabella
-        Set<String> idDaEliminare = new LinkedHashSet<>();
-        int righeDettaglio = GestioneTokenScam_TabellaMovimenti.getModel().getRowCount();
-        for (int i = 0; i < righeDettaglio; i++) {
-            idDaEliminare.add(GestioneTokenScam_TabellaMovimenti.getModel().getValueAt(i, 8).toString());
-        }
-        if (idDaEliminare.isEmpty()) return;
-
-        boolean piuToken = nomiToken.size() > 1;
-        String elencoToken = String.join("<br> ", nomiToken);
-        //Commissioni collegate che resterebbero senza movimento (il gas pagato per spostare il token)
-        Set<String> commissioniOrfane = CommissioniCollegate.CommissioniOrfane(idDaEliminare);
-
-        AppDialog.Builder dialogo = AppDialog.builder(this)
-                .windowTitle("Eliminazione movimenti token SCAM")
-                .bodyTitle(piuToken ? "Eliminare tutti i movimenti dei token selezionati?" : "Eliminare tutti i movimenti del token?")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.WARNING)
-                .message("Stai per eliminare tutti i " + idDaEliminare.size() + " movimenti " + (piuToken ? "dei " + nomiToken.size() + " token: <br>" : "del token ") + elencoToken + ".")
-                .details("L'operazione rimuoverà definitivamente questi movimenti dall'archivio.<br>Premi <b>Salva</b> per rendere permanente la cancellazione."
-                        + (commissioniOrfane.isEmpty() ? "" : "<br><br>" + (commissioniOrfane.size() == 1
-                                ? "C'è una commissione collegata che resterebbe senza movimento."
-                                : "Ci sono " + commissioniOrfane.size() + " commissioni collegate che resterebbero senza movimento.")
-                                + " Si possono eliminare insieme ai movimenti oppure lasciare."))
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("delete", commissioniOrfane.isEmpty() ? "Elimina Movimenti" : "Elimina, ma lascia le commissioni")
-                        .role(AppDialog.ActionRole.DANGER)
-                        .build());
-        if (!commissioniOrfane.isEmpty()) {
-            dialogo.action(AppDialog.DialogAction.builder("delete-commissioni", "Elimina anche le commissioni")
-                    .role(AppDialog.ActionRole.DANGER)
-                    .build());
-        }
-        AppDialog.DialogResult result = dialogo.showDialog();
-
-        if (result != null && result.isAction("delete-commissioni")) {
-            idDaEliminare.addAll(commissioniOrfane);
-        }
-        if (result != null && (result.isAction("delete") || result.isAction("delete-commissioni"))) {
-            //Per righe e non per ID, come la cancellazione dalla tabella movimenti (vedi Funzioni.RimuoviMovimenti)
-            Funzioni.RimuoviMovimenti(idDaEliminare);
-            Funzioni_AggiornaTutto();
-            GestioneTokenScam_CaricaTabellaPrincipale();
-            Tabelle.Funzioni_PulisciTabella((DefaultTableModel) GestioneTokenScam_TabellaMovimenti.getModel());
-            GestioneTokenScam_Bottone_RimuoviScam.setEnabled(false);
-            GestioneTokenScam_Bottone_EliminaMovimenti.setEnabled(false);
-        }
-    }//GEN-LAST:event_GestioneTokenScam_Bottone_EliminaMovimentiActionPerformed
-
     private void GiacenzeaData_Bottone_CambiaNomeTokenActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_GiacenzeaData_Bottone_CambiaNomeTokenActionPerformed
         // TODO add your handling code here:
             
@@ -11519,7 +8482,7 @@ GiacenzeaData_CompilaTabellaToken(true);
                 this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             }
 
-            String promemoria = "Premi Salva nella sezione 'Transazioni Crypto' per rendere permanente la cancellazione.";
+            String promemoria = "Premi Salva nella sezione 'Transazioni' per rendere permanente la cancellazione.";
             if (multipli) {
                 String dettaglio = "Movimenti eliminati: " + eliminati;
                 if (eliminati != daEliminare.size()) {
@@ -11741,13 +8704,15 @@ GiacenzeaData_CompilaTabellaToken(true);
             //Da un'altra finestra si centra su quella. Il dettaglio non riapre se stesso (il profilo non mostra la voce)
             if (evt.getClickCount()==2 && SwingUtilities.isLeftMouseButton(evt) && IDTransazione!=null){
                 if (profilo.Mostra("Dettagli Movimento"))
-                    Funzione_ApriDettaglioMovimento(IDTransazione, finestra, profilo.DettaglioInSolaLettura());
+                    Funzione_ApriDettaglioMovimento(Principale_DettaglioVista.Elenco.DallaTabella(tabella, IDDaRiga, IDTransazione), finestra, profilo.DettaglioInSolaLettura());
                 return;
             }
 
             if (evt.getButton()==java.awt.event.MouseEvent.BUTTON3) {
                 PopUp_DopoModifica = dopoModifica;
                 PopUp_Profilo = profilo;
+                PopUp_ElencoTabella = tabella;
+                PopUp_ElencoID = IDDaRiga;
                 Funzioni.PopUp_ApplicaProfilo(PopupMenu, profilo);
             }
             Funzioni.PopUpMenu(finestra, evt, PopupMenu,IDTransazione);
@@ -11760,23 +8725,27 @@ GiacenzeaData_CompilaTabellaToken(true);
      * Apre {@link GUI_DettaglioTransazione} sul movimento indicato. Condivisa fra la voce di menu
      * "Dettagli Movimento" e il doppio click sulle tabelle che elencano movimenti, così le due strade
      * non possono divergere.
-     * @param ID ID del movimento di cui mostrare il dettaglio
+     * @param elenco i movimenti da scorrere con Precedente e Successivo, fermo su quello da mostrare
      * @param c componente da cui posizionare relativamente il dialogo
      * @param solaLettura vero se il menu veniva da una finestra di sola consultazione (la classificazione, un LiFo aperto
      *        da un dialogo modale): il dettaglio non deve diventare la via per modificare ciò che quella finestra non lascia
      *        modificare. Per prudenza lo è anche con un qualunque dialogo modale aperto sotto, che resterebbe vecchio
      */
-    private void Funzione_ApriDettaglioMovimento(String ID, Component c, boolean solaLettura) {
-        GUI_DettaglioTransazione t = new GUI_DettaglioTransazione();
-        if (solaLettura || Funzioni.DialogoModaleAperto()) t.ImpostaSolaLettura();
-        t.AzzeraMap();
-        t.TransazioniCrypto_CompilaTextPaneDatiMovimento(ID);
-        t.setLocationRelativeTo(c);
-        t.setVisible(true);
+    private void Funzione_ApriDettaglioMovimento(Principale_DettaglioVista.Elenco elenco, Component c, boolean solaLettura) {
+        GUI_DettaglioTransazione.Apri(elenco, FinestraDi(c), solaLettura || Funzioni.DialogoModaleAperto());
     }
+
+    /** Il dettaglio di un movimento che non viene da una tabella: si scorre tutto l'archivio. */
+    private void Funzione_ApriDettaglioMovimento(String ID, Component c, boolean solaLettura) {
+        Funzione_ApriDettaglioMovimento(Principale_DettaglioVista.Elenco.Archivio(ID), c, solaLettura);
+    }
+
+    /** L'elenco da cui si è aperto il menu dei movimenti, per scorrerlo dal dettaglio: la tabella e come si legge l'ID di una sua riga. */
+    private JTable PopUp_ElencoTabella;
+    private java.util.function.IntFunction<String> PopUp_ElencoID;
     
     
-    private void CDC_DataChooser_InizialeKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CDC_DataChooser_InizialeKeyPressed
+        private void CDC_DataChooser_InizialeKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CDC_DataChooser_InizialeKeyPressed
         // TODO add your handling code here:
     }//GEN-LAST:event_CDC_DataChooser_InizialeKeyPressed
 
@@ -11789,9 +8758,7 @@ GiacenzeaData_CompilaTabellaToken(true);
     private void OpzioniComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_OpzioniComponentShown
         // TODO add your handling code here:
         Opzioni_RicreaListaWalletDisponibili();
-        Opzioni_GruppoWallet_CaricaGruppiWallet();
         Opzioni_Emoney_CaricaTabellaEmoney();
-        Opzioni_ProviderDefi_CaricaTabella();
     }//GEN-LAST:event_OpzioniComponentShown
 
     private void Opzioni_Emoney_TabellaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_Emoney_TabellaMouseClicked
@@ -11913,47 +8880,6 @@ GiacenzeaData_CompilaTabellaToken(true);
     
     
     
-    private void Opzioni_GruppoWallet_TabellaFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_TabellaFocusGained
-        // TODO add your handling code here:
-        //System.out.println("Componente cambiato");
-        if (Opzioni_GruppoWallet_Tabella.getSelectedRow() >= 0) {
-            int rigaselezionata = Opzioni_GruppoWallet_Tabella.getRowSorter().convertRowIndexToModel(Opzioni_GruppoWallet_Tabella.getSelectedRow());
-            String Gruppo=Opzioni_GruppoWallet_Tabella.getModel().getValueAt(rigaselezionata, 1).toString();
-            Gruppo=Gruppo.split("\\(")[0].trim();        
-            String Wallet=Opzioni_GruppoWallet_Tabella.getModel().getValueAt(rigaselezionata, 0).toString();
-            //Se viene modificato un gruppo wallet
-            //1 - Scrivo il nuovo gruppo nel dabase
-            //2 - Ricalcolo i dati dell'RW se presenti
-            //3 - Aggiorno le plusvalenze
-            //4 - Ricarico la tabella crypto
-            if (!DatabaseH2.Pers_GruppoWallet_Leggi(Wallet,true).equals(Gruppo)){
-                //System.out.println(Wallet);
-                String Valori[]=DatabaseH2.Pers_GruppoAlias_Leggi(Gruppo);
-                boolean PagaBollo=false;
-                if (Valori[2].equals("S"))PagaBollo=true;
-                Opzioni_GruppoWallet_Tabella.getModel().setValueAt(Valori[1], rigaselezionata, 2);
-                Opzioni_GruppoWallet_Tabella.getModel().setValueAt(PagaBollo, rigaselezionata, 3);
-                //Anche la colonna "Origine" (col 4) del nuovo gruppo va riallineata sulla riga.
-                Opzioni_GruppoWallet_Tabella.getModel().setValueAt(
-                        Principale_GruppiWalletRW.descrizioneOrigineGruppo(Gruppo), rigaselezionata, 4);
-                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                //1 - Scrivo il nuovo gruppo nel dabase
-                DatabaseH2.Pers_GruppoWallet_Scrivi(Wallet, Gruppo);
-                //2 - Ricalcolo i dati dell'RW e RT se presenti
-                AccendiLabelRicalcolo();
-                //3 - Aggiorno le plusvalenze
-                Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
-                //4 - Ricarico la tabella crypt
-                TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-                //5 - La riga selezionata ora appartiene a un altro gruppo : le tre tabelle della sezione
-                //    "Info su Gruppo Wallet selezionato" (wallet del gruppo, dati fiscali, periodi di
-                //    detenzione) vanno riallineate. Il ListSelectionListener non basta : la selezione
-                //    non è cambiata, è cambiato solo il valore della cella "Gruppo Wallet".
-                Opzioni_GruppoWallet_AggiornaInfoGruppo();
-                this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-            }
-        }
-    }//GEN-LAST:event_Opzioni_GruppoWallet_TabellaFocusGained
 
   /*  private void RW_RicalcolaRWseEsiste() {
         //Questa funzione serve per ricalcolare l'RW qualora vi siano state delle modifiche
@@ -11965,241 +8891,6 @@ GiacenzeaData_CompilaTabellaToken(true);
         }
     }*/
     
-    private void Opzioni_Bottone_CancellaTransazioniCryptoXwalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_CancellaTransazioniCryptoXwalletActionPerformed
-        // TODO add your handling code here:
-        if (Opzioni_Combobox_CancellaTransazioniCryptoXwallet.getSelectedIndex() != 0) {
-            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
-            String dataIniziale = f.format(Opzioni_Pulizie_DataChooser_Iniziale.getDate());
-            String dataFinale = f.format(Opzioni_Pulizie_DataChooser_Finale.getDate());
-
-            long timeStampIniziale = FunzioniDate.ConvertiDatainLong(dataIniziale);
-            long timeStampFinale = FunzioniDate.ConvertiDatainLong(dataFinale) + 86400000;
-
-            String wallet = Opzioni_Combobox_CancellaTransazioniCryptoXwallet.getSelectedItem().toString();
-
-            AppDialog.DialogResult result = AppDialog.builder(this)
-                    .windowTitle("Cancellazione transazioni crypto")
-                    .bodyTitle("Eliminare i movimenti selezionati?")
-                    .showTitleInBody(true)
-                    .theme()
-                    .type(AppDialog.DialogType.WARNING)
-                    .message("Stai per cancellare tutte le transazioni crypto del wallet " + wallet + ".")
-                    .details("""
-                    Intervallo incluso: dal %s al %s.
-
-                    L'operazione agirà su tutti i movimenti compresi nel periodo selezionato.
-                    """.formatted(dataIniziale, dataFinale))
-                    .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                            .role(AppDialog.ActionRole.SECONDARY)
-                            .build())
-                    .action(AppDialog.DialogAction.builder("delete", "Elimina")
-                            .role(AppDialog.ActionRole.DANGER)
-                            .build())
-                    .showDialog();
-
-            if (result.isAction("delete")) {
-                Funzioni_Tabelle_FiltraTabella(TransazioniCryptoTabella, "", 999);
-
-                int movimentiCancellati = Funzioni.CancellaMovimentazioniXWallet(wallet, timeStampIniziale, timeStampFinale);
-
-                if (movimentiCancellati > 0) {
-                    Opzioni_RicreaListaWalletDisponibili();
-                    Funzioni_AggiornaTutto();
-                }
-
-                Funzioni_Tabelle_FiltraTabella(TransazioniCryptoTabella, TransazioniCryptoFiltro_Text.getText(), 999);
-Messaggi.SuccessMessage("Cancellazione completata", 
-                        "Numero movimenti cancellati: " + movimentiCancellati + ".<br>"
-                                + "Ricordarsi di salvare per non perdere le modifiche effettuate.",this);
-            }
-        }
-    }//GEN-LAST:event_Opzioni_Bottone_CancellaTransazioniCryptoXwalletActionPerformed
-
-    private void Opzioni_Bottone_CancellaTransazioniCryptoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_CancellaTransazioniCryptoActionPerformed
-        // TODO add your handling code here:
-        // TODO add your handling code here:
-       SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
-String dataIniziale = f.format(Opzioni_Pulizie_DataChooser_Iniziale.getDate());
-String dataFinale = f.format(Opzioni_Pulizie_DataChooser_Finale.getDate());
-
-long timeStampIniziale = FunzioniDate.ConvertiDatainLong(dataIniziale);
-long timeStampFinale = FunzioniDate.ConvertiDatainLong(dataFinale) + 86400000;
-
-AppDialog.DialogResult result = AppDialog.builder(this)
-        .windowTitle("Cancellazione transazioni crypto")
-        .bodyTitle("Eliminare tutte le transazioni?")
-        .showTitleInBody(true)
-        .theme()
-        .type(AppDialog.DialogType.WARNING)
-        .message("Stai per cancellare tutte le transazioni crypto comprese nel periodo selezionato.")
-        .details("""
-                Intervallo incluso: dal %s al %s.
-
-                L'operazione interesserà tutti i wallet e tutti i movimenti presenti nell'intervallo.
-                """.formatted(dataIniziale, dataFinale))
-        .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                .role(AppDialog.ActionRole.SECONDARY)
-                .build())
-        .action(AppDialog.DialogAction.builder("delete-all", "Elimina tutto")
-                .role(AppDialog.ActionRole.DANGER)
-                .build())
-        .showDialog();
-
-if (result.isAction("delete-all")) {
-    int movimentiCancellati = Funzioni.CancellaMovimentazioniXWallet(null, timeStampIniziale, timeStampFinale);
-
-    if (movimentiCancellati > 0) {
-        Opzioni_RicreaListaWalletDisponibili();
-        Funzioni_AggiornaTutto();
-    }
-
-    Messaggi.SuccessMessage("Cancellazione completata", "Numero movimenti cancellati: " + movimentiCancellati + 
-            ".<br>Ricordarsi di salvare per non perdere le modifiche effettuate.", this);
-}
-    }//GEN-LAST:event_Opzioni_Bottone_CancellaTransazioniCryptoActionPerformed
-
-    private void Opzioni_Bottone_PuliziaPrezziKOActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_PuliziaPrezziKOActionPerformed
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
-        String dataIniziale = f.format(Opzioni_Pulizie_DataChooser_Iniziale.getDate());
-        String dataFinale = f.format(Opzioni_Pulizie_DataChooser_Finale.getDate());
-
-        long timeStampIniziale = FunzioniDate.ConvertiDatainLong(dataIniziale);
-        long timeStampFinale = FunzioniDate.ConvertiDatainLong(dataFinale) + 86400000;
-
-        AppDialog.DialogResult result = AppDialog.builder(this)
-                .windowTitle("Pulizia cache prezzi irrecuperabili")
-                .bodyTitle("Eliminare i record PrezziKO?")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.WARNING)
-                .message("Stai per cancellare i record della cache dei prezzi irrecuperabili nel periodo selezionato.")
-                .details("""
-                        Intervallo incluso: dal %s al %s.
-
-                        I prezzi cancellati verranno ricalcolati al prossimo caricamento.
-                        """.formatted(dataIniziale, dataFinale))
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("delete-range", "Elimina")
-                        .role(AppDialog.ActionRole.DANGER)
-                        .build())
-                .showDialog();
-
-        if (result != null && result.isAction("delete-range")) {
-            int rimossi = Prezzi.PrezziKO_CancellaPeriodo(timeStampIniziale, timeStampFinale);
-            Messaggi.SuccessMessage("Record eliminati", "Sono stati eliminati " + rimossi + " record dalla cache PrezziKO.", this);
-        }
-    }//GEN-LAST:event_Opzioni_Bottone_PuliziaPrezziKOActionPerformed
-
-    private void Opzioni_Bottone_CommissioniCollegateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_CommissioniCollegateActionPerformed
-        //Solo informativo: niente ricalcolo, basta rendere salvabile la modifica
-        if (Principale_CommissioniCollegate.AbbinaArchivioConConferma(this)) {
-            TransazioniCrypto_DaSalvare = true;
-            TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
-        }
-    }//GEN-LAST:event_Opzioni_Bottone_CommissioniCollegateActionPerformed
-
-    private void Opzioni_Bottone_RicompenseEarnActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_RicompenseEarnActionPerformed
-        //Un solo ricalcolo dopo la pulizia, che lascia il Salva all'utente come ogni cancellazione
-        if (Principale_Opzioni_Pulizie.RicompenseEarnDoppie_Gestisci(this, false)) {
-            Funzioni_AggiornaTutto();
-            TabellaCryptodaAggiornare = false;
-        }
-    }//GEN-LAST:event_Opzioni_Bottone_RicompenseEarnActionPerformed
-
-    private void Opzioni_Bottone_CompattazioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_CompattazioneActionPerformed
-        if (Principale_Opzioni_Pulizie.CompattaDatabase(this))
-            Opzioni_Label_StatoCompattazione.setText(Principale_Opzioni_Pulizie.DescrizioneStatoCompattazione());
-    }//GEN-LAST:event_Opzioni_Bottone_CompattazioneActionPerformed
-
-    private void Opzioni_Compattazione_PannelloComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_Opzioni_Compattazione_PannelloComponentShown
-        //Lo stato si legge qui e non nel costruttore: al momento del costruttore il database dei prezzi
-        //non e' ancora stato riempito, e la dimensione cambia durante tutta la sessione
-        Opzioni_Label_StatoCompattazione.setText(Principale_Opzioni_Pulizie.DescrizioneStatoCompattazione());
-    }//GEN-LAST:event_Opzioni_Compattazione_PannelloComponentShown
-
-    private void CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWalletActionPerformed
-        // TODO add your handling code here:
-
-        String messaggio = "Vuoi rimuovere le personalizzazioni dei movimenti del Fiat Wallet?";
-
-        AppDialog.DialogResult result = AppDialog.builder(this)
-                .windowTitle("Cancellazione personalizzazioni Fiat Wallet")
-                .showTitleInBody(false)
-                .theme()
-                .type(AppDialog.DialogType.WARNING)
-                .message(messaggio)
-                .details("Verranno mantenuti solo i tipi di movimento non personalizzati.")
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("reset-customizations", "Rimuovi personalizzazioni")
-                        .role(AppDialog.ActionRole.DANGER)
-                        .build())
-                .showDialog();
-
-        if (result != null && result.isAction("reset-customizations")) {
-            try {
-                FileWriter w = new FileWriter(VarStatiche.getFile_CDCFiatWallet_FileTipiMovimentiPers());
-                BufferedWriter b = new BufferedWriter(w);
-
-                for (String value : VarCondivise.CDC_FiatWallet_MappaTipiMovimenti.values()) {
-                    if (!value.toUpperCase().contains(";Personalizzato;".toUpperCase())) {
-                        b.write(value + "\n");
-                    }
-                }
-
-                b.close();
-                w.close();
-
-            } catch (IOException ex) {
-                LoggerGC.ScriviErrore(ex);
-            }
-
-            CDC_FiatWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCFiatWallet());
-            CDC_FiatWallet_AggiornaDatisuGUI();
-
-            Messaggi.SuccessMessage("Personalizzazioni rimosse", "Le personalizzazioni dei movimenti del Fiat Wallet sono state rimosse.", this);
-
-        }
-            
-            
-            
-    }//GEN-LAST:event_CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWalletActionPerformed
-
-    private void CDC_Opzioni_Bottone_CancellaFiatWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_Opzioni_Bottone_CancellaFiatWalletActionPerformed
-        // TODO add your handling code here:
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
-        String dataIniziale = f.format(Opzioni_Pulizie_DataChooser_Iniziale.getDate());
-        String dataFinale = f.format(Opzioni_Pulizie_DataChooser_Finale.getDate());
-        
-        if (Principale_Opzioni_Pulizie.confermaECancellaWalletFIATeCARDPerIntervallo(dataIniziale, dataFinale, "FIAT Wallet",VarStatiche.getFile_CDCFiatWallet(), this))
-        {
-            CDC_FiatWallet_Mappa.clear();
-            CDC_FiatWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCFiatWallet());
-            CDC_FiatWallet_AggiornaDatisuGUI();
-
-            Messaggi.SuccessMessage("Dati eliminati", "I dati del Fiat Wallet nel periodo selezionato sono stati eliminati correttamente.", this);
-        }
-    }//GEN-LAST:event_CDC_Opzioni_Bottone_CancellaFiatWalletActionPerformed
-
-    private void CDC_Opzioni_Bottone_CancellaCardWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CDC_Opzioni_Bottone_CancellaCardWalletActionPerformed
-        // TODO add your handling code here:      
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
-        String dataIniziale = f.format(Opzioni_Pulizie_DataChooser_Iniziale.getDate());
-        String dataFinale = f.format(Opzioni_Pulizie_DataChooser_Finale.getDate());
-        
-        if (Principale_Opzioni_Pulizie.confermaECancellaWalletFIATeCARDPerIntervallo(dataIniziale, dataFinale, "Card Wallet",VarStatiche.getFile_CDCCardWallet(), this))
-        {
-            CDC_CardWallet_Mappa.clear();
-            CDC_CardWallet_Funzione_ImportaWallet(VarStatiche.getFile_CDCCardWallet());
-            CDC_CardWallet_AggiornaDatisuGUI();
-
-            Messaggi.SuccessMessage("Dati eliminati", "I dati del Card Wallet nel periodo selezionato sono stati eliminati correttamente.", this);
-        }
-    }//GEN-LAST:event_CDC_Opzioni_Bottone_CancellaCardWalletActionPerformed
-
     private void Opzioni_GruppoWallet_CheckBox_PlusXWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_CheckBox_PlusXWalletActionPerformed
         // TODO add your handling code here:
         // System.out.println(Opzioni_GruppoWallet_CheckBox_PlusXWallet.isSelected());
@@ -12952,7 +9643,7 @@ if (result.isAction("delete-all")) {
             Principale_QuadroRW.AzioneScam Scam = RW_AzioneScam(rigaselezionata);
             if (!Scam.Attiva()) return;
             Messaggi.InfoMessage("Passaggio ad altra funzione",
-                            "Si verrà ora reindirizzati alla scheda Giacenze a Data, sulla riga del token.<br>"
+                            "Si verrà ora reindirizzati alla scheda Giacenze a data, sulla riga del token.<br>"
                             + (Scam.Rimuovi() ? "Premi Rimuovi da SCAM per farlo tornare nel calcolo dell'RW."
                                     : "Premi Identifica come SCAM per escluderlo dal calcolo dell'RW."), this);
             //Punto 2a
@@ -13011,11 +9702,6 @@ if (result.isAction("delete-all")) {
         // TODO add your handling code here:
         RW_CompilaTabellaDettagli();
     }//GEN-LAST:event_RW_CheckBox_VediSoloErroriActionPerformed
-
-    private void Opzioni_Export_Tatax_BottoneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Export_Tatax_BottoneActionPerformed
-        // TODO add your handling code here:
-        Opzioni_Export_Tatax();
-    }//GEN-LAST:event_Opzioni_Export_Tatax_BottoneActionPerformed
 
     private void Plusvalenze_Opzioni_CheckBox_Pre2023ScambiRilevantiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Plusvalenze_Opzioni_CheckBox_Pre2023ScambiRilevantiActionPerformed
         // TODO add your handling code here:
@@ -13289,127 +9975,12 @@ if (result.isAction("delete-all")) {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_RW_Opzioni_CheckBox_StakingZeroActionPerformed
 
-    private void Opzioni_GruppoWallet_Bottone_RinominaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_Bottone_RinominaActionPerformed
-        // TODO add your handling code here:
-        if (Opzioni_GruppoWallet_Tabella.getSelectedRow() >= 0) {
-            int rigaSelezionataView = Opzioni_GruppoWallet_Tabella.getSelectedRow();
-            int rigaSelezionataModel = Opzioni_GruppoWallet_Tabella.getRowSorter()
-                    .convertRowIndexToModel(rigaSelezionataView);
-
-            String gruppo = Opzioni_GruppoWallet_Tabella.getModel()
-                    .getValueAt(rigaSelezionataModel, 1).toString();
-            gruppo = gruppo.split("\\(")[0].trim();
-
-            if (gruppo.equalsIgnoreCase("Wallet 99")) {
-                Messaggi.WarningMessage("Operazione non consentita",
-                        "L'alias del gruppo 'Wallet 99 – Wallet da Classificare' è fisso e non può essere modificato.", this);
-                return;
-            }
-
-            String[] valori = DatabaseH2.Pers_GruppoAlias_Leggi(gruppo);
-            String m = Messaggi.Personalizzati_Input_AliasGruppoWallet(gruppo, valori[1], this);
-
-            if (m != null) {
-                m = Funzioni.NormalizzaNomeStringente(m.trim());
-
-                if (m.length() > 0) {
-                    boolean pagaBollo = valori[2].equals("S");
-                    DatabaseH2.Pers_GruppoAlias_Scrivi(valori[0], m, pagaBollo);
-
-                    Opzioni_GruppoWallet_CaricaGruppiWallet();
-                    Funzione_AggiornaComboBox();
-                    AccendiLabelRicalcolo();
-
-                    int nuovaRigaView = Math.min(rigaSelezionataView, Opzioni_GruppoWallet_Tabella.getRowCount() - 1);
-                    if (nuovaRigaView >= 0) {
-                        Opzioni_GruppoWallet_Tabella.setRowSelectionInterval(nuovaRigaView, nuovaRigaView);
-                    }
-
-                } else {
-                    Messaggi.WarningMessage("Campo non valido", "Attenzione, il campo alias è vuoto.", this);
-                }
-            }
-
-        }
-    }//GEN-LAST:event_Opzioni_GruppoWallet_Bottone_RinominaActionPerformed
-
-    /** Nome del gruppo wallet della riga selezionata nella tabella "Gruppi Wallet", o {@code null} con avviso se nessuna riga è selezionata. */
-    private String Opzioni_GruppoWallet_GruppoSelezionato() {
-        int rigaView = Opzioni_GruppoWallet_Tabella.getSelectedRow();
-        if (rigaView < 0) {
-            Messaggi.WarningMessage("Nessuna selezione", "Seleziona prima una riga (un wallet del gruppo).", this);
-            return null;
-        }
-        int riga = Opzioni_GruppoWallet_Tabella.getRowSorter().convertRowIndexToModel(rigaView);
-        Object v = Opzioni_GruppoWallet_Tabella.getModel().getValueAt(riga, 1);
-        return v == null ? null : v.toString().split("\\(")[0].trim();
-    }
-
-    private void Opzioni_GruppoWallet_Bottone_PeriodiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_Bottone_PeriodiActionPerformed
-        String gruppo = Opzioni_GruppoWallet_GruppoSelezionato();
-        if (gruppo != null && !gruppo.isBlank()) {
-            GUI_PeriodiDetenzioneRW d = new GUI_PeriodiDetenzioneRW(gruppo);
-            d.setVisible(true); // APPLICATION_MODAL : ritorna alla chiusura
-            if (d.salvato) {
-                // il bollo per periodo cambia lo stato di colonna 3 : ricarico la tabella
-                AccendiLabelRicalcolo();
-                Opzioni_GruppoWallet_CaricaGruppiWallet();
-            }
-        }
-    }//GEN-LAST:event_Opzioni_GruppoWallet_Bottone_PeriodiActionPerformed
-
-    private void Opzioni_GruppoWallet_Bottone_RaggruppaExchangeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_Bottone_RaggruppaExchangeActionPerformed
-        Opzioni_GruppoWallet_RaggruppaExchangeNoti();
-    }//GEN-LAST:event_Opzioni_GruppoWallet_Bottone_RaggruppaExchangeActionPerformed
-
-
-
     private void AccendiLabelRicalcolo(){
         //Aggiorno gli eventuali label sull'RW e RT per avvisare che è necessario il ricalcolo
         if(RT_Tabella_Principale.getRowCount()>0)RT_Label_Avviso.setVisible(true);
         if(RW_Tabella.getRowCount()>0)RW_Label_SegnalaRicalcolo.setVisible(true); 
-        //inoltre metto a true tutti i booleani affinchè attivino il ricalcolo una volta selezionato il tab
-        GestioneTokenScamDaAggiornare=true;
     }
     
-    private void Opzioni_GruppoWallet_TabellaPropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_TabellaPropertyChange
-        // TODO add your handling code here:
-       
-    }//GEN-LAST:event_Opzioni_GruppoWallet_TabellaPropertyChange
-
-    private void Opzioni_GruppoWallet_TabellaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_TabellaMouseClicked
-        // TODO add your handling code here:
-        if (Opzioni_GruppoWallet_Tabella.getSelectedRow() >= 0) {
-            int rigaselezionata = Opzioni_GruppoWallet_Tabella.getRowSorter().convertRowIndexToModel(Opzioni_GruppoWallet_Tabella.getSelectedRow());
-            String Gruppo = Opzioni_GruppoWallet_Tabella.getModel().getValueAt(rigaselezionata, 1).toString().split("\\(")[0].trim();
-            String Valori[]=DatabaseH2.Pers_GruppoAlias_Leggi(Gruppo);
-            int colonna = Opzioni_GruppoWallet_Tabella.getSelectedColumn();
-           
-            if (colonna == 3) {
-                if (Principale_GruppiWalletRW.periodiBolloIncoerenti(Gruppo)) {
-                    Messaggi.InfoMessage("Bollo gestito per periodo",
-                            "Il gruppo \"" + Gruppo + "\" ha periodi di detenzione con impostazione del bollo "
-                            + "non uniforme. Modificalo dal pulsante \"Periodi di detenzione...\".", this);
-                    return;
-                }
-                boolean PagaBollo = !(boolean) Opzioni_GruppoWallet_Tabella.getModel().getValueAt(rigaselezionata, 3);
-                //Adesso devo scrivere nel database i dati corretti
-                DatabaseH2.Pers_GruppoAlias_Scrivi(Valori[0], Valori[1], PagaBollo);
-                //Se il gruppo ha periodi (finora concordi), li tengo allineati al nuovo valore
-                Principale_GruppiWalletRW.propagaBolloAiPeriodi(Gruppo, PagaBollo);
-                AccendiLabelRicalcolo();
-                //Aggiorno la tabella
-                Opzioni_GruppoWallet_CaricaGruppiWallet();
-                rigaselezionata = Opzioni_GruppoWallet_Tabella.getRowSorter().convertRowIndexToModel(rigaselezionata);
-                Opzioni_GruppoWallet_Tabella.setRowSelectionInterval(rigaselezionata, rigaselezionata);
-
-            }
-        }
-    }//GEN-LAST:event_Opzioni_GruppoWallet_TabellaMouseClicked
-
-    private void Opzioni_GruppoWallet_TabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_TabellaKeyReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_GruppoWallet_TabellaKeyReleased
 
     private void RW_Opzioni_RilenvanteScambiFIATActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RW_Opzioni_RilenvanteScambiFIATActionPerformed
         // TODO add your handling code here:
@@ -13580,15 +10151,19 @@ if (result.isAction("delete-all")) {
         if (salvato == null) salvato = Calcoli_RW_Fiat.SOGLIA_TAGLIO_DEFAULT;
         String testo = campo.getText().trim();
         if (testo.equals(salvato.trim())) return;
+        testo = NumeroDubbio.Chiarisci(testo, false, this);
+        if (testo == null) {
+            campo.setText(salvato);
+            return;
+        }
         java.math.BigDecimal soglia = testo.isEmpty() ? null : Calcoli_RW_Fiat.leggiSoglia(testo);
         if (soglia == null) {
             campo.setText(salvato);
             Messaggi.WarningMessage("Soglia non valida",
-                    "La soglia deve essere un importo in euro maggiore o uguale a zero (es. 500 oppure 1.500,50).", this);
+                    "La soglia deve essere un importo in euro maggiore o uguale a zero (es. 500 oppure 1500,50).", this);
             return;
         }
-        //Si salva il valore interpretato e lo si rimette nel campo : se "1.500" fosse stato letto
-        //come 1,5 l'utente lo vedrebbe subito.
+        //Si salva il valore interpretato e lo si rimette nel campo, così l'utente vede che cosa è stato letto.
         String normalizzata = soglia.stripTrailingZeros().toPlainString();
         campo.setText(normalizzata);
         if (normalizzata.equals(salvato.trim())) return;
@@ -13690,7 +10265,7 @@ if (result.isAction("delete-all")) {
                         //Gestisco il fatto che la data indicata va bene e la salvo anche nel database
                         DatabaseH2.Pers_Opzioni_Scrivi("GiacenzeAData_Data", Data);
                     }
-                    else if(Funzioni_Date_ConvertiDatainLong(Data)>Funzioni_Date_ConvertiDatainLong(CDC_DataFinale)) {
+                    else {
                         Messaggi.WarningMessage("Data errata", "Attenzione, la data inserita non può essere superiore alla data di oggi", this);
                         GiacenzeaData_Data_DataChooser.setDate(DataOggi);                       
                     }   } catch (ParseException ex) {
@@ -14058,10 +10633,12 @@ if (result.isAction("delete-all")) {
         o.put("LiFo sui sub-movimenti", RW_Opzioni_CheckBox_LiFoSubMovimenti.isSelected() ? "Sì" : "No");
         o.put("Reward nel valore iniziale solo se rilevanti", RW_Opzioni_CheckBox_StakingZero.isSelected() ? "Sì" : "No");
         o.put("Giacenze di inizio e fine anno se il bollo è pagato", RW_Opzioni_CheckBox_MostraGiacenzeSePagaBollo.isSelected() ? "Sì" : "No");
-        o.put("Trasferimenti tra wallet", RW_Opzioni_Radio_Trasferimenti_ChiudiEApriNuovo.isSelected()
-                ? "chiudono il periodo e ne aprono uno nuovo"
+        //Nome qualificato: in Principale "Dichiarazioni" e' anche il pannello del tab omonimo
+        o.put(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.OPZIONE_TRASFERIMENTI, RW_Opzioni_Radio_Trasferimenti_ChiudiEApriNuovo.isSelected()
+                ? com.giacenzecrypto.giacenze_crypto.Dichiarazioni.TRASFERIMENTI_CHIUDONO
                 : RW_Opzioni_Radio_Trasferimenti_InizioSuWalletOrigine.isSelected()
-                        ? "valore iniziale sul wallet di origine" : "non conteggiati");
+                        ? com.giacenzecrypto.giacenze_crypto.Dichiarazioni.TRASFERIMENTI_ORIGINE
+                        : com.giacenzecrypto.giacenze_crypto.Dichiarazioni.TRASFERIMENTI_NON_CONTANO);
         o.put("Liquidità FIAT nel quadro", RW_Opzioni_CheckBox_FiatInRW.isSelected() ? "Sì" : "No");
         if (RW_Opzioni_CheckBox_FiatInRW.isSelected()) {
             o.put("Liquidità codice 14", RW_Opzioni_Radio_Liquidita_SoloMonitoraggio.isSelected() ? "solo monitoraggio" : "IVAFE liquidata");
@@ -14099,7 +10676,7 @@ if (result.isAction("delete-all")) {
         //Opzione del 04/12/2026, scritta solo se spenta e con reward di interessi fino all'anno: accodata alla voce qui sopra, o
         //scritta sempre, farebbe risultare diversa ogni definitiva archiviata prima
         if (!OpzioniRewards_JCB_PDD_Interessi.isSelected() && Funzioni.RewardInteressiFinoAllAnno(Anno)) o.put("Interessi fiscalmente rilevanti", "No");
-        o.put("Cashback come FIAT", OpzioniRewards_CashBackComeFIAT.isSelected()
+        o.put(com.giacenzecrypto.giacenze_crypto.Dichiarazioni.OPZIONE_CASHBACK_FIAT, OpzioniRewards_CashBackComeFIAT.isSelected()
                 ? "dal " + OpzioniRewards_CashBackComeFIAT_ComboBox.getSelectedItem() : "No");
         java.util.List<String> emoney = new java.util.ArrayList<>();
         for (Map.Entry<String, String> e : Mappa_EMoney.entrySet()) {
@@ -14859,123 +11436,12 @@ if (result.isAction("delete-all")) {
         RT_Funzione_ModificaValore();
     }//GEN-LAST:event_RT_Bottone_ModificaPrezzoActionPerformed
 
-    private void Opzioni_Varie_Checkbox_TemaScuroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Checkbox_TemaScuroActionPerformed
-        // TODO add your handling code here:        
-        if (Opzioni_Varie_Checkbox_TemaScuro.isSelected()){
-            try {
-                //I due temi si escludono: la scelta resta una sola, quella salvata in "Tema"
-                Opzioni_Varie_Checkbox_TemaBlu.setSelected(false);
-                FlatTemaBluLaf.RipristinaColoriTabelle();
-                UIManager.setLookAndFeel( new FlatDarkLaf() );
-                ((JTextFieldDateEditor)CDC_DataChooser_Iniziale.getDateEditor()).setBackground(Color.lightGray);
-                ((JTextFieldDateEditor)CDC_DataChooser_Finale.getDateEditor()).setBackground(Color.lightGray);
-                ((JTextFieldDateEditor)GiacenzeaData_Data_DataChooser.getDateEditor()).setBackground(Color.lightGray);
-                ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Iniziale.getDateEditor()).setBackground(Color.lightGray);
-                ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Finale.getDateEditor()).setBackground(Color.lightGray);
-                tema="Scuro";
-                DatabaseH2.Opzioni_Scrivi("Tema","Scuro");
-                Tabelle.verdeScuro=new Color (145, 255, 143);
-                Tabelle.rosso=new Color(255, 133, 133);
-                Tabelle.Rosso="FFA07A";
-                Tabelle.Verde="9ACD32";
-                Bottone_Errori.setForeground(Tabelle.rosso);
-                //Le icone nere vanno schiarite. Sugli SVG il filtro agisce al primo ridisegno, quindi
-                //si vede subito; i PNG già assegnati vanno ripassati sull'albero dei componenti.
-                //Il resto (colori delle righe, sfondi) resta comunque da riavvio, come dice il messaggio.
-                Icone.InizializzaTema(true);
-                Icone.AdattaIconeAlTema(this);
-                Icone.AdattaIconeAlTema(PopupMenu);
-
-                //Tabelle.rosso=new Color(255, 40, 40);
-
-            } catch (UnsupportedLookAndFeelException ex) {
-                LoggerGC.ScriviErrore(ex);
-            }
-        }else{ 
-            try {
-                UIManager.setLookAndFeel( new FlatLightLaf() );
-                ((JTextFieldDateEditor)CDC_DataChooser_Iniziale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-                ((JTextFieldDateEditor)CDC_DataChooser_Finale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-                ((JTextFieldDateEditor)GiacenzeaData_Data_DataChooser.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-                ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Iniziale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-                ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Finale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-                DatabaseH2.Opzioni_Scrivi("Tema","Chiaro");
-                tema="Chiaro";
-                Tabelle.verdeScuro=new Color (23, 114, 69);
-                Tabelle.rosso=Color.RED;
-                Tabelle.Rosso="red";
-                Tabelle.Verde="green";
-                Bottone_Errori.setForeground(Tabelle.rosso);
-            } catch (UnsupportedLookAndFeelException ex) {
-                LoggerGC.ScriviErrore(ex);
-            }
-        }
-        SwingUtilities.updateComponentTreeUI(this);
-        Funzioni_ChiediRiavvioPerTema();
-    }//GEN-LAST:event_Opzioni_Varie_Checkbox_TemaScuroActionPerformed
-
-    private void Opzioni_Varie_Checkbox_TemaBluActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Checkbox_TemaBluActionPerformed
-        //Come il cambio verso il tema scuro: si applica subito il Look&Feel, il resto (righe, sfondi) richiede il riavvio
-        try {
-            if (Opzioni_Varie_Checkbox_TemaBlu.isSelected()) {
-                Opzioni_Varie_Checkbox_TemaScuro.setSelected(false);
-                UIManager.setLookAndFeel(new FlatTemaBluLaf());
-                FlatTemaBluLaf.ImpostaColoriTabelle();
-                tema = FlatTemaBluLaf.NOME_TEMA;
-                DatabaseH2.Opzioni_Scrivi("Tema", FlatTemaBluLaf.NOME_TEMA);
-            } else {
-                UIManager.setLookAndFeel(new FlatLightLaf());
-                FlatTemaBluLaf.RipristinaColoriTabelle();
-                tema = "Chiaro";
-                DatabaseH2.Opzioni_Scrivi("Tema", "Chiaro");
-                Tabelle.verdeScuro = new Color(23, 114, 69);
-                Tabelle.rosso = Color.RED;
-                Tabelle.Rosso = "red";
-                Tabelle.Verde = "green";
-            }
-            ((JTextFieldDateEditor)CDC_DataChooser_Iniziale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-            ((JTextFieldDateEditor)CDC_DataChooser_Finale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-            ((JTextFieldDateEditor)GiacenzeaData_Data_DataChooser.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-            ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Iniziale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-            ((JTextFieldDateEditor)Opzioni_Pulizie_DataChooser_Finale.getDateEditor()).setBackground(Tabelle.grigioChiaro);
-            Bottone_Errori.setForeground(Tabelle.rosso);
-        } catch (UnsupportedLookAndFeelException ex) {
-            LoggerGC.ScriviErrore(ex);
-        }
-        SwingUtilities.updateComponentTreeUI(this);
-        Funzioni_ChiediRiavvioPerTema();
-    }//GEN-LAST:event_Opzioni_Varie_Checkbox_TemaBluActionPerformed
-
     /**
-     * Dopo un cambio di tema: il Look&amp;Feel è già installato ma righe, sfondi e icone si sistemano del tutto solo
-     * all'avvio, quindi si propone il riavvio. Rispondendo sì si passa dalla chiusura ordinata (salvataggio dei movimenti
-     * se serve, preferenze, compattazione) e il nuovo processo parte da lì, aspettando la fine di questo
-     * ({@link RiavvioProgramma}). Con flatpak e Store il riavvio non è possibile da qui: resta l'avviso a riaprire a mano.
+     * Chiude e riapre il programma, per il tema e i caratteri scelti in <i>Aspetto e programma</i>: chiusura ordinata (salvataggio dei
+     * movimenti se serve, preferenze, compattazione), e il nuovo processo parte da lì e aspetta la fine di questo
+     * ({@link RiavvioProgramma}). Con flatpak e Store non è possibile da qui, e la pagina non lo propone.
      */
-    private void Funzioni_ChiediRiavvioPerTema() {
-        if (!RiavvioProgramma.Disponibile()) {
-            Messaggi.SuccessMessage("Nuovo tema impostato", "Riavviare l'applicativo per la corretta applicazione del nuovo Tema.", this);
-            return;
-        }
-        AppDialog.DialogResult risposta = AppDialog.builder(this)
-                .windowTitle("Nuovo tema impostato")
-                .bodyTitle("Riavviare il programma?")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("Per applicare del tutto il nuovo tema il programma deve riavviarsi.")
-                .details("Se ci sono movimenti non salvati, prima della chiusura verrà chiesto se salvarli. "
-                        + "Scegliendo \"Più tardi\" il tema sarà applicato al prossimo avvio.")
-                .action(AppDialog.DialogAction.builder("dopo", "Più tardi")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("riavvia", "Riavvia ora")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .showDialog();
-        if (risposta == null || !risposta.isAction("riavvia")) {
-            return;
-        }
+    private void Funzioni_Riavvia() {
         //Il nuovo processo parte dentro la chiusura, dopo i salvataggi: se l'utente annulla il salvataggio non parte
         //niente, e se non riesce a partire il programma resta aperto
         ChiudiProgramma(() -> {
@@ -14985,7 +11451,7 @@ if (result.isAction("delete-all")) {
             } catch (java.io.IOException ex) {
                 LoggerGC.ScriviErrore(ex);
                 Messaggi.WarningMessage("Riavvio", "Riavvio non riuscito",
-                        "Il programma resta aperto. Chiudilo e riaprilo a mano per applicare il tema: " + ex.getMessage(), this);
+                        "Il programma resta aperto. Chiudilo e riaprilo a mano: " + ex.getMessage(), this);
                 return false;
             }
         });
@@ -14997,6 +11463,7 @@ if (result.isAction("delete-all")) {
     private void Funzioni_AggiornaTitoloProfilo() {
         this.setTitle(ProfiliUtente.TitoloFinestra(VarStatiche.Titolo, ProfiliUtente.Leggi(VarStatiche.getCartellaComune()),
                 ProfiliUtente.Aperto()));
+        if (Cornice_Menu != null) Cornice_Menu.Profilo(Cornice_NomeProfilo());
     }
 
     /**
@@ -15033,13 +11500,13 @@ if (result.isAction("delete-all")) {
         if (!Aggiornamenti.Abilitati()) {
             return;
         }
-        //Il pulsante segue ogni esito, anche quelli dei controlli rifatti dalla finestra degli aggiornamenti
+        //La voce del menu segue ogni esito, anche quelli dei controlli rifatti dalla finestra degli aggiornamenti
         //(cambio di canale, "Ignora questa versione"), e dice quale versione è uscita
         Aggiornamenti.ImpostaOsservatore(() -> SwingUtilities.invokeLater(() -> {
             Aggiornamenti.Risultato esito = Aggiornamenti.UltimoRisultato();
             boolean mostra = Aggiornamenti.DaSegnalare(esito);
-            if (mostra) Bottone_NuovaVersione.setText("Nuova versione " + esito.Rilascio().Versione() + " disponibile");
-            Bottone_NuovaVersione.setVisible(mostra);
+            Cornice_VersioneNuova = mostra ? esito.Rilascio().Versione() : "";
+            if (Cornice_Menu != null) Cornice_Menu.VersioneNuova(Cornice_VersioneNuova);
         }));
         //L'installazione di un aggiornamento chiude il programma con la stessa procedura della X della finestra
         Aggiornamenti.ImpostaChiusura(this::ChiudiProgramma);
@@ -15172,9 +11639,9 @@ if (result.isAction("delete-all")) {
         try {
             java.util.List<String[]> movimenti = new java.util.ArrayList<>(MappaCryptoWallet.values());
             Map<String, String> righeCarta = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            righeCarta.putAll(CDC_CardWallet_Mappa);
+            righeCarta.putAll(CDC_Carta.righe);
             Map<String, String> righeFiat = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            righeFiat.putAll(CDC_FiatWallet_Mappa);
+            righeFiat.putAll(CDC_Fiat.righe);
 
             Principale_Carte.Esito cryptoCom = Principale_Carte.DaCartaCryptoCom(righeCarta);
             java.util.List<Principale_Carte.Voce> voci = new java.util.ArrayList<>(
@@ -15184,19 +11651,12 @@ if (result.isAction("delete-all")) {
             Principale_Carte.Esito nexo = Principale_Carte.DaNexo(NexoCreditLine.RigheConservate(null), Principale_Carte.IdNexoNeiMovimenti(movimenti));
             voci.addAll(nexo.voci());
 
-            java.util.List<String> note = new java.util.ArrayList<>();
-            if (cryptoCom.righeSenzaEuro() > 0) {
-                note.add(cryptoCom.righeSenzaEuro() + " righe del file della carta Crypto.com non hanno un importo in euro e non sono contate.");
-            }
-            if (nexo.righeSenzaEuro() > 0) {
-                note.add(nexo.righeSenzaEuro() + " righe della Nexo Card non hanno un importo in euro e non sono contate.");
-            }
-            String nonAbbinate = Principale_Carte.AvvisoRicaricheNonAbbinate(voci);
-            if (nonAbbinate != null) note.add(nonAbbinate);
-            Carte.Imposta(voci, TabellaCryptodaAggiornare ? "Il registro si sta aggiornando: premi Aggiorna fra qualche istante." : null,
-                    note.isEmpty() ? null : String.join(" ", note));
+            //Regole e scelte si rileggono ogni volta: un file di regole nuovo ha effetto da solo
+            Carte.Imposta(new Principale_CarteVista.Archivio(voci, Map.of(Principale_Carte.CARTA_CRYPTOCOM, cryptoCom.righeSenzaEuro(), Principale_Carte.CARTA_NEXO, nexo.righeSenzaEuro()), Principale_CarteCategorie.Carica(),
+                    Principale_CarteCategorie.LeggiScelte()), TabellaCryptodaAggiornare ? "I movimenti si stanno aggiornando. Rileggi fra qualche istante." : null);
         } catch (java.util.ConcurrentModificationException ex) {
-            Carte.Imposta(java.util.List.of(), "Il registro si sta aggiornando: premi Aggiorna fra qualche istante.", null);
+            //meglio le righe di prima che un elenco a metà
+            Carte.Imposta(Carte.LArchivio(), "I movimenti si stanno aggiornando. Rileggi fra qualche istante.");
         }
     }
 
@@ -15276,9 +11736,39 @@ if (result.isAction("delete-all")) {
         TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
     }
 
+    /**
+     * Dal resoconto di un'importazione: salva, mostra i movimenti nuovi o porta dove si sistemano. Aspetta che i dialoghi siano chiusi e le tabelle aggiornate
+     * ({@link AggiornamentoMovimenti#Dopo}), o salverebbe movimenti senza plusvalenze.
+     */
+    static void DopoImportazione(Principale_ResocontoImport.Uscita uscita, Principale_ResocontoImport.Dati dati) {
+        if (uscita == Principale_ResocontoImport.Uscita.CHIUDI || uscita == Principale_ResocontoImport.Uscita.ALTRO_FILE) return;
+        Principale p = null;
+        for (Window w : Window.getWindows()) if (w instanceof Principale x && x.isDisplayable()) p = x;
+        if (p == null) return;
+        Principale q = p;
+        AggiornamentoMovimenti.Dopo(q, () -> {
+            switch (uscita) {
+                case SALVA -> {
+                    if (q.TransazioniCrypto_Bottone_Salva.isEnabled()) q.TransazioniCrypto_Bottone_Salva.doClick(0);
+                }
+                case CLASSIFICA -> q.Cornice_Apri(Principale_Menu.Voce.DEPOSITI_PRELIEVI);
+                case VEDI_NUOVI, SENZA_PREZZO -> {
+                    String[] periodo = dati.Periodo();
+                    java.util.Set<Integer> documenti = dati.Documenti();
+                    q.Funzioni_ApriTransazioni(new Principale_FiltriMovimenti.FiltriMovimenti(Principale_FiltriMovimenti.TUTTI, Principale_FiltriMovimenti.TUTTI, Principale_FiltriMovimenti.TUTTI,
+                            documenti.size() == 1 ? String.valueOf(documenti.iterator().next()) : Principale_FiltriMovimenti.DOC_TUTTI, 0, 0, false, false,
+                            uscita == Principale_ResocontoImport.Uscita.SENZA_PREZZO, false), java.time.LocalDate.parse(periodo[0]), java.time.LocalDate.parse(periodo[1]));
+                }
+                default -> {
+                }
+            }
+        });
+    }
+
     /** Dalla Dashboard: imposta il periodo (salvando quello di prima, come la combo "Periodo") e passa a Transazioni Crypto. */
     private void Dashboard_ApriTransazioni(String iniziale, String finale) {
-        //Prima la scheda, poi il periodo: con la tabella a video il ricaricamento ne costruisce subito le righe.
+        //La scheda scelta non è ancora a video qui (SchedeAdattabili la mostra con un evento in coda): il ricaricamento in fondo rimanda
+        //le righe, che si costruiscono una volta sola quando la tabella compare, e il movimento scelto si ritrova allora.
         //CDC_ImpostaPeriodo non ricarica niente da sola (lo fa chi la chiama, come il dialogo dei filtri)
         SchedeAdattabili.Seleziona(CDC, TransazioniCrypto);
         FiltriMovimenti_ImpostaPeriodo(iniziale, finale);
@@ -15311,8 +11801,8 @@ if (erroreScelto != null) {
                                 boolean periodoAllargato = FiltriMovimenti_ChiediFuoriPeriodo(NumErroriMovNoPrezzoFuoriPeriodo, false);
                                 String t="Verranno ora mostrati tutti i prodotti senza prezzo dei token non SCAM del periodo selezionato.<br><br>"
                                         + (periodoAllargato
-                                            ? "<b>Le date in alto a destra sono state allargate per comprendere anche i movimenti fuori periodo</b><br><br>"
-                                            : "<b>ATTENZIONE! Per vedere tutti i movimenti senza prezzo agire sulle date di inizio e fine posizionati in alto a destra</b><br><br>")
+                                            ? "<b>Il periodo è stato allargato per comprendere anche i movimenti che ne erano fuori</b><br><br>"
+                                            : "<b>ATTENZIONE! Per vedere tutti i movimenti senza prezzo allarga il periodo, nella riga dei filtri</b><br><br>")
                                         + "Per tornare alla visualizzazione precedente togliere la biffatura dall'opzione \"<b>Vedi solo movimenti non valorizzati</b>\"<br>";
                                 Messaggi.InfoMessage("Movimenti senza prezzo", t, this);
                                 //Accende il criterio "solo movimenti senza prezzo" da programma: il
@@ -15367,7 +11857,7 @@ if (erroreScelto != null) {
                                         + "(Earn, Dual Investment e simili) non ancora registrato come reward, oppure lo scambio fatto "
                                         + "da una pool interna dell'exchange (il Liquid Swap di Binance) che non si è potuto ricostruire "
                                         + "dalle righe importate o che non è stato registrato.<br><br>"
-                                        + "Si verrà ora reindirizzati alla funzione <b>'Verifica Saldi Negativi'</b>.<br><br>";
+                                        + "Si verrà ora reindirizzati alla funzione <b>'Saldi negativi'</b>.<br><br>";
                                 Messaggi.InfoMessage("Giacenze negative", t, this);
                                 SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
                                 SchedeAdattabili.Seleziona(AnalisiCrypto, SaldiNegativi);
@@ -15510,79 +12000,6 @@ if (erroreScelto != null) {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }//GEN-LAST:event_Plusvalenze_Opzioni_NonConsiderareMovimentiNCActionPerformed
 
-    private void Opzioni_Varie_Bottone_DisclaimerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_DisclaimerActionPerformed
-        // TODO add your handling code here:
-        DocumentiAiuto.Apri(DocumentiAiuto.DISCLAIMER);
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_DisclaimerActionPerformed
-
-    private void Opzioni_Varie_Bottone_ProblemiNotiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_ProblemiNotiActionPerformed
-        // TODO add your handling code here:
-        DocumentiAiuto.Apri(DocumentiAiuto.AVVERTENZE_PROBLEMI_NOTI);
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_ProblemiNotiActionPerformed
-
-    private void Opzioni_Varie_Bottone_InviaLogActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_InviaLogActionPerformed
-        GUI_InviaLog.Mostra(this);
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_InviaLogActionPerformed
-
-    private void Opzioni_Varie_Bottone_VerificaServiziActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_VerificaServiziActionPerformed
-        GUI_VerificaServizi.Mostra(this);
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_VerificaServiziActionPerformed
-
-    private void Opzioni_Varie_Bottone_ModificheManualiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_ModificheManualiActionPerformed
-        Principale_Opzioni_ModificheManuali.Esporta(this);
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_ModificheManualiActionPerformed
-
-    private void Opzioni_Varie_Bottone_RipristinoModificheManualiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_RipristinoModificheManualiActionPerformed
-        //Come ogni operazione di massa: un solo ricalcolo alla fine, il Salva resta all'utente
-        if (Principale_Opzioni_ModificheManuali_Ripristino.Ripristina(this)) {
-            Funzioni_AggiornaTutto();
-            TabellaCryptodaAggiornare = false;
-        }
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_RipristinoModificheManualiActionPerformed
-
-    private void Opzioni_Varie_Bottone_CancellaDaCsvActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Bottone_CancellaDaCsvActionPerformed
-        //La scelta del file e l'anteprima stanno nella classe compagna, la cancellazione passa dall'unica strada che
-        //c'è (Funzione_EliminaMovimenti: gruppi collegati, commissioni orfane, storico, ricalcolo, provvisoria fino a Salva)
-        List<String> IDs = Principale_Opzioni_CancellaDaCsv.ScegliEAnteprima(this);
-        if (IDs != null && !IDs.isEmpty()) Funzione_EliminaMovimenti(IDs, Opzioni_Varie_Bottone_CancellaDaCsv);
-    }//GEN-LAST:event_Opzioni_Varie_Bottone_CancellaDaCsvActionPerformed
-
-    private void Opzioni_Varie_Checkbox_LogJsonDefiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Checkbox_LogJsonDefiActionPerformed
-        //Abilita/disabilita la stampa nel log dei JSON scaricati durante l'importazione dei wallet DeFi.
-        VarCondivise.LogJsonDefi = Opzioni_Varie_Checkbox_LogJsonDefi.isSelected();
-        DatabaseH2.Pers_Opzioni_Scrivi("LogJsonDefi", VarCondivise.LogJsonDefi ? "SI" : "NO");
-    }//GEN-LAST:event_Opzioni_Varie_Checkbox_LogJsonDefiActionPerformed
-
-    private void Opzioni_Varie_Checkbox_LogJsonPrezziActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Varie_Checkbox_LogJsonPrezziActionPerformed
-        //Abilita/disabilita la stampa nel log dei JSON scaricati durante il recupero dei prezzi.
-        VarCondivise.LogJsonPrezzi = Opzioni_Varie_Checkbox_LogJsonPrezzi.isSelected();
-        DatabaseH2.Pers_Opzioni_Scrivi("LogJsonPrezzi", VarCondivise.LogJsonPrezzi ? "SI" : "NO");
-    }//GEN-LAST:event_Opzioni_Varie_Checkbox_LogJsonPrezziActionPerformed
-
-    private void Opzioni_Pulizie_DataChooser_InizialeFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_Opzioni_Pulizie_DataChooser_InizialeFocusLost
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_Pulizie_DataChooser_InizialeFocusLost
-
-    private void Opzioni_Pulizie_DataChooser_InizialePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_Opzioni_Pulizie_DataChooser_InizialePropertyChange
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_Pulizie_DataChooser_InizialePropertyChange
-
-    private void Opzioni_Pulizie_DataChooser_InizialeKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_Pulizie_DataChooser_InizialeKeyPressed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_Pulizie_DataChooser_InizialeKeyPressed
-
-    private void Opzioni_Pulizie_DataChooser_FinaleFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_Opzioni_Pulizie_DataChooser_FinaleFocusLost
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_Pulizie_DataChooser_FinaleFocusLost
-
-    private void Opzioni_Pulizie_DataChooser_FinalePropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_Opzioni_Pulizie_DataChooser_FinalePropertyChange
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_Pulizie_DataChooser_FinalePropertyChange
-
-    private void Opzioni_Pulizie_DataChooser_FinaleKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_Pulizie_DataChooser_FinaleKeyPressed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_Pulizie_DataChooser_FinaleKeyPressed
-
     private void RT_Bottone_DocumentazioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_DocumentazioneActionPerformed
         // TODO add your handling code here:
         DocumentiAiuto.Apri(DocumentiAiuto.CALCOLO_PLUSVALENZE_OPZIONI);
@@ -15592,264 +12009,6 @@ if (erroreScelto != null) {
         // TODO add your handling code here:
          DocumentiAiuto.Apri(DocumentiAiuto.CALCOLO_PLUSVALENZE_OPZIONI);
     }//GEN-LAST:event_RT_Bottone_Documentazione1ActionPerformed
-
-    private void Opzioni_ApiKey_Bottone_SalvaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Bottone_SalvaActionPerformed
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        boolean HeliusDiversa=true;
-        boolean EtherscanDiversa=true;
-        boolean CoingeckoDiversa=true;
-        boolean MoralisDiversa=true;
-        boolean CronosDiversa=true;
-        boolean UniSatDiversa=true;
-        boolean BlockscoutDiversa=true;
-        boolean NodeRealDiversa=true;
-
-        if (Opzioni_ApiKey_Helius_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Helius"))))HeliusDiversa=false;
-        if (Opzioni_ApiKey_Etherscan_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan"))))EtherscanDiversa=false;
-        if (Opzioni_ApiKey_Coingecko_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Coingecko"))))CoingeckoDiversa=false;
-        if (Opzioni_ApiKey_Moralis_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Moralis"))))MoralisDiversa=false;
-        if (Opzioni_ApiKey_Cronos_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Cronos"))))CronosDiversa=false;
-        if (Opzioni_ApiKey_UniSat_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_UniSat"))))UniSatDiversa=false;
-        if (Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout"))))BlockscoutDiversa=false;
-        if (Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.getText().trim()
-                .equals(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY))))NodeRealDiversa=false;
-
-
-        //Controllo ed eventualmente salvo le api Helius
-        if (HeliusDiversa&&Trans_Solana.isApiKeyValida(Opzioni_ApiKey_Helius_TextField.getText().trim())||
-                Opzioni_ApiKey_Helius_TextField.getText().isBlank()){
-            DatabaseH2.Opzioni_Scrivi("ApiKey_Helius", Opzioni_ApiKey_Helius_TextField.getText().trim());
-        }else if (HeliusDiversa){
-            Messaggi.WarningMessage("Errore in validazione chiave",
-                            "Attenzione! la ApiKey di Helius inserita non è valida o manca la connessione internet<br>"
-                                        + "L'operazione verrà annullata!<br>",this);
-            
-        }
-        
-        //Controllo ed eventualmente salvo le api Etherscan
-        if (EtherscanDiversa&&Funzioni.isApiKeyValidaEtherscan(Opzioni_ApiKey_Etherscan_TextField.getText().trim())||
-                Opzioni_ApiKey_Etherscan_TextField.getText().isBlank()){
-            //anche se non metto nulla scrivo la chiave ovvero svuoto il campo
-            DatabaseH2.Opzioni_Scrivi("ApiKey_Etherscan", Opzioni_ApiKey_Etherscan_TextField.getText().trim());
-        }else if (EtherscanDiversa){
-                        Messaggi.WarningMessage("Errore in validazione chiave",
-                            "Attenzione! la ApiKey di Etherscan inserita non è valida o manca la connessione internet<br>"
-                                        + "L'operazione verrà annullata!<br>",this);
-        }
-        
-        //Controllo ed eventualmente salvo le api Coingecko
-        if (CoingeckoDiversa&&Funzioni.isApiKeyValidaCoingecko(Opzioni_ApiKey_Coingecko_TextField.getText().trim())||
-                Opzioni_ApiKey_Coingecko_TextField.getText().isBlank()){
-            //anche se non metto nulla scrivo la chiave ovvero svuoto il campo
-            DatabaseH2.Opzioni_Scrivi("ApiKey_Coingecko", Opzioni_ApiKey_Coingecko_TextField.getText().trim());
-        }else if (CoingeckoDiversa){
-                        Messaggi.WarningMessage("Errore in validazione chiave",
-                            "Attenzione! la ApiKey di Coingecko inserita non è valida o manca la connessione internet<br>"
-                                        + "L'operazione verrà annullata!<br>",this);
-        }
-        
-        //Controllo ed eventualmente salvo le api Moralis
-        if (MoralisDiversa&&Funzioni.isApiKeyValidaMoralis(Opzioni_ApiKey_Moralis_TextField.getText().trim())||
-                Opzioni_ApiKey_Moralis_TextField.getText().isBlank()){
-            //anche se non metto nulla scrivo la chiave ovvero svuoto il campo
-            DatabaseH2.Opzioni_Scrivi("ApiKey_Moralis", Opzioni_ApiKey_Moralis_TextField.getText().trim());
-        }else if (MoralisDiversa){
-                        Messaggi.WarningMessage("Errore in validazione chiave",
-                            "Attenzione! la ApiKey di Moralis inserita non è valida o manca la connessione internet<br>"
-                                        + "L'operazione verrà annullata!<br>",this);
-        }
-        
-        //Controllo ed eventualmente salvo le api Cronos
-        if (CronosDiversa&&Funzioni.isApiKeyValidaCronos(Opzioni_ApiKey_Cronos_TextField.getText().trim())||
-                Opzioni_ApiKey_Cronos_TextField.getText().isBlank()){
-            //anche se non metto nulla scrivo la chiave ovvero svuoto il campo
-            DatabaseH2.Opzioni_Scrivi("ApiKey_Cronos", Opzioni_ApiKey_Cronos_TextField.getText().trim());
-        }else if (CronosDiversa){
-                        Messaggi.WarningMessage("Errore in validazione chiave",
-                            "Attenzione! la ApiKey di Cronos Explorer inserita non è valida o manca la connessione internet<br>"
-                                        + "L'operazione verrà annullata!<br>",this);
-        }
-
-        //Controllo ed eventualmente salvo le api UniSat
-        if (UniSatDiversa&&Trans_Bitcoin.isApiKeyValida(Opzioni_ApiKey_UniSat_TextField.getText().trim())||
-                Opzioni_ApiKey_UniSat_TextField.getText().isBlank()){
-            DatabaseH2.Opzioni_Scrivi("ApiKey_UniSat", Opzioni_ApiKey_UniSat_TextField.getText().trim());
-        }else if (UniSatDiversa){
-                        Messaggi.WarningMessage("Errore in validazione chiave",
-                            "Attenzione! la ApiKey di UniSat inserita non è valida o manca la connessione internet<br>"
-                                        + "L'operazione verrà annullata!<br>",this);
-        }
-
-        //Controllo ed eventualmente salvo la api Blockscout (opzionale, nessuna validazione di formato)
-        if (BlockscoutDiversa){
-            DatabaseH2.Opzioni_Scrivi("ApiKey_Blockscout", Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.getText().trim());
-        }
-
-        //Controllo ed eventualmente salvo la api NodeReal. Nessuna validazione di formato: per NodeReal
-        //non c'è una chiamata di verifica a costo zero, e una chiave sbagliata si manifesta subito come
-        //errore HTTP al primo scaricamento, con il messaggio del server riportato all'utente.
-        if (NodeRealDiversa){
-            DatabaseH2.Opzioni_Scrivi(NodeRealDefi.OPZIONE_APIKEY, Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.getText().trim());
-        }
-
-        Opzioni_ApiKey_ControllaPulsanti();
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Bottone_SalvaActionPerformed
-
-    private void Opzioni_ApiKey_Bottone_AnnullaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Bottone_AnnullaActionPerformed
-        // TODO add your handling code here:
-        Opzioni_ApiKey_Helius_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Helius")));
-        Opzioni_ApiKey_Etherscan_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan")));
-        Opzioni_ApiKey_Coingecko_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Coingecko")));
-        Opzioni_ApiKey_Moralis_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Moralis")));
-        Opzioni_ApiKey_Cronos_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Cronos")));
-        Opzioni_ApiKey_UniSat_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_UniSat")));
-        Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout")));
-        Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.setText(Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY)));
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_Bottone_AnnullaActionPerformed
-
-    private void Opzioni_ProviderDefi_Bottone_SalvaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_Bottone_SalvaActionPerformed
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        if (Opzioni_ProviderDefi_Tabella.isEditing()) {
-            Opzioni_ProviderDefi_Tabella.getCellEditor().stopCellEditing();
-        }
-        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) Opzioni_ProviderDefi_Tabella.getModel();
-        for (int riga = 0; riga < model.getRowCount(); riga++) {
-            String rete = (String) model.getValueAt(riga, 0);
-            if (rete.equalsIgnoreCase("SOL") || rete.equalsIgnoreCase("BTC")) continue;
-            String providerScelto = (String) model.getValueAt(riga, 2);
-            Object urlObj = model.getValueAt(riga, 3);
-            String urlCustom = (urlObj != null) ? urlObj.toString().trim() : "";
-            //Una riga uguale alla scelta automatica non si salva (e una vecchia si cancella): resterebbe anche quando la
-            //scelta automatica cambia, per esempio aggiungendo o togliendo una chiave (Importazioni.DeFi_PreferenzaNonScelta)
-            if (Importazioni.DeFi_PreferenzaNonScelta(rete, providerScelto, urlCustom,
-                    chiave -> Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(chiave)).isBlank())) {
-                DatabaseH2.ProviderDefi_Cancella(rete);
-            } else {
-                DatabaseH2.ProviderDefi_Scrivi(rete, providerScelto, urlCustom);
-            }
-        }
-        Opzioni_ProviderDefi_CaricaTabella();
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ProviderDefi_Bottone_SalvaActionPerformed
-
-    private void Opzioni_ProviderDefi_Bottone_AnnullaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_Bottone_AnnullaActionPerformed
-        // TODO add your handling code here:
-        Opzioni_ProviderDefi_CaricaTabella();
-    }//GEN-LAST:event_Opzioni_ProviderDefi_Bottone_AnnullaActionPerformed
-
-    private void Opzioni_ProviderDefi_Bottone_RipristinaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_Bottone_RipristinaActionPerformed
-        // TODO add your handling code here:
-        AppDialog.DialogResult result = AppDialog.builder(this)
-                .windowTitle("Ripristina impostazioni predefinite")
-                .bodyTitle("Ripristinare provider ed endpoint predefiniti?")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.WARNING)
-                .message("Stai per cancellare tutte le personalizzazioni di provider e URL Blockscout salvate per ogni chain.")
-                .details("""
-                        Ogni chain tornerà al provider e all'endpoint predefiniti previsti dal programma.
-                        L'ApiKey Blockscout inserita nel tab "ApiKey" non viene toccata.
-                        """)
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("ripristina", "Ripristina")
-                        .role(AppDialog.ActionRole.DANGER)
-                        .build())
-                .showDialog();
-
-        if (result.isAction("ripristina")) {
-            DatabaseH2.ProviderDefi_CancellaTutti();
-            Opzioni_ProviderDefi_CaricaTabella();
-            Messaggi.SuccessMessage("Ripristino completato",
-                    "Provider ed endpoint riportati ai valori predefiniti.", this);
-        }
-    }//GEN-LAST:event_Opzioni_ProviderDefi_Bottone_RipristinaActionPerformed
-
-    /**
-     * Ricarica la tabella "Preferenze Provider DeFi" con i provider effettivi (salvati o default)
-     * e ricollega l'editor a combobox della colonna "Provider Scelto" in base alla chain di ogni riga.
-     */
-    private void Opzioni_ProviderDefi_CaricaTabella() {
-        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) Opzioni_ProviderDefi_Tabella.getModel();
-        Tabelle.ColoraTabellaSemplice(Opzioni_ProviderDefi_Tabella);
-        model.setRowCount(0);
-        for (String rete : Mappa_ChainExplorer.keySet()) {
-            String providerEffettivo = Importazioni.DeFi_ProviderEffettivo(rete);
-            String urlCustom = Importazioni.DeFi_ProviderUrlCustom(rete);
-            String urlDaMostrare = (urlCustom != null && !urlCustom.isBlank()) ? urlCustom : Importazioni.DeFi_ProviderBlockscoutUrl(rete);
-            model.addRow(new Object[]{rete, providerEffettivo, providerEffettivo, Funzioni.TrasformaNullinBlanc(urlDaMostrare)});
-        }
-
-        javax.swing.JComboBox<String> providerCombo = new javax.swing.JComboBox<>();
-        javax.swing.DefaultCellEditor providerEditor = new javax.swing.DefaultCellEditor(providerCombo) {
-            /** Ricarica le opzioni della combo box in base alla chain della riga prima di mostrare l'editor. */
-            @Override
-            public java.awt.Component getTableCellEditorComponent(javax.swing.JTable table, Object value, boolean isSelected, int row, int column) {
-                String rete = (String) table.getValueAt(row, 0);
-                providerCombo.setModel(new javax.swing.DefaultComboBoxModel<>(Opzioni_ProviderDefi_OpzioniPerChain(rete)));
-                providerCombo.setSelectedItem(value);
-                return super.getTableCellEditorComponent(table, value, isSelected, row, column);
-            }
-        };
-        Opzioni_ProviderDefi_Tabella.getColumnModel().getColumn(2).setCellEditor(providerEditor);
-    }
-
-    /** Provider disponibili per una chain nella colonna "Provider Scelto" ({@link Importazioni#DeFi_ProviderDisponibili}). */
-    private String[] Opzioni_ProviderDefi_OpzioniPerChain(String rete) {
-        return Importazioni.DeFi_ProviderDisponibili(rete);
-    }
-
-    private void Opzioni_ApiKey_Helius_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Helius_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_Helius_TextFieldKeyReleased
-
-    private void Opzioni_ApiKey_Helius_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Helius_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://dashboard.helius.dev/dashboard");
-    }//GEN-LAST:event_Opzioni_ApiKey_Helius_LabelSitoMouseClicked
-
-    private void Opzioni_ApiKey_Helius_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Helius_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Helius_LabelSitoMouseEntered
-
-    private void Opzioni_ApiKey_Helius_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Helius_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Helius_LabelSitoMouseExited
-
-    private void Opzioni_ApiKey_Etherscan_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Etherscan_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_Etherscan_TextFieldKeyReleased
-
-    private void Opzioni_ApiKey_Etherscan_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://etherscan.io/apidashboard");
-    }//GEN-LAST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseClicked
-
-    private void Opzioni_ApiKey_Etherscan_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseEntered
-
-    private void Opzioni_ApiKey_Etherscan_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Etherscan_LabelSitoMouseExited
 
     private void RT_Bottone_DichiarazioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_DichiarazioneActionPerformed
         //I PDF e l'Excel nascono dalla scheda Le mie dichiarazioni, insieme al W/RW. Senza un rigo scelto si apre la scheda e basta
@@ -15868,26 +12027,6 @@ if (erroreScelto != null) {
     private void RT_Label_DefinitivaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_RT_Label_DefinitivaMouseClicked
         Dichiarazioni_ApriArchivio();
     }//GEN-LAST:event_RT_Label_DefinitivaMouseClicked
-
-    private void Opzioni_ApiKey_Coingecko_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Coingecko_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_Coingecko_TextFieldKeyReleased
-
-    private void Opzioni_ApiKey_Coingecko_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Coingecko_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://www.coingecko.com/it/developers/dashboard");
-    }//GEN-LAST:event_Opzioni_ApiKey_Coingecko_LabelSitoMouseClicked
-
-    private void Opzioni_ApiKey_Coingecko_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Coingecko_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Coingecko_LabelSitoMouseEntered
-
-    private void Opzioni_ApiKey_Coingecko_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Coingecko_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Coingecko_LabelSitoMouseExited
 
     private void RT_Bottone_CorreggiErroriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RT_Bottone_CorreggiErroriActionPerformed
         // TODO add your handling code here:
@@ -15921,70 +12060,11 @@ if (erroreScelto != null) {
         //Funzioni.PopUpMenu(this, evt, PopupMenu,null);
     }//GEN-LAST:event_RT_Tabella_LiFoMouseReleased
 
-    private void CDC_CardWallet_Tabella1MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Tabella1MouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        //Funzioni.PopUpMenu(this, evt, PopupMenu,null);
-        Funzioni_RichiamaPopUpdaTabella(CDC_CardWallet_Tabella1,evt,-1);
-    }//GEN-LAST:event_CDC_CardWallet_Tabella1MouseReleased
-
-    private void CDC_CardWallet_Tabella2MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_CardWallet_Tabella2MouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-       // Funzioni.PopUpMenu(this, evt, PopupMenu,null);
-        Funzioni_RichiamaPopUpdaTabella(CDC_CardWallet_Tabella2,evt,-1);
-
-    }//GEN-LAST:event_CDC_CardWallet_Tabella2MouseReleased
-
-    private void CDC_FiatWallet_Tabella1MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Tabella1MouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        //Funzioni.PopUpMenu(this, evt, PopupMenu,null);
-        Funzioni_RichiamaPopUpdaTabella(CDC_FiatWallet_Tabella1,evt,-1);
-    }//GEN-LAST:event_CDC_FiatWallet_Tabella1MouseReleased
-
-    private void CDC_FiatWallet_Tabella3MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Tabella3MouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        Funzioni_RichiamaPopUpdaTabella(CDC_FiatWallet_Tabella3,evt,-1);
-    }//GEN-LAST:event_CDC_FiatWallet_Tabella3MouseReleased
-
-    private void CDC_FiatWallet_Tabella2MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_CDC_FiatWallet_Tabella2MouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        Funzioni_RichiamaPopUpdaTabella(CDC_FiatWallet_Tabella2,evt,-1);
-    }//GEN-LAST:event_CDC_FiatWallet_Tabella2MouseReleased
-
-    private void Opzioni_GruppoWallet_TabellaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_TabellaMouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-
-        Funzioni_RichiamaPopUpdaTabella(Opzioni_GruppoWallet_Tabella,evt,-1);
-    }//GEN-LAST:event_Opzioni_GruppoWallet_TabellaMouseReleased
-
     private void Opzioni_Emoney_TabellaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_Emoney_TabellaMouseReleased
         // TODO add your handling code here:
         //Funzione che apre il popupmenu se premuto il tasto destro
         Funzioni_RichiamaPopUpdaTabella(Opzioni_Emoney_Tabella,evt,-1);
     }//GEN-LAST:event_Opzioni_Emoney_TabellaMouseReleased
-
-    private void Opzioni_ApiKey_Helius_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Helius_TextFieldMouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        MenuDaCampoDiTesto(evt);
-    }//GEN-LAST:event_Opzioni_ApiKey_Helius_TextFieldMouseReleased
-
-    private void Opzioni_ApiKey_Etherscan_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Etherscan_TextFieldMouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        MenuDaCampoDiTesto(evt);
-    }//GEN-LAST:event_Opzioni_ApiKey_Etherscan_TextFieldMouseReleased
-
-    private void Opzioni_ApiKey_Coingecko_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Coingecko_TextFieldMouseReleased
-        // TODO add your handling code here:
-        //Funzione che apre il popupmenu se premuto il tasto destro
-        MenuDaCampoDiTesto(evt);
-    }//GEN-LAST:event_Opzioni_ApiKey_Coingecko_TextFieldMouseReleased
 
     private void MenuItem_IncollaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_IncollaActionPerformed
         // TODO add your handling code here:
@@ -16003,18 +12083,13 @@ if (erroreScelto != null) {
     private void MenuItem_DettagliMovimentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_DettagliMovimentoActionPerformed
         // TODO add your handling code here:
         if (PopUp_IDTrans!=null){
-            Funzione_ApriDettaglioMovimento(PopUp_IDTrans, PopUp_Component, PopUp_Profilo.DettaglioInSolaLettura());
+            Funzione_ApriDettaglioMovimento(Principale_DettaglioVista.Elenco.DallaTabella(PopUp_ElencoTabella, PopUp_ElencoID, PopUp_IDTrans), PopUp_Component, PopUp_Profilo.DettaglioInSolaLettura());
         }
     }//GEN-LAST:event_MenuItem_DettagliMovimentoActionPerformed
 
     private void MenuItem_DocumentoFonteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_DocumentoFonteActionPerformed
         Principale_DocumentiFonte.ApriDocumentoDiOrigine(PopUp_IDTrans, PopUp_Finestra());
     }//GEN-LAST:event_MenuItem_DocumentoFonteActionPerformed
-
-    private void Opzioni_Bottone_DocumentiFonteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_Bottone_DocumentiFonteActionPerformed
-        SchedeAdattabili.Seleziona(CDC, Analisi_Crypto);
-        SchedeAdattabili.Seleziona(AnalisiCrypto, GestioneDocumentale);
-    }//GEN-LAST:event_Opzioni_Bottone_DocumentiFonteActionPerformed
 
     private void MenuItem_EsportaTabellaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_EsportaTabellaActionPerformed
 
@@ -16325,29 +12400,11 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_MenuItem_ModificaPrezzoMouseReleased
 
     private void MenuItem_ModificaPrezzoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_ModificaPrezzoActionPerformed
-        // TODO add your handling code here:
-     //   if(Funzioni.GUIModificaPrezzo(PopUp_Component,PopUp_IDTrans))Funzioni_AggiornaTutto();
-           Component c=this;
-        Download progress=new Download();
-        progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
-        progress.setLocationRelativeTo(PopUp_Component);
-        //Il gestore finisce appena il dialogo dei prezzi è pronto, prima che l'utente salvi: il controllo
-        //"movimenti cambiati" per la finestra esterna da cui è partito il menu va fatto alla chiusura del dialogo
+        //La finestra dei prezzi è figlia di quella da cui è partito il menu e il gestore finisce quando si chiude. Chi chiama da un'altra
+        //pagina non passa dal menu, quindi il controllo "movimenti cambiati" si fa qui
         Runnable dopo = PopUp_DopoModifica;
         long versionePrima = VersioneMovimenti;
-        Component posizione = PopUp_Component;
-
-        progress.EseguiBloccante(new Runnable() {
-            /** Apre in background il dialogo {@link GUI_ModificaPrezzo} per il movimento selezionato dal popup. */
-            public void run() {
-            GUI_ModificaPrezzo t =new GUI_ModificaPrezzo(PopUp_IDTrans,progress);
-            t.setLocationRelativeTo(dopo != null ? posizione : c);
-            t.setVisible(true);
-            SwingUtilities.invokeLater(() -> PopUp_ConcludiAzione(dopo, versionePrima));
-        }
-            }, "la scelta del prezzo", this);
-            
-        
+        if (GUI_ModificaPrezzo.PerMovimento(PopUp_IDTrans, PopUp_Finestra())) PopUp_ConcludiAzione(dopo, versionePrima);
     }//GEN-LAST:event_MenuItem_ModificaPrezzoActionPerformed
 
     private void MenuItem_ConfermaPrezzoZeroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_ConfermaPrezzoZeroActionPerformed
@@ -16534,27 +12591,6 @@ if (erroreScelto != null) {
         }
     }//GEN-LAST:event_MenuItem_AbbinaRientroMargineActionPerformed
 
-    private void Donazioni_Bottone1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Donazioni_Bottone1ActionPerformed
-        // TODO add your handling code here:
-        Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-        StringSelection stringSelection = new StringSelection("0x71455FFf799e529b770c3C8A8F2F6691dc4FAadb");
-        clipboard.setContents(stringSelection, null);
-        Messaggi.SuccessMessage("", "Indirizzo x donazioni copiato negli appunti", this);
-    }//GEN-LAST:event_Donazioni_Bottone1ActionPerformed
-
-    private void Donazioni_Bottone2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Donazioni_Bottone2ActionPerformed
-        // TODO add your handling code here:
-        Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-        StringSelection stringSelection = new StringSelection("D8sSnGNSZTkEMGba4yRLR4oZ8zTjdR9JdC9DGF3SkqLd");
-        clipboard.setContents(stringSelection, null);
-        Messaggi.SuccessMessage("", "Indirizzo x donazioni copiato negli appunti", this);
-    }//GEN-LAST:event_Donazioni_Bottone2ActionPerformed
-
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://paypal.me/GiacenzeCrypto?country.x=IT&locale.x=it_IT");
-    }//GEN-LAST:event_jButton1ActionPerformed
-
     private void MenuItem_RiepilogoContrattoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_RiepilogoContrattoActionPerformed
         if (PopUp_IDTrans != null) {
             Principale_Derivati.ApriRiepilogo(PopUp_Finestra(), PopUp_IDTrans);
@@ -16631,125 +12667,6 @@ if (erroreScelto != null) {
        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         //Adesso dovrei ricalcolare le plusvalenze ed aggiornare la tabella crypto
     }//GEN-LAST:event_Plusvalenze_Opzioni_CheckBox_NoPlusvalenzeCommissioniActionPerformed
-
-    private void Opzioni_ApiKey_Moralis_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Moralis_TextFieldMouseReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_ApiKey_Moralis_TextFieldMouseReleased
-
-    private void Opzioni_ApiKey_Moralis_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Moralis_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_Moralis_TextFieldKeyReleased
-
-    private void Opzioni_ApiKey_Moralis_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Moralis_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://admin.moralis.com/login");
-    }//GEN-LAST:event_Opzioni_ApiKey_Moralis_LabelSitoMouseClicked
-
-    private void Opzioni_ApiKey_Moralis_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Moralis_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Moralis_LabelSitoMouseEntered
-
-    private void Opzioni_ApiKey_Moralis_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Moralis_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Moralis_LabelSitoMouseExited
-
-    private void Opzioni_ApiKey_Cronos_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Cronos_TextFieldMouseReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_ApiKey_Cronos_TextFieldMouseReleased
-
-    private void Opzioni_ApiKey_Cronos_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Cronos_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_Cronos_TextFieldKeyReleased
-
-    private void Opzioni_ApiKey_Cronos_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Cronos_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://explorer.cronos.org/login");
-    }//GEN-LAST:event_Opzioni_ApiKey_Cronos_LabelSitoMouseClicked
-
-    private void Opzioni_ApiKey_Cronos_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Cronos_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Cronos_LabelSitoMouseEntered
-
-    private void Opzioni_ApiKey_Cronos_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_Cronos_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_Cronos_LabelSitoMouseExited
-
-    private void Opzioni_ApiKey_UniSat_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_UniSat_TextFieldMouseReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_ApiKey_UniSat_TextFieldMouseReleased
-
-    private void Opzioni_ApiKey_UniSat_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_UniSat_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ApiKey_UniSat_TextFieldKeyReleased
-
-    private void Opzioni_ApiKey_UniSat_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_UniSat_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://developer.unisat.io/dashboard/bitcoin/mainnet");
-    }//GEN-LAST:event_Opzioni_ApiKey_UniSat_LabelSitoMouseClicked
-
-    private void Opzioni_ApiKey_UniSat_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_UniSat_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_UniSat_LabelSitoMouseEntered
-
-    private void Opzioni_ApiKey_UniSat_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ApiKey_UniSat_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ApiKey_UniSat_LabelSitoMouseExited
-
-    private void Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldMouseReleased
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldMouseReleased
-
-    private void Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldKeyReleased
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_TextFieldKeyReleased
-
-    private void Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldMouseReleased
-        // TODO add your handling code here:
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldMouseReleased
-
-    private void Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldKeyReleased
-        // TODO add your handling code here:
-        Opzioni_ApiKey_ControllaPulsanti();
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_TextFieldKeyReleased
-
-    private void Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://dev.blockscout.com/");
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseClicked
-
-    private void Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseEntered
-
-    private void Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSitoMouseExited
-
-    private void Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseClicked
-        // TODO add your handling code here:
-        Funzioni.ApriWeb("https://dashboard.nodereal.io/");
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseClicked
-
-    private void Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseEntered
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseEntered
-
-    private void Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseExited
-        // TODO add your handling code here:
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-    }//GEN-LAST:event_Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSitoMouseExited
 
 
     private void Opzioni_GruppoWallet_CheckBox_PlusManualiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Opzioni_GruppoWallet_CheckBox_PlusManualiActionPerformed
@@ -17051,7 +12968,7 @@ if (erroreScelto != null) {
                         "Il token <b>" + NomeMoneta + "</b> non ha un Address o una Rete associati "
                         + "(tipico delle monete native o dei movimenti non on-chain).<br>"
                         + "Non può essere classificato come SCAM da questa funzione ed è stato ignorato.<br>"
-                        + "Usa l'apposita funzione in \"Giacenze a Data\" se vuoi procedere comunque.", this);
+                        + "Usa l'apposita funzione in \"Giacenze a data\" se vuoi procedere comunque.", this);
                 return;
             }
             GiacenzeaData_Funzione_IdentificaComeScam(NomeMoneta, Address, Rete, Movimento[3]);
@@ -17221,7 +13138,7 @@ if (erroreScelto != null) {
             String dettaglio = DepositiPrelievi_ElencoPerDialog(nomiDaMarcare, 10)
                     + "<br>Nelle varie funzioni del programma sarà possibile nascondere questi asset e, quando "
                     + "mostrati, verranno identificati con un doppio asterisco (**) alla fine del nome.<br>"
-                    + "<br>Per riportare un token allo stato normale, usa l'apposita funzione in \"Gestione Token Scam\".";
+                    + "<br>Per riportare un token allo stato normale, usa l'apposita funzione in \"Token scam\".";
             if (!nomiNonCongrui.isEmpty()) {
                 dettaglio = dettaglio + "<br><br><b>Attenzione:</b> " + nomiNonCongrui.size()
                         + (nomiNonCongrui.size() == 1 ? " token presenta" : " token presentano")
@@ -17327,7 +13244,7 @@ if (erroreScelto != null) {
             if (!dettaglio.isEmpty()) dettaglio = dettaglio + "<br>";
             dettaglio = dettaglio + "<b>Token lasciati normali (" + normali.size() + ") :</b><br>"
                     + DepositiPrelievi_ElencoPerDialog(normali, 10)
-                    + "<br>Per i token senza Address o Rete usa l'apposita funzione in \"Giacenze a Data\".";
+                    + "<br>Per i token senza Address o Rete usa l'apposita funzione in \"Giacenze a data\".";
         }
         if (dettaglio.isEmpty()) return;
         if (righeIgnorate > 0) {
@@ -17356,6 +13273,37 @@ if (erroreScelto != null) {
         for (int i = 0; i < mostrate; i++) sb.append("• ").append(voci.get(i)).append("<br>");
         if (voci.size() > mostrate) sb.append("• …e altri ").append(voci.size() - mostrate).append("<br>");
         return sb.toString();
+    }
+
+    /**
+     * Chiede a GoPlusLabs se questi token sono segnalati, uno per volta e con la finestra di attesa. Non segna niente.
+     *
+     * @return i segnalati con il motivo, e di quanti si è saputo qualcosa
+     */
+    private GUI_TokenScam_Pannello.Risposta TokenScam_ControllaInRete(List<Principale_TokenScamVista.Token> token) {
+        Map<String, String> segnalati = new HashMap<>();
+        int[] letti = {0};
+        Download progress = new Download();
+        progress.setLocationRelativeTo(this);
+        progress.Titolo("Token scam");
+        progress.SetLabel("Chiedo a GoPlusLabs. Ci vogliono circa 4 secondi per token.");
+        progress.SetMassimo(token.size());
+        progress.EseguiBloccante(() -> {
+            int i = 0;
+            for (Principale_TokenScamVista.Token t : token) {
+                if (Principale.InterrompiCiclo) break;
+                progress.SetAvanzamento(++i);
+                progress.SetMessaggioAvanzamento(i + " di " + token.size());
+                try {
+                    String motivo = DepositiPrelievi_GoPlus_VerificaScam(t.indirizzo(), t.rete());
+                    if (motivo != null) segnalati.put(t.chiave(), motivo);
+                    if (DatabaseH2.GoPlusSecurity_Leggi(t.indirizzo() + "_" + t.rete()) != null) letti[0]++;
+                } catch (IOException ex) {
+                    LoggerGC.ScriviErrore(ex);
+                }
+            }
+        }, "il controllo dei token in rete", this);
+        return new GUI_TokenScam_Pannello.Risposta(segnalati, letti[0]);
     }
 
     private void DepositiPrelievi_Bottone_ScamAutoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DepositiPrelievi_Bottone_ScamAutoActionPerformed
@@ -17472,13 +13420,6 @@ if (erroreScelto != null) {
         return candidati;
     }
 
-    //Pattern per riconoscere nomi/simboli tipici dei token SPAM da phishing (es. "Visit uniswap-claim.com to claim reward"):
-    //URL/domini o parole-esca tipiche degli airdrop truffaldini. Non richiede alcuna chiamata API.
-    private static final Pattern SPAM_NOME_PATTERN = Pattern.compile(
-            "https?://|www\\.|\\.(com|net|org|io|xyz|app|site|online|click|top|win|vip|gg|to|me|finance|gift|fun|live)\\b"
-            + "|\\b(claim|airdrop|reward|bonus|voucher|redeem|visit|access)\\b",
-            Pattern.CASE_INSENSITIVE);
-
     /**
      * Verifica gratuita (nessuna chiamata API) basata sul nome/simbolo del token: i token SPAM distribuiti
      * via airdrop non richiesto usano spesso nomi con URL o parole-esca ("Visit xxx.com to claim") per indurre
@@ -17486,7 +13427,7 @@ if (erroreScelto != null) {
      */
     private String DepositiPrelievi_VerificaSpamNome(String nomeMoneta) {
         if (nomeMoneta == null || nomeMoneta.isBlank()) return null;
-        if (SPAM_NOME_PATTERN.matcher(nomeMoneta).find()) {
+        if (Principale_TokenScamVista.NomeDaSpam(nomeMoneta)) {
             return "nome/simbolo con pattern tipico da spam/phishing (URL o parola-esca): \"" + nomeMoneta + "\"";
         }
         return null;
@@ -17710,25 +13651,9 @@ if (erroreScelto != null) {
         return null;
     }
 
-    /**
-     * Marca un token (individuato da address+rete) come SCAM aggiungendo il suffisso " **" al nome
-     * e registrando la rinomina nel database, senza alcuna interazione con l'utente.
-     * Logica condivisa con {@link #GiacenzeaData_Funzione_IdentificaComeScam}.
-     */
+    /** Marca un token (individuato da address+rete) come SCAM, senza alcuna interazione con l'utente. */
     private String MarcaTokenComeScam(String NomeMoneta, String Address, String Rete) {
-        String nomi[] = DatabaseH2.RinominaToken_Leggi(Address + "_" + Rete);
-        String NuovoNome;
-        //Se nomi[0] è null vuol dire che questo token non ha mai neanche subito una rinomina
-        //altrimenti vuol dire che è stato rinominato quindi prima di considerarlo come scam
-        //e aggiungergli gli asterisci recupero il suo nome originale
-        //gli asterischi gli aggiungo al nome originale del token e non al nome rinominato
-        if (nomi == null || nomi[0] == null) {
-            NuovoNome = NomeMoneta + " **";
-            DatabaseH2.RinominaToken_Scrivi(Address + "_" + Rete, NomeMoneta, NuovoNome);
-        } else {
-            NuovoNome = nomi[0] + " **";
-            DatabaseH2.RinominaToken_Scrivi(Address + "_" + Rete, nomi[0], NuovoNome);
-        }
+        String NuovoNome = Principale_TokenScam.Segna(NomeMoneta, Address, Rete);
         TabellaCryptodaAggiornare = true;
         return NuovoNome;
     }
@@ -17856,11 +13781,7 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_TransazioniCrypto_RicalcolaPlusvalenze_BottoneActionPerformed
 
     private void TransazioniCrypto_Bottone_ExchangeAPIActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_ExchangeAPIActionPerformed
-
-        GUI_ExchangeAPI gui =new GUI_ExchangeAPI();
-        gui.setLocationRelativeTo(this);
-        gui.setTitle("Gestione API Exchange");
-        gui.setVisible(true);
+        new GUI_ExchangeAPI(this).setVisible(true);
 
     }//GEN-LAST:event_TransazioniCrypto_Bottone_ExchangeAPIActionPerformed
 
@@ -18107,16 +14028,13 @@ if (erroreScelto != null) {
     private void TransazioniCrypto_Bottone_AnnullaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_AnnullaActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         TransazioniCrypto_DaSalvare=false;
-        //Le code in attesa vanno scartate PRIMA di ricaricare: nel primo avvio dopo un cambio di versione
-        //(VersioneCambiata resta vera per tutta la sessione) il caricamento riscrive il file dei movimenti, e
-        //Scrivi_Movimenti_Crypto riversa le code su disco. Scartate dopo, sarebbe tardi: lo storico di una modifica
+        //Le code in attesa vanno scartate PRIMA di ricaricare: un caricamento che sistema il file (VersioneCambiata) lo
+        //riscrive, e Scrivi_Movimenti_Crypto riversa le code su disco. Scartate dopo, sarebbe tardi: lo storico di una modifica
         //annullata finirebbe nel database, e la cancellazione di un documento in coda verrebbe eseguita.
         //Ricaricare i movimenti da file fa ricomparire anche quelli di un documento la cui cancellazione
         //era in coda (Gestione Documentale) ma non ancora salvata, e le voci di storico in attesa riguardano
         //movimenti che non ci sono più: si scartano tutte e due
-        DocumentiFonte.ScartaBuffer();
-        MovimentiStorico.ScartaBuffer();
-        ScarichiWallet.ScartaBuffer();
+        Movimenti_ScartaCode();
         try {
 
             // TODO add your handling code here:
@@ -18129,6 +14047,9 @@ if (erroreScelto != null) {
         //mostrerebbe ancora (si rifà solo quando VersioneMovimenti cambia). Annulla si preme anche dal suo riquadro.
         VersioneMovimenti++;
         if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
+        PagineAperte_Rileggi();
+        if (Opzioni_Pulizie_Pagina != null && Opzioni_Pulizie_Pagina.isShowing()) Opzioni_Pulizie_Pagina.Aggiorna();
+        PagineAperte_Salvato();
         //Metto gli avvisi sulle funzioni che probabilmente sono da ricalcolare
         AccendiLabelRicalcolo();
         if(GiacenzeaData_Tabella.getRowCount()>0)GiacenzeaData_Label_Aggiornare.setVisible(true);
@@ -18159,27 +14080,11 @@ if (erroreScelto != null) {
         //Salva si preme anche dal riquadro della Dashboard: col calcolo manuale ha appena ricalcolato le plusvalenze, e la
         //Dashboard toglie l'avviso "da ricalcolare" e mostra i valori nuovi senza dover cambiare scheda
         if (Dashboard != null && SchedeAdattabili.Selezionata(CDC) == Dashboard) Dashboard_Aggiorna(false);
+        PagineAperte_Salvato();
     }//GEN-LAST:event_TransazioniCrypto_Bottone_SalvaActionPerformed
 
     private void TransazioniCrypto_Bottone_ImportaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_ImportaActionPerformed
-        // TODO add your handling code here:
-        // Calcoli.GeneraMappaCambioUSDEUR();
-        // Importazioni.Formatta_Data_CoinTracking("11.07.2022 20:12");
-
-        ///////       Importazioni.Importa_Crypto_CDCApp();
-        ///////       CaricaTabellaCrypto();
-
-        Importazioni_Gestione gest = new Importazioni_Gestione();
-        gest.setLocationRelativeTo(this);
-        gest.setVisible(true);
-        // System.out.println(TabellaCryptodaAggiornare);
-        // Funzioni_AggiornaTutto();
-        //   TransazioniCrypto_Funzioni_PulisciMovimentiAssociatinonEsistenti();
-        /*   Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
-        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
-        */
-        //questo sotto serve per aumentare la diomensione dell'header della tabella
-        //Calcoli.RecuperaTassidiCambio();
+        new GUI_CaricaFile(this).setVisible(true);
     }//GEN-LAST:event_TransazioniCrypto_Bottone_ImportaActionPerformed
 
     private void TransazioniCryptoTabellaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TransazioniCryptoTabellaKeyReleased
@@ -18608,174 +14513,6 @@ if (erroreScelto != null) {
         return testo;
     }
 
-    private void Opzioni_ApiKey_ControllaPulsanti(){
-            // TODO add your handling code here:
-        String NuovoValore=
-                Opzioni_ApiKey_Helius_TextField.getText()+
-                Opzioni_ApiKey_Etherscan_TextField.getText()+
-                Opzioni_ApiKey_Coingecko_TextField.getText()+
-                Opzioni_ApiKey_Moralis_TextField.getText()+
-                Opzioni_ApiKey_Cronos_TextField.getText()+
-                Opzioni_ApiKey_UniSat_TextField.getText()+
-                Opzioni_ProviderDefi_ApiKeyBlockscout_TextField.getText()+
-                Opzioni_ProviderDefi_ApiKeyNodeReal_TextField.getText();
-        //String NuovoValore=Opzioni_ApiKey_Helius_TextField.getText();
-        String ValoreSalvato=
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Helius"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Etherscan"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Coingecko"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Moralis"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Cronos"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_UniSat"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi("ApiKey_Blockscout"))+
-                Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(NodeRealDefi.OPZIONE_APIKEY));
-       // System.out.println(ValoreSalvato);
-        //String ValoreSalvato=DatabaseH2.Opzioni_Leggi("ApiKey_Helius");
-        if (!NuovoValore.equals(ValoreSalvato)){
-            Opzioni_ApiKey_Bottone_Salva.setEnabled(true);
-            Opzioni_ApiKey_Bottone_Annulla.setEnabled(true);
-        }
-        else{
-            Opzioni_ApiKey_Bottone_Salva.setEnabled(false);
-            Opzioni_ApiKey_Bottone_Annulla.setEnabled(false);
-        }
-    }
-    
-    
-    /**
-     * Carica la tabella principale del tab "Gestione Token Scam" con i token marcati come SCAM
-     * nel database (tabella RINOMINATOKEN) che hanno ancora almeno un movimento presente in memoria.
-     * Svuota anche la tabella di dettaglio movimenti e riporta a false il flag di aggiornamento.
-     */
-    private void GestioneTokenScam_CaricaTabellaPrincipale() {
-        DefaultTableModel modello = (DefaultTableModel) GestioneTokenScam_Tabella.getModel();
-        Tabelle.Funzioni_PulisciTabella(modello);
-        Tabelle.ColoraTabellaSemplice(GestioneTokenScam_Tabella);
-
-        Map<String, String> mappaRinomina = DatabaseH2.RinominaToken_LeggiTabella();
-
-        //I due cicli erano annidati: per OGNI token scam si riscorrevano TUTTI i movimenti.
-        //Sul dataset reale sono 131 token x 101.103 movimenti = oltre 13 milioni di giri, con una
-        //TrovaReteDaIMovimento ciascuno: ~4,6 secondi solo per aprire la scheda.
-        //Invertendo, si passa una volta sola sui movimenti costruendo i conteggi per
-        //address+rete, e poi si cerca ogni token nella mappa: ~95 ms, cioè 48 volte più veloce.
-        //Il conteggio resta identico, comprese le due particolarità dell'originale: un movimento
-        //che ha lo stesso address sia in uscita (26) sia in entrata (28) conta due volte, e gli
-        //address vuoti non vengono esclusi.
-        Map<String, Integer> movimentiPerAddressRete = new HashMap<>();
-        for (String[] movimento : MappaCryptoWallet.values()) {
-            String ReteMov = Funzioni.TrovaReteDaIMovimento(movimento);
-            if (ReteMov == null) ReteMov = "";
-            movimentiPerAddressRete.merge(
-                    movimento[26].toLowerCase(java.util.Locale.ROOT) + "_" + ReteMov, 1, Integer::sum);
-            movimentiPerAddressRete.merge(
-                    movimento[28].toLowerCase(java.util.Locale.ROOT) + "_" + ReteMov, 1, Integer::sum);
-        }
-
-        for (Map.Entry<String, String> entry : mappaRinomina.entrySet()) {
-            String NuovoNome = entry.getValue();
-            if (!Funzioni.isSCAM(NuovoNome)) continue;
-
-            String addressChain = entry.getKey();
-            int idxSep = addressChain.lastIndexOf('_');
-            if (idxSep < 0) continue;
-            String Address = addressChain.substring(0, idxSep);
-            String Rete = addressChain.substring(idxSep + 1);
-
-            Integer conteggio = movimentiPerAddressRete.get(
-                    Address.toLowerCase(java.util.Locale.ROOT) + "_" + Rete);
-            //Se il token non ha più movimenti in memoria non lo mostro
-            if (conteggio == null) continue;
-            int numeroMovimenti = conteggio;
-
-            modello.addRow(new Object[]{NuovoNome, Address, Rete, numeroMovimenti});
-        }
-
-        Tabelle.Tabelle_FiltroColonne(GestioneTokenScam_Tabella, null, popup);
-        GestioneTokenScam_Bottone_RimuoviScam.setEnabled(false);
-        GestioneTokenScam_Bottone_EliminaMovimenti.setEnabled(false);
-        Tabelle.Funzioni_PulisciTabella((DefaultTableModel) GestioneTokenScam_TabellaMovimenti.getModel());
-
-        GestioneTokenScamDaAggiornare = false;
-    }
-
-    /**
-     * Carica la tabella di dettaglio con tutti i movimenti in memoria del token selezionato nella
-     * tabella principale del tab "Gestione Token Scam". Struttura e logica identiche a
-     * {@link #GiacenzeaData_CompilaTabellaMovimenti()} (stesse colonne, stesso calcolo della Qta Residua
-     * e del flag SaldiNegativiPrecedenti), ma senza i filtri di Wallet/Data che non si applicano qui:
-     * questa tabella mostra sempre tutti i movimenti in memoria del token selezionato.
-     */
-    private void GestioneTokenScam_CaricaTabellaMovimenti() {
-        DefaultTableModel modello = (DefaultTableModel) GestioneTokenScam_TabellaMovimenti.getModel();
-        Tabelle.Funzioni_PulisciTabella(modello);
-
-        int[] righeSelezionate = GestioneTokenScam_Tabella.getSelectedRows();
-        boolean rigaSelezionata = righeSelezionate.length > 0;
-        if (rigaSelezionata) {
-            //Supporto la selezione multipla: accodo i movimenti di ciascun token selezionato,
-            //ricalcolando la Qta Residua separatamente per ogni token
-            for (int rigaVista : righeSelezionate) {
-                int riga = GestioneTokenScam_Tabella.getRowSorter().convertRowIndexToModel(rigaVista);
-                String mon = GestioneTokenScam_Tabella.getModel().getValueAt(riga, 0).toString();
-                String Address = GestioneTokenScam_Tabella.getModel().getValueAt(riga, 1).toString();
-                String Rete = GestioneTokenScam_Tabella.getModel().getValueAt(riga, 2).toString();
-
-                BigDecimal TotaleQta = new BigDecimal(0);
-                int NumNegativi = 0;
-                for (String[] movimento : MappaCryptoWallet.values()) {
-                    String ReteMov = Funzioni.TrovaReteDaIMovimento(movimento);
-                    if (ReteMov == null) ReteMov = "";
-                    if (!Rete.equals(ReteMov)) continue;
-
-                    String AddressU = movimento[26];
-                    String AddressE = movimento[28];
-
-                    if (movimento[8].equals(mon) && Address.equalsIgnoreCase(AddressU)) {
-                        TotaleQta = TotaleQta.add(new BigDecimal(movimento[10])).stripTrailingZeros();
-                        String riga2[] = new String[13];
-                        riga2[0] = Funzioni.getOradaID(movimento[0]);
-                        riga2[1] = movimento[3];
-                        riga2[2] = movimento[8];
-                        riga2[3] = AddressU;
-                        riga2[4] = movimento[5];
-                        riga2[5] = movimento[10];
-                        riga2[6] = movimento[15];
-                        riga2[7] = TotaleQta.toPlainString();
-                        riga2[8] = movimento[0];
-                        riga2[9] = "";
-                        if (NumNegativi > 0) riga2[9] = "S";
-                        if (riga2[7].contains("-")) NumNegativi++;
-                        modello.addRow(riga2);
-                    }
-                    if (movimento[11].equals(mon) && Address.equalsIgnoreCase(AddressE)) {
-                        TotaleQta = TotaleQta.add(new BigDecimal(movimento[13])).stripTrailingZeros();
-                        String riga2[] = new String[13];
-                        riga2[0] = Funzioni.getOradaID(movimento[0]);
-                        riga2[1] = movimento[3];
-                        riga2[2] = movimento[11];
-                        riga2[3] = AddressE;
-                        riga2[4] = movimento[5];
-                        riga2[5] = movimento[13];
-                        riga2[6] = movimento[15];
-                        riga2[7] = TotaleQta.toPlainString();
-                        riga2[8] = movimento[0];
-                        riga2[9] = "";
-                        if (NumNegativi > 0) riga2[9] = "S";
-                        if (riga2[7].contains("-")) NumNegativi++;
-                        modello.addRow(riga2);
-                    }
-                }
-            }
-            //coloro la tabella con lo stesso stile usato in Giacenze a Data
-            Tabelle.ColoraRigheTabella1GiacenzeaData(GestioneTokenScam_TabellaMovimenti);
-        }
-
-        Tabelle.Tabelle_FiltroColonne(GestioneTokenScam_TabellaMovimenti, null, popup);
-        GestioneTokenScam_Bottone_RimuoviScam.setEnabled(rigaSelezionata);
-        GestioneTokenScam_Bottone_EliminaMovimenti.setEnabled(rigaSelezionata);
-    }
-
     private String GiacenzeaData_Funzione_IdentificaComeScam(String NomeMoneta, String Address, String Rete, String Wallet) {
 
         //Recupero tutti i movimenti del token
@@ -18835,20 +14572,7 @@ if (erroreScelto != null) {
                 NuovoNome = MarcaTokenComeScam(NomeMoneta, Address, Rete);
 
             } else if (result != null && result.isAction("unmark-scam") && scamAttuale) {
-                //Metto a zero il time nella tabella addressSenzaPrezzo in modo che la volta successiva il programma
-                //vada nuovamente a cercare il prezzo del token
-                //RinominaToken_LeggiTabellaDatabaseH2.AddressSenzaPrezzo_Scrivi(Address + "_" + Rete, "9999999999");
-                //leggo la riga per individuare il nome originale del token
-                String nomi[] = DatabaseH2.RinominaToken_Leggi(Address + "_" + Rete);
-                //lo scrivo nel database
-                if (nomi != null && nomi[0] != null) {
-                    NuovoNome = nomi[0];
-                    DatabaseH2.RinominaToken_Scrivi(Address + "_" + Rete, nomi[0], NuovoNome);
-                } else {
-                    NomeMoneta = NomeMoneta.replace(" **", "");
-                    NuovoNome = NomeMoneta;
-                    DatabaseH2.RinominaToken_Scrivi(Address + "_" + Rete, NomeMoneta, NuovoNome);
-                }
+                NuovoNome = Principale_TokenScam.Togli(NomeMoneta, Address, Rete);
 
                 //Prima di aggiornare la tabella devo verificare se il token ha prezzo ed eventualmente rimetterlo
                 //la cosa più semplice è svuotare la colonna [32] dei movimenti che coinvolgono il token
@@ -18938,55 +14662,6 @@ if (erroreScelto != null) {
             }
         }
 
-        return NuovoNome;
-    }
-
-    /**
-     * Rimuove lo stato SCAM da un token senza chiedere alcuna conferma e senza mostrare
-     * i controlli di congruità di {@link #GiacenzeaData_Funzione_IdentificaComeScam}: quei controlli
-     * si attivano solo quando si sta *marcando* un token come SCAM, mai in fase di rimozione,
-     * quindi qui possono essere saltati in sicurezza.
-     * <p>
-     * Usato dalla rimozione massiva ({@link #GestioneTokenScam_Bottone_RimuoviScamActionPerformed}),
-     * dove la conferma viene chiesta una sola volta per l'intera selezione invece che token per token.
-     * </p>
-     */
-    private String GiacenzeaData_Funzione_RimuoviScamSenzaConferma(String NomeMoneta, String Address, String Rete, String Wallet) {
-        if (Wallet == null) Wallet = "Tutti";
-        if (Rete == null) Rete = "";
-        if (Address == null) Address = "";
-
-        Set<String> IDMovimentiTokenGlobale = Funzione_ElencoIDMovimentiTokeneWalletSelezionato("Tutti", "Tutti", NomeMoneta, Rete, Address);
-        Set<String> IDMovimentiTokenWallet = Funzione_ElencoIDMovimentiTokeneWalletSelezionato(Wallet, "Tutti", NomeMoneta, Rete, Address);
-
-        String NuovoNome;
-
-        if (!Address.isBlank() && !Rete.isBlank()) {
-            String nomi[] = DatabaseH2.RinominaToken_Leggi(Address + "_" + Rete);
-            if (nomi != null && nomi[0] != null) {
-                NuovoNome = nomi[0];
-                DatabaseH2.RinominaToken_Scrivi(Address + "_" + Rete, nomi[0], NuovoNome);
-            } else {
-                NomeMoneta = NomeMoneta.replace(" **", "");
-                NuovoNome = NomeMoneta;
-                DatabaseH2.RinominaToken_Scrivi(Address + "_" + Rete, NomeMoneta, NuovoNome);
-            }
-        } else {
-            NuovoNome = NomeMoneta.replace(" **", "");
-            for (String ID : IDMovimentiTokenWallet) {
-                String[] Mov = MappaCryptoWallet.get(ID);
-                if (Mov[8].equals(NomeMoneta)) Mov[8] = NuovoNome;
-                if (Mov[11].equals(NomeMoneta)) Mov[11] = NuovoNome;
-            }
-        }
-
-        //Svuoto la colonna [32] dei movimenti coinvolti: il flag verrà rimesso in automatico
-        //non appena si ricaricherà la tabella crypto, che ricontrollerà se il prodotto ha prezzo o meno
-        for (String ID : IDMovimentiTokenGlobale) {
-            MappaCryptoWallet.get(ID)[32] = "";
-        }
-
-        TabellaCryptodaAggiornare = true;
         return NuovoNome;
     }
 
@@ -19205,214 +14880,6 @@ if (result != null && result.isAction("rename-wallet-token")) {
     }
        
     
-        private void Opzioni_Export_Tatax(){
-
-
-        //FASE 2 THREAD : CREO LA NUOVA MAPPA DI APPOGGIO PER L'ANALISI DEI TOKEN
-try {
-            // TODO add your handling code here:
-
-            //il modo più rapido per esportare la tabella è prendere tutta la mappa ed esportare solo quello che c'è tra le date e che ha
-            //nel suo contenuto il filtro in basso
-                    JFileChooser fc = new JFileChooser();
-
-        //In response to a button click:
-        //fc.showSaveDialog(Opzioni);
-       // System.out.println(CDC_FiatWallet_Pannello);
-        int returnVal = fc.showSaveDialog(null);
-        if (returnVal == JFileChooser.APPROVE_OPTION) {           
-            FileWriter w = new FileWriter(fc.getSelectedFile()+".csv");
-            FileWriter wDEFI = new FileWriter(fc.getSelectedFile()+"_DEFI.csv");
-            //File export = new File("temp.csv");
-            //FileWriter w = new FileWriter(export);
-            BufferedWriter b = new BufferedWriter(w);
-            BufferedWriter bDEFI = new BufferedWriter(wDEFI);
-            b.write("\"Symbol\",\"TokenAddress\",\"TimeStamp\",\"MovementType\",\"Quantity\",\"Countervalue\",\"SymbolCountervalue\",\"UserCountervalue\",\"UserSymbolCountervalue\",\"SourceCountervalue\",\"SourceSymbolCountervalue\"\n");
-            bDEFI.write("\"Symbol\",\"TokenAddress\",\"TimeStamp\",\"MovementType\",\"Quantity\",\"Countervalue\",\"SymbolCountervalue\",\"UserCountervalue\",\"UserSymbolCountervalue\",\"SourceCountervalue\",\"SourceSymbolCountervalue\"\n");            
-            String Wallet = Opzioni_Export_Wallets_Combobox.getSelectedItem().toString().trim();
-                for (String[] movimento : MappaCryptoWallet.values()) {
-                    //Come prima cosa devo verificare che la data del movimento sia inferiore o uguale alla data scritta in alto
-                    //altrimenti non vado avanti
-                    String IDTS[] = movimento[0].split("_");
-                    String secondi=IDTS[0].substring(12, 14);
-                    String DataMovimento = movimento[1]+":"+secondi;
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-                    String RomaDateStr = DataMovimento;
-                    LocalDateTime localDateTime = LocalDateTime.parse(RomaDateStr, formatter);
-                    ZonedDateTime utcZonedDateTime = localDateTime.atZone(ZoneId.of("Europe/Rome"));
-                    ZonedDateTime romeZonedDateTime = utcZonedDateTime.withZoneSameInstant(ZoneId.of("UTC"));
-                    DataMovimento = romeZonedDateTime.format(formatter);
-                    
-                    
-                    String Rete = Funzioni.TrovaReteDaIMovimento(movimento);
-                    String TokenU=movimento[8];
-                    String TokenE=movimento[11];
-                    String Prezzo="";
-                    String Simbolo="";
-                    boolean haprezzo=Prezzi.isMovimentoPrezzato(movimento);
-                    //if (movimento[32].equalsIgnoreCase("SI"))haprezzo=true;
-                    boolean EstraiPrezzi=this.Opzioni_Export_EsportaPrezzi_CheckBox.isSelected();
-                    if (haprezzo&&EstraiPrezzi)
-                    {
-                        Prezzo=movimento[15];
-                        Simbolo="EUR";
-                        }
-                    //Ora tolgo le parentesi dai nomi dei token
-                    TokenE=TokenE.split("\\(")[0].trim();
-                    TokenU=TokenU.split("\\(")[0].trim();
-                        // adesso verifico il wallet
-                        String gruppoWallet="";
-                        if (Wallet.contains("Gruppo :"))gruppoWallet=Wallet.split(" : ")[1].split("\\(")[0].trim();
-                        if (Wallet.equalsIgnoreCase("tutti") //Se wallet è tutti faccio l'analisi
-                                ||Wallet.equalsIgnoreCase(movimento[3].trim())//Se wallet è uguale a quello della riga analizzata e sottowallet è tutti proseguo con l'analisi
-                                ||DatabaseH2.Pers_GruppoWallet_Leggi(movimento[3],true).equals(gruppoWallet)//Se il Wallet fa parte del Gruppo Selezionato proseguo l'analisi
-                                ) 
-                        {
-                            
-                            if (IDTS[4].equals("VC")
-                                    || IDTS[4].equals("SC")
-                                    || IDTS[4].equals("AC")) {
-                                String Stringa="";
-                                Stringa =Stringa+"\""+TokenU+"\",\""+movimento[26]+"\",\""+
-                                        DataMovimento+"\",\""+
-                                        "DEBIT\",\""+movimento[10]+"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n";
-                                
-                                if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi")||movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio"))
-                                    {
-                                    bDEFI.append(Stringa);   
-                                    }
-                                else b.append(Stringa);
-                                
-                                
-                                Stringa="";
-                                Stringa =Stringa+"\""+TokenE+"\",\""+movimento[28]+"\",\""+
-                                DataMovimento+"\",\""+
-                                        "CREDIT\",\""+movimento[13]+"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n";
-                                //Prima di scrivere il movimento verifico se è un movimento della defi lo salvo nel file a parte
-                                //altrimenti lo metto nel file principale
-                                if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi")||movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio"))
-                                    {
-                                    bDEFI.append(Stringa);   
-                                    }
-                                else b.append(Stringa);
-                            }
-                            else if (IDTS[4].equals("CM")) {
-                                String TipoCommissione="EXCHANGE_FEE";
-                                if (Rete!=null)TipoCommissione="BLOCKCHAIN_FEE";
-                                String Stringa="";
-                                Stringa =Stringa+"\""+TokenU+"\",\""+movimento[26]+"\",\""+
-                                        DataMovimento+"\",\""+
-                                        TipoCommissione+"\",\""+movimento[10]+"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n"; 
-                                if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi")||movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio"))
-                                    {
-                                    bDEFI.append(Stringa);   
-                                    }
-                                else b.append(Stringa); 
-                            }
-                            else if (IDTS[4].equals("RW")&&!movimento[13].isBlank()) {
-                                String Tipo="EARN";
-                                if (movimento[5].equalsIgnoreCase("CASHBACK"))Tipo="CASHBACK";
-                                else if (movimento[5].equalsIgnoreCase("STAKING REWARDS"))Tipo="STAKING";
-                                if (movimento[5].equalsIgnoreCase("AIRDROP"))Tipo="AIRDROP";
-                                if (movimento[5].equalsIgnoreCase("EARN"))Tipo="EARN";
-                                String Stringa="";
-                                Stringa =Stringa+"\""+TokenE+"\",\""+movimento[28]+"\",\""+
-                                        DataMovimento+"\",\""+
-                                        Tipo+"\",\""+movimento[13]+"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n";
-                                if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi")||movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio"))
-                                    {
-                                    bDEFI.append(Stringa);   
-                                    }
-                                else b.append(Stringa); 
-                            }
-                            else if (IDTS[4].equals("DC") || IDTS[4].equals("DF")) {
-                                //Siccome i token scam hanno solamente depositi metto qua la verifica se il token è scam e se lo è non lo esporto
-                                if (!Funzioni.isSCAM(TokenE)) {
-                                    String Stringa = "";
-                                    if (movimento[18].contains("DAI")) {
-                                        String Tipo = "EARN";
-                                        if (movimento[5].equalsIgnoreCase("CASHBACK")) {
-                                            Tipo = "CASHBACK";
-                                        } else if (movimento[5].equalsIgnoreCase("STAKING REWARDS")) {
-                                            Tipo = "STAKING";
-                                        }
-                                        if (movimento[5].equalsIgnoreCase("AIRDROP")) {
-                                            Tipo = "AIRDROP";
-                                        }
-                                        if (movimento[5].equalsIgnoreCase("EARN")) {
-                                            Tipo = "EARN";
-                                        }
-                                        Stringa = Stringa + "\"" + TokenE + "\",\"" + movimento[28] + "\",\""
-                                                + DataMovimento + "\",\""
-                                                + Tipo + "\",\"" + movimento[13] +"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n";
-                                    } else {
-                                        String Tipo = "DEPOSIT";
-
-                                        Stringa = Stringa + "\"" + TokenE + "\",\"" + movimento[28] + "\",\""
-                                                + DataMovimento + "\",\""
-                                                + Tipo + "\",\"" + movimento[13] +"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n";
-                                    }
-                                    if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi") || movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio")) {
-                                        bDEFI.append(Stringa);
-                                    } else {
-                                        b.append(Stringa);
-                                    }
-                                }
-                            }
-                            else if (IDTS[4].equals("PC")||IDTS[4].equals("PF")||(IDTS[4].equals("RW")&&movimento[13].isBlank())) {
-                                
-                                if(MovimentiCrypto.IsCampo5Commissione(movimento[5])){
-                                String TipoCommissione="EXCHANGE_FEE";
-                                if (Rete!=null)TipoCommissione="BLOCKCHAIN_FEE";
-                                String Stringa="";
-                                Stringa =Stringa+"\""+TokenU+"\",\""+movimento[26]+"\",\""+
-                                        DataMovimento+"\",\""+
-                                        TipoCommissione+"\",\""+movimento[10]+"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n"; 
-                                if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi")||movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio"))
-                                    {
-                                    bDEFI.append(Stringa);   
-                                    }
-                                else b.append(Stringa); 
-                                }else{
-                                String Tipo="WITHDRAWAL";
-                                String Stringa="";
-                                Stringa =Stringa+"\""+TokenU+"\",\""+movimento[26]+"\",\""+
-                                        DataMovimento+"\",\""+
-                                        Tipo+"\",\""+movimento[10]+"\",\"\",\"\","+"\"\""+","+"\"\""+",\""+Prezzo+"\",\""+Simbolo+"\"\n";
-                                if (movimento[4].trim().equalsIgnoreCase("Piattaforma/defi")||movimento[4].trim().equalsIgnoreCase("Piattaforma di scambio"))
-                                    {
-                                    //System.out.println(movimento[4]);
-                                    bDEFI.append(Stringa);   
-                                    }
-                                else b.append(Stringa); 
-                                }
-                            }
-                            else if (IDTS[4].equals("TI")) {
-                                //TI non fà nulla
-                            }
-                            else {
-                                System.out.println("Movimento "+movimento[0]+" sconosciuto e non esportato");
-                            }
-
-                        }
-                    
-                }
-            bDEFI.close();
-            wDEFI.close();
-            b.close();
-            w.close();
-
-            Messaggi.SuccessMessage("Elaborazione Terminata", "File salvato correttamente.","Percorso: " + fc.getSelectedFile().getAbsolutePath(), this);
-} 
-        } catch (IOException ex) {
-            LoggerGC.ScriviErrore(ex);
-        }
-        
-
-        }
-    
-
-      
     /** Generazione della lettura delle giacenze dalla blockchain: una lettura superata non scrive nella tabella. */
     private volatile int GiacenzeaData_GenerazioneBlockchain = 0;
 
@@ -20088,7 +15555,6 @@ try {
         Set<String> setUnivocoWallets = new LinkedHashSet<>();
         setUnivocoWallets.add("Tutti");
       //  GiacenzeaData_Wallet_ComboBox.addItem("Tutti");
-     //   Opzioni_Export_Wallets_Combobox.addItem("Tutti");
         
        /* Mappa_Wallet.clear();
         for (String[] v : MappaCryptoWallet.values()) {
@@ -20124,11 +15590,9 @@ try {
         String VecchioValoreGD2=String.valueOf(GiacenzeaData_Wallet2_ComboBox.getSelectedItem());
         ComboFiltroWallet.removeAllItems();
         DepositiPrelievi_ComboBox_FiltroWallet.removeAllItems();
-        Opzioni_Export_Wallets_Combobox.removeAllItems();
         for (String s : setUnivocoWallets) {
             ComboFiltroWallet.addItem(s);
             DepositiPrelievi_ComboBox_FiltroWallet.addItem(s);
-            Opzioni_Export_Wallets_Combobox.addItem(s);      
         }
         Funzione_RiposizionaComboBox(ComboFiltroWallet, VecchioValoreTC);
         Funzione_RiposizionaComboBox(DepositiPrelievi_ComboBox_FiltroWallet, VecchioValoreDP);
@@ -20239,7 +15703,8 @@ try {
         c.portafogli = TransazioniCrypto_Bottone_InserisciWallet;
         c.exchangeApi = TransazioniCrypto_Bottone_ExchangeAPI;
         c.nuovo = TransazioniCrypto_Bottone_MovimentoNuovo;
-        c.errori = Bottone_Errori;
+        c.periodo = Cornice_NuovoPeriodo(() -> MappaCryptoWallet.values().stream().map(v -> v[1]).toList(),
+                "Vale per questa pagina e per le due di Crypto.com, sotto Carte.\nDashboard e dichiarazioni hanno il loro anno.");
         c.filtri = TransazioniCrypto_Bottone_Filtri;
         c.azzera = TransazioniCrypto_Bottone_AzzeraFiltri;
         c.colonne = TransazioniCrypto_Bottone_Colonne;
@@ -20465,6 +15930,403 @@ try {
     }
 
     /** La scheda <i>Valori e bollo (W/RW)</i>: ogni componente del {@code .form} che deve vedersi va passato qui. */
+    /** Le pagine di <i>Opzioni</i> che cambiano i calcoli: al posto dei componenti del {@code .form}, che restano con i loro gestori ma non si vedono. */
+    private transient GUI_Opzioni_Pannello Opzioni_Calcolo_Pagina, Opzioni_Rewards_Pagina, Opzioni_RW_Pagina;
+    private transient GUI_Emoney_Pannello Opzioni_Emoney_Pagina;
+    private transient GUI_Gruppi_Pannello Opzioni_Gruppi_Pagina;
+    private transient GUI_Pulizie_Pannello Opzioni_Pulizie_Pagina;
+    private transient GUI_Backup_Pannello Opzioni_Backup_Pagina;
+
+    private void Opzioni_CostruisciPagine() {
+        Opzioni_Calcolo_Pagina = new GUI_Opzioni_Pannello(Principale_OpzioniVista.Pagina.CALCOLO, new Opzioni_Azioni(DocumentiAiuto.CALCOLO_PLUSVALENZE_OPZIONI, "le-opzioni-di-calcolo"));
+        Opzioni_Metti(Opzioni_Calcolo_Pannello, Opzioni_Calcolo_Pagina, Opzioni_Calcolo_Pagina::Aggiorna);
+        Opzioni_Rewards_Pagina = new GUI_Opzioni_Pannello(Principale_OpzioniVista.Pagina.PREMI,
+                new Opzioni_Azioni(DocumentiAiuto.OPZIONI_CALCOLO_RW, "valorizzazione-degli-staking-airdrop-cashback-e-reward-varie"));
+        Opzioni_Metti(Opzioni_Rewards_Pannello, Opzioni_Rewards_Pagina, Opzioni_Rewards_Pagina::Aggiorna);
+        Opzioni_RW_Pagina = new GUI_Opzioni_Pannello(Principale_OpzioniVista.Pagina.RW, new Opzioni_Azioni(DocumentiAiuto.OPZIONI_CALCOLO_RW, "panoramica-delle-opzioni"));
+        Opzioni_Metti(Opzioni_RW_Pannello, Opzioni_RW_Pagina, Opzioni_RW_Pagina::Aggiorna);
+        Opzioni_Emoney_Pagina = new GUI_Emoney_Pannello(new GUI_Emoney_Pannello.Azioni() {
+            @Override
+            public void Applica(Map<String, String> scrivi, java.util.Collection<String> togli) {
+                togli.forEach(DatabaseH2::Pers_Emoney_Cancella);
+                scrivi.forEach((t, v) -> DatabaseH2.Pers_Emoney_Scrivi(t, Principale_EmoneyVista.Data(v), v.substring(v.indexOf('|') + 1)));
+                Opzioni_Emoney_CaricaTabellaEmoney();
+                Funzioni_AggiornaTutto();
+            }
+
+            @Override
+            public String ChiediNome() {
+                return Messaggi.Personalizzati_Input_NuovoEmoneyToken(Principale.this);
+            }
+
+            @Override
+            public boolean ConfermaTogli(String token) {
+                return Messaggi.Personalizzati_SINO_RimuoviEmoneyToken(token, Principale.this);
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent e) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, e, -1);
+            }
+
+            @Override
+            public void Apri(Principale_Menu.Voce pagina) {
+                Cornice_Apri(pagina);
+            }
+
+            @Override
+            public void Guida() {
+                DocumentiAiuto.Apri(DocumentiAiuto.CALCOLO_PLUSVALENZE_OPZIONI, "e-money-token");
+            }
+        });
+        Opzioni_Metti(Opzioni_Emoney_Pannello, Opzioni_Emoney_Pagina, Opzioni_Emoney_Pagina::Aggiorna);
+        Opzioni_Gruppi_Pagina = new GUI_Gruppi_Pannello(new GUI_Gruppi_Pannello.Azioni() {
+            @Override
+            public void WalletSpostati() {
+                Funzioni_AggiornaTutto();
+            }
+
+            @Override
+            public void RighiCambiati() {
+                AccendiLabelRicalcolo();
+            }
+
+            @Override
+            public void NomeCambiato() {
+                //il nome sta nelle tendine dei wallet e nei quadri già calcolati
+                Funzione_AggiornaComboBox();
+                AccendiLabelRicalcolo();
+            }
+
+            @Override
+            public void VediMovimenti(Principale_GruppiVista.Gruppo g) {
+                java.time.LocalDate dal = g.Nasce() == null ? java.time.LocalDate.now() : g.Nasce();
+                Funzioni_ApriTransazioni("Gruppo : " + g.id() + " ( " + g.nome() + " )", Principale_FiltriMovimenti.DOC_TUTTI, dal, java.time.LocalDate.now());
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent e) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, e, -1);
+            }
+        });
+        Opzioni_Metti(Opzioni_GruppoWallet_Pannello, Opzioni_Gruppi_Pagina, Opzioni_Gruppi_Pagina::Aggiorna);
+        Opzioni_Pulizie_Pagina = new GUI_Pulizie_Pannello(new GUI_Pulizie_Pannello.Azioni() {
+            @Override
+            public void MovimentiCambiati() {
+                Opzioni_RicreaListaWalletDisponibili();
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+            }
+
+            @Override
+            public void DaSalvare() {
+                TransazioniCrypto_DaSalvare = true;
+                TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+            }
+
+            @Override
+            public void Salva() {
+                Movimenti_Salva();
+            }
+
+            @Override
+            public void Annulla() {
+                TransazioniCrypto_Bottone_AnnullaActionPerformed(null);
+            }
+
+            @Override
+            public void EliminaDaElenco() {
+                //La scelta del file e l'anteprima stanno nella classe compagna, la cancellazione passa dall'unica strada che
+                //c'è (gruppi collegati, commissioni orfane, storico, ricalcolo, provvisoria fino a Salva)
+                List<String> IDs = Principale_Opzioni_CancellaDaCsv.ScegliEAnteprima(Principale.this);
+                if (IDs != null && !IDs.isEmpty()) Funzione_EliminaMovimenti(IDs, Opzioni_Pulizie);
+            }
+
+            @Override
+            public ContoCryptoCom Conto(ContoCryptoCom.Quale quale) {
+                return CDC_Conto(quale);
+            }
+
+            @Override
+            public void ContoCambiato(boolean giacenza) {
+                CDC_Fiat.Rileggi();
+                CDC_Carta.Rileggi();
+                if (giacenza) CDC_ScriviFileDatiDB();
+                CDC_AggiornaGui();
+            }
+
+            @Override
+            public void VediMovimenti(String wallet, java.time.LocalDate dal, java.time.LocalDate al) {
+                Funzioni_ApriTransazioni(wallet == null ? Principale_FiltriMovimenti.TUTTI : wallet, Principale_FiltriMovimenti.DOC_TUTTI, dal, al);
+            }
+
+            @Override
+            public void Apri(Principale_Menu.Voce pagina) {
+                Cornice_Apri(pagina);
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent e) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, e, -1);
+            }
+        });
+        Opzioni_Metti(Opzioni_Pulizie, Opzioni_Pulizie_Pagina, Opzioni_Pulizie_Pagina::Aggiorna);
+        Opzioni_Backup_Pagina = new GUI_Backup_Pannello(new GUI_Backup_Pannello.Azioni() {
+            @Override
+            public void Salva() {
+                Movimenti_Salva();
+            }
+
+            @Override
+            public boolean DopoRipristino(Backup_Restore.EsitoRipristino esito) {
+                return Backup_DopoRipristino(esito);
+            }
+
+            @Override
+            public boolean TornaA(CopieMovimenti.Copia copia) {
+                return Movimenti_TornaA(copia);
+            }
+
+            @Override
+            public void Annulla() {
+                TransazioniCrypto_Bottone_AnnullaActionPerformed(null);
+            }
+
+            @Override
+            public void Apri(Principale_Menu.Voce pagina) {
+                Cornice_Apri(pagina);
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent e) {
+                Funzioni_RichiamaPopUpdaTabella(tabella, e, -1);
+            }
+        });
+        Opzioni_Metti(Opzioni_Backup_Pannello, Opzioni_Backup_Pagina, Opzioni_Backup_Pagina::Aggiorna);
+        //Queste si rileggono da sole quando compaiono
+        Opzioni_Metti(Opzioni_ApiKey, new GUI_Reti_Pannello(() -> GUI_VerificaServizi.Mostra(this)), () -> { });
+        Opzioni_Metti(Opzioni_Donazioni, new GUI_Donazioni_Pannello(), () -> { });
+        Opzioni_Metti(Opzioni_Export_Pannello, new GUI_Esportazioni_Pannello(new GUI_Esportazioni_Pannello.Azioni() {
+            @Override
+            public void EsportaModifiche() {
+                Principale_Opzioni_ModificheManuali.Esporta(Principale.this);
+            }
+
+            @Override
+            public boolean RimettiModifiche() {
+                if (!Principale_Opzioni_ModificheManuali_Ripristino.Ripristina(Principale.this)) return false;
+                //Come ogni operazione di massa: un solo ricalcolo alla fine, il Salva resta all'utente
+                Funzioni_AggiornaTutto();
+                TabellaCryptodaAggiornare = false;
+                return true;
+            }
+
+            @Override
+            public void Menu(JTable tabella, java.awt.event.MouseEvent e, int colonnaId, Runnable dopo) {
+                ApriMenuMovimenti(tabella, e, colonnaId, Funzioni.ProfiloMenuMovimenti.COMPLETO, dopo);
+            }
+        }), () -> { });
+        Opzioni_Metti(Opzioni_Varie, new GUI_Aspetto_Pannello(tema, UIManager.getFont("defaultFont").getSize(), new GUI_Aspetto_Pannello.Azioni() {
+            @Override
+            public void Riavvia() {
+                Funzioni_Riavvia();
+            }
+
+            @Override
+            public void VerificaServizi() {
+                GUI_VerificaServizi.Mostra(Principale.this);
+            }
+
+            @Override
+            public void InviaSegnalazione() {
+                GUI_InviaLog.Mostra(Principale.this);
+            }
+        }), () -> { });
+    }
+
+    /** Le pagine che leggono i movimenti quando compaiono: se una è già aperta non se ne accorgerebbe (menu del tasto destro, <i>Annulla</i>). */
+    private void PagineAperte_Rileggi() {
+        if (TokenScam_Pagina != null && TokenScam_Pagina.isShowing()) TokenScam_Pagina.Aggiorna();
+        if (AnalisiCrypto_Fallimenti_Pannello != null && AnalisiCrypto_Fallimenti_Pannello.isShowing()) AnalisiCrypto_Fallimenti_Pannello.Ricarica();
+    }
+
+    /** Non c'è più niente in sospeso: con il <i>Salva</i> e l'<i>Annulla</i> del menu a sinistra una pagina aperta direbbe ancora «Fino al Salva puoi annullare». */
+    private void PagineAperte_Salvato() {
+        if (TokenScam_Pagina != null) TokenScam_Pagina.SalvatoAltrove();
+        if (AnalisiCrypto_Fallimenti_Pannello != null) AnalisiCrypto_Fallimenti_Pannello.SalvatoAltrove();
+        if (Opzioni_Pulizie_Pagina != null) Opzioni_Pulizie_Pagina.SalvatoAltrove();
+    }
+
+    /** Il Salva di Transazioni, se c'è qualcosa da salvare. */
+    private void Movimenti_Salva() {
+        if (TransazioniCrypto_Bottone_Salva.isEnabled()) TransazioniCrypto_Bottone_Salva.doClick(0);
+    }
+
+    /** Mette una pagina scritta a codice in quella del {@code .form}, che resta la scheda di {@code Opzioni_TabbedPane}. */
+    private static void Opzioni_Metti(javax.swing.JPanel dove, javax.swing.JPanel pagina, Runnable aggiorna) {
+        dove.removeAll();
+        dove.setLayout(new java.awt.BorderLayout());
+        dove.add(pagina, java.awt.BorderLayout.CENTER);
+        //non componentShown: per la prima scheda di Opzioni, e tornando da un'altra sezione, compare il contenitore e quell'evento non arriva
+        dove.addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && dove.isShowing()) aggiorna.run();
+        });
+    }
+
+    private final class Opzioni_Azioni implements GUI_Opzioni_Pannello.Azioni {
+        private final String manuale, ancora;
+
+        Opzioni_Azioni(String manuale, String ancora) {
+            this.manuale = manuale;
+            this.ancora = ancora;
+        }
+
+        @Override
+        public void Scegli(String id, String valore) {
+            Opzioni_Scegli(id, valore);
+        }
+
+        @Override
+        public void AnnoCashback(int anno) {
+            DatabaseH2.Pers_Opzioni_Scrivi("CashBackComeFIATAnno", String.valueOf(anno));
+            Opzioni_AllineaCaselle();
+            Funzioni_AggiornaTutto();
+        }
+
+        @Override
+        public void Soglia(String opzione, String testo) {
+            javax.swing.JTextField campo = opzione.equals(Calcoli_RW_Fiat.OPZIONE_SOGLIA_APPORTI) ? RW_Opzioni_Text_FiatSogliaApporti : RW_Opzioni_Text_FiatSogliaPrelievi;
+            campo.setText(testo);
+            RW_Opzioni_ConfermaSoglia(campo, opzione);
+        }
+
+        @Override
+        public void Apri(Principale_Menu.Voce pagina) {
+            Cornice_Apri(pagina);
+        }
+
+        @Override
+        public void Guida() {
+            DocumentiAiuto.Apri(manuale, ancora);
+        }
+
+        @Override
+        public java.util.List<String> AnniRw() {
+            RW_AggiungiAnni();
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (int i = 0; i < RW_Anno_ComboBox.getItemCount(); i++) l.add(RW_Anno_ComboBox.getItemAt(i));
+            return l;
+        }
+
+        @Override
+        public java.util.List<Principale_ConfrontoRw.Modo> ConfrontaModi(String anno) {
+            Funzioni_AllineaPlusvalenzeSeManuale();
+            java.util.concurrent.atomic.AtomicReference<java.util.List<Principale_ConfrontoRw.Modo>> r = new java.util.concurrent.atomic.AtomicReference<>();
+            Download progress = new Download();
+            progress.setLocationRelativeTo(Principale.this);
+            Throwable errore = progress.EseguiBloccante(() -> {
+                progress.Titolo("Il " + anno + " nei quattro modi");
+                progress.SetLabel("Calcolo in corso, attendere");
+                progress.NascondiBarra();
+                r.set(Principale_ConfrontoRw.Calcola(anno, progress));
+            }, "il confronto dei quattro modi", Principale.this);
+            return errore == null ? r.get() : null;
+        }
+    }
+
+    /**
+     * Applica una scelta delle pagine di <i>Opzioni</i> ({@link Principale_OpzioniVista}): mette la casella del {@code .form} nel valore scelto e chiama il suo
+     * gestore, che scrive l'opzione e rifà i calcoli. La casella si imposta e non si preme: se non fosse d'accordo con il database, un clic farebbe il contrario.
+     */
+    private void Opzioni_Scegli(String id, String valore) {
+        if (id.equals(Principale_OpzioniVista.CASHBACK)) {
+            //tre scelte su tre opzioni: si scrivono insieme e si ricalcola una volta sola
+            Principale_OpzioniVista.Database(id, valore).forEach(DatabaseH2::Pers_Opzioni_Scrivi);
+            Opzioni_AllineaCaselle();
+            Funzioni_AggiornaTutto();
+            return;
+        }
+        Opzioni_Casella c = Opzioni_Casella(id, valore);
+        c.casella.setSelected(c.accesa);
+        c.gestore.accept(null);
+    }
+
+    /** Una casella del {@code .form}, come deve essere per un valore e chi la gestisce. */
+    private record Opzioni_Casella(javax.swing.JToggleButton casella, boolean accesa, java.util.function.Consumer<java.awt.event.ActionEvent> gestore) { }
+
+    private Opzioni_Casella Opzioni_Casella(String id, String valore) {
+        boolean si = valore.equals(Principale_OpzioniVista.SI) || valore.equals(Principale_OpzioniVista.SUBITO);
+        return switch (id) {
+            case Principale_OpzioniVista.PER_GRUPPO -> new Opzioni_Casella(Opzioni_GruppoWallet_CheckBox_PlusXWallet, si, this::Opzioni_GruppoWallet_CheckBox_PlusXWalletActionPerformed);
+            case Principale_OpzioniVista.SCAMBI -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti, si, this::Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevantiActionPerformed);
+            case PosizioniLiquidita.OPZIONE_COME_CRIPTO -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_PosizioniComeCripto, si, this::Plusvalenze_Opzioni_CheckBox_PosizioniComeCriptoActionPerformed);
+            case Principale_OpzioniVista.NON_CLASSIFICATI -> new Opzioni_Casella(Plusvalenze_Opzioni_NonConsiderareMovimentiNC, si, this::Plusvalenze_Opzioni_NonConsiderareMovimentiNCActionPerformed);
+            case Principale_OpzioniVista.COMMISSIONI -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_NoPlusvalenzeCommissioni, si, this::Plusvalenze_Opzioni_CheckBox_NoPlusvalenzeCommissioniActionPerformed);
+            case Principale_OpzioniVista.SCAMBI_2022 -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_Pre2023ScambiRilevanti, si, this::Plusvalenze_Opzioni_CheckBox_Pre2023ScambiRilevantiActionPerformed);
+            case Principale_OpzioniVista.PREMI_2022 -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_Pre2023EarnCostoZero, si, this::Plusvalenze_Opzioni_CheckBox_Pre2023EarnCostoZeroActionPerformed);
+            case Principale_RT_Soglia.OPZIONE -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_Pre2023Soglia, si, this::Plusvalenze_Opzioni_CheckBox_Pre2023SogliaActionPerformed);
+            case Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_SogliaContoDerivati, si, this::Plusvalenze_Opzioni_CheckBox_SogliaContoDerivatiActionPerformed);
+            case ContoDerivati.OPZIONE -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_ContoDerivati, si, this::Plusvalenze_Opzioni_CheckBox_ContoDerivatiActionPerformed);
+            case ServizioPrezziClient.OPZIONE_ABILITATO -> new Opzioni_Casella(Prezzi_Opzioni_CheckBox_ServizioOnchain, si, this::Prezzi_Opzioni_CheckBox_ServizioOnchainActionPerformed);
+            case Prezzi.OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO -> new Opzioni_Casella(Prezzi_Opzioni_CheckBox_DefiSoloDefiLlama, si, this::Prezzi_Opzioni_CheckBox_DefiSoloDefiLlamaActionPerformed);
+            case PrezziPoolDex.OPZIONE -> new Opzioni_Casella(Prezzi_Opzioni_CheckBox_PoolDex, si, this::Prezzi_Opzioni_CheckBox_PoolDexActionPerformed);
+            case Calcoli_PlusvalenzeNew.OPZIONE_INCREMENTALE -> new Opzioni_Casella(Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementale, si, this::Plusvalenze_Opzioni_CheckBox_RicalcoloIncrementaleActionPerformed);
+            case Principale_OpzioniVista.MANUALE -> new Opzioni_Casella(Opzioni_GruppoWallet_CheckBox_PlusManuali, si, this::Opzioni_GruppoWallet_CheckBox_PlusManualiActionPerformed);
+            case "PDD_Staking" -> new Opzioni_Casella(OpzioniRewards_JCB_PDD_Staking, si, this::OpzioniRewards_JCB_PDD_StakingActionPerformed);
+            case "PDD_Airdrop" -> new Opzioni_Casella(OpzioniRewards_JCB_PDD_Airdrop, si, this::OpzioniRewards_JCB_PDD_AirdropActionPerformed);
+            case "PDD_Earn" -> new Opzioni_Casella(OpzioniRewards_JCB_PDD_Earn, si, this::OpzioniRewards_JCB_PDD_EarnActionPerformed);
+            case "PDD_Interessi" -> new Opzioni_Casella(OpzioniRewards_JCB_PDD_Interessi, si, this::OpzioniRewards_JCB_PDD_InteressiActionPerformed);
+            case "PDD_Reward" -> new Opzioni_Casella(OpzioniRewards_JCB_PDD_Reward, si, this::OpzioniRewards_JCB_PDD_RewardActionPerformed);
+            case Principale_OpzioniVista.MODO_RW -> switch (valore) {
+                case "A" -> new Opzioni_Casella(RW_Opzioni_RilevanteSoloValoriIniFin, true, this::RW_Opzioni_RilevanteSoloValoriIniFinActionPerformed);
+                case "B" -> new Opzioni_Casella(RW_Opzioni_RilenvanteScambiFIAT, true, this::RW_Opzioni_RilenvanteScambiFIATActionPerformed);
+                case "D" -> new Opzioni_Casella(RW_Opzioni_RilenvanteTuttigliScambi, true, this::RW_Opzioni_RilenvanteTuttigliScambiActionPerformed);
+                default -> new Opzioni_Casella(RW_Opzioni_RilevanteScambiRilevanti, true, this::RW_Opzioni_RilevanteScambiRilevantiActionPerformed);
+            };
+            case Principale_OpzioniVista.TRASFERIMENTI -> switch (valore) {
+                case Principale_OpzioniVista.CHIUDE -> new Opzioni_Casella(RW_Opzioni_Radio_Trasferimenti_ChiudiEApriNuovo, true, this::RW_Opzioni_Radio_Trasferimenti_ChiudiEApriNuovoActionPerformed);
+                case Principale_OpzioniVista.ORIGINE -> new Opzioni_Casella(RW_Opzioni_Radio_Trasferimenti_InizioSuWalletOrigine, true, this::RW_Opzioni_Radio_Trasferimenti_InizioSuWalletOrigineActionPerformed);
+                default -> new Opzioni_Casella(RW_Opzioni_Radio_TrasferimentiNonConteggiati, true, this::RW_Opzioni_Radio_TrasferimentiNonConteggiatiActionPerformed);
+            };
+            case Principale_OpzioniVista.LIFO_COMPLESSIVO -> new Opzioni_Casella(RW_Opzioni_CheckBox_LiFoComplessivo, si, this::RW_Opzioni_CheckBox_LiFoComplessivoActionPerformed);
+            case Principale_OpzioniVista.LIFO_SUB -> new Opzioni_Casella(RW_Opzioni_CheckBox_LiFoSubMovimenti, si, this::RW_Opzioni_CheckBox_LiFoSubMovimentiActionPerformed);
+            case Principale_OpzioniVista.PREMI_A_ZERO_RW -> new Opzioni_Casella(RW_Opzioni_CheckBox_StakingZero, si, this::RW_Opzioni_CheckBox_StakingZeroActionPerformed);
+            case Principale_OpzioniVista.BOLLO_PAGATO -> new Opzioni_Casella(RW_Opzioni_CheckBox_MostraGiacenzeSePagaBollo, si, this::RW_Opzioni_CheckBox_MostraGiacenzeSePagaBolloActionPerformed);
+            case Principale_OpzioniVista.FIAT -> new Opzioni_Casella(RW_Opzioni_CheckBox_FiatInRW, si, this::RW_Opzioni_CheckBox_FiatInRWActionPerformed);
+            case Principale_OpzioniVista.REGIME_FIAT -> valore.equals(Principale_OpzioniVista.MONITORAGGIO)
+                    ? new Opzioni_Casella(RW_Opzioni_Radio_Liquidita_SoloMonitoraggio, true, this::RW_Opzioni_Radio_Liquidita_SoloMonitoraggioActionPerformed)
+                    : new Opzioni_Casella(RW_Opzioni_Radio_Liquidita_ConIvafe, true, this::RW_Opzioni_Radio_Liquidita_ConIvafeActionPerformed);
+            case Calcoli_RW_Fiat.OPZIONE_VALORE_FINALE_MAX_MEDIA -> new Opzioni_Casella(RW_Opzioni_CheckBox_FiatValoreFinaleMaxMedia, si, this::RW_Opzioni_CheckBox_FiatValoreFinaleMaxMediaActionPerformed);
+            case Calcoli_RW_Fiat.OPZIONE_SPEZZA_SU_APPORTI -> new Opzioni_Casella(RW_Opzioni_CheckBox_FiatSpezzaApporti, si, this::RW_Opzioni_CheckBox_FiatSpezzaApportiActionPerformed);
+            case Calcoli_RW_Fiat.OPZIONE_SPEZZA_SU_PRELIEVI -> new Opzioni_Casella(RW_Opzioni_CheckBox_FiatSpezzaPrelievi, si, this::RW_Opzioni_CheckBox_FiatSpezzaPrelieviActionPerformed);
+            case Calcoli_RW_Derivati.OPZIONE_PERIODO_UNICO -> new Opzioni_Casella(RW_Opzioni_CheckBox_DerivatiPeriodoUnico, si, this::RW_Opzioni_CheckBox_DerivatiPeriodoUnicoActionPerformed);
+            default -> throw new IllegalArgumentException("Opzione senza casella: " + id);
+        };
+    }
+
+    /**
+     * Le caselle del {@code .form} come dice il database. Non si vedono, ma le leggono i calcoli, i PDF e il manifest delle dichiarazioni: due che all'avvio
+     * restavano come nel {@code .form} hanno fatto archiviare un'opzione diversa da quella usata (B24, B25).
+     */
+    private void Opzioni_AllineaCaselle() {
+        for (Principale_OpzioniVista.Pagina p : Principale_OpzioniVista.Pagina.values()) {
+            for (Principale_OpzioniVista.Voce v : Principale_OpzioniVista.Voci(p)) {
+                if (v.id().equals(Principale_OpzioniVista.CASHBACK)) continue;
+                Opzioni_Casella c = Opzioni_Casella(v.id(), Principale_OpzioniVista.Valore(v.id()));
+                c.casella.setSelected(c.accesa);
+            }
+        }
+        OpzioniRewards_JCB_PDD_CashBack.setSelected("SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(Principale_OpzioniVista.CASHBACK, "SI")));
+        boolean euro = Principale_OpzioniVista.Valore(Principale_OpzioniVista.CASHBACK).equals(Principale_OpzioniVista.EURO);
+        OpzioniRewards_CashBackComeFIAT.setSelected(euro);
+        OpzioniRewards_CashBackComeFIAT_ComboBox.setEnabled(euro);
+        String anno = String.valueOf(Principale_OpzioniVista.AnnoCashback());
+        DefaultComboBoxModel<String> anni = (DefaultComboBoxModel<String>) OpzioniRewards_CashBackComeFIAT_ComboBox.getModel();
+        if (anni.getIndexOf(anno) < 0) anni.addElement(anno);
+        OpzioniRewards_CashBackComeFIAT_ComboBox.setSelectedItem(anno);
+        RW_Opzioni_AggiornaAbilitazioneFiat();
+    }
+
     private void RW_CostruisciMaschera() {
         //Si parte dall'ultimo anno chiuso, che è quello da dichiarare: prima la tendina partiva dal 2017
         RW_AggiungiAnni();
@@ -21032,11 +16894,24 @@ try {
     
     
     private void TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaFile() throws IOException {
+        TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaFile(null);
+    }
+
+    /**
+     * @param copia un altro file di movimenti da cui leggere ({@link CopieMovimenti}), {@code null} per quello dell'archivio. Da una copia non si scrive niente e non si rifà la fotografia di
+     *              {@link MovimentiDaSalvare}: i movimenti restano da salvare. Può essere di una versione vecchia, quindi passa dalle stesse sistemazioni di un cambio di versione
+     */
+    private void TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaFile(File copia) throws IOException {
+        boolean versioneCambiata = VersioneCambiata;
+        if (copia != null) {
+            if (!copia.isFile()) throw new FileNotFoundException(copia.getName());
+            VersioneCambiata = true;
+        }
 
                 try {                    
 
 
-                    String fileDaImportare = VarStatiche.getFile_CryptoWallet();
+                    String fileDaImportare = copia != null ? copia.getPath() : VarStatiche.getFile_CryptoWallet();
                     MappaCryptoWallet.clear();
                     FallimentiPiattaforme.Invalida();
                     Mappa_Wallet.clear();
@@ -21194,6 +17069,8 @@ try {
                         //Un nome che non si riesce a portare alla forma attuale non deve fermare il caricamento dell'archivio
                         LoggerGC.ScriviErrore(e);
                     }
+                    //Dopo i nomi degli NFT, che cambiano forma
+                    Principale_TokenScam.RimettiInTabella(MappaCryptoWallet.values());
                     if (MarginiRinominati > 0) {
                         System.out.println("Giroconti del margine dei derivati: descrizione versamento/rientro su " + MarginiRinominati + " movimenti");
                     }
@@ -21223,17 +17100,21 @@ try {
         SplashAvvio.fase(SplashAvvio.Fase.PLUSVALENZE);
         Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
 
-        if (VersioneCambiata){
+        if (copia != null) {
+            VersioneCambiata = versioneCambiata;
+        } else if (VersioneCambiata){
             //Se c'è un cambio versione può essere che vi sia anche una modifica del file
             //per questo salverei una copia di backup del vecchio file e ne creerei uno nuovo con le modifiche
 
             Importazioni.Scrivi_Movimenti_Crypto(MappaCryptoWallet,true);
+            //Il file adesso è nella forma di questa versione: senza, ogni Annulla della stessa sessione ne farebbe un'altra copia
+            VersioneCambiata = false;
         }
         
         SplashAvvio.fase(SplashAvvio.Fase.TABELLE);
         this.TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa();
         //Dopo il caricamento della tabella, che dà ai token i nomi scelti dall'utente: da qui si misura che cosa c'è da salvare
-        MovimentiDaSalvare.Fotografa(MappaCryptoWallet.values());
+        if (copia == null) MovimentiDaSalvare.Fotografa(MappaCryptoWallet.values());
         /*    this.TransazioniCrypto_Text_Plusvalenza.setText("€ "+Plusvalenza.toPlainString());
         Color verde=new Color (45, 155, 103);
         Color rosso=new Color(166,16,34);
@@ -21261,7 +17142,7 @@ try {
      *
      * <p>Viene chiamata in fondo a {@code TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa}, che e'
      * il punto obbligato: ogni cambio di criterio ricarica la tabella, e lo fa anche un cambio delle due
-     * date in alto a destra, che il tooltip mostra ma il record dei filtri non possiede stabilmente.
+     * date del periodo, che il tooltip mostra ma il record dei filtri non possiede stabilmente.
      */
     private void FiltriMovimenti_AggiornaPulsante() {
         //Le date si leggono dalle due stringhe della barra e non dal record: il record non le possiede
@@ -21625,7 +17506,7 @@ try {
      * @return i criteri attivi, con sopra l'intervallo di date di adesso
      *
      * <p>Le date non stanno stabilmente nel record perche' non sono un filtro dei movimenti: sono i due
-     * selettori in alto a destra, condivisi con la scheda Crypto.com, e chi li cambia non sta toccando i
+     * date del periodo, condivise con le due pagine Crypto.com, e chi li cambia non sta toccando i
      * filtri. Vengono quindi sovrapposte al momento dell'uso, ed e' anche il motivo per cui
      * {@code Attivi()} non le conta.
      */
@@ -22066,35 +17947,13 @@ try {
     private void TransazioniCrypto_Funzioni_AbilitaBottoneSalva(boolean Attivo) { 
          TransazioniCrypto_Bottone_Salva.setEnabled(Attivo);
          TransazioniCrypto_Bottone_Annulla.setEnabled(Attivo);
+         Cornice_AggiornaDaSalvare();
          //Il pulsante si abilita in qualsiasi momento vi sia stata una variazione sui movimenti: con il calcolo manuale si segnala
          //anche che le plusvalenze sono da ricalcolare
          if (!Attivo) TransazioniCrypto_MostraRicalcolo(false);
          else if (Opzioni_GruppoWallet_CheckBox_PlusManuali.isSelected()) TransazioniCrypto_MostraRicalcolo(true);
     }
 
-    /**
-     * Converte il modello di una JTable in una lista di righe, ciascuna rappresentata come array di
-     * stringhe con tutti i valori delle colonne. Le celle con valore {@code null} vengono sostituite
-     * con la stringa {@code "movimento non conteggiato"}.
-     * @param tabella tabella da cui estrarre i dati
-     * @return lista delle righe della tabella, ciascuna come array di stringhe
-     */
-    public static List<String[]> Funzioni_Tabelle_ListaTabella(JTable tabella) {
-            int numeroRighe=tabella.getModel().getRowCount();
-            int numeroColonne=tabella.getModel().getColumnCount();
-            String dati[];
-            List<String[]> tabella1=new ArrayList<>();
-            for (int i=0;i<numeroRighe;i++){
-                dati=new String[numeroColonne];
-                for (int h=0;h<numeroColonne;h++){
-                    if (tabella.getModel().getValueAt(i, h)!=null)
-                    dati[h]=tabella.getModel().getValueAt(i, h).toString();
-                    else dati[h]="movimento non conteggiato";
-                }
-                tabella1.add(dati);
-            }
-            return tabella1;
-    }
      
     
     
@@ -22310,69 +18169,11 @@ try {
     private javax.swing.JButton Bottone_NuovaVersione;
     private javax.swing.JButton Bottone_Titolo;
     private javax.swing.JTabbedPane CDC;
-    private javax.swing.JButton CDC_CardWallet_Bottone_CaricaCSV;
-    private javax.swing.JButton CDC_CardWallet_Bottone_StampaRapporto;
-    private javax.swing.JCheckBox CDC_CardWallet_Checkbox_ConsideraValoreMaggiore;
-    private javax.swing.JLabel CDC_CardWallet_Label_Entrate;
-    private javax.swing.JLabel CDC_CardWallet_Label_FiltroTabelle;
-    private javax.swing.JLabel CDC_CardWallet_Label_GiacenzaIniziale;
-    private javax.swing.JLabel CDC_CardWallet_Label_GiacenzaMedia;
-    private javax.swing.JLabel CDC_CardWallet_Label_PrimaData;
-    private javax.swing.JLabel CDC_CardWallet_Label_SaldoFinale;
-    private javax.swing.JLabel CDC_CardWallet_Label_SaldoIniziale;
-    private javax.swing.JLabel CDC_CardWallet_Label_Spese;
-    private javax.swing.JLabel CDC_CardWallet_Label_Tabella1;
-    private javax.swing.JLabel CDC_CardWallet_Label_Tabella2;
-    private javax.swing.JLabel CDC_CardWallet_Label_UltimaData;
     private javax.swing.JPanel CDC_CardWallet_Pannello;
-    private javax.swing.JTable CDC_CardWallet_Tabella1;
-    private javax.swing.JScrollPane CDC_CardWallet_Tabella1Scroll;
-    private javax.swing.JTable CDC_CardWallet_Tabella2;
-    private javax.swing.JScrollPane CDC_CardWallet_Tabella2Scroll;
-    private javax.swing.JTextField CDC_CardWallet_Text_Entrate;
-    private javax.swing.JTextField CDC_CardWallet_Text_FiltroTabelle;
-    private javax.swing.JTextField CDC_CardWallet_Text_GiacenzaIniziale;
-    private javax.swing.JTextField CDC_CardWallet_Text_GiacenzaMedia;
-    private javax.swing.JTextField CDC_CardWallet_Text_PrimaData;
-    private javax.swing.JTextField CDC_CardWallet_Text_SaldoFinale;
-    private javax.swing.JTextField CDC_CardWallet_Text_SaldoIniziale;
-    private javax.swing.JTextField CDC_CardWallet_Text_Spese;
-    private javax.swing.JTextField CDC_CardWallet_Text_UltimaData;
     private com.toedter.calendar.JDateChooser CDC_DataChooser_Finale;
     private com.toedter.calendar.JDateChooser CDC_DataChooser_Iniziale;
-    private javax.swing.JButton CDC_FiatWallet_Bottone_CaricaCSV;
-    private javax.swing.JButton CDC_FiatWallet_Bottone_Errore;
-    private javax.swing.JButton CDC_FiatWallet_Bottone_StampaRapporto;
-    private javax.swing.JCheckBox CDC_FiatWallet_Checkbox_ConsideraValoreMaggiore;
-    private javax.swing.JLabel CDC_FiatWallet_Label_Errore1;
-    private javax.swing.JLabel CDC_FiatWallet_Label_Errore2;
-    private javax.swing.JLabel CDC_FiatWallet_Label_FiltroTabella;
-    private javax.swing.JLabel CDC_FiatWallet_Label_GiacenzaIniziale;
-    private javax.swing.JLabel CDC_FiatWallet_Label_GiacenzaMedia;
-    private javax.swing.JLabel CDC_FiatWallet_Label_PrimaData;
-    private javax.swing.JLabel CDC_FiatWallet_Label_SaldoFinale;
-    private javax.swing.JLabel CDC_FiatWallet_Label_SaldoIniziale;
-    private javax.swing.JLabel CDC_FiatWallet_Label_Tabella2;
-    private javax.swing.JLabel CDC_FiatWallet_Label_Tabella3;
-    private javax.swing.JLabel CDC_FiatWallet_Label_UltimaData;
     private javax.swing.JPanel CDC_FiatWallet_Pannello;
-    private javax.swing.JTable CDC_FiatWallet_Tabella1;
-    private javax.swing.JScrollPane CDC_FiatWallet_Tabella1Scroll;
-    private javax.swing.JTable CDC_FiatWallet_Tabella2;
-    private javax.swing.JScrollPane CDC_FiatWallet_Tabella2Scroll;
-    private javax.swing.JTable CDC_FiatWallet_Tabella3;
-    private javax.swing.JScrollPane CDC_FiatWallet_Tabella3Scroll;
-    private javax.swing.JTextField CDC_FiatWallet_Text_FiltroTabella;
-    private javax.swing.JTextField CDC_FiatWallet_Text_GiacenzaIniziale;
-    private javax.swing.JTextField CDC_FiatWallet_Text_GiacenzaMedia;
-    private javax.swing.JTextField CDC_FiatWallet_Text_PrimaData;
-    private javax.swing.JTextField CDC_FiatWallet_Text_SaldoFinale;
-    private javax.swing.JTextField CDC_FiatWallet_Text_SaldoIniziale;
-    private javax.swing.JTextField CDC_FiatWallet_Text_UltimaData;
     private javax.swing.JLabel CDC_Label_Giorni;
-    private javax.swing.JButton CDC_Opzioni_Bottone_CancellaCardWallet;
-    private javax.swing.JButton CDC_Opzioni_Bottone_CancellaFiatWallet;
-    private javax.swing.JButton CDC_Opzioni_Bottone_CancellaPersonalizzazioniFiatWallet;
     private javax.swing.JTextField CDC_Text_Giorni;
     private javax.swing.JPanel CryptoCom;
     private javax.swing.JTabbedPane CryptoCom_TabbedPane;
@@ -22396,17 +18197,8 @@ try {
     private javax.swing.JTable DepositiPrelievi_TabellaCorrelati;
     private javax.swing.JPanel Dichiarazioni;
     private javax.swing.JTabbedPane Dichiarazioni_TabbedPane;
-    private javax.swing.JButton Donazioni_Bottone1;
-    private javax.swing.JButton Donazioni_Bottone2;
     private javax.swing.JPanel GestioneDocumentale;
     private javax.swing.JPanel GestioneTokenScam;
-    private javax.swing.JButton GestioneTokenScam_Bottone_EliminaMovimenti;
-    private javax.swing.JButton GestioneTokenScam_Bottone_RimuoviScam;
-    private javax.swing.JLabel GestioneTokenScam_Label_Movimenti;
-    private javax.swing.JScrollPane GestioneTokenScam_ScrollPane;
-    private javax.swing.JScrollPane GestioneTokenScam_ScrollPaneMovimenti;
-    private javax.swing.JTable GestioneTokenScam_Tabella;
-    private javax.swing.JTable GestioneTokenScam_TabellaMovimenti;
     private javax.swing.JPanel GiacenzeaData;
     private javax.swing.JButton GiacenzeaData_Bottone_AzzeraFiltri;
     private javax.swing.JButton GiacenzeaData_Bottone_Calcola;
@@ -22495,42 +18287,8 @@ try {
     private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_Interessi;
     private javax.swing.JCheckBox OpzioniRewards_JCB_PDD_Staking;
     private javax.swing.JPanel Opzioni_ApiKey;
-    private javax.swing.JButton Opzioni_ApiKey_Bottone_Annulla;
-    private javax.swing.JButton Opzioni_ApiKey_Bottone_Salva;
-    private javax.swing.JLabel Opzioni_ApiKey_Coingecko_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_Coingecko_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ApiKey_Coingecko_TextField;
-    private javax.swing.JLabel Opzioni_ApiKey_Cronos_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_Cronos_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ApiKey_Cronos_TextField;
-    private javax.swing.JLabel Opzioni_ApiKey_Etherscan_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_Etherscan_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ApiKey_Etherscan_TextField;
-    private javax.swing.JLabel Opzioni_ApiKey_Helius_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_Helius_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ApiKey_Helius_TextField;
-    private javax.swing.JLabel Opzioni_ApiKey_MoralisNB_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_Moralis_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_Moralis_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ApiKey_Moralis_TextField;
-    private javax.swing.JLabel Opzioni_ApiKey_UniSat_Label;
-    private javax.swing.JLabel Opzioni_ApiKey_UniSat_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ApiKey_UniSat_TextField;
     private javax.swing.JPanel Opzioni_Backup_Pannello;
-    private javax.swing.JButton Opzioni_Bottone_CancellaTransazioniCrypto;
-    private javax.swing.JButton Opzioni_Bottone_CancellaTransazioniCryptoXwallet;
-    private javax.swing.JButton Opzioni_Bottone_CommissioniCollegate;
-    private javax.swing.JButton Opzioni_Bottone_RicompenseEarn;
-    private javax.swing.JButton Opzioni_Bottone_Compattazione;
-    private javax.swing.JButton Opzioni_Bottone_DocumentiFonte;
-    private javax.swing.JButton Opzioni_Bottone_PuliziaPrezziKO;
     private javax.swing.JPanel Opzioni_Calcolo_Pannello;
-    private javax.swing.JPanel Opzioni_CardWallet_Pannello;
-    private javax.swing.JComboBox<String> Opzioni_Combobox_CancellaTransazioniCryptoXwallet;
-    private javax.swing.JPanel Opzioni_CommissioniCollegate_Pannello;
-    private javax.swing.JPanel Opzioni_RicompenseEarn_Pannello;
-    private javax.swing.JPanel Opzioni_Compattazione_Pannello;
-    private javax.swing.JPanel Opzioni_Crypto_Pannello;
     private javax.swing.JPanel Opzioni_Donazioni;
     private javax.swing.JButton Opzioni_Emoney_Bottone_Aggiungi;
     private javax.swing.JButton Opzioni_Emoney_Bottone_Precompila;
@@ -22538,58 +18296,15 @@ try {
     private javax.swing.JPanel Opzioni_Emoney_Pannello;
     private javax.swing.JScrollPane Opzioni_Emoney_ScrollPane;
     private javax.swing.JTable Opzioni_Emoney_Tabella;
-    private javax.swing.JCheckBox Opzioni_Export_EsportaPrezzi_CheckBox;
     private javax.swing.JPanel Opzioni_Export_Pannello;
-    private javax.swing.JButton Opzioni_Export_Tatax_Bottone;
-    private javax.swing.JComboBox<String> Opzioni_Export_Wallets_Combobox;
-    private javax.swing.JPanel Opzioni_FiatWallet_Pannello;
-    private javax.swing.JButton Opzioni_GruppoWallet_Bottone_Periodi;
-    private javax.swing.JButton Opzioni_GruppoWallet_Bottone_RaggruppaExchange;
-    private javax.swing.JButton Opzioni_GruppoWallet_Bottone_Rinomina;
     private javax.swing.JCheckBox Opzioni_GruppoWallet_CheckBox_PlusManuali;
     private javax.swing.JCheckBox Opzioni_GruppoWallet_CheckBox_PlusXWallet;
     private javax.swing.JPanel Opzioni_GruppoWallet_Pannello;
-    private javax.swing.JScrollPane Opzioni_GruppoWallet_ScrollInfo;
-    private javax.swing.JScrollPane Opzioni_GruppoWallet_ScrollTabella;
-    private javax.swing.JTable Opzioni_GruppoWallet_Tabella;
-    private javax.swing.JLabel Opzioni_Label_CommissioniCollegate;
-    private javax.swing.JLabel Opzioni_Label_RicompenseEarn;
-    private javax.swing.JLabel Opzioni_Label_StatoCompattazione;
-    private javax.swing.JPanel Opzioni_PrezziKO_Pannello;
-    private javax.swing.JLabel Opzioni_ProviderDefi_ApiKeyBlockscout_Label;
-    private javax.swing.JLabel Opzioni_ProviderDefi_ApiKeyBlockscout_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ProviderDefi_ApiKeyBlockscout_TextField;
-    private javax.swing.JLabel Opzioni_ProviderDefi_ApiKeyNodeReal_Label;
-    private javax.swing.JLabel Opzioni_ProviderDefi_ApiKeyNodeReal_LabelSito;
-    private javax.swing.JPasswordField Opzioni_ProviderDefi_ApiKeyNodeReal_TextField;
-    private javax.swing.JButton Opzioni_ProviderDefi_Bottone_Annulla;
-    private javax.swing.JButton Opzioni_ProviderDefi_Bottone_Ripristina;
-    private javax.swing.JButton Opzioni_ProviderDefi_Bottone_Salva;
-    private javax.swing.JLabel Opzioni_ProviderDefi_LabelTitoloIstruzioni;
-    private javax.swing.JPanel Opzioni_ProviderDefi_Pannello;
-    private javax.swing.JScrollPane Opzioni_ProviderDefi_ScrollIstruzioni;
-    private javax.swing.JScrollPane Opzioni_ProviderDefi_ScrollTabella;
-    private javax.swing.JTable Opzioni_ProviderDefi_Tabella;
-    private javax.swing.JTextArea Opzioni_ProviderDefi_TextAreaIstruzioni;
     private javax.swing.JPanel Opzioni_Pulizie;
-    private com.toedter.calendar.JDateChooser Opzioni_Pulizie_DataChooser_Finale;
-    private com.toedter.calendar.JDateChooser Opzioni_Pulizie_DataChooser_Iniziale;
     private javax.swing.JPanel Opzioni_RW_Pannello;
     private javax.swing.JPanel Opzioni_Rewards_Pannello;
     private javax.swing.JTabbedPane Opzioni_TabbedPane;
-    private javax.swing.JPanel Opzioni_Temi;
     private javax.swing.JPanel Opzioni_Varie;
-    private javax.swing.JButton Opzioni_Varie_Bottone_Disclaimer;
-    private javax.swing.JButton Opzioni_Varie_Bottone_InviaLog;
-    private javax.swing.JButton Opzioni_Varie_Bottone_VerificaServizi;
-    private javax.swing.JButton Opzioni_Varie_Bottone_ModificheManuali;
-    private javax.swing.JButton Opzioni_Varie_Bottone_RipristinoModificheManuali;
-    private javax.swing.JButton Opzioni_Varie_Bottone_CancellaDaCsv;
-    private javax.swing.JButton Opzioni_Varie_Bottone_ProblemiNoti;
-    private javax.swing.JCheckBox Opzioni_Varie_Checkbox_LogJsonDefi;
-    private javax.swing.JCheckBox Opzioni_Varie_Checkbox_LogJsonPrezzi;
-    private javax.swing.JCheckBox Opzioni_Varie_Checkbox_TemaBlu;
-    private javax.swing.JCheckBox Opzioni_Varie_Checkbox_TemaScuro;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_NoPlusvalenzeCommissioni;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_Pre2023EarnCostoZero;
     private javax.swing.JCheckBox Plusvalenze_Opzioni_CheckBox_Pre2023ScambiRilevanti;
@@ -22615,10 +18330,6 @@ try {
     private javax.swing.JButton RT_Bottone_ModificaPrezzo;
     private javax.swing.JButton RT_Bottone_Dichiarazione;
     private javax.swing.JCheckBox RT_CheckBox_EscludiAnnoCorrente;
-    private javax.swing.JLabel Opzioni_Varie_Etichetta_ModificheManuali;
-    private javax.swing.JLabel Opzioni_Varie_Titolo_Diagnostica;
-    private javax.swing.JLabel Opzioni_Varie_Titolo_Documentazione;
-    private javax.swing.JLabel Opzioni_Varie_Titolo_ModificheManuali;
     private javax.swing.JLabel RT_Label_Avviso;
     private javax.swing.JLabel RT_Label_Definitiva;
     private javax.swing.JPanel RT_PannelloGruppi;
@@ -22705,35 +18416,21 @@ try {
     private javax.swing.JTable TransazioniCrypto_Tabella_Dettagli;
     private javax.swing.JTextField TransazioniCrypto_Text_Derivati;
     private javax.swing.JTextField TransazioniCrypto_Text_Plusvalenza;
-    private javax.swing.JButton jButton1;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel15;
     private javax.swing.JLabel jLabel16;
     private javax.swing.JLabel jLabel17;
-    private javax.swing.JLabel jLabel18;
-    private javax.swing.JLabel jLabel19;
     private javax.swing.JLabel jLabel2;
-    private javax.swing.JLabel jLabel20;
     private javax.swing.JLabel jLabel21;
-    private javax.swing.JLabel jLabel22;
-    private javax.swing.JLabel jLabel23;
-    private javax.swing.JLabel jLabel24;
-    private javax.swing.JLabel jLabel25;
-    private javax.swing.JLabel jLabel26;
     private javax.swing.JLabel jLabel27;
     private javax.swing.JLabel jLabel28;
-    private javax.swing.JLabel jLabel29;
     private javax.swing.JLabel jLabel3;
-    private javax.swing.JLabel jLabel30;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
     private javax.swing.JLabel jLabel7;
-    private javax.swing.JLabel jLabel8;
-    private javax.swing.JLabel jLabel9;
-    private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane10;
     private javax.swing.JScrollPane jScrollPane11;
     private javax.swing.JScrollPane jScrollPane12;
@@ -22750,15 +18447,10 @@ try {
     private javax.swing.JScrollPane jScrollPaneTipologiaMov;
     private javax.swing.JScrollPane jScrollPaneGruppi;
     private javax.swing.JScrollPane jScrollPaneTipologie;
-    private javax.swing.JSeparator Opzioni_Varie_Separatore_Diagnostica;
-    private javax.swing.JSeparator Opzioni_Varie_Separatore_Documentazione;
-    private javax.swing.JSeparator Opzioni_Varie_Separatore_ModificheManuali;
-    private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator10;
     private javax.swing.JSeparator jSeparator11;
     private javax.swing.JSeparator jSeparator12;
     private javax.swing.JSeparator jSeparator13;
-    private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
     private javax.swing.JPopupMenu.Separator jSeparator4;
     private javax.swing.JSeparator jSeparator5;
@@ -22767,8 +18459,6 @@ try {
     private javax.swing.JPopupMenu.Separator jSeparator8;
     private javax.swing.JSeparator jSeparator9;
     private javax.swing.JTabbedPane jTabbedPane1;
-    private javax.swing.JTabbedPane jTabbedPane2;
-    private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextArea jTextArea2;
     private javax.swing.JTextPane jTextPane1;
     private javax.swing.JTextPane jTextPane2;

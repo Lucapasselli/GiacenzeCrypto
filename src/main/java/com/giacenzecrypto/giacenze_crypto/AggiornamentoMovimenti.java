@@ -194,6 +194,22 @@ public final class AggiornamentoMovimenti {
         }
     }
 
+    /**
+     * Esegue {@code azione} appena le tabelle sono aggiornate e non c'e' piu' nessun dialogo aperto: serve a chi, chiudendo il resoconto di
+     * un'importazione, vuole salvare o vedere i movimenti nuovi, che fino al ricalcolo non hanno plusvalenze e non sono in tabella.
+     */
+    static void Dopo(Principale principale, Runnable azione) {
+        Timer t = new Timer(200, null);
+        t.addActionListener(e -> {
+            if (Principale.TabellaCryptodaAggiornare || ImpedimentoSwing(principale) != null) {
+                return;
+            }
+            t.stop();
+            azione.run();
+        });
+        t.start();
+    }
+
     /** Il motivo per cui ora non si puo' ricalcolare guardando Swing, o {@code null}. */
     static String ImpedimentoSwing(Principale principale) {
         if (principale == null || !principale.isShowing()) {

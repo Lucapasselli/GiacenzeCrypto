@@ -79,33 +79,65 @@ final class FormatoNumeri {
         return (negativo ? "-" : "") + gruppi + (decimali.isEmpty() ? "" : "," + decimali);
     }
 
-    /** Le migliaia separate dal punto: il primo gruppo non comincia per zero, altrimenti {@code 0.500} sembrerebbe cinquecento. */
-    private static final String MIGLIAIA = "[1-9]\\d{0,2}(\\.\\d{3})+";
+    /** Un punto solo con tre cifre dopo, e davanti da una a tre cifre che non cominciano per zero: è l'unico testo che si può leggere in due modi. */
+    private static final String DUBBIO = "-?[1-9]\\d{0,2}\\.\\d{3}";
+
+    private static String Pulito(String testo) {
+        return testo == null ? "" : testo.replace("€", "").replace("$", "").replaceAll("[\\s\\u00A0]", "");
+    }
 
     /**
-     * Legge un importo in euro scritto in un campo, come lo si scrive in Italia: la virgola separa i decimali e il punto le migliaia
-     * ({@code 1.234,56}). Accetta anche il punto come separatore dei decimali quando non si può confondere, cioè con una o due cifre
-     * dopo ({@code 1234.56}): {@code 1.234} è milleduecentotrentaquattro. È l'unico lettore degli importi delle finestre di
-     * Dichiarazioni, e chi riempie quei campi usa {@link #PerCampo}, che questo metodo rilegge identico.
+     * @return {@code true} se il testo si può leggere in due modi, come {@code 1.234}: chi scrive a mano intende uno virgola duecentotrentaquattro, chi ricopia un numero
+     *         mostrato dal programma milleduecentotrentaquattro. Prima di usarlo lo si chiede, con {@link NumeroDubbio}. {@code 0.500} e {@code 1234.567} non sono
+     *         dubbi, perché il punto lì non può separare le migliaia
+     */
+    static boolean Dubbio(String testo) {
+        return Pulito(testo).matches(DUBBIO);
+    }
+
+    /** Un testo {@link #Dubbio} riscritto con la virgola dei decimali, ai centesimi se è un importo. */
+    static String ConDecimali(String testo, boolean centesimi) {
+        return centesimi ? PerCampo(Leggi(testo)) : Pulito(testo).replace('.', ',');
+    }
+
+    /** Un testo {@link #Dubbio} riscritto come numero intero. */
+    static String SenzaPunto(String testo) {
+        return Pulito(testo).replace(".", "");
+    }
+
+    /**
+     * Il numero scritto a mano, senza segno e senza spazi. Il punto e la virgola separano tutti e due i decimali. Il punto separa le migliaia solo dove non può fare altro,
+     * cioè se ce n'è più di uno o se dopo c'è la virgola ({@code 1.234.567}, {@code 1.234,56}), e lo stesso vale per la virgola prima di un punto ({@code 1,234.56}).
+     */
+    private static BigDecimal Numero(String t) {
+        if (t.matches("\\d+([.,]\\d*)?|[.,]\\d+")) return new BigDecimal(t.replace(',', '.'));
+        if (t.matches("[1-9]\\d{0,2}((\\.\\d{3})+,\\d*|(\\.\\d{3}){2,})")) return new BigDecimal(t.replace(".", "").replace(',', '.'));
+        return t.matches("[1-9]\\d{0,2}(,\\d{3})+\\.\\d*") ? new BigDecimal(t.replace(",", "")) : null;
+    }
+
+    /**
+     * Legge un importo in euro scritto in un campo, ai centesimi. È l'unico lettore degli importi delle finestre di Dichiarazioni, e chi riempie quei campi usa
+     * {@link #PerCampo}, che questo metodo rilegge identico. Un testo {@link #Dubbio} si legge con i decimali, ma prima di usarlo va chiesto con {@link NumeroDubbio}.
      *
-     * @return l'importo con due decimali, anche negativo, {@code null} se il testo è vuoto, non è un numero o si può leggere in due modi
-     *         ({@code 1,234}, {@code 1.2345})
+     * @return l'importo con due decimali, anche negativo, {@code null} se il testo è vuoto o non è un numero
      */
     static BigDecimal Leggi(String testo) {
-        if (testo == null) return null;
-        String t = testo.replace("€", "").replaceAll("[\\s\\u00A0]", "");
+        String t = Pulito(testo);
         boolean negativo = t.startsWith("-");
-        if (negativo) t = t.substring(1);
-        String numero;
-        if (t.matches("\\d+") || t.matches("\\d+\\.\\d{1,2}")) {
-            numero = t;
-        } else if (t.matches("(\\d+|" + MIGLIAIA + "),\\d{1,2}") || t.matches(MIGLIAIA)) {
-            numero = t.replace(".", "").replace(',', '.');
-        } else {
-            return null;
-        }
-        BigDecimal v = new BigDecimal(numero).setScale(2, RoundingMode.UNNECESSARY);
+        BigDecimal v = Numero(negativo ? t.substring(1) : t);
+        if (v == null) return null;
+        v = v.setScale(2, RoundingMode.HALF_UP);
         return negativo ? v.negate() : v;
+    }
+
+    /**
+     * Legge il prezzo di una moneta sola, che può avere quanti decimali servono ({@code 0,00001234}). Come per {@link #Leggi}, un testo {@link #Dubbio} si legge con i
+     * decimali e prima di usarlo va chiesto.
+     *
+     * @return il prezzo, {@code null} se il testo è vuoto, negativo o non è un numero
+     */
+    static BigDecimal LeggiPrezzo(String testo) {
+        return Numero(Pulito(testo));
     }
 
     /** @return l'importo come {@link #Leggi}, {@code null} anche se è negativo */

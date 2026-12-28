@@ -78,6 +78,12 @@ public class MovimentiStorico {
      */
     public static final String OP_PREZZO = "ModificaPrezzo";
 
+    /** Operazione delle voci prodotte da «Modifica Note» del menu: solo il campo 21, anche su più movimenti insieme. */
+    public static final String OP_NOTE = "ModificaNote";
+
+    /** Operazione delle voci prodotte da «Rimetti com'era prima» nelle versioni precedenti: qualche campo torna al valore che aveva prima di una modifica. */
+    public static final String OP_RIMESSA = "RimessaVersione";
+
     private MovimentiStorico() {
     }
 
@@ -286,6 +292,22 @@ public class MovimentiStorico {
      */
     public static void ScartaBuffer() {
         AzzeraBuffer();
+    }
+
+    /**
+     * Le voci in attesa com'erano, per una prova che toglie dei movimenti e poi li rimette ({@code Calcoli_PlusvalenzeNew.ProvaEliminazione}):
+     * scartarle perderebbe lo storico delle modifiche vere che l'utente non ha ancora salvato.
+     *
+     * @return rimette i buffer com'erano adesso
+     */
+    static Runnable CustodisciBuffer() {
+        List<VoceModifica> modifiche = new ArrayList<>(BufferModifiche);
+        List<String> cancellazioni = new ArrayList<>(BufferCancellazioni);
+        return () -> {
+            AzzeraBuffer();
+            BufferModifiche.addAll(modifiche);
+            BufferCancellazioni.addAll(cancellazioni);
+        };
     }
 
     /** @return l'ID di adesso → quello di prima, per le modifiche non ancora salvate che hanno cambiato l'ID ({@link MovimentiDaSalvare}) */

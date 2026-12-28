@@ -53,7 +53,7 @@ public class Stampe {
       //  VESTE GRAFICA (copertina, testata, piede, filigrana) - opzionale
       //
       //  Si attiva con AttivaVesteGrafica() PRIMA di ApriDocumento() : chi non la chiama
-      //  (le due stampe Crypto.com di Principale) ottiene esattamente il PDF di prima.
+      //  ottiene esattamente il PDF di prima.
       //
       //  REGOLA DA NON VIOLARE : tutto quello che sta qui sotto si disegna sul canvas
       //  (PdfContentByte), mai nel flusso del documento. La pagina del Quadro W porta 5
@@ -87,8 +87,8 @@ public class Stampe {
        * azzerata nel costruttore: la classe tiene il documento in campi statici, quindi un campo
        * d'istanza qui darebbe una coppia disallineata — un secondo {@code Stampe} rimpiazzerebbe
        * {@code writer} lasciando la cornice del primo a puntare a quello vecchio. Azzerarla nel
-       * costruttore e' cio' che impedisce l'errore opposto, cioe' che una stampa senza veste (le due
-       * Crypto.com di {@code Principale}) erediti la cornice di una stampa precedente.
+       * costruttore e' cio' che impedisce l'errore opposto, cioe' che una stampa senza veste erediti
+       * la cornice di una stampa precedente.
        */
       static CorniceReport cornice = null;
       

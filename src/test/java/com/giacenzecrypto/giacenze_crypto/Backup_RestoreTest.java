@@ -64,6 +64,8 @@ class Backup_RestoreTest {
     @BeforeEach
     void puliscePartenza() throws Exception {
         Principale.MappaCryptoWallet.clear();
+        new File(VarStatiche.getFile_CryptoWallet()).delete();
+        MovimentiDaSalvare.Fotografa(List.of());
         for (File f : new File(VarStatiche.getCartella_ArchivioBackup()).listFiles()) {
             f.delete();
         }
@@ -411,6 +413,7 @@ class Backup_RestoreTest {
     void ilManifestEsternoEvitaDiApriteLoZip() {
         aggiungi("20240115103000_Binance_1_1_AC", "2024-01-15 10:30",
                 "Binance", "12.50");
+        Importazioni.Scrivi_Movimenti_Crypto(Principale.MappaCryptoWallet, false);
         File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
         assertNotNull(zip);
         String base = zip.getName().substring(0, zip.getName().lastIndexOf('.'));
@@ -421,6 +424,107 @@ class Backup_RestoreTest {
         assertEquals(1, elenco.size());
         assertEquals(1, elenco.get(0).MovimentiTotali);
         assertTrue(elenco.get(0).DimensioneCompressa > 0);
+    }
+
+    /** B46: il manifest contava i movimenti in memoria, lo zip conteneva quelli del file, e al ripristino i calcoli «non coincidevano». */
+    @Test
+    void conModificheNonSalvateIlManifestDescriveIlFileESegnaQuanteNeMancano() throws Exception {
+        aggiungi("20240115103000_Binance_1_1_AC", "2024-01-15 10:30", "Binance", "12.50");
+        aggiungi("20240116103000_Binance_1_1_AC", "2024-01-16 10:30", "Binance", "12.50");
+        Importazioni.Scrivi_Movimenti_Crypto(Principale.MappaCryptoWallet, false);
+        Principale.MappaCryptoWallet.remove("20240115103000_Binance_1_1_AC");
+        aggiungi("20250116103000_Kraken_1_1_AC", "2025-01-16 10:30", "Kraken", "12.50");
+
+        Backup_Restore.Manifest m = Backup_Restore.LeggiManifest(Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null));
+        assertEquals(2, m.MovimentiTotali);
+        assertEquals(java.util.Map.of("Binance", 2), m.MovimentiPerWallet);
+        assertEquals("2024-01-16 10:30", m.UltimoMovimento);
+        assertEquals(2, m.NonSalvati, "uno nuovo e uno eliminato");
+        assertEquals("", m.ImprontaPlusvalenze, "i costi nel file sono dell'ultimo Salva: un confronto sarebbe un falso allarme");
+        assertEquals(2, Backup_Restore.Controlla(m.Archivio).Movimenti());
+        assertEquals(2, Backup_Restore.LeggiMovimenti(m.Archivio).size());
+
+        Importazioni.Scrivi_Movimenti_Crypto(Principale.MappaCryptoWallet, false);
+        m = Backup_Restore.LeggiManifest(Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null));
+        assertEquals(java.util.Map.of("Binance", 1, "Kraken", 1), m.MovimentiPerWallet);
+        assertEquals(0, m.NonSalvati);
+        assertFalse(m.ImprontaPlusvalenze.isEmpty());
+    }
+
+    /** B51: un file troncato o cambiato restava in elenco come gli altri, e si scopriva solo al ripristino. */
+    @Test
+    void ilControlloLeggeOgniParteEScopreUnFileRovinato() throws Exception {
+        Files.writeString(Path.of(VarStatiche.getCartella_DocumentiFonte(), "7_prova.csv.gz"), "contenuto riconoscibile ".repeat(400));
+        File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        assertTrue(Backup_Restore.Controlla(zip).Integro());
+        byte[] intero = Files.readAllBytes(zip.toPath());
+
+        File troncato = new File(zip.getParentFile(), "troncato.zip");
+        Files.write(troncato.toPath(), java.util.Arrays.copyOf(intero, intero.length / 2));
+        assertFalse(Backup_Restore.Controlla(troncato).Integro());
+
+        //il documento è scritto senza comprimerlo: un byte diverso non rompe lo zip, lo dice solo la somma di controllo
+        byte[] cambiato = intero.clone();
+        int dove = new String(intero, java.nio.charset.StandardCharsets.ISO_8859_1).indexOf("riconoscibile");
+        assertTrue(dove > 0);
+        cambiato[dove] = 'X';
+        File altro = new File(zip.getParentFile(), "cambiato.zip");
+        Files.write(altro.toPath(), cambiato);
+        Backup_Restore.Controllo c = Backup_Restore.Controlla(altro);
+        assertEquals("Una parte è cambiata da quando è stato fatto.", c.errore());
+        assertFalse(Backup_Restore.Controlla(new File(zip.getParentFile(), "non-c-e.zip")).Integro());
+        Files.delete(Path.of(VarStatiche.getCartella_DocumentiFonte(), "7_prova.csv.gz"));
+    }
+
+    @Test
+    void laNotaSiRileggeSiCambiaESegueIlFileAltrove() throws Exception {
+        Backup_Restore.OpzioniBackup o = new Backup_Restore.OpzioniBackup();
+        o.Nota = "  Prima del file di prova  ";
+        File zip = Backup_Restore.Esegui(o, null);
+        assertEquals("Prima del file di prova", Backup_Restore.LeggiManifest(zip).Nota);
+        Backup_Restore.Manifest m = Backup_Restore.Elenco().get(0);
+        assertTrue(Backup_Restore.ImpostaNota(m, "Un'altra"));
+        assertEquals("Un'altra", Backup_Restore.Elenco().get(0).Nota);
+        assertEquals("Prima del file di prova", Backup_Restore.LeggiManifest(zip).Nota, "lo zip non si riscrive");
+
+        File fuori = Files.createTempDirectory(tempDir, "fuori").toFile();
+        File copia = Backup_Restore.Esporta(zip, fuori);
+        Backup_Restore.Elimina(zip);
+        assertTrue(Backup_Restore.Elenco().isEmpty());
+        Backup_Restore.Importa(copia);
+        assertEquals("Un'altra", Backup_Restore.Elenco().get(0).Nota);
+        assertTrue(Backup_Restore.Elenco().get(0).Importato);
+    }
+
+    @Test
+    void dueBackupNelloStessoSecondoRestanoTuttiEDue() {
+        Set<String> nomi = new java.util.HashSet<>();
+        assertDoesNotThrow(() -> Files.writeString(Path.of(VarStatiche.getCartella_ArchivioBackup(), "backup_20250101_101010.parziale"), "rimasto da un'interruzione"));
+        for (int i = 0; i < 4; i++) nomi.add(Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null).getName());
+        assertEquals(4, nomi.size());
+        assertEquals(4, Backup_Restore.Elenco().size());
+        assertEquals(8, new File(VarStatiche.getCartella_ArchivioBackup()).listFiles().length, "niente file a metà");
+    }
+
+    /** B47: una tabella rifiutata non si vedeva, perché il ripristino risultava riuscito. */
+    @Test
+    void unaTabellaRifiutataSiDiceEQuellaDiAdessoResta() throws Exception {
+        esegui(DatabaseH2.connectionPersonale, "INSERT INTO WALLETGRUPPO (Wallet, Gruppo) VALUES ('Binance', 'Wallet 01')");
+        File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        esegui(DatabaseH2.connectionPersonale, "UPDATE WALLETGRUPPO SET Gruppo = 'Wallet 02'");
+        esegui(DatabaseH2.connectionPersonale, "ALTER TABLE WALLETGRUPPO ADD CONSTRAINT prova CHECK (Gruppo <> 'Wallet 01')");
+        try {
+            Backup_Restore.EsitoRipristino e = Backup_Restore.Ripristina(zip, EnumSet.allOf(Backup_Restore.Gruppo.class), null);
+            assertTrue(e.Riuscito);
+            assertEquals(1, e.Avvisi.size(), e.Avvisi.toString());
+            assertTrue(e.Avvisi.get(0).contains("WALLETGRUPPO"), e.Avvisi.get(0));
+            assertEquals("Wallet 02", unaStringa(DatabaseH2.connectionPersonale, "SELECT Gruppo FROM WALLETGRUPPO WHERE Wallet='Binance'"));
+            Principale_BackupVista.Risultato r = Principale_BackupVista.DopoIlRipristino(e, "02/12/2026", Backup_Restore.ImprontaPlusvalenze());
+            assertEquals(SezioniUI.Colore.ROSSO, r.colore());
+            assertTrue(r.testo().contains("WALLETGRUPPO"), r.testo());
+        } finally {
+            esegui(DatabaseH2.connectionPersonale, "ALTER TABLE WALLETGRUPPO DROP CONSTRAINT prova");
+        }
     }
 
     @Test

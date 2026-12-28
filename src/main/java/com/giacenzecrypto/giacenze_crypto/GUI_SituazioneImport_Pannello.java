@@ -139,7 +139,7 @@ final class GUI_SituazioneImport_Pannello extends JPanel {
 
     private final JPanel dentroScelto = Bordo(0, 0), dentroFatti = Bordo(0, 0), dentroVie = Bordo(0, 0);
     private final JPanel schedaFatti = MascheraUI.Scheda("Che cosa dicono i movimenti", dentroFatti, null), schedaVie = MascheraUI.Scheda("Da dove arrivano", dentroVie, null);
-    private final JButton aggiorna = SezioniUI.Bottone("Carica un CSV", "Upload", null), vedi = SezioniUI.Bottone("Vedi i movimenti", "Tabella", null);
+    private final JButton aggiorna = SezioniUI.Bottone("Carica i suoi file", "Upload", null), vedi = SezioniUI.Bottone("Vedi i movimenti", "Tabella", null);
     private final JCheckBox nonAspetto = new JCheckBox("Non aspetto altri movimenti");
     private JScrollPane colonnaDestra;
     private JPanel selettoreViste;
@@ -161,7 +161,7 @@ final class GUI_SituazioneImport_Pannello extends JPanel {
         calendario = new CalendarioImport((dal, al) -> {
             if (Scelto() != null) azioni.ApriMovimenti(Scelto().chiave, dal, al);
         });
-        documentale = SezioniUI.Leggero("Gestione Documentale", "Documento", "Apre la scheda con tutti i documenti di origine", azioni::GestioneDocumentale);
+        documentale = SezioniUI.Leggero("Gestione documentale", "Documento", "Apre la scheda con tutti i documenti di origine", azioni::GestioneDocumentale);
         PreparaTabelle();
         setLayout(new BorderLayout(0, 10));
         setBorder(BorderFactory.createEmptyBorder(14, 18, 12, 18));
@@ -212,7 +212,7 @@ final class GUI_SituazioneImport_Pannello extends JPanel {
         piccola.setMinimumSize(new Dimension(150, piccola.getPreferredSize().height));
         piccola.setToolTipText(spiega);
         titoli.add(piccola, BorderLayout.CENTER);
-        JButton csv = SezioniUI.Bottone("Carica CSV", "Upload", null), api = SezioniUI.Bottone("Exchange API", "Chiave", null), portafogli = SezioniUI.Bottone("Gestione Portafogli", "Wallet", null),
+        JButton csv = SezioniUI.Bottone("Carica un file", "Upload", null), api = SezioniUI.Bottone("Exchange API", "Chiave", null), portafogli = SezioniUI.Bottone("Gestione Portafogli", "Wallet", null),
                 guida = SezioniUI.Bottone("Guida", "Libro", null);
         csv.addActionListener(e -> azioni.CaricaCsv(null));
         api.addActionListener(e -> azioni.ExchangeApi(null));
@@ -221,7 +221,7 @@ final class GUI_SituazioneImport_Pannello extends JPanel {
         guida.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.SITUAZIONE_IMPORT));
         JPanel t = Bordo(12, 0);
         t.add(titoli, BorderLayout.CENTER);
-        t.add(Fila(6, Piatto(csv, "Carica CSV", "Importa un file scaricato da un exchange"), Piatto(api, "Exchange API", "Scarica i movimenti dagli exchange con una chiave API"),
+        t.add(Fila(6, Piatto(csv, "Carica un file", "Importa un file scaricato da un exchange"), Piatto(api, "Exchange API", "Scarica i movimenti dagli exchange con una chiave API"),
                 Piatto(portafogli, "Gestione Portafogli", "Scarica i movimenti dei wallet dalla blockchain"), Piatto(guida, "Guida", "Apre il manuale di questa scheda")), BorderLayout.EAST);
         return t;
     }
@@ -407,7 +407,7 @@ final class GUI_SituazioneImport_Pannello extends JPanel {
     /** Su una finestra stretta spariscono prima le colonne che si leggono anche a destra. */
     private void ColonneElenco() {
         int w = getWidth();
-        boolean minima = w > 0 && w < 900, stretta = w > 0 && w < 1040;
+        boolean minima = w > 0 && w < 980, stretta = w > 0 && w < 1040;
         Colonna(elenco, NOME, "Exchange o wallet", minima ? 104 : stretta ? 112 : 126, 190, null);
         Colonna(elenco, VIA, "Arriva da", 104, 110, null);
         Colonna(elenco, MESI, (minima ? "" : "Il ") + Anno() + " mese per mese", minima ? 112 : stretta ? 124 : 150, 250, null);
@@ -653,7 +653,7 @@ final class GUI_SituazioneImport_Pannello extends JPanel {
         Azione a = ComeSiAggiorna(w, conChiave);
         Primario(aggiorna, a.testo, a.icona, a.aiuto);
         l.add(aggiorna);
-        Secondario(vedi, "Vedi i movimenti", "Tabella", "Apre Transazioni Crypto con tutti i movimenti di questo wallet. Azzera tutti riporta com'era");
+        Secondario(vedi, "Vedi i movimenti", "Tabella", "Apre Transazioni con tutti i movimenti di questo wallet. Azzera tutti riporta com'era");
         l.add(vedi);
         nonAspetto.setSelected(contorno.NonAspettato(w));
         if (g == Gruppo.FERMO || contorno.NonAspettato(w)) l.add(nonAspetto);

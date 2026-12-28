@@ -286,18 +286,25 @@ public class ProvaConfigurazioneImport {
             if (movimenti == null) return Lettura.errore(e.errore == null ? "Il file non si puo' leggere." : e.errore);
             List<String[]> righe = new ArrayList<>();
             for (Movimento m : movimenti) righe.add(m.v());
-            int scartate = 0;
-            for (String r : Importazioni.Sconosciuti().split("\n")) if (!r.isBlank()) scartate++;
-            return new Lettura(righe, e.righeLette, scartate, null);
+            List<String> scartate = new ArrayList<>();
+            for (String r : Importazioni.Sconosciuti().split("\n")) if (!r.isBlank()) scartate.add(r);
+            return new Lettura(righe, e.righeLette, scartate, cfg.fuso, null);
         } finally {
             Importazioni.AzzeraContatori();
         }
     }
 
-    /** Esito di {@link #LeggiMovimenti}: i movimenti ricostruiti e quante righe del file sono state scartate in lettura. */
-    record Lettura(List<String[]> movimenti, int righeLette, int scartate, String errore) {
+    /**
+     * Esito di {@link #LeggiMovimenti}: i movimenti ricostruiti, le righe del file scartate in lettura («MOTIVO | riga») e il fuso con
+     * cui sono stati letti gli orari, che può averlo detto l'intestazione del file.
+     */
+    record Lettura(List<String[]> movimenti, int righeLette, List<String> righeScartate, String fuso, String errore) {
         static Lettura errore(String testo) {
-            return new Lettura(List.of(), 0, 0, testo);
+            return new Lettura(List.of(), 0, List.of(), "", testo);
+        }
+
+        int scartate() {
+            return righeScartate.size();
         }
     }
 

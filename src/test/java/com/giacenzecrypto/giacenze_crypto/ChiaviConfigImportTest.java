@@ -107,14 +107,14 @@ class ChiaviConfigImportTest {
         assertEquals(List.of("tipoSeOggi"), cfg.chiaviSconosciute);
 
         Importazioni.AzzeraContatori();
-        assertEquals("", Importazioni.TestoChiaviConfigSconosciute());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.OPZIONI_SCONOSCIUTE));
         Importazioni.ChiaviConfigSconosciute.addAll(cfg.chiaviSconosciute);
-        String testo = Importazioni.TestoChiaviConfigSconosciute();
-        assertTrue(testo.contains("tipoSeOggi") && testo.contains("1.0.65.07"), testo);
+        String testo = Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.OPZIONI_SCONOSCIUTE).testo();
+        assertTrue(testo.contains("tipoSeOggi"), testo);
         //Un avviso, non un errore: il riquadro dei movimenti non importati resta vuoto
         assertEquals("", Importazioni.Sconosciuti());
         Importazioni.AzzeraContatori();
-        assertEquals("", Importazioni.TestoChiaviConfigSconosciute());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.OPZIONI_SCONOSCIUTE));
     }
 
     private static byte[] b(String s) {

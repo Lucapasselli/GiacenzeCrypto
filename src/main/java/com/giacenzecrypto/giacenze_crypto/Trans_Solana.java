@@ -863,7 +863,7 @@ private static JSONArray sortTransactionsByTimestamp(JSONArray transactions) {
     static long SlotDiTransazione(String firma) throws IOException {
         if (Funzioni.ReteDisabilitataPerTest) throw new IOException("rete disabilitata nei test");
         String chiave = DatabaseH2.Opzioni_Leggi("ApiKey_Helius");
-        if (chiave == null || chiave.isBlank()) throw new IOException("manca la ApiKey Helius (Opzioni - ApiKey)");
+        if (chiave == null || chiave.isBlank()) throw new IOException("manca la ApiKey Helius (Opzioni - Reti e chiavi)");
         String corpo = new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "getTransaction")
                 .put("params", new JSONArray().put(firma).put(new JSONObject().put("encoding", "json")
                         .put("maxSupportedTransactionVersion", 0).put("commitment", "finalized"))).toString();

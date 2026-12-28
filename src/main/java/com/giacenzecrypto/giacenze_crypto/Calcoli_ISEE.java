@@ -566,8 +566,8 @@ public final class Calcoli_ISEE {
     }
 
     /**
-     * La carta Crypto.com dal suo file (tab <i>Crypto.com</i>, sotto-scheda <i>Carta</i>), letto come lo legge la scheda
-     * <i>Carte</i> ({@link Principale_Carte#DaCartaCryptoCom}). È una prepagata in euro ricaricata dal Fiat Wallet: la
+     * La carta Crypto.com dal suo file (pagina <i>Carta Crypto.com</i>), letto come lo legge la pagina
+     * <i>Tutte le carte</i> ({@link Principale_Carte#DaCartaCryptoCom}), più la giacenza iniziale scritta a mano in quella pagina. È una prepagata in euro ricaricata dal Fiat Wallet: la
      * ricarica esce dal Fiat Wallet ({@code viban_card_top_up} ha segno meno), quindi il saldo della carta non è contato
      * da nessun'altra parte. {@code null} se il file non c'è o è vuoto.
      */
@@ -576,7 +576,8 @@ public final class Calcoli_ISEE {
         if (!f.exists()) {
             return null;
         }
-        Principale_Carte.Esito esito = Principale_Carte.DaCartaCryptoCom(CDC_FiatECardWallet.LeggiRigheCarta(f.getPath()));
+        Map<String, String> righe = CDC_FiatECardWallet.LeggiRigheCarta(f.getPath());
+        Principale_Carte.Esito esito = Principale_Carte.DaCartaCryptoCom(righe);
         Map<LocalDate, BigDecimal> variazioni = new TreeMap<>();
         int illeggibili = esito.righeSenzaEuro();
         for (Principale_Carte.Voce v : esito.voci()) {
@@ -588,6 +589,12 @@ public final class Calcoli_ISEE {
         }
         if (variazioni.isEmpty() && illeggibili == 0) {
             return null;
+        }
+        //La giacenza iniziale scritta nella pagina Carta Crypto.com vale prima della prima riga: entra quel giorno, come quella del Fiat Wallet nel W/RW.
+        //Se la prima riga non è più quella la pagina la azzera, quindi qui non conta
+        String[] apertura = CDC_FiatECardWallet.SaldoAperturaCarta();
+        if (apertura != null && !righe.isEmpty() && righe.values().iterator().next().startsWith(apertura[1])) {
+            variazioni.merge(LocalDate.parse(apertura[1]), new BigDecimal(apertura[0]), BigDecimal::add);
         }
         String gruppo = DatabaseH2.Pers_GruppoWallet_Leggi(CDC_FiatECardWallet.NOME_EXCHANGE_CDC_APP, true);
         return new Carta(ID_CARTA_CRYPTOCOM, NOME_CARTA_CRYPTOCOM, gruppo, variazioni, illeggibili);

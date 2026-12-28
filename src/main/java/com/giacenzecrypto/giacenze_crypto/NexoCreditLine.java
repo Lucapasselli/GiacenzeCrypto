@@ -452,16 +452,4 @@ final class NexoCreditLine {
         return Righe;
     }
 
-    /** Paragrafo del resoconto dell'importazione, vuoto se non ha classificato niente. */
-    static String TestoResoconto() {
-        if (PrestitiImportazione + RestituzioniImportazione + TolteImportazione <= 0) return "";
-        String Tolte = TolteImportazione <= 0 ? "" : "<br><center>" + TolteImportazione + (TolteImportazione == 1 ? " restituzione classificata in"
-                + " un'importazione precedente non tocca più nessun prestito ed è tornata un prelievo da classificare."
-                : " restituzioni classificate in importazioni precedenti non toccano più nessun prestito e sono tornate prelievi da classificare.");
-        return "<b><center>CREDIT LINE NEXO : " + PrestitiImportazione + " PRESTITI E " + RestituzioniImportazione + " RESTITUZIONI CLASSIFICATI</b><br><br>"
-                + "<center>I fondi presi dal fido sono classificati come prestito, gli euro che saldano il debito come restituzione.<br>"
-                + "<center>Ogni rimborso salda prima il debito più vecchio, spese della carta comprese: la parte che tocca a un prestito"
-                + " è il suo debito estinto.<br>"
-                + "<center>Il conteggio comprende anche i movimenti che erano già in archivio." + Tolte;
-    }
 }

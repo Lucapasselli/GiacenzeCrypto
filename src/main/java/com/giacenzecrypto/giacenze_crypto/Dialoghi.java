@@ -148,6 +148,11 @@ public final class Dialoghi {
         return Input(parent, message, title, messageType, "");
     }
 
+    /** Con il campo già compilato, nel corpo del dialogo e non solo nel titolo. */
+    static String showInputDialog(Component parent, Object message, String title, int messageType, String iniziale) {
+        return Input(parent, message, title, messageType, iniziale == null ? "" : iniziale);
+    }
+
     private static String Input(Component parent, Object message, String title, int messageType, String iniziale) {
         AtomicReference<String> esito = new AtomicReference<>();
         SuEdt(() -> {

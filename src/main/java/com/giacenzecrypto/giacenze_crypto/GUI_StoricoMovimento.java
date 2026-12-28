@@ -1,383 +1,371 @@
 package com.giacenzecrypto.giacenze_crypto;
 
+import static com.giacenzecrypto.giacenze_crypto.OpzioniUI.*;
+import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
+
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Effetto;
+import com.giacenzecrypto.giacenze_crypto.Principale_VersioniVista.Diverso;
+import com.giacenzecrypto.giacenze_crypto.Principale_VersioniVista.Passaggio;
+import com.giacenzecrypto.giacenze_crypto.Principale_VersioniVista.Ritorno;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Window;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import javax.swing.DefaultComboBoxModel;
+import java.util.Map;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JToggleButton;
+import javax.swing.ListCellRenderer;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Mostra le versioni precedenti di un movimento, cioè le righe che {@link MovimentiStorico} ha salvato
- * prima di ogni modifica manuale — comprese quelle ancora in buffer e non salvate su disco
- * ({@link MovimentiStorico#Versioni(String)}), così lo storico è visibile anche prima che l'utente
- * prema Salva in "Transazioni Crypto".
+ * Le versioni precedenti di un movimento in ordine di tempo: a sinistra le modifiche, a destra che cosa è cambiato in quella scelta e come rimetterlo com'era. Le
+ * regole sono in {@link Principale_VersioniVista}. Costruita a codice, senza {@code .form}.
  *
- * <p>Dialogo con {@code .form} sullo schema delle altre finestre dell'app (header in grassetto, righe
- * a colori alternati). <b>È dichiaratamente statico e non riusa
- * {@code GUI_DettaglioTransazione.TransazioniCrypto_CompilaTextPaneDatiMovimento}</b>: quel metodo
- * insegue i movimenti collegati dal campo {@code [20]} rileggendoli <i>dal vivo</i> da
- * {@link Principale#MappaCryptoWallet}, e su una riga storica quei collegamenti possono puntare a ID
- * non più esistenti o nel frattempo riassegnati — quindi darebbe {@code NullPointerException} o, peggio,
- * dati plausibili ma falsi. Qui si mostrano solo le colonne leggibili così come erano, senza nessun
- * calcolo, nessun inseguimento di collegamenti e nessun pulsante DeFi.</p>
- *
- * <p><b>Le righe evidenziate in giallo</b> sono i campi che quella particolare modifica ha cambiato: la
- * versione mostrata si confronta con quella che l'ha sostituita — il movimento vivo per la versione più
- * recente, la versione immediatamente successiva della catena per le altre — non con la voce successiva
- * nell'elenco (l'elenco va dal più recente al più vecchio, la direzione opposta).</p>
- *
- * @author luca.passelli
+ * <p>Le righe di prima sono fotografie: i collegamenti che portano possono indicare movimenti che non ci sono più, quindi qui non si inseguono mai.
  */
-public class GUI_StoricoMovimento extends javax.swing.JDialog {
+public class GUI_StoricoMovimento extends JDialog {
 
     private static final long serialVersionUID = 1L;
 
-    private final List<String[]> versioni;
-    private final String[] movimentoVivo;
-    private final DefaultTableModel modello;
-    private final Set<Integer> righeModificate = new HashSet<>();
+    private boolean cambiato;
+
+    /** Come {@link #Mostra(String, Window, boolean)}, con la possibilità di rimettere. */
+    public static boolean Mostra(String ID, Window Proprietario) {
+        return Mostra(ID, Proprietario, false);
+    }
 
     /**
-     * Apre il dialogo sulle versioni precedenti di un movimento.
+     * Apre le versioni precedenti di un movimento.
      *
-     * @param ID movimento di cui mostrare lo storico
-     * @param Proprietario finestra su cui centrare il dialogo
+     * <p>Si legge per lignaggio e non per ID: una versione salvata quando il movimento aveva un altro ID resterebbe fuori, e l'elenco sarebbe incompleto senza dirlo
+     * ({@link MovimentiStorico#Versioni} unisce il database e quello che non è ancora salvato).
+     *
+     * @param solaLettura non si può rimettere niente
+     * @return {@code true} se il movimento è cambiato
      */
-    public static void Mostra(String ID, Window Proprietario) {
-        if (ID == null || ID.isBlank()) {
-            return;
-        }
-        //Lettura per lignaggio e non per ID: con la chiave sull'ID una versione salvata quando il
-        //movimento si chiamava ancora in un altro modo resterebbe agganciata a un ID inesistente e
-        //l'elenco sarebbe silenziosamente incompleto dopo ogni modifica che ricalcola l'ID.
-        //MovimentiStorico.Versioni unisce il DB e il buffer non ancora salvato.
+    static boolean Mostra(String ID, Window Proprietario, boolean solaLettura) {
+        if (ID == null || ID.isBlank()) return false;
         List<String[]> Versioni = MovimentiStorico.Versioni(MovimentiStorico.LignaggioDi(ID));
         if (Versioni.isEmpty()) {
-            Messaggi.WarningMessage("Versioni precedenti",
-                    "Di questo movimento non è stata salvata nessuna versione precedente.", Proprietario);
-            return;
+            Messaggi.WarningMessage("Versioni precedenti", "Di questo movimento non è stata salvata nessuna versione precedente.", Proprietario);
+            return false;
         }
-        GUI_StoricoMovimento d = new GUI_StoricoMovimento(ID, Versioni, Proprietario);
-        d.setLocationRelativeTo(Proprietario);
+        GUI_StoricoMovimento d = new GUI_StoricoMovimento(ID, Proprietario, solaLettura);
         d.setVisible(true);
+        return d.cambiato;
     }
 
-    private GUI_StoricoMovimento(String ID, List<String[]> Versioni, Window Proprietario) {
-        super(Proprietario, ModalityType.APPLICATION_MODAL);
-        this.versioni = Versioni;
-        this.movimentoVivo = Principale.MappaCryptoWallet.get(ID);
-        initComponents();
-        this.modello = (DefaultTableModel) Tabella.getModel();
-
-        Label_Titolo.setText("<html><div style='width:580px'>Movimento <b>" + ID + "</b><br>"
-                + "Queste sono le righe come erano <b>prima</b> di ogni modifica fatta a mano: sono una "
-                + "fotografia, non movimenti attivi. Le righe in giallo sono i campi che quella modifica "
-                + "ha cambiato.</div></html>");
-
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella);
-        Tabelle.CopiaPulitadaTAG(Tabella);
-        ApplicaRendererDiff();
-        Tabella.getColumnModel().getColumn(0).setPreferredWidth(190);
-        Tabella.getColumnModel().getColumn(1).setPreferredWidth(360);
-
-        //La tendina viene creata vuota nel form e riempita qui: il numero di versioni non è noto a
-        //priori. Il modello si costruisce a parte e si installa in un colpo solo, così l'evento
-        //generato dalla prima selezione arriva a Compila() quando "versioni" e "modello" sono già pronti.
-        DefaultComboBoxModel<String> modelloCombo = new DefaultComboBoxModel<>();
-        for (String[] v : versioni) {
-            modelloCombo.addElement(DescrizioneVersione(v));
-        }
-        Combo_Versione.setModel(modelloCombo);
-        Combo_Versione.setEnabled(versioni.size() > 1);
-
-        Compila(0);
-
-        getRootPane().setDefaultButton(Bottone_Chiudi);
-        setMinimumSize(new Dimension(640, 460));
-        pack();
-        if (getHeight() > 640) {
-            setSize(getWidth(), 640);
-        }
+    private GUI_StoricoMovimento(String id, Window owner, boolean solaLettura) {
+        super(owner, "Versioni precedenti", ModalityType.APPLICATION_MODAL);
+        var archivio = Archivio();
+        Pannello p = new Pannello(id, solaLettura, Principale_GruppiVista.Presentati(archivio, Dichiarazioni.Famiglia.RT), Principale_GruppiVista.Presentati(archivio, Dichiarazioni.Famiglia.RW),
+                () -> cambiato = true, this::dispose);
+        ImportUI.Prepara(this, p, 1120, 660, owner, this::dispose);
+        SwingUtilities.invokeLater(p.elenco::requestFocusInWindow);
     }
 
-    /** Etichetta di una versione nella tendina: quando è stata sostituita e da quale operazione. */
-    private static String DescrizioneVersione(String[] Versione) {
-        return DataLeggibile(Versione[1]) + "  —  " + OperazioneLeggibile(Versione[3]);
-    }
+    /** Il contenuto della finestra, senza la finestra: i test lo costruiscono senza schermo. */
+    static final class Pannello extends JPanel {
+        private static final long serialVersionUID = 1L;
 
-    private static String DataLeggibile(String Millis) {
-        try {
-            return new SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new Date(Long.parseLong(Millis)));
-        } catch (NumberFormatException ex) {
-            return String.valueOf(Millis);
+        /** Una riga dell'elenco: {@code passaggio} è {@code null} per il movimento di adesso e per quello dell'inizio. */
+        record Voce(String titolo, String sotto, Passaggio passaggio, boolean adesso) {
         }
-    }
 
-    private static String OperazioneLeggibile(String Operazione) {
-        if (Operazione == null) {
-            return "";
+        private final String id;
+        private final boolean solaLettura;
+        private final transient List<String> presentatiRt, presentatiRw;
+        private final transient Runnable cambiato;
+        private transient List<Passaggio> passaggi = List.of();
+        private final DefaultListModel<Voce> voci = new DefaultListModel<>();
+        final JList<Voce> elenco = new JList<>(voci);
+        final JToggleButton[] viste = {new JToggleButton("Che cosa è cambiato", true), new JToggleButton("Tutto il movimento")};
+        private final JPanel selettore = Selettore(viste, i -> Mostra());
+        private final JPanel titolo = Bordo(0, 0), centro = Bordo(0, 0), schedaTorna, torna = Bordo(0, 0);
+        final JButton chiudi;
+        JTable tabella;
+        JButton rimetti;
+
+        Pannello(String id, boolean solaLettura, List<String> presentatiRt, List<String> presentatiRw, Runnable cambiato, Runnable chiudi) {
+            super(new BorderLayout(0, 12));
+            this.id = id;
+            this.solaLettura = solaLettura;
+            this.presentatiRt = presentatiRt;
+            this.presentatiRw = presentatiRw;
+            this.cambiato = cambiato;
+            this.chiudi = ImportUI.Pulsante("Chiudi", "Annulla", false, 38, chiudi);
+            setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
+            String[] v = Principale.MappaCryptoWallet.get(id);
+            JLabel sotto = Testuale(MascheraUI.EtichettaPiccola(" "));
+            String t = v == null ? id : Principale_TransazioniVista.Titolo(v) + ", " + Principale_DettaglioVista.NomeWallet(v[3]) + ", " + FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v));
+            sotto.setText(t);
+            sotto.setMinimumSize(new Dimension(20, sotto.getPreferredSize().height));
+            add(ImportUI.Testata("Versioni precedenti", sotto, ImportUI.DiTestata("Guida", "Libro", "Apre il manuale", () -> DocumentiAiuto.Apri(DocumentiAiuto.DETTAGLIO_MOVIMENTO, "versioni-precedenti"))), BorderLayout.NORTH);
+
+            elenco.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            elenco.setCellRenderer(new Tappa());
+            elenco.setBackground(MascheraUI.ColoreScheda());
+            JScrollPane a = new JScrollPane(elenco, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            a.setPreferredSize(new Dimension(290, 100));
+            schedaTorna = MascheraUI.Scheda("Rimetti com'era prima", torna, null);
+            JPanel destra = Bordo(0, 10), dentro = new JPanel(new Pila(10));
+            dentro.setOpaque(false);
+            dentro.add(centro);
+            dentro.add(schedaTorna);
+            JPanel scorre = new Colonna();
+            scorre.add(dentro, BorderLayout.NORTH);
+            JScrollPane b = new JScrollPane(scorre, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            b.setBorder(BorderFactory.createEmptyBorder());
+            b.setOpaque(false);
+            b.getViewport().setOpaque(false);
+            b.getVerticalScrollBar().setUnitIncrement(24);
+            destra.add(new DueEstremi(titolo, selettore), BorderLayout.NORTH);
+            destra.add(b, BorderLayout.CENTER);
+            JPanel mezzo = Bordo(16, 0);
+            mezzo.add(a, BorderLayout.WEST);
+            mezzo.add(destra, BorderLayout.CENTER);
+            add(mezzo, BorderLayout.CENTER);
+            add(ImportUI.Piede(null, this.chiudi), BorderLayout.SOUTH);
+            ImportUI.Pronto(this);
+            ImportUI.MisuraVoci(32, viste);
+            elenco.addListSelectionListener(e -> {
+                if (!e.getValueIsAdjusting() && elenco.getSelectedIndex() >= 0) Mostra();
+            });
+            Rileggi();
         }
-        return switch (Operazione) {
-            case "ModificaMovimento" ->
-                "Modifica del movimento (ID ricalcolato)";
-            case "TraslaOrario" ->
-                "Traslazione dell'orario";
-            case MiniPay_SpeseCarta.OP_DIVISIONE ->
-                "Movimento della catena diviso per pagamento con la carta (riga di partenza)";
-            case MiniPay_SpeseCarta.OP_ORARIO ->
-                "Orario spostato a quello del pagamento con la carta";
-            case Principale_Movimenti_SeparaUnisci.OP_UNIONE ->
-                "Unione con altri movimenti (riga di partenza)";
-            case Principale_TipologiaReward.OP_REWARD_IN_DEPOSITO ->
-                "Provento riportato a deposito da classificare";
-            case Principale_TipologiaReward.OP_TIPOLOGIA_REWARD ->
-                "Cambio della tipologia di provento";
-            case Principale_DerivatiMarcatura.OP_MARCA ->
-                "Riconosciuto come derivato";
-            case Principale_DerivatiMarcatura.OP_SPOSTA ->
-                "Spostato sul sotto-wallet Derivati (conto derivati)";
-            case Principale_Derivati.OP_CLASSIFICA ->
-                "Classificazione come derivato";
-            case Principale_Derivati.OP_ANNULLA ->
-                "Derivato riportato da classificare";
-            case MovimentiStorico.OP_IN_PLACE ->
-                "Modifica dei dati (ID invariato)";
-            case MovimentiStorico.OP_PREZZO ->
-                "Modifica del prezzo";
-            case MovimentiStorico.OP_SOVRASCRITTURA ->
-                "Sostituito dal file reimportato con \"sovrascrivi\"";
-            default ->
-                Operazione;
-        };
-    }
 
-    /** Riempie la tabella con la versione scelta ed evidenzia i campi che quella modifica ha cambiato. */
-    private void Compila(int Indice) {
-        modello.setRowCount(0);
-        righeModificate.clear();
-        if (Indice < 0 || Indice >= versioni.size()) {
-            return;
+        private String[] Vivo() {
+            return Principale.MappaCryptoWallet.get(id);
         }
-        String[] Versione = versioni.get(Indice);
-        String[] v = Importazioni.DeserializzaRiga(Versione[2]);
 
-        //Lo stato in cui il movimento si trovava DOPO questa particolare modifica: per la versione più
-        //recente (indice 0) è il movimento vivo, per le altre è la versione immediatamente successiva
-        //della catena (indice-1, essendo l'elenco ordinato dal più recente al più vecchio). Confrontare
-        //con questo, e non con l'indice successivo nell'elenco, è ciò che dice quali campi la modifica
-        //ha davvero cambiato.
-        String[] vDopo = (Indice == 0) ? movimentoVivo : Importazioni.DeserializzaRiga(versioni.get(Indice - 1)[2]);
-
-        Riga("Modifica effettuata il", DataLeggibile(Versione[1]), false);
-        Riga("Operazione", OperazioneLeggibile(Versione[3]), false);
-        if (!Funzioni.noData(Versione[0]) && !Versione[0].equals(v[0])) {
-            Riga("ID prima della modifica", Versione[0], false);
+        /** Rilegge le versioni e sceglie la modifica più recente. */
+        void Rileggi() {
+            passaggi = Principale_VersioniVista.Leggi(MovimentiStorico.Versioni(MovimentiStorico.LignaggioDi(id)), Vivo());
+            voci.clear();
+            voci.addElement(new Voce("Adesso", "Il movimento com'è ora", null, true));
+            for (Passaggio p : passaggi) voci.addElement(new Voce(p.Titolo(), p.Quando().substring(0, 16), p, false));
+            //con un'unione all'inizio ci sono più movimenti, e li mostra già lei
+            if (!passaggi.isEmpty() && !passaggi.get(passaggi.size() - 1).Unione()) voci.addElement(new Voce("Com'era all'inizio", Principale_VersioniVista.Origine(Inizio()), null, false));
+            elenco.setSelectedIndex(Math.min(1, voci.size() - 1));
         }
-        modello.addRow(new String[]{"", ""});
 
-        Riga("ID", v[0], CampoModificato(v, vDopo, 0));
-        Riga("Data e ora", v[1], CampoModificato(v, vDopo, 1));
-        Riga("Exchange / wallet", v[3], CampoModificato(v, vDopo, 3));
-        Riga("Sotto-wallet", v[4], CampoModificato(v, vDopo, 4));
-        Riga("Causale", v[5], CampoModificato(v, vDopo, 5));
-        Riga("Causale originale del file", v[7], CampoModificato(v, vDopo, 7));
-        Riga("Moneta in uscita", Moneta(v[8], v[10]), CampoModificato(v, vDopo, 8, 10));
-        Riga("Moneta in entrata", Moneta(v[11], v[13]), CampoModificato(v, vDopo, 11, 13));
-        Riga("Controvalore in euro", v[15], CampoModificato(v, vDopo, 15));
-        Riga("Classificazione", v[18], CampoModificato(v, vDopo, 18));
-        Riga("Note", v[21], CampoModificato(v, vDopo, 21));
-        //Il documento di origine si mostra come testo e non come collegamento: è la fotografia di un
-        //riferimento che nel frattempo può essere stato eliminato.
-        Riga("Documento di origine (id)", v[41], CampoModificato(v, vDopo, 41));
-        //La chiave del gruppo collegato (commissioni, oppure contratto Dual Investment): un identificativo
-        //opaco, utile solo per vedere se una modifica l'ha cambiata (ad esempio un'unione che ha fuso due gruppi)
-        Riga("Gruppo commissioni collegate", v.length > CommissioniCollegate.CAMPO ? v[CommissioniCollegate.CAMPO] : "",
-                CampoModificato(v, vDopo, CommissioniCollegate.CAMPO));
-        Riga("Operazione (contratto Dual Investment)", GruppoOperazione.Chiave(v),
-                CampoModificato(v, vDopo, GruppoOperazione.CAMPO));
-
-        Tabella.repaint();
-    }
-
-    /** @return {@code true} se almeno uno dei campi indicati differisce fra le due righe */
-    private static boolean CampoModificato(String[] vPrima, String[] vDopo, int... Indici) {
-        if (vDopo == null) {
-            return false; //movimento vivo non trovato (es. cancellato): niente diff calcolabile
+        private String[] Inizio() {
+            return passaggi.get(passaggi.size() - 1).prima().get(0);
         }
-        for (int i : Indici) {
-            String a = (vPrima != null && i < vPrima.length) ? vPrima[i] : "";
-            String b = (i < vDopo.length) ? vDopo[i] : "";
-            if (!Objects.equals(a, b)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
-    /**
-     * Aggiunge una riga Campo/Valore. Una riga vuota e non modificata non si mostra, come nelle altre
-     * viste di dettaglio; una riga modificata si mostra comunque, anche se il valore in questa versione
-     * è vuoto (un campo può essere stato svuotato, o valorizzato per la prima volta), e viene segnata
-     * per l'evidenziazione in {@link #ApplicaRendererDiff()}.
-     */
-    private void Riga(String Campo, String Valore, boolean Modificata) {
-        String testo = Funzioni.noData(Valore) ? "" : Valore;
-        if (testo.isEmpty() && !Modificata) {
-            return;
-        }
-        if (Modificata) {
-            righeModificate.add(modello.getRowCount());
-        }
-        modello.addRow(new String[]{Campo, testo});
-    }
-
-    private static String Moneta(String Simbolo, String Qta) {
-        if (Funzioni.noData(Simbolo) && Funzioni.noData(Qta)) {
-            return "";
-        }
-        return (Qta == null ? "" : Qta) + " " + (Simbolo == null ? "" : Simbolo);
-    }
-
-    /**
-     * Renderer della tabella: stesso motivo a righe alternate delle altre tabelle dell'app
-     * ({@link Tabelle#SfondoRigaAlternata(int)} / {@link Tabelle#SfondoSelezione(int)} — esposti da
-     * {@link Tabelle} proprio per i renderer scritti a mano fuori da quella classe), con le righe di
-     * {@link #righeModificate} evidenziate in giallo come {@code Tabelle.GUI_ModificaPrezzo_ColoraTabellaGialla}.
-     */
-    private void ApplicaRendererDiff() {
-        Tabelle.CellaConRipiegoFont renderer = new Tabelle.CellaConRipiegoFont() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                    boolean isSelected, boolean hasFocus, int row, int col) {
-                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
-                if (isSelected) {
-                    c.setBackground(Tabelle.SfondoSelezione(row));
-                } else if (righeModificate.contains(row)) {
-                    c.setBackground(Tabelle.gialloChiaro);
-                } else {
-                    c.setBackground(Tabelle.SfondoRigaAlternata(row));
+        private void Mostra() {
+            Voce v = elenco.getSelectedValue();
+            if (v == null) return;
+            Passaggio p = v.passaggio();
+            boolean tutto = viste[1].isSelected();
+            String frase, quando;
+            List<JComponent> l = new ArrayList<>();
+            if (p != null) {
+                frase = p.Frase();
+                quando = p.Quando();
+                if (p.Unione()) l.addAll(Unione(p));
+                else {
+                    List<Diverso> d = tutto && p.dopo() != null ? Principale_VersioniVista.Confronta(p.prima().get(0), p.dopo(), true) : p.Cambiati();
+                    if (d.isEmpty()) l.add(Spento(p.dopo() == null ? "Il movimento non c'è più, quindi non si sa che cosa è cambiato." : "In questo passaggio nessuno di questi dati è cambiato."));
+                    else l.add(Tabella(List.of("Campo", "Prima", "Dopo"), d.stream().map(x -> new String[] {x.campo().nome, x.prima(), x.dopo()}).toList(), d));
                 }
-                return c;
+            } else if (v.adesso()) {
+                boolean unione = !passaggi.isEmpty() && passaggi.get(passaggi.size() - 1).Unione();
+                frase = "Com'è adesso";
+                quando = unione ? "Il movimento nato dall'unione" : "Tutto quello che è cambiato dall'inizio";
+                List<Diverso> d = Vivo() == null || passaggi.isEmpty() ? List.of() : Principale_VersioniVista.Confronta(unione ? Vivo() : Inizio(), Vivo(), tutto || unione);
+                if (d.isEmpty()) l.add(Spento("Il movimento è com'era all'inizio."));
+                else if (unione) l.add(Tabella(List.of("Campo", "Valore"), d.stream().map(x -> new String[] {x.campo().nome, x.dopo()}).toList(), d));
+                else l.add(Tabella(List.of("Campo", "All'inizio", "Adesso"), d.stream().map(x -> new String[] {x.campo().nome, x.prima(), x.dopo()}).toList(), d));
+            } else {
+                frase = "Com'era all'inizio";
+                quando = v.sotto();
+                List<Diverso> d = Principale_VersioniVista.Confronta(Inizio(), Inizio(), true);
+                l.add(Tabella(List.of("Campo", "Valore"), d.stream().map(x -> new String[] {x.campo().nome, x.prima()}).toList(), d));
             }
-        };
-        Tabella.setDefaultRenderer(Object.class, renderer);
+            selettore.setVisible(p != null ? !p.Unione() : v.adesso() && !passaggi.isEmpty() && !passaggi.get(passaggi.size() - 1).Unione());
+            Metti(titolo, 1, Pronti(List.of(Testuale(Grande(frase, 3f)), Testuale(MascheraUI.EtichettaPiccola(quando)))));
+            Metti(centro, 10, l);
+            MostraTorna(p);
+            revalidate();
+            repaint();
+        }
+
+        private static List<JComponent> Pronti(List<JComponent> l) {
+            for (JComponent c : l) ImportUI.Pronto(c);
+            return l;
+        }
+
+        /** Le righe di partenza di un'unione, e quello che ne è nato. */
+        private List<JComponent> Unione(Passaggio p) {
+            List<String[]> r = new ArrayList<>();
+            for (String[] v : p.prima()) r.add(Riga(v));
+            JComponent dopo = p.dopo() == null ? null : Movimenti(List.<String[]>of(Riga(p.dopo())));
+            JComponent prima = Movimenti(r);
+            JComponent nota = ImportUI.Pronto(Spento("I movimenti di partenza non ci sono più nell'archivio, qui ne resta la copia."));
+            return dopo == null ? List.of(prima, nota) : List.of(prima, ImportUI.Pronto(Grande("Dopo l'unione", 0f)), dopo, nota);
+        }
+
+        /** Qualche movimento in poche colonne. Quella di una moneta che non c'è mai non si mostra. */
+        private JComponent Movimenti(List<String[]> righe) {
+            List<String> titoli = List.of("Data e ora", "Operazione", "Esce", "Entra", "Valore");
+            int[] larghe = {190, 170, 130, 130, 100};
+            int[] colonne = java.util.stream.IntStream.range(0, 5).filter(c -> righe.stream().anyMatch(r -> !r[c].isBlank())).toArray();
+            JComponent k = Tabella(java.util.Arrays.stream(colonne).mapToObj(titoli::get).toList(), righe.stream().map(r -> java.util.Arrays.stream(colonne).mapToObj(c -> r[c]).toArray(String[]::new)).toList(), null);
+            for (int i = 0; i < colonne.length; i++) tabella.getColumnModel().getColumn(i).setPreferredWidth(larghe[colonne[i]]);
+            return k;
+        }
+
+        private static String[] Riga(String[] v) {
+            var valore = Principale_TransazioniVista.NumeroDi(v[15]);
+            return new String[] {FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v)), Principale_TransazioniVista.Tipo(v[5]), Principale_TransazioniVista.Gamba(v, true, false), Principale_TransazioniVista.Gamba(v, false, false),
+                valore == null ? "" : Principale_TransazioniVista.Euro(valore)};
+        }
+
+        /** Una tabella alta quanto le sue righe, che va a capo. {@code diversi} serve a mettere in grassetto i campi cambiati, {@code null} se non è un confronto. */
+        private JComponent Tabella(List<String> titoli, List<String[]> righe, List<Diverso> diversi) {
+            DefaultTableModel m = new DefaultTableModel(titoli.toArray(), 0) {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                public boolean isCellEditable(int riga, int colonna) {
+                    return false;
+                }
+            };
+            for (String[] r : righe) m.addRow(r);
+            boolean confronto = titoli.size() == 3;
+            tabella = TabellaCampi.Crea(m, r -> confronto && diversi != null && !diversi.get(r).prima().equals(diversi.get(r).dopo()));
+            if (diversi != null) {
+                tabella.getColumnModel().getColumn(0).setPreferredWidth(190);
+                tabella.getColumnModel().getColumn(0).setMaxWidth(240);
+            }
+            return TabellaCampi.InRiquadro(tabella);
+        }
+
+        private void MostraTorna(Passaggio p) {
+            rimetti = null;
+            if (p == null || solaLettura) {
+                schedaTorna.setVisible(false);
+                return;
+            }
+            Ritorno r = Principale_VersioniVista.Torna(p, Vivo());
+            schedaTorna.setVisible(!p.Unione());
+            if (!r.Possibile()) {
+                Metti(torna, 10, Pronti(List.of(Spento(r.motivo()))));
+                return;
+            }
+            rimetti = ImportUI.Pulsante(r.Pulsante(), "Ripristina", false, 36, () -> Rimetti(r));
+            JPanel pulsante = Bordo(0, 0), effetto = Bordo(0, 0);
+            pulsante.add(rimetti, BorderLayout.WEST);
+            Metti(torna, 10, List.of(ImportUI.Pronto(GUI_Dashboard.TestoACapo(Spiega(r))), effetto, ImportUI.Pronto(pulsante)));
+            boolean conta = r.campi().stream().anyMatch(c -> c != Principale_VersioniVista.Campo.NOTE && c != Principale_VersioniVista.Campo.FONTE);
+            if (!conta) Metti(effetto, 6, Pronti(List.of(Spento("Le plusvalenze non cambiano."))));
+            else if (Principale_PrezzoVista.DurataPrevista() <= Principale_PrezzoVista.DA_SOLA) Prova(effetto, r.valori());
+            else Metti(effetto, 6, Pronti(List.of(Pulsante("Calcola che cosa cambia", "Calcolatrice", false, () -> Prova(effetto, r.valori())))));
+        }
+
+        private static String Spiega(Ritorno r) {
+            List<String> n = r.campi().stream().map(c -> switch (c) {
+                case ESCE -> "la quantità che esce";
+                case ENTRA -> "la quantità che entra";
+                case VALORE -> "il valore";
+                case FONTE -> "la fonte del prezzo";
+                default -> "le note";
+            }).toList();
+            boolean uno = n.size() == 1 && !n.get(0).equals("le note");
+            String t = n.size() == 1 ? n.get(0) : String.join(", ", n.subList(0, n.size() - 1)) + " e " + n.get(n.size() - 1);
+            return (uno ? "Torna " : "Tornano ") + t + " di prima.\nIl resto del movimento non si tocca, e questa modifica resta nell'elenco.";
+        }
+
+        private void Prova(JPanel dove, Map<Integer, String> valori) {
+            Cursor prima = getCursor();
+            setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+            try {
+                Effetto e = Principale_PrezzoVista.Prova(id, valori);
+                Metti(dove, 8, Pronti(GUI_ModificaPrezzo.Numeri(id, e, presentatiRt, presentatiRw, "Rimettendolo com'era")));
+            } finally {
+                setCursor(prima);
+            }
+            revalidate();
+            repaint();
+        }
+
+        private void Rimetti(Ritorno r) {
+            String[] v = Vivo();
+            if (v == null) return;
+            Principale_VersioniVista.Rimetti(v, r);
+            Principale.TabellaCryptodaAggiornare = true;
+            cambiato.run();
+            Rileggi();
+        }
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
+    /** Una tappa della linea del tempo. */
+    private static final class Tappa extends JPanel implements ListCellRenderer<Pannello.Voce> {
+        private static final long serialVersionUID = 1L;
+        private static final int X = 18;
+        private final JLabel titolo = Testuale(Grande(" ", 0f)), sotto = Testuale(MascheraUI.EtichettaPiccola(" "));
+        private boolean primo, ultimo, acceso;
 
-        Label_Titolo = new javax.swing.JLabel();
-        Label_Versione = new javax.swing.JLabel();
-        Combo_Versione = new javax.swing.JComboBox<>();
-        ScrollTabella = new javax.swing.JScrollPane();
-        Tabella = new javax.swing.JTable();
-        Bottone_Chiudi = new javax.swing.JButton();
+        Tappa() {
+            super(new BorderLayout(0, 1));
+            setBorder(BorderFactory.createEmptyBorder(8, 36, 8, 8));
+            add(titolo, BorderLayout.NORTH);
+            add(sotto, BorderLayout.CENTER);
+            ImportUI.Pronto(this);
+        }
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Versioni precedenti del movimento");
-        setModalityType(java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        @Override
+        public Component getListCellRendererComponent(JList<? extends Pannello.Voce> l, Pannello.Voce v, int i, boolean scelta, boolean fuoco) {
+            titolo.setText(v.titolo());
+            sotto.setText(v.sotto());
+            primo = i == 0;
+            ultimo = i == l.getModel().getSize() - 1;
+            acceso = scelta || primo;
+            setBackground(scelta ? Misto(MascheraUI.ColoreScheda(), Accento(), 0.82) : MascheraUI.ColoreScheda());
+            titolo.setForeground(UIManager.getColor("Label.foreground"));
+            return this;
+        }
 
-        Label_Titolo.setText("Movimento");
+        /** Largo quanto l'elenco: un testo lungo si accorcia. */
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(200, super.getPreferredSize().height);
+        }
 
-        Label_Versione.setText("Versione :");
-
-        Combo_Versione.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Combo_VersioneActionPerformed(evt);
-            }
-        });
-
-        Tabella.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Campo", "Valore"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        ScrollTabella.setViewportView(Tabella);
-
-        Bottone_Chiudi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Annulla.png"))); // NOI18N
-        Bottone_Chiudi.setText("Chiudi");
-        Bottone_Chiudi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ChiudiActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Label_Titolo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(Label_Versione)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Combo_Versione, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addComponent(ScrollTabella)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(Bottone_Chiudi)))
-                .addContainerGap())
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(Label_Titolo, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Label_Versione)
-                    .addComponent(Combo_Versione, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(ScrollTabella, javax.swing.GroupLayout.DEFAULT_SIZE, 380, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Bottone_Chiudi)
-                .addContainerGap())
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void Combo_VersioneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Combo_VersioneActionPerformed
-        Compila(Combo_Versione.getSelectedIndex());
-    }//GEN-LAST:event_Combo_VersioneActionPerformed
-
-    private void Bottone_ChiudiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ChiudiActionPerformed
-        dispose();
-    }//GEN-LAST:event_Bottone_ChiudiActionPerformed
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton Bottone_Chiudi;
-    private javax.swing.JComboBox<String> Combo_Versione;
-    private javax.swing.JLabel Label_Titolo;
-    private javax.swing.JLabel Label_Versione;
-    private javax.swing.JScrollPane ScrollTabella;
-    private javax.swing.JTable Tabella;
-    // End of variables declaration//GEN-END:variables
+        @Override
+        protected void paintComponent(Graphics g0) {
+            super.paintComponent(g0);
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int y = getHeight() / 2;
+            g.setColor(MascheraUI.ColoreBordo());
+            g.setStroke(new BasicStroke(2f));
+            g.drawLine(X, primo ? y : 0, X, ultimo ? y : getHeight());
+            Color c = acceso ? Accento() : MascheraUI.ColoreSecondario();
+            g.setColor(c);
+            g.fillOval(X - 5, y - 5, 11, 11);
+            g.dispose();
+        }
+    }
 }

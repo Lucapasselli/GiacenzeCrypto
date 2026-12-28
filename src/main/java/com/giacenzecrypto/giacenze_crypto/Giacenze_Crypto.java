@@ -20,7 +20,9 @@ import javax.swing.plaf.FontUIResource;
 
 public class Giacenze_Crypto {
 
-    private static final float DEFAULT_FONT_SIZE = 12f;
+    private static final float DEFAULT_FONT_SIZE = Principale_AspettoVista.NORMALI;
+    /** Il programma è partito con {@code --fontSize}: vale più della scelta fatta nella pagina <i>Aspetto e programma</i>. */
+    static boolean CaratteriDaComando = false;
     /** Il font incluso nel jar: vedi {@link FontApplicazione} per il perché non è un nome di sistema. */
     private static final String DEFAULT_FONT_FAMILY = FontApplicazione.FAMIGLIA;
 
@@ -97,6 +99,7 @@ public class Giacenze_Crypto {
             if (args[i].equalsIgnoreCase("--fontSize") && i + 1 < args.length) {
                 try {
                     fontSize = Float.parseFloat(args[i + 1].replace(",", "."));
+                    CaratteriDaComando = true;
                 } catch (NumberFormatException ex) {
                     System.err.println("Valore non valido per --fontSize: " + args[i + 1]);
                 }
@@ -195,6 +198,7 @@ public class Giacenze_Crypto {
             }
             AppDialog.TemaPronto = true;
 
+            if (!CaratteriDaComando) fontSize = Principale_AspettoVista.CaratteriScelti();
             impostaFontGlobale(fontFamily, fontSize);
         } catch (Throwable t) {
             SplashAvvio.chiudi();

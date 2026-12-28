@@ -452,8 +452,8 @@ final class Principale_RT_Maschera {
 
         Icone.Imposta(giacenze, "Cerca");
         giacenze.addActionListener(e -> azioni.GiacenzeAData());
-        JPanel altre = SezioniUI.Affiancati(2, 8, Azione(c.modificaGiacenza, "Modifica giacenza", "Porta a Giacenze a Data, sul primo movimento con la giacenza negativa"),
-                Azione(giacenze, "Giacenze a data", "Apre Giacenze a Data sul token, a fine anno"));
+        JPanel altre = SezioniUI.Affiancati(2, 8, Azione(c.modificaGiacenza, "Modifica giacenza", "Porta a Giacenze a data, sul primo movimento con la giacenza negativa"),
+                Azione(giacenze, "Giacenze a data", "Apre Giacenze a data sul token, a fine anno"));
         schedaAzioni = MascheraUI.Scheda("Altre azioni", altre, null);
         return ColonnaDestra(c.pannello, uno, schedaLotti, schedaAzioni);
     }

@@ -206,26 +206,23 @@ public class Importazioni {
     /**
      * Movimenti classificati che l'importazione con «sovrascrivi esistenti» ha riportato da classificare,
      * sostituendoli con la riga del file (vedi {@link #InserisciMovimentosuMappaCryptoWallet}). Informativo: il
-     * resoconto lo dice ({@link #TestoClassificazioniAnnullate}), perché altrimenti la perdita sarebbe invisibile.
+     * resoconto lo dice ({@link Principale_ResocontoImport#DaFare}), perché altrimenti la perdita sarebbe invisibile.
      */
     public static int ClassificazioniAnnullate=0;
 
     /**
      * Gli scambi differiti abbinati da soli durante l'importazione corrente ({@link #ConsolidaMovimentiDifferiti}), uno per coppia,
-     * per l'avviso del resoconto ({@link #TestoScambiDifferitiAutomatici}). L'abbinamento lo decide il programma da tempo e valore,
+     * per l'avviso del resoconto ({@link Principale_ResocontoImport#Fatto}). L'abbinamento lo decide il programma da tempo e valore,
      * quindi l'utente deve poterlo vedere (decisione del 12/12/2026: un avviso, senza conferma). Azzerato da {@link #AzzeraContatori()}.
      */
     public static final List<String> ScambiDifferitiAutomatici = java.util.Collections.synchronizedList(new ArrayList<>());
-
-    /** Righe dell'elenco degli scambi differiti automatici mostrate nel resoconto: il resto è nel log. */
-    static final int SCAMBI_DIFFERITI_NEL_RESOCONTO = 30;
 
     /**
      * Causali CSV (testo grezzo) incontrate durante l'importazione corrente e presenti nella
      * {@code causaliAllertaDerivati} della configurazione — tipicamente prodotti derivati/a termine
      * che il programma importa e tratta come cripto per approssimazione. Popolata da
      * {@link #SegnalaCausaleDerivato}, azzerata da {@link #AzzeraContatori()}, letta da
-     * {@link Importazioni_Resoconto} tramite {@link #TestoAvvisoDerivati()}.
+     * {@link GUI_ResocontoImport} tramite {@link #TestoAvvisoDerivati()}.
      *
      * <p>Volutamente indipendente da {@link #Sconosciuti()}: qui i movimenti sono importati
      * correttamente, non sono errori di riconoscimento — è un avviso fiscale, non uno di import.
@@ -247,7 +244,7 @@ public class Importazioni {
 
     /**
      * Testo premesso a {@link #Sconosciuti()} quando l'importazione viene abbandonata per
-     * mancanza di connessione. Finisce nel riquadro degli errori di {@code Importazioni_Resoconto},
+     * mancanza di connessione. Finisce nel riquadro degli errori di {@code GUI_ResocontoImport},
      * che e' l'unico punto attraversato da tutte le strade di import: senza, l'utente vedrebbe solo
      * "0 transazioni importate" senza sapere perche'.
      */
@@ -257,7 +254,7 @@ public class Importazioni {
             + "prezzo. Ripetere l'importazione quando la connessione e' stabile.\n\n";
     
     /**
-     * Esito di una singola importazione, nella forma che serve a {@link Importazioni_Resoconto}.
+     * Esito di una singola importazione, nella forma che serve a {@link GUI_ResocontoImport}.
      *
      * <p>Esiste perché i contatori qui sopra sono statici e valgono solo per l'ultima importazione eseguita:
      * quando se ne incatenano più di una (lo scaricamento da tutti gli exchange della lista) i numeri del
@@ -361,72 +358,17 @@ public class Importazioni {
     /**
      * Chiavi della configurazione d'import usata che questa versione non legge (percorsi puntati, vedi
      * {@code ImportazioneGenerica.ConfigurazioneImport.CHIAVI_NOTE}). Riempita da {@code ImportazioneGenerica.importaRighe},
-     * azzerata da {@link #AzzeraContatori()}, letta dal resoconto tramite {@link #TestoChiaviConfigSconosciute()}.
+     * azzerata da {@link #AzzeraContatori()}, letta dal resoconto tramite {@link Principale_ResocontoImport#DaFare}.
      * Non passa da {@link #Sconosciuti()}: nessuna riga e' stata scartata, e' un avviso.
      */
     public static Set<String> ChiaviConfigSconosciute = new TreeSet<>();
 
     /**
-     * Nota del resoconto sulle chiavi della configurazione che questa versione ha ignorato, o stringa vuota se non
-     * ce ne sono. Non dice se e' un errore di battitura o una funzione di una versione piu' recente: le config
-     * distribuite usano solo chiavi note alla versione che le pubblica, quelle dell'utente possono avere refusi.
-     */
-    public static String TestoChiaviConfigSconosciute() {
-        if (ChiaviConfigSconosciute.isEmpty()) return "";
-        return "<b><center>OPZIONI DELLA CONFIGURAZIONE NON RICONOSCIUTE</b><br><br>"
-                + "<center>La configurazione di importazione contiene opzioni che questa versione del programma ("
-                + EscapeHtml(VarStatiche.Versione) + ") non conosce e ha ignorato: <b>"
-                + EscapeHtml(String.join(", ", ChiaviConfigSconosciute)) + "</b>.<br>"
-                + "<center>Se la configurazione è fra quelle distribuite con il programma, la gestisce una versione più"
-                + " recente: alcuni movimenti potrebbero essere stati importati in modo diverso o risultare da classificare."
-                + " Se è una configurazione personale, controllare il nome delle opzioni.";
-    }
-
-    /**
      * Valori della configurazione d'import usata che dovrebbero essere tipi interni e non lo sono (vedi
      * {@code ImportazioneGenerica.ConfigurazioneImport.TipiSconosciuti}): riempita da {@code ImportazioneGenerica.importaRighe},
-     * azzerata da {@link #AzzeraContatori()}, letta dal resoconto tramite {@link #TestoTipiConfigSconosciuti()}.
+     * azzerata da {@link #AzzeraContatori()}, letta dal resoconto tramite {@link Principale_ResocontoImport#DaFare}.
      */
     public static Set<String> TipiConfigSconosciuti = new TreeSet<>();
-
-    /**
-     * Nota del resoconto sui tipi interni sconosciuti della configurazione, o stringa vuota se non ce ne sono. Un avviso:
-     * quelle righe sono state importate come movimenti generici, classificati solo dalle monete.
-     */
-    public static String TestoTipiConfigSconosciuti() {
-        if (TipiConfigSconosciuti.isEmpty()) return "";
-        return "<b><center>TIPI DI MOVIMENTO NON RICONOSCIUTI</b><br><br>"
-                + "<center>La configurazione di importazione usa valori che non sono tipi di movimento del programma: <b>"
-                + EscapeHtml(String.join(", ", TipiConfigSconosciuti)) + "</b>.<br>"
-                + "<center>Le righe con questi valori sono state importate come movimenti generici, classificati solo dalle"
-                + " monete e dal verso: una ricompensa, per esempio, risulta un deposito da classificare. I tipi ammessi sono"
-                + " elencati nel manuale delle configurazioni JSON, scritti in maiuscolo.";
-    }
-
-    /** Nota del resoconto sugli scambi differiti abbinati dal programma ({@link #ScambiDifferitiAutomatici}), o stringa vuota. */
-    public static String TestoScambiDifferitiAutomatici() {
-        List<String> elenco;
-        synchronized (ScambiDifferitiAutomatici) {
-            elenco = new ArrayList<>(ScambiDifferitiAutomatici);
-        }
-        if (elenco.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder("<b><center>SCAMBI DIFFERITI ABBINATI DAL PROGRAMMA : ").append(elenco.size()).append("</b><br><br>")
-                .append("<center>Per queste causali il file mostra l'uscita e l'entrata separate.<br>")
-                .append("<center>Il programma ha unito in uno scambio un prelievo e un deposito arrivati a pochi minuti l'uno dall'altro")
-                .append(" e con valori in euro che differiscono al massimo del 10%.<br>")
-                .append("<center>Le quantità sono quelle del file, la scelta della coppia l'ha fatta il programma.<br>")
-                .append("<center>Annullando la classificazione di uno dei due movimenti la coppia torna da classificare.<br><br>");
-        int n = 0;
-        for (String r : elenco) {
-            if (n == SCAMBI_DIFFERITI_NEL_RESOCONTO) {
-                sb.append("<center>e altri ").append(elenco.size() - n).append(", l'elenco completo è nel log<br>");
-                break;
-            }
-            sb.append("<center>").append(r.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")).append("<br>");
-            n++;
-        }
-        return sb.toString();
-    }
 
     /** La quantità senza il segno in testa (mai {@code replace("-","")}: toglierebbe il meno di un esponente, bug M7). */
     private static String QtaSenzaSegno(String q) {
@@ -442,20 +384,6 @@ public class Importazioni {
     static String DescriviScambioDifferitoAutomatico(String[] prelievo, String[] deposito, long minuti) {
         return prelievo[1] + ", " + prelievo[3] + " " + prelievo[4] + ": dà " + QtaSenzaSegno(prelievo[10]) + " " + prelievo[8]
                 + ", riceve " + QtaSenzaSegno(deposito[13]) + " " + deposito[11] + " dopo " + minuti + " minuti";
-    }
-
-    /**
-     * Nota del resoconto sui movimenti classificati che la sovrascrittura ha riportato da classificare, o stringa
-     * vuota se non ce ne sono.
-     */
-    public static String TestoClassificazioniAnnullate() {
-        if (ClassificazioniAnnullate <= 0) return "";
-        return "<b><center>MOVIMENTI TORNATI DA CLASSIFICARE : " + ClassificazioniAnnullate + "</b><br><br>"
-                + "<center>Con <i>Sovrascrivi esistenti</i> le righe del file hanno sostituito movimenti che erano già"
-                + " classificati (trasferimenti, scambi differiti, contratti Dual Investment, classificazioni manuali):"
-                + " la loro classificazione è stata annullata.<br>"
-                + "<center>Gli scambi differiti abbinati all'importazione si riabbinano da soli, i contratti Dual"
-                + " Investment ripassando il file di dettaglio, gli altri vanno classificati di nuovo.";
     }
 
     /**
@@ -478,7 +406,7 @@ public class Importazioni {
     }
 
     /**
-     * Testo HTML dell'avviso fiscale sui derivati mostrato da {@link Importazioni_Resoconto} in un
+     * Testo HTML dell'avviso fiscale sui derivati mostrato da {@link GUI_ResocontoImport} in un
      * dialog separato (non più incassato nel riquadro del resoconto, dove si leggeva poco), o stringa
      * vuota se {@link #CausaliDerivatiSegnalate} è vuoto (nessuna causale a rischio incontrata). I tag
      * {@code <b>} evidenziano i punti salienti — è testo destinato a un {@code JLabel}/{@code JTextPane}
@@ -727,8 +655,8 @@ public class Importazioni {
                 LoggerGC.ScriviErrore(ex);
             }
             Collections.sort(righeFile);
-            progressb.SetMassimo(righeFile.size());
-            progressb.SetAvanzamento(0);
+            if (progressb != null) progressb.SetMassimo(righeFile.size());
+            if (progressb != null) progressb.SetAvanzamento(0);
             //System.out.println(righeFile.size());
 
             //Primo giro del file recupero gli ID delle colonne e metto il tutto in ordine di ID che per fortuna è la prima colonna
@@ -737,9 +665,9 @@ public class Importazioni {
             //movimenti con la stessa data vengono infatti messi in ordine casuale e non corretto
             
             for (int w=0;w<righeFile.size();w++){
-                progressb.avanzamento++;
-                progressb.SetAvanzamento(progressb.avanzamento);
-                if (progressb.FineThread()){
+                if (progressb != null) progressb.avanzamento++;
+                if (progressb != null) progressb.SetAvanzamento(progressb.avanzamento);
+                if (progressb != null && progressb.FineThread()){
                     //se è stato interrotta la finestra di progresso interrompo il ciclo
                     return false;
                 }
@@ -1406,21 +1334,21 @@ public class Importazioni {
             } catch (IOException ex) {
                 LoggerGC.ScriviErrore(ex);
             }
-            progressb.SetMassimo(righeFile.size());
-            progressb.SetAvanzamento(0);
+            if (progressb != null) progressb.SetMassimo(righeFile.size());
+            if (progressb != null) progressb.SetAvanzamento(0);
             int OffSetTimestamp=extractUtcOffsetBinance(fileDaImportare);
             System.out.println("Offset timestamp rilevato dal file di binance : "+OffSetTimestamp);
       /*  int avanzamento=0;
         for (String str : Mappa_MovimentiTemporanea.keySet()) {
-            if (progressb.FineThread()){
+            if (progressb != null && progressb.FineThread()){
             //se è stato interrotta la finestra di progresso interrompo il ciclo
                 return false;
                 }*/
             //System.out.println(righeFile.size());
             for (int w=0;w<righeFile.size();w++){
-                progressb.avanzamento++;
-                progressb.SetAvanzamento(progressb.avanzamento);
-                if (progressb.FineThread()){
+                if (progressb != null) progressb.avanzamento++;
+                if (progressb != null) progressb.SetAvanzamento(progressb.avanzamento);
+                if (progressb != null && progressb.FineThread()){
                     //se è stato interrotta la finestra di progresso interrompo il ciclo
                     return false;
                 }
@@ -1668,8 +1596,8 @@ public class Importazioni {
             for (int w = 0; w < righeFile.size(); w++) {
                 if (progressb != null) {
                     //se è stata interrotta la finestra di progresso abbandono senza scrivere nulla
-                    if (progressb.FineThread()) return false;
-                    progressb.SetAvanzamento(w + 1);
+                    if (progressb != null && progressb.FineThread()) return false;
+                    if (progressb != null) progressb.SetAvanzamento(w + 1);
                 }
 
                 riga = righeFile.get(w);
@@ -1726,6 +1654,29 @@ public class Importazioni {
         return true;
     }
     
+    /** Acceso solo dentro {@link #SoloLettura}: {@link #ScriviListaSuMappaCrypto} raccoglie qui le righe invece di scriverle. */
+    private static final ThreadLocal<List<String[]>> RACCOLTA = new ThreadLocal<>();
+
+    /**
+     * Le righe che un importatore interno scriverebbe, senza scriverle: niente archivio, niente prezzi, niente rete. Serve al controllo
+     * del file prima di importarlo ({@link Principale_CaricaFile}). Funziona perché tutti gli importatori da file scrivono solo da
+     * {@link #ScriviListaSuMappaCrypto}. <b>Non per le configurazioni JSON</b>: {@link ImportazioneGenerica#importa} dopo la scrittura
+     * lavora su tutto l'archivio (giroconti, pool interne), per quelle c'è {@link ProvaConfigurazioneImport#LeggiMovimenti}.
+     * I contatori restano quelli della lettura: li azzera chi chiama, dopo averli letti.
+     *
+     * @param importazione l'importatore, con l'avanzamento a {@code null}
+     * @return le righe, {@code null} se l'importatore si è fermato
+     */
+    static List<String[]> SoloLettura(java.util.function.BooleanSupplier importazione) {
+        List<String[]> righe = new ArrayList<>();
+        RACCOLTA.set(righe);
+        try {
+            return Prezzi.SenzaValorizzare(() -> Funzioni.SenzaRete(importazione::getAsBoolean)) ? righe : null;
+        } finally {
+            RACCOLTA.remove();
+        }
+    }
+
     /**
      * Inserisce una lista di movimenti già consolidati in {@link Principale#MappaCryptoWallet}, dopo averne
      * reso univoci gli eventuali ID duplicati ({@link #CreaListaConIDUnivoco}) e, se {@code SovrascriEsistenti}
@@ -1857,6 +1808,10 @@ public class Importazioni {
 
         //===== 1 - CONTROLLA LA LISTA PER VEDERE CHE NON CI SIANO ID DUPLICATI, NEL QUAL CASO LI RENDE UNIVOCI =====
         lista=CreaListaConIDUnivoco(lista);
+        if (RACCOLTA.get() != null) {
+            RACCOLTA.get().addAll(lista);
+            return new int[]{0, 0};
+        }
         
         
         int numI = lista.size();
@@ -1972,11 +1927,11 @@ public class Importazioni {
         List<String> listaMovimentidaConsolidare = new ArrayList<>();
         String ultimaData = "";
 
-        progressb.SetMassimo(lista.size());
+        if (progressb != null) progressb.SetMassimo(lista.size());
         int avanzamento = 0;
 
         for (String str : lista) {
-            if (progressb.FineThread()) {
+            if (progressb != null && progressb.FineThread()) {
                 return false;
             }
 
@@ -1996,7 +1951,7 @@ public class Importazioni {
                 ultimaData = data;
             }
 
-            progressb.SetAvanzamento(++avanzamento);
+            if (progressb != null) progressb.SetAvanzamento(++avanzamento);
         }
 
         // Consolido l'ultimo gruppo rimasto
@@ -2116,9 +2071,9 @@ public static boolean Ex_BinanceTaxReport_Importa(String fileBinanceTaxReport,bo
             LoggerGC.ScriviErrore(ex);
         }
         int NumeroRighe = file.size();
-        progressb.SetMassimo(NumeroRighe);
+        if (progressb != null) progressb.SetMassimo(NumeroRighe);
         for (int i = 0; i < NumeroRighe; i++) {
-            progressb.SetAvanzamento(i+1);
+            if (progressb != null) progressb.SetAvanzamento(i+1);
             
             riga=file.get(i);
             String splittata[] = riga.split(",",-1); 
@@ -2332,10 +2287,10 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
         String ultimaData = "";
         //Iterator<String> iteratore=Mappa_MovimentiTemporanea.keySet().iterator();
         List<String[]> listaMovimentidaConsolidare = new ArrayList<>();
-        progressb.SetMassimo(Mappa_MovimentiTemporanea.size());
+        if (progressb != null) progressb.SetMassimo(Mappa_MovimentiTemporanea.size());
         int avanzamento = 0;
         for (String splittata[] : Mappa_MovimentiTemporanea.values()) {
-            if (progressb.FineThread()) {
+            if (progressb != null && progressb.FineThread()) {
                 //se è stato interrotta la finestra di progresso interrompo il ciclo
                 return false;
             }
@@ -2362,7 +2317,7 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
 
             }
             avanzamento++;
-            progressb.SetAvanzamento(avanzamento);
+            if (progressb != null) progressb.SetAvanzamento(avanzamento);
         }
 
         List<String[]> listaConsolidata = ConsolidaMovimentiSingolaRiga(listaMovimentidaConsolidare, Mappa_Conversione_Causali, "");
@@ -2515,10 +2470,10 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
         String ultimaData = "";
         //Iterator<String> iteratore=Mappa_MovimentiTemporanea.keySet().iterator();
         List<String[]> listaMovimentidaConsolidare = new ArrayList<>();
-      progressb.SetMassimo(Mappa_MovimentiTemporanea.size());
+      if (progressb != null) progressb.SetMassimo(Mappa_MovimentiTemporanea.size());
         int avanzamento=0;
         for (String splittata[] : Mappa_MovimentiTemporanea.values()) {
-            if (progressb.FineThread()){
+            if (progressb != null && progressb.FineThread()){
             //se è stato interrotta la finestra di progresso interrompo il ciclo
                 return false;
                 }
@@ -2543,7 +2498,7 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
                 
             }
             avanzamento++;
-             progressb.SetAvanzamento(avanzamento);
+             if (progressb != null) progressb.SetAvanzamento(avanzamento);
         }
             
             List<String[]> listaConsolidata = ConsolidaMovimentiSingolaRiga(listaMovimentidaConsolidare,Mappa_Conversione_Causali,"cryptocom");
@@ -2631,6 +2586,8 @@ public static boolean Ex_Tatax_Importa(String fileTatax, boolean SovrascriEsiste
        DocumentiFonte.SalvaBuffer(Mappa_Movimenti);
        //E le letture dei wallet arrivate in fondo: valgono solo se i movimenti che hanno trovato sono stati salvati
        ScarichiWallet.SalvaBuffer(Mappa_Movimenti);
+       //E i dati dei piani delle piattaforme fallite, che vanno insieme alle righe delle loro procedure
+       FallimentiPiattaforme.SalvaBuffer();
        //Da qui i movimenti in memoria sono quelli del file: l'avviso «da salvare» riparte da zero
        MovimentiDaSalvare.Fotografa(Mappa_Movimenti.values());
     }catch (IOException ex) {
@@ -4054,6 +4011,8 @@ public static List<String[]> Ex_BinanceTaxReport_Consolida(String movimento,Map<
             //lavoro buttato e, peggio, CreaMovimentiScambioCryptoDifferito agirebbe su ID che in
             //MappaCryptoWallet non esistono.
             if (AttesaConnessione.Abortita()) return;
+            //Sola lettura: niente è stato scritto, quindi non c'è niente da abbinare
+            if (RACCOLTA.get() != null) return;
             Map<String, String[]> Mappa_Movimenti = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             int nElementi = listaMovimentidaConsolidare.size();
             //Con questo ordino i movimenti
@@ -5527,7 +5486,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
                     long minuti = Math.max(1, Long.parseLong(resetHeader.trim()) / 60000);
                     String messaggio = "L'explorer " + Dominio + " ha esaurito il limite di richieste "
                             + "senza una ApiKey (si sblocca fra circa " + minuti + " minuti).\n"
-                            + "Inserire una ApiKey Blockscout gratuita in Opzioni -> Preferenze Provider DeFi "
+                            + "Inserire una ApiKey Blockscout gratuita in Opzioni - Reti e chiavi "
                             + "per aumentare il limite di richieste (da 10 ogni ~45 minuti a 5 al secondo).";
                     if (progressb != null) progressb.ChiudiFinestra();
                     LoggerGC.ScriviErrore(messaggio);
@@ -5738,6 +5697,16 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
     
     
     /**
+     * L'indirizzo della richiesta del saldo. Etherscan V2 ({@code ?chainid=}) e la PRO API di Blockscout
+     * ({@code ?chain_id=}) arrivano con i loro parametri, le istanze pubbliche di Blockscout no (B75). L'ApiKey si
+     * aggiunge solo se c'è.
+     */
+    static String DeFi_UrlSaldoL1(String Indirizzo, String walletAddress, String apiKey) {
+        return Indirizzo + (Indirizzo.contains("?") ? "&" : "?") + "module=account&action=balance&address=" + walletAddress
+                + (apiKey == null || apiKey.isBlank() ? "" : "&apikey=" + apiKey);
+    }
+
+    /**
      * Recupera la giacenza attuale della moneta nativa di una rete EVM per un wallet, interrogando
      * ({@code action=balance}) lo stesso provider usato per lo scaricamento dei movimenti
      * ({@link #DeFi_ProviderEffettivo}): Etherscan v2 con la API key personale, solo se questa risulta
@@ -5762,15 +5731,7 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
             //String vespa = vespa(apiKey, "paperino");
 
            // String urls = Indirizzo+"/api?module=account&action=balance&address="+walletAddress+"&apikey="+vespa;
-            //L'URL Etherscan v2 contiene già la query string (?chainid=...), quello Blockscout no; su
-            //Blockscout l'apikey si aggiunge solo se l'utente ne ha inserita una
-            String urls;
-            if (usaBlockscout) {
-                urls = Indirizzo+"?module=account&action=balance&address="+walletAddress;
-                if (apiKey != null && !apiKey.isBlank()) urls += "&apikey="+apiKey;
-            } else {
-                urls = Indirizzo+"&module=account&action=balance&address="+walletAddress+"&apikey="+apiKey;
-            }
+            String urls = DeFi_UrlSaldoL1(Indirizzo, walletAddress, apiKey);
 
             System.out.println("Controllo giacenze "+MonetaRete+" per il Wallet "+ walletAddress);
             URL url = new URI(urls).toURL();
@@ -5788,7 +5749,8 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
             }
             if (!Funzioni.isValidJSON(responseTxlist.toString()))return null;
             JSONObject jsonObjectTxlist = new JSONObject(responseTxlist.toString());
-            Valore = jsonObjectTxlist.getString("result");
+            //optString: un rifiuto puo' avere "result" nullo o assente, e un'eccezione qui fermerebbe l'importazione
+            Valore = jsonObjectTxlist.optString("result", "");
             if (!Funzioni.isNumeric(Valore, false))
                 {
                     System.out.println("Controllo giacenze non riuscito per il token "+MonetaRete+" sul Wallet "+walletAddress+ ". Riprovare in un secondo momento");
@@ -6114,24 +6076,35 @@ public static List<String[]> Ex_OKX_Consolida(List<String[]> listaMovimentidaCon
 
     }
         
+    /** Esito di {@link #DeFi_GiacenzeL1_Sistema} quando il saldo sulla blockchain non si è potuto leggere. */
+    static final String SALDO_NON_LETTO = "Saldo non letto";
+
+    /**
+     * Se {@link #DeFi_GiacenzeL1_Sistema} controlla questa rete. Restano fuori quelle con una strada loro e quelle lette dai
+     * nodi pubblici, dove la moneta della rete viene dallo stato del blocco ed è già esatta.
+     */
+    static boolean DeFi_GiacenzeL1_SiControlla(String Rete) {
+        return !Rete.equals("SOL")&&!Rete.equals("BSC")&&!Rete.equals("BASE")&&!Rete.equals("AVAX")&&!Rete.equals("CRO")&&!Rete.equals("BTC")
+                &&!Reti.IMPORT_NATIVI.contains(Rete)&&!NodoPubblicoDefi.PROVIDER.equals(DeFi_ProviderEffettivo(Rete));
+    }
+
     /**
  * Come {@link #GiacenzeCRO_Sistema}, ma generico per la moneta nativa (L1) di qualsiasi rete EVM diversa da
  * Solana, BSC, Base, Avalanche, Cronos e Bitcoin (gestite separatamente): somma i movimenti della moneta
  * nativa registrati sul wallet, confronta il totale con la giacenza reale on-chain
- * ({@link #DeFi_GiacenzeL1_Rimanze}) e genera un movimento di rettifica (solo in negativo, cioè quando il
- * programma ha calcolato più giacenza del reale) applicato subito dopo l'ultimo movimento della moneta.
+ * ({@link #DeFi_GiacenzeL1_Rimanze}) e genera un movimento di rettifica accanto all'ultimo movimento della moneta: una
+ * commissione se il programma ha calcolato più giacenza del reale, un deposito a costo zero se ne ha calcolata meno.
  * Non fa nulla (ma restituisce comunque {@code "Ok"}) se {@code Rete} è tra quelle gestite separatamente.
  * @param Wallet nome del wallet DeFi su cui operare
  * @param Rete identificativo della blockchain/rete
  * @param ccc componente parent per eventuali dialog
  * @param progressb finestra di progresso, usata anche per verificare se l'operazione è stata interrotta
- * @return {@code "Ok"} al termine dell'elaborazione (anche se non applicabile alla rete indicata), oppure {@code null} se interrotta dall'utente
+ * @return {@code "Ok"} al termine dell'elaborazione (anche se non applicabile alla rete indicata), {@link #SALDO_NON_LETTO} se il
+ *         saldo sulla blockchain non si è potuto leggere (nessun movimento), oppure {@code null} se interrotta dall'utente
  */
 public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Component ccc, Download progressb) {
         //sistemo le giacenze sulle rete ethereum compatibili
-        //Con i nodi pubblici la moneta della rete e' letta dallo stato del blocco, esatta: niente da sistemare
-        if (!Rete.equals("SOL")&&!Rete.equals("BSC")&&!Rete.equals("BASE")&&!Rete.equals("AVAX")&&!Rete.equals("CRO")&&!Rete.equals("BTC")
-                &&!Reti.IMPORT_NATIVI.contains(Rete)&&!NodoPubblicoDefi.PROVIDER.equals(DeFi_ProviderEffettivo(Rete))){
+        if (DeFi_GiacenzeL1_SiControlla(Rete)){
         progressb.setDefaultCloseOperation(0);
         progressb.Titolo("Sistemazione Giacenze moneta di Scambio su Wallet " + Wallet);
         progressb.SetLabel("Sistemazione Giacenze");
@@ -6175,6 +6148,10 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
             }
         }
         String GiacenzaReale=DeFi_GiacenzeL1_Rimanze(Wallet.split(" ")[0],Rete);
+        if (GiacenzaReale==null) {
+            LoggerGC.logInfo("[Rettifica] Saldo di "+MonetaRete+" non letto su "+Rete+" per il wallet "+Wallet+": giacenza non controllata");
+            return SALDO_NON_LETTO;
+        }
         String QtaNuovoMovimento = null;
         if (GiacenzaReale!=null) QtaNuovoMovimento = new BigDecimal(GiacenzaReale).subtract(TotaleQta).stripTrailingZeros().toPlainString();       
         if (QtaNuovoMovimento!=null && IDUltimoMovimento!=null && !QtaNuovoMovimento.equals("0") && QtaNuovoMovimento.contains("-")) {
@@ -6691,7 +6668,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         if (Rete.equalsIgnoreCase("OP")) return "BLOCKSCOUT";
         //Ink non è affatto su Etherscan V2 (a differenza di OP/GNOSIS, che ci sono ma a pagamento):
         //qui BLOCKSCOUT è l'unico provider possibile, non solo il default (vedi
-        //Principale.Opzioni_ProviderDefi_OpzioniPerChain, che per questo non offre ETHERSCAN per INK)
+        //DeFi_ProviderDisponibili, che per questo non offre ETHERSCAN per INK)
         if (Rete.equalsIgnoreCase("INK")) return "BLOCKSCOUT";
         if (Rete.equalsIgnoreCase("ROBINHOOD")) return "BLOCKSCOUT"; //stesso caso di Ink, vedi sopra
         //Moralis non pubblica piu' un piano gratuito (solo Starter 149 $/mese): tenerlo come default
@@ -6703,7 +6680,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         // - BASE (uscita da Moralis il 14/09/2026): l'istanza Blockscout ufficiale funziona senza
         //   chiave, ma le istanze ospitate su blockscout.com concedono solo 10 richieste per finestra
         //   di ~45 minuti per IP (misurato sugli header x-ratelimit-*): sufficiente per un uso
-        //   occasionale, lento con piu' wallet. Una ApiKey Blockscout gratuita (tab "ApiKey") fa
+        //   occasionale, lento con piu' wallet. Una ApiKey Blockscout gratuita (pagina "Reti e chiavi") fa
         //   passare il programma da solo alla PRO API, che ne concede 5 al secondo.
         // - BSC e' l'unica chain senza nessun explorer Etherscan-compatibile gratuito: NodeReal (vedi
         //   NodeRealDefi) e' l'alternativa gratuita, gia' verificata contro i wallet reali dell'utente
@@ -6772,7 +6749,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
         if ((codice == 401 || codice == 403) && !conChiave && (paginaWeb || chiedeChiave)) {
             return "L'explorer " + host + " ha rifiutato la richiesta (HTTP " + codice + "): senza ApiKey non permette "
                     + "di scaricare i movimenti di questa rete.\n"
-                    + "Inserire una ApiKey Blockscout in 'Opzioni' - 'ApiKey' e ripetere l'importazione.";
+                    + "Inserire una ApiKey Blockscout in 'Opzioni' - 'Reti e chiavi' e ripetere l'importazione.";
         }
         //Un 5xx con una pagina web e' il server o il suo proxy in errore (502, 503, 504 di nginx), non una verifica anti-bot:
         //visto l'11/12/2026 su Etherscan con un 504 Gateway Time-out
@@ -6788,13 +6765,60 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
      * dall'utente in PROVIDERDEFI, o il default se non configurato.
      */
     public static String DeFi_ProviderEffettivo(String Rete) {
-        Map<String, String[]> prefs = DatabaseH2.ProviderDefi_LeggiTutti();
-        String[] pref = prefs.get(Rete);
-        java.util.function.Predicate<String> chiaveAssente = chiave -> Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(chiave)).isBlank();
-        if (pref != null && pref[0] != null && !pref[0].isBlank() && !DeFi_PreferenzaNonScelta(Rete, pref[0], pref[1], chiaveAssente)) {
-            return pref[0];
+        String scelto = DeFi_ProviderScelto(Rete);
+        return scelto != null ? scelto : DeFi_ProviderSenzaPreferenza(Rete, DeFi_ChiaveAssente());
+    }
+
+    /** Vero per l'opzione di una chiave non compilata. */
+    static java.util.function.Predicate<String> DeFi_ChiaveAssente() {
+        return chiave -> Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(chiave)).isBlank();
+    }
+
+    /**
+     * Le reti in cui l'utente ha scelto il servizio dalla pagina <i>Reti e chiavi</i>, separate da una virgola: la' ogni scelta e' voluta, anche se
+     * e' uguale a quella automatica o a quella predefinita (Etherscan su HyperEVM, per chi ha un piano a pagamento). Una riga di
+     * {@code PROVIDERDEFI} senza questo segno puo' averla scritta il vecchio <i>Salva</i> ({@link #DeFi_PreferenzaNonScelta}).
+     */
+    static final String OPZIONE_PROVIDER_SCELTI = "ProviderDefi_Scelti";
+
+    private static Set<String> DeFi_RetiScelte() {
+        Set<String> reti = new java.util.TreeSet<>();
+        if (DatabaseH2.connection == null) return reti;
+        for (String r : Funzioni.TrasformaNullinBlanc(DatabaseH2.Opzioni_Leggi(OPZIONE_PROVIDER_SCELTI)).split(",")) if (!r.isBlank()) reti.add(r.trim().toUpperCase());
+        return reti;
+    }
+
+    /** @return il provider scelto dall'utente per una rete, {@code null} se lo decide il programma */
+    static String DeFi_ProviderScelto(String Rete) {
+        String[] pref = DatabaseH2.ProviderDefi_LeggiTutti().get(Rete);
+        if (pref == null || pref[0] == null || pref[0].isBlank()) return null;
+        return DeFi_RetiScelte().contains(Rete.toUpperCase()) || !DeFi_PreferenzaNonScelta(Rete, pref[0], pref[1], DeFi_ChiaveAssente()) ? pref[0] : null;
+    }
+
+    /**
+     * Scrive la scelta dell'utente per una rete.
+     *
+     * @param Provider {@code null} per lasciar decidere il programma
+     * @param UrlBlockscout l'indirizzo di un'istanza Blockscout sua, vuoto altrimenti: mai quello predefinito, che vincerebbe sulla
+     *        chiave aggiunta dopo (B71)
+     */
+    static void DeFi_ScegliProvider(String Rete, String Provider, String UrlBlockscout) {
+        Set<String> scelte = DeFi_RetiScelte();
+        if (Provider == null) {
+            scelte.remove(Rete.toUpperCase());
+            DatabaseH2.ProviderDefi_Cancella(Rete);
+        } else {
+            scelte.add(Rete.toUpperCase());
+            DatabaseH2.ProviderDefi_Scrivi(Rete, Provider, DeFi_UrlBlockscoutPredefinito(Rete, UrlBlockscout) ? "" : UrlBlockscout.trim());
         }
-        return DeFi_ProviderSenzaPreferenza(Rete, chiaveAssente);
+        DatabaseH2.Opzioni_Scrivi(OPZIONE_PROVIDER_SCELTI, String.join(",", scelte));
+    }
+
+    /** Un indirizzo vuoto o uguale a quello che il programma userebbe da solo: l'istanza pubblica, o la PRO API con la ApiKey. */
+    static boolean DeFi_UrlBlockscoutPredefinito(String Rete, String url) {
+        String u = url == null ? "" : url.trim(), chainIdPro = CHAIN_ID_BLOCKSCOUT_PRO.get(Rete.toUpperCase());
+        return u.isEmpty() || u.equalsIgnoreCase(Funzioni.TrasformaNullinBlanc(DeFi_ProviderBlockscoutUrlIstanza(Rete)).trim())
+                || (chainIdPro != null && u.equalsIgnoreCase("https://api.blockscout.com/v2/api?chain_id=" + chainIdPro));
     }
 
     /**
@@ -6808,12 +6832,8 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
      */
     static boolean DeFi_PreferenzaNonScelta(String Rete, String provider, String url, java.util.function.Predicate<String> chiaveAssente) {
         if (provider == null || provider.isBlank()) return true;
-        String u = url == null ? "" : url.trim();
         //L'URL mostrato al Salva era quello predefinito: l'istanza pubblica, o la PRO API se c'era una ApiKey Blockscout
-        String chainIdPro = CHAIN_ID_BLOCKSCOUT_PRO.get(Rete.toUpperCase());
-        boolean urlPredefinito = u.isEmpty() || u.equalsIgnoreCase(Funzioni.TrasformaNullinBlanc(DeFi_ProviderBlockscoutUrlIstanza(Rete)).trim())
-                || (chainIdPro != null && u.equalsIgnoreCase("https://api.blockscout.com/v2/api?chain_id=" + chainIdPro));
-        if (!urlPredefinito) return false;
+        if (!DeFi_UrlBlockscoutPredefinito(Rete, url)) return false;
         return provider.equalsIgnoreCase(DeFi_ProviderDefault(Rete))
                 || provider.equalsIgnoreCase(DeFi_ProviderSenzaPreferenza(Rete, chiaveAssente));
     }
@@ -6956,12 +6976,12 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
     }
 
     /**
-     * URL Blockscout personalizzato salvato dall'utente per una chain, se presente.
+     * URL Blockscout personalizzato salvato dall'utente per una chain, se presente. Un indirizzo predefinito non conta: il vecchio <i>Salva</i>
+     * scriveva quello che la tabella mostrava, e da allora vinceva sulla chiave aggiunta o tolta dopo (B71).
      */
     public static String DeFi_ProviderUrlCustom(String Rete) {
-        Map<String, String[]> prefs = DatabaseH2.ProviderDefi_LeggiTutti();
-        String[] pref = prefs.get(Rete);
-        return (pref != null) ? pref[1] : null;
+        String[] pref = DatabaseH2.ProviderDefi_LeggiTutti().get(Rete);
+        return pref == null || DeFi_UrlBlockscoutPredefinito(Rete, pref[1]) ? null : pref[1];
     }
 
     /**
@@ -7010,7 +7030,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
      * per-istanza verificato (ETH/ARB/BASE/POL/CRO/GNOSIS/OP/INK/ROBINHOOD su Blockscout, AVAX su
      * Routescan). Per le altre chain (es. BSC/BERA/MONAD)
      * ritorna null: l'utente deve compilare l'URL personalizzato nella tabella
-     * "Preferenze Provider DeFi" prima di poter usare Blockscout su quella chain.
+     * "Reti e chiavi" prima di poter usare Blockscout su quella chain.
      */
     public static String DeFi_ProviderBlockscoutUrl(String Rete) {
         String custom = DeFi_ProviderUrlCustom(Rete);
@@ -7536,7 +7556,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                         if (Trans_Solana.LetturaCompleta) DeFi_WalletLetti.add(walletAddress + " (" + Rete + ")");
                     } else {
                         System.out.println("Non possono essere scaricate le transazioni del Wallet Solana " + walletAddress + " per mancaza di ApiKey");
-                        System.out.println("Andare nella sezione 'Opzioni' - 'ApiKey' per inserire l'apiKey relativa ad Helius");
+                        System.out.println("Andare nella sezione 'Opzioni' - 'Reti e chiavi' per inserire l'apiKey relativa ad Helius");
                         TimeUnit.SECONDS.sleep(5);
                     }
                 } catch (InterruptedException ex) {
@@ -7554,7 +7574,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 //compilata (bug segnalato 2026-09-15)
                 if (AvvisiApiKeyMostrati.add("MORALIS_MANCANTE")) {
                     String msg = "Non è stata inserita una ApiKey Moralis, necessaria per scaricare " + Rete + ".\n"
-                            + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
+                            + "Andare in 'Opzioni' - 'Reti e chiavi' per inserirla.";
                     LoggerGC.ScriviErrore(msg);
                     if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey Moralis mancante",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7620,7 +7640,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 if (cronosApiKey.isBlank()) {
                     if (AvvisiApiKeyMostrati.add("CRONOS_MANCANTE")) {
                         String msg = "Non è stata inserita una ApiKey Cronos.org, necessaria per scaricare " + Rete + ".\n"
-                                + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
+                                + "Andare in 'Opzioni' - 'Reti e chiavi' per inserirla.";
                         LoggerGC.ScriviErrore(msg);
                         if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey Cronos.org mancante",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7641,7 +7661,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 //l'ha ancora compilata vedeva l'import terminare con zero movimenti, senza nessun avviso
                 if (AvvisiApiKeyMostrati.add("NODEREAL_MANCANTE")) {
                     String msg = "Non è stata inserita una ApiKey NodeReal, necessaria per scaricare BSC.\n"
-                            + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
+                            + "Andare in 'Opzioni' - 'Reti e chiavi' per inserirla.";
                     LoggerGC.ScriviErrore(msg);
                     if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey NodeReal mancante",
                             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);
@@ -7649,7 +7669,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
             }
             else if (Provider.equals("BLOCKSCOUT") && !Rete.equalsIgnoreCase("CRO") && (DeFi_ProviderBlockscoutUrl(Rete)==null || DeFi_ProviderBlockscoutUrl(Rete).isBlank())){
                 System.out.println("Non possono essere scaricate le transazioni del Wallet " + walletAddress + " perché non è configurato un URL Blockscout per la rete " + Rete);
-                        System.out.println("Andare nella sezione 'Opzioni' - 'Preferenze Provider DeFi' per inserire l'URL dell'istanza Blockscout");
+                        System.out.println("Andare nella sezione 'Opzioni' - 'Reti e chiavi' per inserire l'URL dell'istanza Blockscout");
                     try {
                         TimeUnit.SECONDS.sleep(5);
                     } catch (InterruptedException ex) {
@@ -7666,7 +7686,7 @@ public static String DeFi_GiacenzeL1_Sistema(String Wallet, String Rete, Compone
                 if (etherscanApiKey.isBlank()) {
                     if (AvvisiApiKeyMostrati.add("ETHERSCAN_MANCANTE")) {
                         String msg = "Non è stata inserita una ApiKey Etherscan, necessaria per scaricare " + Rete + ".\n"
-                                + "Andare in 'Opzioni' - 'ApiKey' per inserirla.";
+                                + "Andare in 'Opzioni' - 'Reti e chiavi' per inserirla.";
                         LoggerGC.ScriviErrore(msg);
                         if (ccc != null) Dialoghi.showConfirmDialog(ccc, msg, "ApiKey Etherscan mancante",
                                 JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null);

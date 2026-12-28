@@ -861,7 +861,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                 ModificaEffettuata=true;
                 setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 ChiediChiusure(IDsTrans, this);
-                Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+                Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
                 this.dispose();
                 return;
             }
@@ -1008,7 +1008,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                     //Prestiti chiusi, interessi e debito estinto (Prestiti, D2 del 03/12 e D-P2 del 05/12/2026): con il debito la
                     //liquidazione chiude il prestito al suo valore, senza resta al valore di mercato
                     ChiediChiusure(InOrdine, this);
-                    String Testo = "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)";
+                    String Testo = "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)";
                     if (DalCollaterale > 0) Testo = (DalCollaterale == 1 ? "La liquidazione riprende" : DalCollaterale + " liquidazioni riprendono")
                             + " le cripto dal collaterale bloccato del wallet, con due movimenti di sblocco nello stesso istante.<br><br>" + Testo;
                     Messaggi.SuccessMessage("Modifiche effettuate con successo.", Testo, this);
@@ -1022,7 +1022,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
                     setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                     //Quali prestiti chiude, interessi maturati e, con un'altra moneta, il debito estinto (D-P2, D-P4 del 05/12/2026)
                     ChiediChiusure(IDsTrans, this);
-                    Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+                    Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
                     this.dispose();
                     return;
                 }
@@ -1081,7 +1081,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             //Il ripristino della vecchia classificazione è comunque una modifica da salvare
             return Ripristinata;
         }
-        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
         return true;
     }
 
@@ -1221,7 +1221,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             }
         }
 
-        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
 
         return true;
     }
@@ -1357,7 +1357,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             }
         }
 
-        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
 
         return true;
     }
@@ -1421,7 +1421,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
 
         ClassificaMovimenti(IDsTr, descrizione, dettaglio, Note, "", false);
 
-        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
 
         return true;
     }
@@ -1497,7 +1497,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                         }
                         attuale[21] = Note;
 
-        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
 
                         return true;
 
@@ -1608,6 +1608,8 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         if (inputActionId == null || "cancel".equals(inputActionId)) return null;
         String m = inputResult.getInputValue();
         if (m == null || m.trim().isBlank()) return null;
+        if (!m.equals(proposto)) m = NumeroDubbio.Chiarisci(m, true, this);
+        if (m == null) return null;
         //sostituisco le virgole con i punti per la separazione corretta dei decimali
         return m.trim().replace(",", ".").trim();
     }
@@ -1824,6 +1826,8 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         if (inputResult == null || inputResult.getActionId() == null || "cancel".equals(inputResult.getActionId())) return null;
         String m = inputResult.getInputValue();
         if (m == null || m.isBlank()) return null;
+        if (!m.equals(proposto)) m = NumeroDubbio.Chiarisci(m, true, this);
+        if (m == null) return null;
         String Valore = NormalizzaValoreEuro(m);
         if (Valore == null) {
             Messaggi.WarningMessage("Numero non valido", "Attenzione, " + m.trim() + " non è un importo valido!<br>"
@@ -1878,7 +1882,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                     
                     if(MostraMessaggioFine){
 
-        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+        Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
 
                     }
 
@@ -2347,7 +2351,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         if (ModificaEffettuata) {
             //La nota va sul solo movimento scelto, non sugli analoghi, sui rientri né sulle righe generate
             Movimento[21] = Note;
-            Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+            Messaggi.SuccessMessage("Modifiche effettuate con successo.", "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
         }
     }
     
@@ -2712,7 +2716,7 @@ setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 //La nota va sul solo movimento scelto, non sugli analoghi né sulle righe generate
                 Movimento[21] = Note;
                 Messaggi.SuccessMessage("Modifiche effettuate con successo.",
-                        "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni Crypto)", this);
+                        "Modifiche effettuate, ricordarsi di Salvare! <br>(sezione Transazioni)", this);
         }
                
     }

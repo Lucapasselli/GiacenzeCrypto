@@ -65,7 +65,7 @@ class FallimentiPiattaformeTest {
     @AfterAll
     static void ripristinaCambio() {
         FallimentiPiattaforme.CambioUSDEUR = Prezzi::CambioUSDEUR;
-        FallimentiPiattaforme.Invalida();
+        FallimentiPiattaforme.ScartaBuffer();
     }
 
     private static String[] movimento(String data, String tipoID, String campo18,

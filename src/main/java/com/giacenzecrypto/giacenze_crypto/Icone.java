@@ -85,6 +85,16 @@ public class Icone {
         return new ImageIcon(d);
     }
     
+    /**
+     * L'icona {@code Images/<Nome>.svg} in un colore dato, per le superfici con colori propri (il menu laterale nel tema Blu è scuro anche se il
+     * tema è chiaro). Il filtro è dell'icona, quindi non dipende da quello del tema.
+     */
+    static Icon Svg(String Nome, int Lato, Color Colore) {
+        FlatSVGIcon i = new FlatSVGIcon("Images/" + Nome + ".svg", Lato, Lato);
+        i.setColorFilter(new FlatSVGIcon.ColorFilter(c -> Colore));
+        return i;
+    }
+
    // public static FlatSVGIcon svgImbuto = new FlatSVGIcon("Images/Imbuto.svg", 12, 12);
     
     /**

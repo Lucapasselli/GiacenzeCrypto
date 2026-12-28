@@ -88,6 +88,11 @@ public class LoggerGC {
     /** Segna un pulsante a cui {@link #installaLogFinestre} ha già agganciato il suo listener. */
     private static final String PROPRIETA_REGISTRATO = "LoggerGC.registrato";
 
+    /** Per un pulsante il cui testo non deve finire nel log, come quello con il nome di un profilo. */
+    static void NonRegistrare(AbstractButton b) {
+        b.putClientProperty(PROPRIETA_REGISTRATO, Boolean.TRUE);
+    }
+
     /**
      * Le finestre fatte a mano ({@code GUI_*}, {@code Principale}) non passano da {@link AppDialog}, che registra da sé la risposta:
      * qui, all'apertura di ogni finestra, si aggancia a ogni pulsante e casella un {@code ActionListener} che scrive nel log il

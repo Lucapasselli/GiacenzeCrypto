@@ -64,7 +64,7 @@ public class DocumentiAiutoTest {
     public void nessunoApreAncoraIManualiDaSourceforge() {
         //la sostituzione riguardava nove punti in due classi: se ne ricomparisse uno, il sito nuovo
         //resterebbe aggiornato e quel pulsante no
-        for (String sorgente : new String[]{"Principale.java", "Importazioni_Gestione.java"}) {
+        for (String sorgente : new String[]{"Principale.java", "GUI_CaricaFile.java"}) {
             File f = new File("src/main/java/com/giacenzecrypto/giacenze_crypto", sorgente);
             assertTrue(f.isFile(), "non trovo " + f);
             String testo = LeggiTutto(f);

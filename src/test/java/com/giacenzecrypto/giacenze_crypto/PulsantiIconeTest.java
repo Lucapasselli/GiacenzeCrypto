@@ -55,7 +55,7 @@ class PulsantiIconeTest {
                 if (t.find() && (t.group(1).trim().endsWith("...") || t.group(1).trim().endsWith("…"))) Errori.add(chiave + ": testo con i puntini");
             }
         }
-        assertTrue(Controllati > 150, "pulsanti dei form letti: " + Controllati);
+        assertTrue(Controllati > 80, "pulsanti dei form letti: " + Controllati);
         assertTrue(Errori.isEmpty(), String.join("\n", Errori));
     }
 

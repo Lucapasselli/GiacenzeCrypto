@@ -1,8 +1,6 @@
 package com.giacenzecrypto.giacenze_crypto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -122,7 +120,6 @@ class Principale_CarteTest {
         Path f = scrivi("fiat.csv", FIAT_TOPUP_500, FIAT_BONIFICO);
         List<Principale_Carte.Voce> v = Principale_Carte.AbbinaRicariche(e.voci(), CDC_FiatECardWallet.LeggiRigheFiatWallet(f.toString()));
         assertEquals(Principale_Carte.DETTAGLIO_RICARICA_ABBINATA, v.get(0).dettaglio());
-        assertNull(Principale_Carte.AvvisoRicaricheNonAbbinate(v));
     }
 
     @Test
@@ -133,18 +130,26 @@ class Principale_CarteTest {
         List<Principale_Carte.Voce> v = Principale_Carte.AbbinaRicariche(e.voci(), CDC_FiatECardWallet.LeggiRigheFiatWallet(f.toString()));
         assertEquals(Principale_Carte.DETTAGLIO_RICARICA_ABBINATA, v.get(0).dettaglio());
         assertEquals(Principale_Carte.DETTAGLIO_RICARICA_NON_ABBINATA, v.get(1).dettaglio());
-        String avviso = Principale_Carte.AvvisoRicaricheNonAbbinate(v);
-        assertTrue(avviso.startsWith("1 ricarica "), avviso);
     }
 
     @Test
-    void senzaFiatWalletLeRicaricheRestanoNonAbbinateEIlTestoNonDiagnostica() throws IOException {
+    void unaRicaricaFuoriDaiGiorniDelFiatWalletNonRisultaMancante() throws IOException {
+        //B34: il file comincia il 9 gennaio e finisce il 10. Prima e dopo non si può dire niente, in mezzo sì
+        String prima = "2024-01-08 18:00:00,EUR Deposit,EUR,70.0,,,EUR,70.0,77.0,,", dentro = "2024-01-09 18:00:00,EUR Deposit,EUR,80.0,,,EUR,80.0,88.0,,",
+                dopo = "2024-01-11 18:00:00,EUR Deposit,EUR,90.0,,,EUR,90.0,99.0,,";
+        List<Principale_Carte.Voce> v = Principale_Carte.AbbinaRicariche(leggi(prima, dentro, dopo).voci(), CDC_FiatECardWallet.LeggiRigheFiatWallet(scrivi("fiat.csv", FIAT_TOPUP_500, FIAT_BONIFICO).toString()));
+        Map<String, String> m = new java.util.TreeMap<>();
+        for (Principale_Carte.Voce x : v) m.put(x.data().substring(0, 10), x.dettaglio());
+        assertEquals(Map.of("2024-01-08", Principale_Carte.DETTAGLIO_RICARICA_FUORI_DAL_FILE, "2024-01-09", Principale_Carte.DETTAGLIO_RICARICA_NON_ABBINATA, "2024-01-11", Principale_Carte.DETTAGLIO_RICARICA_FUORI_DAL_FILE), m);
+    }
+
+    @Test
+    void senzaFiatWalletDiNessunaRicaricaSiDiceCheManca() throws IOException {
         Principale_Carte.Esito e = leggi(RICARICA_1, SPESA_1);
         List<Principale_Carte.Voce> v = Principale_Carte.AbbinaRicariche(e.voci(), Map.of());
-        assertEquals(Principale_Carte.DETTAGLIO_RICARICA_NON_ABBINATA, v.get(0).dettaglio());
+        assertEquals(Principale_Carte.DETTAGLIO_RICARICA_FUORI_DAL_FILE, v.get(0).dettaglio());
         // Solo le ricariche portano il dettaglio
         assertEquals("", v.get(1).dettaglio());
-        assertFalse(Principale_Carte.AvvisoRicaricheNonAbbinate(v).toLowerCase().contains("vecchia"));
     }
 
     @Test
@@ -154,7 +159,7 @@ class Principale_CarteTest {
         Path f = scrivi("fiat.csv", FIAT_TOPUP_500);
         List<Principale_Carte.Voce> v = Principale_Carte.AbbinaRicariche(e.voci(), CDC_FiatECardWallet.LeggiRigheFiatWallet(f.toString()));
         assertEquals(1, v.size());
-        assertNull(Principale_Carte.AvvisoRicaricheNonAbbinate(v));
+        assertEquals("", v.get(0).dettaglio());
     }
 
     // =====================================================================================================================
@@ -235,6 +240,23 @@ class Principale_CarteTest {
             assertEquals(v.tipo() == Principale_Carte.Tipo.SPESA ? -1 : 1, v.importo().signum(), v.descrizione());
             assertTrue(v.idMovimento() != null && !v.idMovimento().isEmpty());
         }
+    }
+
+    @Test
+    void unaSpesaSenzaPrezzoSiRiconosceEUnoZeroConfermatoNo() {
+        //B33: contava zero nei totali senza dirlo
+        String[] senza = mov("20240301100000_X_1_1_PC", "2024-03-01 10:00", WALLET_EVM, MovimentiCrypto.CAMPO5_SPESA_CON_CARTA, MovimentiCrypto.CAMPO18_SPESA_CON_CARTA, Trans_EtherFi.CAUSALE_CARTA, "0.00");
+        String[] vuoto = senza.clone(), confermato = senza.clone(), conPrezzo = senza.clone();
+        vuoto[0] = "20240302033300_X_1_1_PC";
+        vuoto[15] = "";
+        vuoto[32] = "NO";
+        confermato[0] = "20240303100000_X_1_1_PC";
+        confermato[32] = "SI";
+        conPrezzo[0] = "20240304100000_X_1_1_PC";
+        conPrezzo[15] = "4.00";
+        List<Principale_Carte.Voce> v = Principale_Carte.DaMovimenti(List.of(senza, vuoto, confermato, conPrezzo));
+        assertEquals(List.of(true, true, false, false), v.stream().sorted(java.util.Comparator.comparing(Principale_Carte.Voce::idMovimento)).map(Principale_Carte.Voce::senzaPrezzo).toList());
+        assertTrue(v.get(0).ConDettaglio("x").senzaPrezzo() == v.get(0).senzaPrezzo());
     }
 
     @Test

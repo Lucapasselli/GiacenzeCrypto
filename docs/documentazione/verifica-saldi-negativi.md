@@ -26,14 +26,14 @@ La scheda elenca questi casi in tutto lo storico, dice **quanto manca** e **quan
 quel token. Da sola non cambia niente: classificazioni e correzioni le decidi tu.
 
 Il controllo guarda ogni **conto** per conto suo, cioè l'exchange o il wallet con il suo sotto-wallet (per esempio *Binance* e il
-conto *Earn* di Binance sono due conti). È una cosa diversa dalla *parte del LIFO mancante*, l'altra voce del pulsante *Errori*, che
+conto *Earn* di Binance sono due conti). È una cosa diversa dalla *parte del LIFO mancante*, l'altra voce degli *Errori da correggere*, che
 guarda il costo di carico e ragiona per gruppo wallet.
 
 > Gli screenshot di questo manuale usano **dati inventati**.
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Analisi Crypto – Verifica Saldi Negativi**. Ci si arriva anche dal pulsante *Errori*, voce *Giacenze negative*. Il
+Nella scheda **Analisi – Saldi negativi**. Ci si arriva anche da *Errori da correggere*, voce *Giacenze negative*. Il
 pulsante **Guida** in alto a destra apre questo manuale.
 
 ![La scheda con sei token e il SOL selezionato](immagini/verifica-saldi-negativi/01.png)
@@ -68,7 +68,7 @@ Due gruppi di token non si vedono subito, ma il loro numero sta sul pulsante che
   valore** in euro si nasconde solo se manca meno di un milionesimo, perché altrimenti non si sa quanto vale.
 - **SCAM**: i token segnati come SCAM.
 
-Il conteggio delle *Giacenze negative* nel pulsante *Errori* comprende gli arrotondamenti, e non i token SCAM. Può quindi essere più
+Il conteggio delle *Giacenze negative* negli *Errori da correggere* comprende gli arrotondamenti, e non i token SCAM. Può quindi essere più
 alto del numero di token che vedi qui.
 
 ## Il token scelto {#token-scelto}
@@ -76,7 +76,7 @@ alto del numero di token che vedi qui.
 Selezionando un token, a sinistra compaiono i suoi movimenti in quel conto, con il **saldo dopo** ognuno. La riga selezionata è già
 quella che porta il saldo sotto zero. *Solo sotto zero* lascia i soli movimenti con il saldo negativo. Passando sopra il saldo si
 legge quanto token c'era, dopo quel movimento, in tutto il wallet, nel gruppo wallet e in tutto l'archivio. Con il tasto destro si
-apre il menu dei movimenti, lo stesso di *Transazioni Crypto*.
+apre il menu dei movimenti, lo stesso di *Transazioni*.
 
 A destra, sotto quanto manca, c'è scritto quando il saldo va sotto zero, con quale movimento, quanto token c'era e quanto ne è uscito.
 
@@ -124,9 +124,9 @@ Se il programma non trova scambi da proporre lo dice: il token va sotto zero per
 non è stato importato.
 
 Se manca un movimento vero, per esempio un deposito mai importato, si importa il file o l'intervallo che manca, oppure si aggiunge il
-movimento da *Transazioni Crypto*.
+movimento da *Transazioni*.
 
-I movimenti cambiati vanno **salvati** da *Transazioni Crypto*, come ogni altra modifica.
+I movimenti cambiati vanno **salvati** da *Transazioni*, come ogni altra modifica.
 
 ## Gli scambi delle pool interne {#scambi-pool}
 
@@ -139,7 +139,7 @@ solo se lo dici tu. La finestra è la stessa in due momenti: alla fine di un'imp
 
 - **L'elenco** ha una riga per scambio, con le monete cedute e ricevute e il valore in euro. *Rilevante* vuol dire che registrandolo si
   calcola la plusvalenza o la minusvalenza e la moneta ricevuta prende un nuovo costo di carico. *Non rilevante* che il costo di carico
-  passa dalla moneta ceduta a quella ricevuta. Lo decidono la data, il tipo delle due monete e le *Opzioni di Calcolo*, come per ogni
+  passa dalla moneta ceduta a quella ricevuta. Lo decidono la data, il tipo delle due monete e le *Opzioni di calcolo*, come per ogni
   altro scambio. *Presentata* segna gli anni con una dichiarazione presentata.
 - **Come nasce lo scambio scelto** mostra il conto della riga selezionata: quanto era stato versato per quel ritiro, quanto è stato ritirato
   e la differenza, che è lo scambio.
@@ -168,7 +168,7 @@ Come si ricavano gli scambi, con un esempio, è in [Binance](particolarita-excha
 **Un saldo rientrato va corretto?** Il saldo di oggi torna, ma per un periodo il conto risultava sotto zero. Se un 31 dicembre cade in
 quel periodo, la giacenza di fine anno di quel conto è negativa.
 
-**Perché il pulsante Errori ne conta di più?** Perché conta anche gli arrotondamenti, che qui sono nascosti: si vedono con
+**Perché gli Errori da correggere ne contano di più?** Perché conta anche gli arrotondamenti, che qui sono nascosti: si vedono con
 *Infinitesimi*.
 
 **Ho corretto un token e ne resta un altro sotto zero nello stesso conto.** Ogni token ha la sua riga: si corregge uno per volta.

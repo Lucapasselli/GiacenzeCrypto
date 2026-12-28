@@ -296,9 +296,14 @@ class Principale_TransazioniVistaTest {
         return null;
     }
 
-    private String cella(int riga, int modello) {
+    private Component disegno(int riga, int modello) {
         int k = c.elenco.convertColumnIndexToView(modello);
-        return ((JLabel) c.elenco.prepareRenderer(c.elenco.getCellRenderer(riga, k), riga, k)).getText();
+        return c.elenco.prepareRenderer(c.elenco.getCellRenderer(riga, k), riga, k);
+    }
+
+    /** Il testo di una cella. Una quantità con la moneta sotto è «numero|moneta». */
+    private String cella(int riga, int modello) {
+        return disegno(riga, modello) instanceof SchedaUI.CellaQuantita q ? q.numero.getText() + "|" + q.moneta.getText() : ((JLabel) disegno(riga, modello)).getText();
     }
 
     private void suEdt(org.junit.jupiter.api.function.ThrowingSupplier<Void> f) throws Exception {
@@ -353,13 +358,16 @@ class Principale_TransazioniVistaTest {
     }
 
     @Test
-    void ilDisegnoNonToccaIValoriELaMonetaStaAccantoAllaQuantita() throws Exception {
+    void ilDisegnoNonToccaIValoriELaMonetaStaSottoLaQuantita() throws Exception {
         riga("2024-02-10 10:00", META, "SC", "SCAMBIO CRYPTO", "BTC", "-0.05", "<html>ETH", "1.5", "2700");
         suEdt(() -> {
             scheda();
             for (int i = 0; i < c.elenco.getColumnCount(); i++) c.elenco.getColumnModel().getColumn(i).setWidth(200);
-            assertEquals("-0,05 BTC", cella(0, 10));
-            assertEquals("1,5 <html>ETH", cella(0, 13));
+            assertEquals("-0,05|BTC", cella(0, 10));
+            assertEquals("1,5|<html>ETH", cella(0, 13));
+            assertEquals(Boolean.TRUE, ((SchedaUI.CellaQuantita) disegno(0, 13)).moneta.getClientProperty("html.disable"), "il nome di un token non è mai HTML");
+            assertEquals("-0,05 BTC", ((SchedaUI.CellaQuantita) disegno(0, 10)).getToolTipText());
+            assertEquals(SchedaUI.CellaQuantita.Altezza(c.elenco), c.elenco.getRowHeight());
             assertEquals("2.700,00 €", cella(0, 15));
             assertEquals("MetaMask, ETH", cella(0, 3));
             assertEquals("Scambio crypto", cella(0, 5));
@@ -372,7 +380,46 @@ class Principale_TransazioniVistaTest {
             LayoutColonneMovimenti.applica(c.elenco, new LayoutColonneMovimenti(List.of(1, 5, 8, 10, 13), Map.of()));
             m.ColonneCambiate();
             assertEquals("-0,05", cella(0, 10));
+            assertEquals("1,5|<html>ETH", cella(0, 13), "la moneta che entra non ha la sua colonna");
+            assertEquals(SchedaUI.CellaQuantita.Altezza(c.elenco), c.elenco.getRowHeight());
             assertEquals(10, Tabelle.ColonnaDaFiltrare(c.elenco, 10));
+            LayoutColonneMovimenti.applica(c.elenco, new LayoutColonneMovimenti(List.of(1, 5, 8, 10, 11, 13), Map.of()));
+            m.ColonneCambiate();
+            assertEquals("1,5", cella(0, 13));
+            assertEquals(SchedaUI.AltezzaRiga(c.elenco), c.elenco.getRowHeight(), "con le due monete nelle loro colonne le righe sono basse");
+            LayoutColonneMovimenti.applica(c.elenco, null);
+            m.ColonneCambiate();
+            assertEquals(SchedaUI.CellaQuantita.Altezza(c.elenco), c.elenco.getRowHeight());
+            return null;
+        });
+    }
+
+    @Test
+    void laQuantitaInDuePezziDiceGliStessiNumeri() throws Exception {
+        String[] v = riga("2024-02-10 10:00", META, "SC", "SCAMBIO CRYPTO", "PEPE", "-18432911.557", "ETH", "0.384210993817264411", "2700");
+        assertEquals("-18.432.911,557", Principale_TransazioniVista.InDuePezzi(v, true).numero());
+        assertEquals("0,384210993817264411", Principale_TransazioniVista.InDuePezzi(v, false).numero());
+        String[] e = riga("2024-02-11 10:00", META, "VC", "VENDITA CRYPTO", "ETH", "-0.01", "EUR", "1250.5", "1250.5");
+        assertEquals("1.250,50|EUR", Principale_TransazioniVista.InDuePezzi(e, false).numero() + "|" + Principale_TransazioniVista.InDuePezzi(e, false).moneta());
+        String[] d = riga("2024-02-12 10:00", META, "DC", "DEPOSITO CRYPTO", "", "", "ETH", "1", "2000");
+        assertNull(Principale_TransazioniVista.InDuePezzi(d, true));
+        suEdt(() -> {
+            scheda();
+            for (int i = 0; i < c.elenco.getColumnCount(); i++) c.elenco.getColumnModel().getColumn(i).setWidth(110);
+            assertEquals("", cella(0, 10), "un deposito non esce");
+            assertEquals("0,384211|ETH", cella(2, 13), "il numero si accorcia, la moneta no");
+            assertEquals("0,384210993817264411 ETH", ((SchedaUI.CellaQuantita) disegno(2, 13)).getToolTipText());
+            var esce = c.elenco.getColumnModel().getColumn(c.elenco.convertColumnIndexToView(10));
+            esce.setMinWidth(10);
+            esce.setWidth(c.elenco.getFontMetrics(c.elenco.getFont()).stringWidth("-18.432.912") + 19);
+            assertEquals("-18.432.912|PEPE", cella(2, 10), "sopra i mille i decimali si perdono per ultimi, ma prima dei puntini");
+            //un nome più lungo della colonna resta dentro la cella
+            SchedaUI.CellaQuantita q = new SchedaUI.CellaQuantita();
+            q.Di("1", "UNISWAP V3 POSITIONS NFT #123456 (ARB)", c.elenco.getFont(), java.awt.Color.RED, java.awt.Color.BLACK);
+            q.setSize(110, c.elenco.getRowHeight());
+            q.doLayout();
+            assertTrue(q.moneta.getX() >= 0 && q.moneta.getX() + q.moneta.getWidth() <= 110, q.moneta.getBounds().toString());
+            assertTrue(q.numero.getY() >= 0 && q.moneta.getY() + 2 >= q.numero.getY() + q.numero.getHeight() && q.moneta.getY() + q.moneta.getHeight() <= q.getHeight(), q.numero.getBounds() + " " + q.moneta.getBounds());
             return null;
         });
     }
@@ -441,7 +488,7 @@ class Principale_TransazioniVistaTest {
         p[32] = "NO";
         suEdt(() -> {
             scheda();
-            for (String[] x : new String[][] {{"Carica CSV", "importa"}, {"Gestione portafogli", "portafogli"}, {"Exchange API", "exchangeApi"}, {"Nuovo movimento", "nuovo"}, {"Altri filtri", "filtri"}, {"Colonne", "colonne"}}) {
+            for (String[] x : new String[][] {{"Carica un file", "importa"}, {"Gestione portafogli", "portafogli"}, {"Exchange API", "exchangeApi"}, {"Nuovo movimento", "nuovo"}, {"Altri filtri", "filtri"}, {"Colonne", "colonne"}}) {
                 chiesto.clear();
                 bottone(c.pannello, x[0]).doClick(0);
                 assertEquals(List.of(x[1]), chiesto);

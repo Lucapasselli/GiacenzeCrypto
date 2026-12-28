@@ -206,6 +206,13 @@ private static final long serialVersionUID = 9L;
     /** Le commissioni da scrivere dopo il movimento: le decide {@link #RisolviCommissioni()} subito prima di salvare. */
     private transient List<Principale_CommissioniManuali.Voce> CommissioniDaScrivere = List.of();
     private boolean SalvaENuovo = false;
+    /** Le quantità messe dal programma aprendo un movimento: non le ha scritte l'utente, quindi non si chiedono. */
+    private final java.util.Set<String> QtaDiPartenza = new java.util.HashSet<>();
+    /**
+     * In uscita e in entrata, la parte intera con il punto se l'utente ha scritto la virgola: la maschera la cambia in punto mentre si scrive, ma quel numero non ha
+     * nessun dubbio. {@code null} se non l'ha scritta.
+     */
+    private final String[] ConVirgola = new String[2];
 
     /** Rimette in schede i componenti già creati da {@code initComponents()}. Va chiamato dopo averli riempiti, prima di {@link #EvidenziaProblemi()}. */
     private void CostruisciMaschera() {
@@ -1390,6 +1397,8 @@ private static final long serialVersionUID = 9L;
 
     private void Bottone_OkActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_OkActionPerformed
         // TODO add your handling code here:
+        //con una quantità diversa da quella letta fino a qui il valore in euro può non andare più bene: prima si rivede la maschera
+        if (ChiarisciQuantita() != NumeroDubbio.Esito.COME_LETTO) return;
         //Come prima cosa controllo che il prezzo sia congruo con quello in memoria
         //Quindi il prezzo della transazione deve essere uguale a quella calcolata partendo dal prezzo unitario preso dalla fonte.
         //Potrebbe infatti essere diverso nel momento in cui ambio un quantitativo dopo aver assegnato il prezzo.
@@ -1535,6 +1544,7 @@ private static final long serialVersionUID = 9L;
             this.MonetaEntrataTipo_ComboBox.setSelectedItem(riga[12]);
             this.MonetaEntrata_ComboBox.setSelectedItem(riga[11]);
             this.MonetaEntrataQuantita_TextField.setText(riga[13]);
+            QtaDiPartenza.addAll(java.util.Arrays.asList(riga[10], riga[13]));
             this.MonetaEntrataAddress_TextField.setText(riga[28]);
             this.ValoreTransazione_TextField.setText(riga[15]);
             this.Note_TextArea.setText(riga[21].replace("<br>", "\n"));
@@ -1657,6 +1667,7 @@ private static final long serialVersionUID = 9L;
             this.MonetaUscitaAddress_TextField.setText(riga[28]);
             this.MonetaEntrataQuantita_TextField.setText(riga[10]);
             this.MonetaUscitaQuantita_TextField.setText(riga[13]);
+            QtaDiPartenza.addAll(java.util.Arrays.asList(riga[10], riga[13]));
             this.MonetaEntrataTipo_ComboBox.setSelectedItem(riga[9]);
             this.MonetaUscitaTipo_ComboBox.setSelectedItem(riga[12]);
             this.ValoreTransazione_TextField.setText(riga[15]);
@@ -1753,7 +1764,7 @@ private static final long serialVersionUID = 9L;
     private void Bottone_ModificaPrezzoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ModificaPrezzoActionPerformed
         // TODO add your handling code here:
 
-        if (!EvidenziaProblemi()) {
+        if (ChiarisciQuantita() != NumeroDubbio.Esito.ANNULLATO && !EvidenziaProblemi()) {
 
             //Creo gli oggetti moneta
             Moneta MU = new Moneta();
@@ -1790,29 +1801,17 @@ private static final long serialVersionUID = 9L;
             }
             Prezzi.InfoPrezzo IPr = new Prezzi.InfoPrezzo(BD_PUnitario, Fonte, l_TimeStampFonte, PrezzoTot, null, MonetaFonte);
 
-            Component c = this;
-            Download progress = new Download();
-            progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
-            progress.setLocationRelativeTo(this);
             String Ritorno[]=new String[2];
             //Oggetto 0 -> Prezzo
             //Oggetto 1 -> Token+"|"+TimeStamp+"|"+PrezzoU+"|"+Fonte;
+            String Rete=ModificaMovimento ? Funzioni.TrovaReteDaID(MovimentoRiportato[0]) : null;
+            Principale_PrezzoVista.Scelta Scelto = GUI_ModificaPrezzo.Chiedi(GUI_ModificaPrezzo.Attesa(this),
+                    () -> Principale_PrezzoVista.DiMonete(Principale_PrezzoVista.Uso.MASCHERA, MU, ME, IPr, DataLong, Rete, null).Leggi(), this, "la ricerca dei prezzi");
+            if (Scelto != null) {
+                Ritorno[0]=Scelto.valore();
+                Ritorno[1]=Scelto.riferimento();
+            }
 
-            GUI_ModificaPrezzo.MostraDopoAttesa(progress, () -> {
-                String Rete=null;
-                if (ModificaMovimento) Rete=Funzioni.TrovaReteDaID(MovimentoRiportato[0]);
-                return new GUI_ModificaPrezzo(MU, ME,IPr,DataLong,Rete,Ritorno);
-            }, c, "la scelta del prezzo", this);
-
-            
-            
-            
-            
-            
-            
-            
-            
-            
             //Ora elaboro i dati in ritorno
             //System.out.println(Ritorno[0]);
             if (Ritorno[0]!=null){
@@ -1880,7 +1879,7 @@ private static final long serialVersionUID = 9L;
 
     private void Bottone_PrezzoAutomaticoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_PrezzoAutomaticoActionPerformed
         // TODO add your handling code here:
-         if (!EvidenziaProblemi()) {
+         if (ChiarisciQuantita() != NumeroDubbio.Esito.ANNULLATO && !EvidenziaProblemi()) {
 
             //Creo gli oggetti moneta
             Moneta MU = new Moneta();
@@ -1995,6 +1994,7 @@ private static final long serialVersionUID = 9L;
      * @return le commissioni (anche nessuna), oppure {@code null} se l'utente rinuncia
      */
     private List<Principale_CommissioniManuali.Voce> RisolviCommissioni() {
+        if (!Commissioni_Pannello.ChiarisciValori()) return null;
         List<Principale_CommissioniManuali.Voce> voci = new ArrayList<>();
         int senzaPrezzo = 0;
         for (GUI_CommissioniManuali.RigaCommissione r : Commissioni_Pannello.Righe()) {
@@ -2564,6 +2564,39 @@ private static final long serialVersionUID = 9L;
         return true;
     }
     
+    /** Le quantità si tengono con il punto. La virgola si ricorda finché la parte intera resta quella. */
+    private void PuntoPerVirgola(javax.swing.JTextField campo, int lato) {
+        String t = campo.getText();
+        if (t.contains(",")) ConVirgola[lato] = t.substring(0, t.indexOf(',')) + ".";
+        else if (ConVirgola[lato] != null && !t.startsWith(ConVirgola[lato])) ConVirgola[lato] = null;
+        campo.setText(t.replace(",", "."));
+    }
+
+    /**
+     * Una quantità che si può leggere in due modi ({@link FormatoNumeri#Dubbio}) si chiede solo se è in valuta: per le cripto tre decimali sono normali.
+     *
+     * @param conVirgola l'utente ha scritto la virgola, che separa solo i decimali
+     * @param diPartenza le quantità che c'erano già
+     */
+    static boolean QuantitaDaChiedere(String testo, Object tipo, boolean conVirgola, java.util.Set<String> diPartenza) {
+        return tipo != null && "FIAT".equalsIgnoreCase(tipo.toString()) && !conVirgola && !diPartenza.contains(testo) && FormatoNumeri.Dubbio(testo);
+    }
+
+    /** Chiede le quantità in valuta scritte dall'utente che si possono leggere in due modi. */
+    private NumeroDubbio.Esito ChiarisciQuantita() {
+        javax.swing.JTextField[] campi = {MonetaUscitaQuantita_TextField, MonetaEntrataQuantita_TextField};
+        Object[] tipi = {MonetaUscitaTipo_ComboBox.getSelectedItem(), MonetaEntrataTipo_ComboBox.getSelectedItem()};
+        NumeroDubbio.Esito esito = NumeroDubbio.Esito.COME_LETTO;
+        for (int i = 0; i < campi.length; i++) {
+            if (!campi[i].isEnabled() || !QuantitaDaChiedere(campi[i].getText(), tipi[i], ConVirgola[i] != null, QtaDiPartenza)) continue;
+            NumeroDubbio.Esito e = NumeroDubbio.Chiarisci(campi[i], false, this);
+            if (e == NumeroDubbio.Esito.ANNULLATO) return e;
+            if (e == NumeroDubbio.Esito.CAMBIATO) esito = e;
+        }
+        EvidenziaProblemi();
+        return esito;
+    }
+
     private boolean EvidenziaProblemi() {                                           
         // TODO add your handling code here:
        // System.out.println(Data_Datachooser.getDate());
@@ -2572,9 +2605,9 @@ private static final long serialVersionUID = 9L;
        
        if (ValoreTransazione_TextField.getText().isBlank())ValoreTransazione_TextField.setText("0.00");
         //per prima cosa sostituisco le virgole con i punti nei campi numerici
-        MonetaUscitaQuantita_TextField.setText(MonetaUscitaQuantita_TextField.getText().replace(",", "."));
+        PuntoPerVirgola(MonetaUscitaQuantita_TextField, 0);
         //MonetaUscita_TextField.setText(MonetaUscita_TextField.getText().toUpperCase().replace(";", ""));
-        MonetaEntrataQuantita_TextField.setText(MonetaEntrataQuantita_TextField.getText().replace(",", "."));
+        PuntoPerVirgola(MonetaEntrataQuantita_TextField, 1);
         //MonetaEntrata_TextField.setText(MonetaEntrata_TextField.getText().toUpperCase().replace(";", ""));
         ValoreTransazione_TextField.setText(ValoreTransazione_TextField.getText().replace(",", "."));
         

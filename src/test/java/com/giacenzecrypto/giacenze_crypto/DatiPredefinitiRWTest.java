@@ -156,6 +156,52 @@ class DatiPredefinitiRWTest {
                 DatabaseH2.Pers_Opzioni_Leggi(Principale_GruppiWalletRW.OPZIONE_HASH_PREDEFINITI));
     }
 
+    /** Quello che fa l'arrivo di un file diverso. */
+    private static void fileNuovo() {
+        DatabaseH2.Pers_Opzioni_Scrivi(Principale_GruppiWalletRW.OPZIONE_HASH_PREDEFINITI, "hash-vecchio");
+        Principale_GruppiWalletRW.Pers_RW_SeminaERiconcilia();
+    }
+
+    @Test
+    void ilNomeDatoDallUtenteAUnExchangeResta() {
+        //B37: tornava quello dell'exchange al primo file diverso
+        Principale_GruppiWalletRW.Rinomina("Wallet 106", "Bitpanda di casa");
+        fileNuovo();
+        assertEquals("Bitpanda di casa", DatabaseH2.Pers_GruppoAlias_Leggi("Wallet 106")[1]);
+        assertEquals("Bitstamp", DatabaseH2.Pers_GruppoAlias_Leggi("Wallet 112")[1], "chi non è stato rinominato segue il file");
+    }
+
+    @Test
+    void iPeriodiEliminatiDallUtenteNonTornanoDaSoli() {
+        //B38: un gruppo svuotato sembrava mai seminato, e al primo file diverso i periodi tornavano
+        String g = "Wallet 104";
+        List<String[]> suoi = Principale_GruppiWalletRW.caricaPeriodi(g);
+        assertEquals(1, suoi.size());
+        assertTrue(Principale_GruppiWalletRW.salvaPeriodi(g, List.of()).isEmpty());
+        fileNuovo();
+        assertTrue(Principale_GruppiWalletRW.caricaPeriodi(g).isEmpty(), "tornato da solo");
+        //rimessi dall'utente, tornano a seguire il file
+        Principale_GruppiWalletRW.salvaPeriodi(g, Principale_GruppiWalletRW.ripristinaTuttiAlDefault(g));
+        assertTrue(Principale_GruppiWalletRW.PredefinitiTolti().stream().noneMatch(t -> t.startsWith(g)));
+        fileNuovo();
+        assertEquals(1, Principale_GruppiWalletRW.caricaPeriodi(g).size());
+    }
+
+    @Test
+    void uneliminatoSoloNonTornaEGliAltriRestano() {
+        String g = "Wallet 101";
+        List<String[]> suoi = Principale_GruppiWalletRW.caricaPeriodi(g);
+        try {
+            Principale_GruppiWalletRW.salvaPeriodi(g, java.util.Collections.singletonList(suoi.get(1)));
+            fileNuovo();
+            List<String[]> dopo = Principale_GruppiWalletRW.caricaPeriodi(g);
+            assertEquals(1, dopo.size());
+            assertEquals("binance-crypto-nobollo", dopo.get(0)[Principale_GruppiWalletRW.COL_CHIAVE_DEFAULT]);
+        } finally {
+            Principale_GruppiWalletRW.salvaPeriodi(g, Principale_GruppiWalletRW.ripristinaTuttiAlDefault(g));
+        }
+    }
+
     @Test
     void reconcile_toglieDaBybitGlobaleIlPeriodoAustriacoDiSistema() {
         // Installazione allineata al file precedente: il rigo FIAT di Bybit EU GmbH stava sul gruppo di

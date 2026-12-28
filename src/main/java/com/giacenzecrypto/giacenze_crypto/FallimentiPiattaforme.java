@@ -202,8 +202,41 @@ public final class FallimentiPiattaforme {
         }
     }
 
-    /** @return le procedure registrate, per id, con le loro tranche in ordine di data */
-    public static Map<String, Procedura> LeggiProcedure() {
+    /**
+     * I dati dei piani con le modifiche non ancora salvate, {@code null} se sono quelli del database. Seguono i movimenti: diventano definitivi con il <i>Salva</i> e spariscono con
+     * <i>Annulla</i>. Scritti subito, eliminare una procedura e poi annullare riportava i movimenti ma non il credito in dollari, il recupero atteso e le percentuali (B60).
+     */
+    private static Map<String, Procedura> InSospeso;
+
+    /** @return le procedure registrate, per id, con le loro tranche in ordine di data. Copie: per cambiarne una c'è {@link #ScriviProcedura} */
+    public static synchronized Map<String, Procedura> LeggiProcedure() {
+        if (InSospeso == null) return DalDatabase();
+        Map<String, Procedura> Ris = new TreeMap<>();
+        InSospeso.forEach((id, p) -> Ris.put(id, Copia(p)));
+        return Ris;
+    }
+
+    private static Procedura Copia(Procedura p) {
+        Procedura c = new Procedura();
+        c.Id = p.Id;
+        c.NomeBreve = p.NomeBreve;
+        c.Exchange = p.Exchange;
+        c.DataDomanda = p.DataDomanda;
+        c.CreditoUSD = p.CreditoUSD;
+        c.RecuperoAtteso = p.RecuperoAtteso == null ? CENTO : p.RecuperoAtteso;
+        c.FiatEUR = p.FiatEUR == null ? BigDecimal.ZERO : p.FiatEUR;
+        c.Stato = p.Stato;
+        for (Tranche t : p.Tranche) {
+            Tranche x = new Tranche();
+            x.Data = t.Data;
+            x.Percentuale = t.Percentuale;
+            x.USDPagati = t.USDPagati;
+            c.Tranche.add(x);
+        }
+        return c;
+    }
+
+    private static Map<String, Procedura> DalDatabase() {
         Map<String, Procedura> Ris = new TreeMap<>();
         Connection c = DatabaseH2.connectionPersonale;
         if (c == null) return Ris;
@@ -243,10 +276,50 @@ public final class FallimentiPiattaforme {
         return Ris;
     }
 
-    /** Scrive (o sostituisce) una procedura con tutte le sue tranche, e invalida il registro. */
-    public static boolean ScriviProcedura(Procedura p) {
+    /** Registra (o sostituisce) una procedura con tutte le sue tranche, fino al <i>Salva</i> solo in memoria. */
+    public static synchronized boolean ScriviProcedura(Procedura p) {
+        if (DatabaseH2.connectionPersonale == null || p == null || p.Id.isBlank()) return false;
+        Map<String, Procedura> m = LeggiProcedure();
+        m.put(p.Id, Copia(p));
+        InSospeso = m;
+        Invalida();
+        return true;
+    }
+
+    /** Toglie una procedura e le sue tranche, fino al <i>Salva</i> solo in memoria (le righe dei movimenti restano: le toglie chi chiama). */
+    public static synchronized boolean CancellaProcedura(String Id) {
+        if (DatabaseH2.connectionPersonale == null || Id == null) return false;
+        Map<String, Procedura> m = LeggiProcedure();
+        m.remove(Id);
+        InSospeso = m;
+        Invalida();
+        return true;
+    }
+
+    /** @return {@code true} se i dati dei piani hanno modifiche da salvare */
+    static synchronized boolean DaSalvare() {
+        return InSospeso != null;
+    }
+
+    /** Rende definitivi i dati dei piani. Lo chiama {@code Importazioni.Scrivi_Movimenti_Crypto} a file scritto. */
+    static synchronized void SalvaBuffer() {
+        if (InSospeso == null || DatabaseH2.connectionPersonale == null) return;
+        boolean Riuscito = true;
+        for (String Id : DalDatabase().keySet()) if (!InSospeso.containsKey(Id)) Riuscito &= CancellaDalDatabase(Id);
+        for (Procedura p : InSospeso.values()) Riuscito &= ScriviNelDatabase(p);
+        //se qualcosa non si è scritto resta in sospeso, per il prossimo Salva
+        if (Riuscito) InSospeso = null;
+        Invalida();
+    }
+
+    /** Dopo un <i>Annulla</i>, o un ripristino: tornano i dati del database. */
+    static synchronized void ScartaBuffer() {
+        InSospeso = null;
+        Invalida();
+    }
+
+    private static boolean ScriviNelDatabase(Procedura p) {
         Connection c = DatabaseH2.connectionPersonale;
-        if (c == null || p == null || p.Id.isBlank()) return false;
         try {
             try (PreparedStatement ps = c.prepareStatement("MERGE INTO FALLIMENTI (Id, NomeBreve, Exchange, DataDomanda, CreditoUSD, RecuperoAtteso, Stato, FiatEUR) KEY (Id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
                 ps.setString(1, p.Id);
@@ -274,7 +347,6 @@ public final class FallimentiPiattaforme {
                     ps.executeUpdate();
                 }
             }
-            Invalida();
             return true;
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
@@ -282,17 +354,14 @@ public final class FallimentiPiattaforme {
         }
     }
 
-    /** Cancella una procedura e le sue tranche (le righe dei movimenti restano: le toglie chi chiama). */
-    public static boolean CancellaProcedura(String Id) {
+    private static boolean CancellaDalDatabase(String Id) {
         Connection c = DatabaseH2.connectionPersonale;
-        if (c == null || Id == null) return false;
         try (PreparedStatement p1 = c.prepareStatement("DELETE FROM FALLIMENTI_TRANCHE WHERE IdProcedura = ?");
              PreparedStatement p2 = c.prepareStatement("DELETE FROM FALLIMENTI WHERE Id = ?")) {
             p1.setString(1, Id);
             p1.executeUpdate();
             p2.setString(1, Id);
             p2.executeUpdate();
-            Invalida();
             return true;
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);

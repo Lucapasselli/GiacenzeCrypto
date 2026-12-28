@@ -136,7 +136,7 @@ final class Principale_ScambiPool {
         return "Non si registra niente.\nLa domanda torna alla prossima importazione" + (exchange.size() == 1 ? " di " + exchange.iterator().next() : "") + ".";
     }
 
-    static final String SOTTO_NON_REGISTRARE = "Non si registra niente e non lo chiede più.\nSi può riprendere da Verifica Saldi Negativi.";
+    static final String SOTTO_NON_REGISTRARE = "Non si registra niente e non lo chiede più.\nSi può riprendere da Saldi negativi.";
     static final String SOTTO_CHIUDI = "Non si registra niente.";
 
     static String NotaAMano(int quanti) {
@@ -148,7 +148,7 @@ final class Principale_ScambiPool {
     static String TestoNiente(String token) {
         return "Il programma non trova ritiri delle pool senza scambio, quindi non ha scambi da proporre.\n"
                 + token + " va sotto zero per un altro motivo, per esempio un versamento nella pool che non è stato importato.\n"
-                + "Se manca un movimento si può importare o aggiungere da Transazioni Crypto, altrimenti c'è Correggi la giacenza.";
+                + "Se manca un movimento si può importare o aggiungere da Transazioni, altrimenti c'è Correggi la giacenza.";
     }
 
     // ------------------------------------------------------------------------------------------------ saldi

@@ -2823,61 +2823,36 @@ public static List<InfoPrezzo> DammiListaPrezziDaDatabase(
 
  
 /**
- * Apre la finestra {@link GUI_ModificaPrezzo} per modificare il prezzo di una moneta, dopo una finestra di attesa
- * mentre viene ricalcolato il prezzo originale tramite {@link #DammiPrezzoInfoTransazione}. Se il prezzo ricalcolato non coincide con quello mostrato a video
- * (dati incompleti passati alla funzione, es. senza address/rete) mostra solo i dati essenziali basati su
- * {@code VecchioPrezzo}.
- * @param M moneta di cui modificare il prezzo
- * @param Ritorno array di output in cui la finestra scrive l'eventuale nuovo prezzo
+ * Apre la finestra {@link GUI_ModificaPrezzo} per scegliere il prezzo di una moneta a una data, dopo una finestra di attesa mentre si ricalcola il prezzo di adesso con
+ * {@link #DammiPrezzoInfoTransazione}. Se quello ricalcolato non coincide con quello mostrato a video (dati incompleti passati alla funzione, per esempio senza
+ * address e rete) vale quello mostrato, senza la fonte.
+ * @param M moneta di cui scegliere il prezzo
+ * @param Ritorno in uscita il valore di tutta la quantità e il riferimento ({@code Token|istante|unitario|fonte}), vuoti se l'utente rinuncia
  * @param c componente rispetto a cui centrare le finestre
- * @param dataL data/ora della transazione in millisecondi epoch
+ * @param dataL data/ora del prezzo in millisecondi epoch
  * @param VecchioPrezzo prezzo attualmente mostrato/salvato, come stringa decimale
  * @return il timestamp del prezzo originale del token, utile per cancellare un eventuale prezzo personalizzato; 0 se non disponibile
  */
 public static long GUI_ModificaPrezzoConAttesa(Moneta M,String[] Ritorno,Component c,long dataL,String VecchioPrezzo){
-                //In ritorno a questa funzione ricevo il timestamp del prezzo originale del token
-                //Questo mi servirà per cancellare l'eventuale prezzo personalizzato.
-
-                long timestampDaCancellare[]=new long[1];
-                timestampDaCancellare[0]=0;
-                Download progress = new Download();
-                progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
-                progress.setLocationRelativeTo(c);
-                //Prezzi.InfoPrezzo IPt=IPr;//creo una nuova variabile da passare al thread perchè questa deve essere final
-                GUI_ModificaPrezzo.MostraDopoAttesa(progress, () -> {
-                        Prezzi.InfoPrezzo IPr;
-                IPr=Prezzi.DammiPrezzoInfoTransazione(M, null, dataL,M.Rete,"" );
-                
-                
-                if(IPr!=null)
-                {
-                   if (IPr.prezzoQta==null) IPr.prezzoQta=new BigDecimal(M.Qta).multiply(IPr.prezzoUnitario).setScale(2,RoundingMode.HALF_UP).abs();
-                   else IPr.prezzoQta=IPr.prezzoQta.setScale(2,RoundingMode.HALF_UP).abs();
-                   if (IPr.prezzoQta.compareTo(new BigDecimal(VecchioPrezzo))!=0){
-                       //Se arrivo qua significa che il prezzo calcolato è diverso dal prezzo mostrato
-                       //Questo succede quando non vengono forniti tutti i dati alla funzione
-                       //tipicamente non viene passato address o rete come fa la funzione dell'RW ad esempio
-                       //In questo caso mostro solo i dati essenziali
-                       IPr = new Prezzi.InfoPrezzo(null, "", 0, new BigDecimal(VecchioPrezzo), null, M.Moneta);
-                   }
-                   //IPr.prezzoQta=new BigDecimal(VecchioPrezzo);
-                    timestampDaCancellare[0]=IPr.timestamp;
-                  //  System.out.println(IPr.exchange);
-                }
-                else IPr = new Prezzi.InfoPrezzo(null, "", 0, new BigDecimal(VecchioPrezzo), null, M.Moneta);
-                        
-                        
-                        return new GUI_ModificaPrezzo(M, null,IPr,dataL,M.Rete,Ritorno);
-                }, c, "il calcolo del prezzo", c instanceof java.awt.Window ? (java.awt.Window) c : javax.swing.SwingUtilities.getWindowAncestor(c));
-                //System.out.println("xxxxxxx"+timestampDaCancellare[0]);
-                return timestampDaCancellare[0];
+    long timestampDaCancellare[]=new long[1];
+    Principale_PrezzoVista.Scelta Scelto=GUI_ModificaPrezzo.Chiedi(GUI_ModificaPrezzo.Attesa(c), () -> {
+        InfoPrezzo IPr=DammiPrezzoInfoTransazione(M, null, dataL,M.Rete,"" );
+        if (IPr!=null) {
+            if (IPr.prezzoQta==null) IPr.prezzoQta=new BigDecimal(M.Qta).multiply(IPr.prezzoUnitario);
+            IPr.prezzoQta=IPr.prezzoQta.setScale(2,RoundingMode.HALF_UP).abs();
+            //Il prezzo calcolato è diverso da quello mostrato: succede quando non vengono forniti tutti i dati (l'RW non passa address e rete)
+            if (IPr.prezzoQta.compareTo(new BigDecimal(VecchioPrezzo))!=0) IPr = new InfoPrezzo(null, "", 0, new BigDecimal(VecchioPrezzo), null, M.Moneta);
+            timestampDaCancellare[0]=IPr.timestamp;
+        }
+        else IPr = new InfoPrezzo(null, "", 0, new BigDecimal(VecchioPrezzo), null, M.Moneta);
+        return Principale_PrezzoVista.DiMonete(Principale_PrezzoVista.Uso.MONETA, M, null, IPr, dataL, M.Rete, Principale_PrezzoVista.DoveVale(M.Moneta)).Leggi();
+    }, c, "la ricerca dei prezzi");
+    if (Scelto!=null) {
+        Ritorno[0]=Scelto.valore();
+        Ritorno[1]=Scelto.riferimento();
+    }
+    return timestampDaCancellare[0];
 }
-
-
-
-
-
-
 
 /**
  * Lancia lo script Node {@code Historical_Multi_Eur.js} (tramite CCXT, installato/verificato tramite
@@ -4373,30 +4348,7 @@ public static class InfoPrezzo {
                     }
         else return FunzioniDate.ConvertiDatadaLongAlSecondo(this.timestamp);
     }
-    
-    /**
-     * Restituisce, come stringa leggibile, la differenza tra il timestamp di questo prezzo e la data indicata,
-     * espressa in secondi se inferiore al minuto, altrimenti in minuti. Se il prezzo proviene dal vecchio
-     * database interno (precisione oraria) restituisce sempre {@code "1 ora"}, essendo quella la precisione massima nota.
-     * @param datalong data/ora di confronto in millisecondi epoch
-     * @return la differenza temporale formattata come stringa (es. {@code "5 min"}, {@code "30 sec"}, {@code "1 ora"})
-     */
-    public String RitornaStringDiffData(long datalong) {
 
-        if (this.Fonte.toLowerCase().contains("db interno")) {
-            return "1 ora";
-        } else {
-            long DiffOrario = Math.abs(this.timestamp - datalong) / 1000;
-            String unitaTempo;
-            if (DiffOrario >= 60) {
-                DiffOrario = DiffOrario / 60;  // converto in minuti
-                unitaTempo = " min";
-            } else {
-                unitaTempo = " sec";
-            }
-            return String.valueOf(DiffOrario) + unitaTempo;
-        }
-    }
     
     /**
      * Serializza i dati principali di questo prezzo (moneta, timestamp, prezzo unitario, fonte) in un'unica

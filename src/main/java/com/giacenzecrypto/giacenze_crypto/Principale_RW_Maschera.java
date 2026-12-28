@@ -407,8 +407,8 @@ final class Principale_RW_Maschera {
 
         Icone.Imposta(giacenze, "Cerca");
         giacenze.addActionListener(e -> azioni.GiacenzeAData());
-        JPanel altre = SezioniUI.Affiancati(2, 8, Azione(giacenze, "Giacenze a data", "Apre Giacenze a Data sulla moneta di questa riga, a fine anno"),
-                Azione(c.scam, "Identifica come SCAM", "Porta a Giacenze a Data, dove il token si segna o si toglie dagli SCAM"));
+        JPanel altre = SezioniUI.Affiancati(2, 8, Azione(giacenze, "Giacenze a data", "Apre Giacenze a data sulla moneta di questa riga, a fine anno"),
+                Azione(c.scam, "Identifica come SCAM", "Porta a Giacenze a data, dove il token si segna o si toglie dagli SCAM"));
         schedaAzioni = MascheraUI.Scheda("Altre azioni", altre, null);
         return ColonnaDestra(c.pannello, uno, estremi, schedaAzioni, schedaMovimenti);
     }

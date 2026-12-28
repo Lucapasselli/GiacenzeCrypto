@@ -77,7 +77,7 @@
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
                   <Image iconType="3" name="/Images/24_Aggiorna.png"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Scarica nuovi movimenti da tutti"/>
+                <Property name="text" type="java.lang.String" value="Scarica da tutti"/>
                 <Property name="toolTipText" type="java.lang.String" value="Scarica i movimenti nuovi di tutti i wallet dell&apos;elenco, tranne quelli con Escludi"/>
               </Properties>
               <Events>

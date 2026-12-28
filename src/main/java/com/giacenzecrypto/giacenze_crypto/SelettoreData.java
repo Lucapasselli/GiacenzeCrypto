@@ -31,6 +31,9 @@ public class SelettoreData extends JDateChooser {
     /** Un selettore senza data. */
     public SelettoreData() {
         super(null, FORMATO, new Campo());
+        //l'icona a colori della libreria non segue il tema
+        setIcon(new com.formdev.flatlaf.extras.FlatSVGIcon("Images/Calendario.svg", 16, 16));
+        getCalendarButton().setToolTipText("Scegli dal calendario");
     }
 
     /** Il campo di testo: resta un {@link JTextFieldDateEditor}, perché i colori del tema si impostano su quel tipo. */
@@ -57,6 +60,15 @@ public class SelettoreData extends JDateChooser {
         public void setBackground(Color colore) {
             super.setBackground(colore);
             if (Color.BLACK.equals(getForeground()) || (alPostoDelNero != null && alPostoDelNero.equals(getForeground()))) setForeground(Color.BLACK);
+        }
+
+        /** La libreria misura il campo con il carattere normale: uno più grande, come nelle finestre di dialogo, si vedrebbe tagliato. */
+        @Override
+        public java.awt.Dimension getPreferredSize() {
+            java.awt.Dimension d = super.getPreferredSize();
+            if (getFont() == null) return d;
+            java.awt.Insets bordo = getInsets();
+            return new java.awt.Dimension(d.width, Math.max(d.height, getFontMetrics(getFont()).getHeight() + bordo.top + bordo.bottom));
         }
 
         private static boolean Scuro(Color c) {

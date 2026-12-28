@@ -17,7 +17,8 @@ import java.util.List;
  * @param argomenti etichette tematiche, classificazione e non interpretazione del testo normativo
  * @param url indirizzo di provenienza (ufficiali) o dei file di partenza (derivati)
  * @param sha256 impronta del file, usata come chiave di validità della cache di estrazione testo
- * @param categoria etichetta leggibile della cartella di primo livello, per il filtro categoria
+ * @param categoria etichetta leggibile della cartella di primo livello
+ * @param scaricatoIl quando è stato preso dalla fonte ufficiale, {@code null} per i derivati
  */
 public record DocumentoNormativa(
         String percorso,
@@ -29,7 +30,13 @@ public record DocumentoNormativa(
         List<String> argomenti,
         String url,
         String sha256,
-        String categoria) {
+        String categoria,
+        LocalDate scaricatoIl) {
+
+    public DocumentoNormativa(String percorso, String tipo, String titolo, String autorita, String identificativo, LocalDate dataDocumento, List<String> argomenti, String url, String sha256,
+            String categoria) {
+        this(percorso, tipo, titolo, autorita, identificativo, dataDocumento, argomenti, url, sha256, categoria, null);
+    }
 
     /** @return {@code true} se il documento è un testo ufficiale (non un estratto/consolidato derivato) */
     public boolean ufficiale() {

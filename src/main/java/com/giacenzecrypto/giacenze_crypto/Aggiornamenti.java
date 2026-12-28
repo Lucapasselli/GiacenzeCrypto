@@ -68,11 +68,17 @@ public final class Aggiornamenti {
     public record Risultato(Stato Stato, Rilascio Rilascio, String Errore) {}
 
     private static volatile Risultato UltimoRisultato;
+    private static volatile long UltimoControllo;
     private static volatile Runnable Osservatore;
 
     /** @return l'esito dell'ultimo controllo eseguito in questa sessione, o {@code null} se non ce n'è stato uno */
     public static Risultato UltimoRisultato() {
         return UltimoRisultato;
+    }
+
+    /** Quando si è controllato l'ultima volta in questa sessione, zero se mai. */
+    static long UltimoControllo() {
+        return UltimoControllo;
     }
 
     /**
@@ -201,6 +207,7 @@ public final class Aggiornamenti {
                 + (r.Rilascio() != null ? " (" + r.Rilascio().Versione() + ")" : "")
                 + (r.Errore() != null ? " - " + r.Errore() : ""));
         UltimoRisultato = r;
+        UltimoControllo = System.currentTimeMillis();
         Notifica();
         return r;
     }

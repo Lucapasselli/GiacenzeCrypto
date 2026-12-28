@@ -1,454 +1,362 @@
 package com.giacenzecrypto.giacenze_crypto;
 
+import com.giacenzecrypto.giacenze_crypto.Principale_Fallimenti.RigaAnteprima;
+import com.giacenzecrypto.giacenze_crypto.Principale_Fallimenti.Ricevuta;
+import com.giacenzecrypto.giacenze_crypto.Principale_Fallimenti.Tranche;
+import com.giacenzecrypto.giacenze_crypto.Principale_FallimentiVista.Procedura;
+import com.giacenzecrypto.giacenze_crypto.Principale_SituazioneImport.Fatto;
+import com.giacenzecrypto.giacenze_crypto.SezioniUI.Colore;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.GridLayout;
 import java.awt.Window;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableRowSorter;
 
 /**
- * Registrazione di una tranche di rimborso di una procedura di fallimento: data, percentuale del credito pagata,
- * dollari, recupero atteso e monete ricevute (ognuna dal deposito importato su cui è arrivata, o FIAT ricevuti fuori
- * dal programma). L'anteprima mostra le righe che verranno scritte con il costo scaricato e il risultato. Scritto a
- * mano, senza {@code .form}; la logica è {@link Principale_Fallimenti#PreparaTranche}.
+ * La finestra <i>Registra un rimborso</i> della pagina <i>Fallimenti piattaforme</i> (rifatta il 27/12/2026): che cosa è arrivato, quanto ha pagato la procedura e quando. A destra che cosa succede,
+ * rifatto a ogni lettera con {@link Principale_Fallimenti#PreparaTranche}, che è la stessa funzione che poi scrive i movimenti.
  */
-public class GUI_RegistraTrancheFallimento extends JDialog {
+final class GUI_RegistraTrancheFallimento extends JDialog {
 
-    private static final int COL_MONETA = 0;
-    private static final int COL_QTA = 2;
-    private static final int COL_VALORE = 3;
-    private static final int COL_NATURA = 5;
+    private static final long serialVersionUID = 1L;
 
-    private final FallimentiPiattaforme.Procedura P;
-    private final Set<String> MoneteOriginali = new HashSet<>();
-    private final JTextField Data = new JTextField(14);
-    private final JTextField Percentuale = new JTextField(8);
-    private final JTextField USD = new JTextField(12);
-    private final JTextField Atteso = new JTextField(6);
-    private final DefaultTableModel Ricevute;
-    private final JTable TabellaRicevute;
-    private final List<String> Depositi = new ArrayList<>();
-    private final DefaultTableModel Anteprima;
-    private final JLabel Esito = new JLabel(" ");
-    /** L'ultimo dei due campi scritto a mano, percentuale o dollari: l'altro si ricava da quello. */
-    private boolean USDScrittiAMano = false;
-    /** Un campo riempito dal programma non deve rimbalzare sull'altro. */
-    private boolean Ricavando = false;
-    private boolean Registrata = false;
-    /** Credito già esaurito: il rimborso è oltre il credito e percentuale, dollari e recupero atteso non servono. */
-    private final boolean Esaurito;
+    private boolean registrato;
 
-    /**
-     * Mostra il dialogo e aspetta che venga chiuso.
-     * @return {@code true} se la tranche è stata registrata (i movimenti sono cambiati)
-     */
-    public static boolean Mostra(Window Proprietario, FallimentiPiattaforme.Procedura P) {
-        GUI_RegistraTrancheFallimento d = new GUI_RegistraTrancheFallimento(Proprietario, P);
-        d.setLocationRelativeTo(Proprietario);
+    /** @return {@code true} se il rimborso è registrato (i movimenti sono cambiati) */
+    static boolean Mostra(Window owner, Procedura p, List<String> presentati) {
+        GUI_RegistraTrancheFallimento d = new GUI_RegistraTrancheFallimento(owner, p, presentati);
         d.setVisible(true);
-        return d.Registrata;
+        return d.registrato;
     }
 
-    private GUI_RegistraTrancheFallimento(Window Proprietario, FallimentiPiattaforme.Procedura P) {
-        super(Proprietario, ModalityType.APPLICATION_MODAL);
-        this.P = P;
-        Esaurito = Principale_Fallimenti.CreditoEsaurito(P);
-        setTitle("Rimborso della procedura " + P.Id);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        for (FallimentiPiattaforme.TokenCredito t : Principale_Fallimenti.TokenDellaProcedura(P.Id)) {
-            MoneteOriginali.add(t.MonetaOriginale.toUpperCase());
+    private GUI_RegistraTrancheFallimento(Window owner, Procedura procedura, List<String> presentati) {
+        super(owner, "Registra un rimborso", ModalityType.APPLICATION_MODAL);
+        Pannello p = new Pannello(procedura, presentati, () -> ImportUI.Riadatta(this));
+        JButton annulla = ImportUI.Pulsante("Annulla", "Annulla", false, 38, this::dispose);
+        p.registra.addActionListener(e -> {
+            registrato = p.Registra();
+            if (registrato) dispose();
+        });
+        p.add(ImportUI.Pronto(ImportUI.Piede(p.avviso, annulla, p.registra)), BorderLayout.SOUTH);
+        ImportUI.PreparaSuMisura(this, p, 1160, owner);
+        SwingUtilities.invokeLater(p.deposito.getRowCount() > 0 ? p.deposito::requestFocusInWindow : p.euro::requestFocusInWindow);
+    }
+
+    /** La finestra senza la finestra. */
+    static final class Pannello extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final int VALORE = 4;
+
+        final TabellaConSpunte deposito = new TabellaConSpunte("RimborsoDepositi", new String[] {"", "Arrivato il", "Dove", "Quantità", "Valore"},
+                new SchedaUI.Colonne[] {null, SchedaUI.Colonne.TESTO, SchedaUI.Colonne.TESTO, SchedaUI.Colonne.TESTO, SchedaUI.Colonne.EURO}, VALORE);
+        final JTextField euro = new JTextField(), percentuale = new JTextField(), dollari = new JTextField(), atteso = new JTextField(), quando = new JTextField(), cerca = new JTextField(16);
+        final JCheckBox natura = PulizieUI.Casella("È la stessa moneta restituita: il costo passa alla moneta, senza plusvalenza", false);
+        final JButton registra = ImportUI.Pulsante("Registra il rimborso", "Salva", true, 38, () -> { });
+        final JTextArea avviso = OpzioniUI.Spento("");
+        private final JPanel dentroSuccede = SchedaUI.Bordo(0, 0), dentroMovimenti = SchedaUI.Bordo(0, 0);
+        private final JPanel schedaMovimenti = MascheraUI.Scheda("Sui movimenti", dentroMovimenti, null);
+        private final transient Procedura p;
+        private final transient List<String[]> depositi;
+        private final transient List<String> presentati;
+        private final transient Runnable cambiato;
+        /** Il costo è già stato usato tutto: percentuale, dollari e recupero atteso non servono. */
+        private final boolean finito;
+        private boolean scrivo, dollariScritti, quandoScritto;
+        private final Timer aspetta = new Timer(250, e -> {
+            if (isShowing()) Mostra();
+        });
+        private final JLabel attimo = MascheraUI.EtichettaPiccola("Un attimo prima del deposito.");
+        private transient Tranche tranche;
+
+        Pannello(Procedura p, List<String> presentati, Runnable cambiato) {
+            super(new BorderLayout(0, 14));
+            this.p = p;
+            this.presentati = presentati;
+            this.cambiato = cambiato;
+            aspetta.setRepeats(false);
+            finito = Principale_Fallimenti.CreditoEsaurito(p.piano());
+            long ultimo = Principale_Fallimenti.IstanteUltimaTranche(p.Id());
+            //un rimborso viene dopo quelli già registrati, e il deposito dopo il rimborso
+            depositi = Principale_Fallimenti.DepositiCandidati(p.piano()).stream().filter(v -> FunzioniDate.ConvertiDataIDinLong(v[0].split("_")[0]) > ultimo + 60_000).toList();
+            setBorder(BorderFactory.createEmptyBorder(16, 20, 14, 20));
+            for (String[] v : depositi) {
+                BigDecimal valore = Principale_FallimentiVista.Numero(v[15]).abs().setScale(2, RoundingMode.HALF_UP);
+                deposito.modello.addRow(new Object[] {false, v[1], PulizieUI.Nome(new Principale_GruppiVista.Wallet(CopieMovimenti.Wallet(v), 0, "", "")),
+                    Principale_FallimentiVista.Quantita(Principale_FallimentiVista.Numero(v[13])) + " " + v[11], valore.signum() == 0 ? null : valore});
+            }
+            deposito.ordine.setSortable(3, false);
+            for (JTextField f : List.of(euro, percentuale, dollari, atteso, quando)) f.setPreferredSize(new Dimension(130, 34));
+            quando.setPreferredSize(new Dimension(200, 34));
+            quando.putClientProperty("JTextField.placeholderText", "gg/mm/aaaa hh:mm");
+            cerca.putClientProperty("JTextField.placeholderText", "Cerca");
+            cerca.putClientProperty("JTextField.showClearButton", true);
+            atteso.setText(Principale_FallimentiVista.PerCampo(p.piano().RecuperoAtteso));
+            atteso.setToolTipText("Quanto pensi di ricevere in tutto. Divide il costo fra i rimborsi, e vale da questo in poi");
+            euro.setToolTipText("Un bonifico, PayPal o delle azioni valutate in euro: il conto su cui sono arrivati non è nel programma");
+            natura.setVisible(false);
+
+            JPanel quanto = new JPanel(new GridLayout(1, 0, 12, 0));
+            quanto.setOpaque(false);
+            quanto.add(MascheraUI.Campo("Percentuale del credito", percentuale));
+            quanto.add(MascheraUI.Campo("Oppure dollari", dollari));
+            quanto.add(MascheraUI.Campo("Recupero atteso in tutto (%)", atteso));
+            dollari.setEnabled(p.piano().CreditoUSD != null && p.piano().CreditoUSD.signum() > 0);
+            if (!dollari.isEnabled()) dollari.setToolTipText("Serve il credito ammesso in dollari: si scrive da «Correggi i dati»");
+            JComponent sopra = depositi.isEmpty() ? OpzioniUI.Spento("Dopo la domanda, e dopo l'ultimo rimborso, non c'è nessun deposito da classificare su un'altra piattaforma.")
+                    : new SchedaUI.DueEstremi(SezioniUI.Fila(FlowLayout.LEFT, 0, MascheraUI.EtichettaPiccola("I depositi non ancora classificati, dopo l'ultimo rimborso.")), SezioniUI.Fila(FlowLayout.RIGHT, 0, cerca));
+            JPanel sinistra = ImportUI.InColonna(10, SchedaUI.Grande("1. Che cosa è arrivato", 2f), sopra, deposito.scorri, ImportUI.Fila(8, new JLabel("Euro arrivati fuori dal programma"), euro), natura,
+                    SchedaUI.Grande("2. Quanto ha pagato la procedura", 2f), quanto, SchedaUI.Grande(finito ? "2. Quando" : "3. Quando", 2f),
+                    ImportUI.Fila(8, quando, attimo));
+            deposito.scorri.setVisible(!depositi.isEmpty());
+            if (finito) {
+                quanto.setVisible(false);
+                sinistra.getComponent(5).setVisible(false);
+            }
+            JPanel destra = new JPanel(new SchedaUI.Pila(10)) {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                public Dimension getPreferredSize() {
+                    return new Dimension(400, super.getPreferredSize().height);
+                }
+            };
+            destra.setOpaque(false);
+            destra.add(MascheraUI.Scheda("Che cosa succede", dentroSuccede, null));
+            destra.add(schedaMovimenti);
+            JPanel due = SchedaUI.Bordo(16, 0), adestra = SchedaUI.Bordo(0, 0);
+            adestra.add(destra, BorderLayout.NORTH);
+            due.add(sinistra, BorderLayout.CENTER);
+            due.add(adestra, BorderLayout.EAST);
+            add(ImportUI.Pronto(ImportUI.InColonna(12, SchedaUI.Testuale(SchedaUI.Grande("Un rimborso di " + p.Nome(), 5f)), due)), BorderLayout.CENTER);
+            deposito.Misura(Math.max(2, Math.min(7, depositi.size())), new int[] {0, 140, 110, 120, 90}, new int[] {0, 150, 150, 150, 120});
+            avviso.setForeground(Principale_GiacenzeaData_Maschera.Arancio());
+
+            ImportUI.AlCambiare(cerca, this::Filtra);
+            ImportUI.AlCambiare(percentuale, () -> Ricava(false));
+            ImportUI.AlCambiare(dollari, () -> Ricava(true));
+            ImportUI.AlCambiare(atteso, aspetta::restart);
+            ImportUI.AlCambiare(euro, aspetta::restart);
+            ImportUI.AlCambiare(quando, () -> {
+                if (!scrivo) quandoScritto = !quando.getText().isBlank();
+                aspetta.restart();
+            });
+            natura.addActionListener(e -> Mostra());
+            deposito.modello.addTableModelListener(e -> {
+                Quando();
+                Mostra();
+            });
+            Mostra();
         }
 
-        BigDecimal Pagata = BigDecimal.ZERO;
-        List<FallimentiPiattaforme.Tranche> Valide = FallimentiPiattaforme.TrancheValide(P);
-        for (FallimentiPiattaforme.Tranche t : Valide) Pagata = Pagata.add(t.Percentuale);
-        JLabel Intestazione = new JLabel("<html>Piattaforma <b>" + P.Exchange + "</b>, domanda del " + FunzioniDate.DataItaliana(P.DataDomanda)
-                + ", credito " + (P.CreditoUSD == null ? "non indicato" : P.CreditoUSD.toPlainString() + " USD")
-                + ". Tranche già registrate: " + Valide.size() + " (" + Pagata.stripTrailingZeros().toPlainString()
-                + "% del credito)."
-                + (Esaurito ? "<br><b>Il credito è esaurito</b>: questo rimborso è oltre il credito e il suo valore è tutto "
-                        + "plusvalenza, quindi non servono la percentuale né i dollari pagati." : "")
-                + "</html>");
-
-        Atteso.setText(P.RecuperoAtteso.stripTrailingZeros().toPlainString());
-        Data.setToolTipText("Data e ora del rimborso, gg/mm/aaaa hh:mm: prima dei depositi su cui è arrivato");
-        Percentuale.setToolTipText("Percentuale del credito pagata da questa tranche (per esempio 57,65). Basta scrivere "
-                + "questa o i dollari: l'altra si ricava dal credito ammesso");
-        USD.setToolTipText("Dollari pagati da questa tranche, come nella comunicazione della procedura. Basta scrivere "
-                + "questi o la percentuale: l'altra si ricava dal credito ammesso");
-        Atteso.setToolTipText("Recupero totale atteso in percentuale: ripartisce il costo fra le tranche. Vale da questa tranche in poi");
-        Percentuale.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { ProponiUSD(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { ProponiUSD(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { ProponiUSD(); }
-        });
-        USD.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { ProponiPercentuale(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { ProponiPercentuale(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { ProponiPercentuale(); }
-        });
-        Percentuale.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyTyped(java.awt.event.KeyEvent e) {
-                USDScrittiAMano = false;
-            }
-        });
-        USD.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyTyped(java.awt.event.KeyEvent e) {
-                USDScrittiAMano = true;
-            }
-        });
-
-        JPanel Campi = new JPanel(new GridBagLayout());
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(4, 4, 4, 4);
-        g.anchor = GridBagConstraints.WEST;
-        Campo(Campi, g, 0, 0, "Data e ora (gg/mm/aaaa hh:mm):", Data);
-        if (!Esaurito) {
-            Campo(Campi, g, 0, 2, "Percentuale del credito pagata:", Percentuale);
-            Campo(Campi, g, 1, 0, "Dollari pagati:", USD);
-            Campo(Campi, g, 1, 2, "Recupero atteso (%):", Atteso);
+        private void Filtra() {
+            String c = cerca.getText().trim().toLowerCase(Locale.ROOT);
+            //quelli con la spunta restano sempre in vista
+            deposito.ordine.setRowFilter(c.isEmpty() ? null : new RowFilter<DefaultTableModel, Integer>() {
+                @Override
+                public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> e) {
+                    if (Boolean.TRUE.equals(e.getValue(0))) return true;
+                    return (FunzioniDate.DataItaliana(String.valueOf(e.getValue(1))) + " " + e.getValue(2) + " " + e.getValue(3)).toLowerCase(Locale.ROOT).contains(c);
+                }
+            });
         }
-        JPanel CampiASinistra = new JPanel(new BorderLayout());
-        CampiASinistra.add(Campi, BorderLayout.WEST);
-        JPanel Nord = new JPanel(new BorderLayout(0, 6));
-        Nord.add(Intestazione, BorderLayout.NORTH);
-        Nord.add(CampiASinistra, BorderLayout.CENTER);
 
-        Ricevute = new DefaultTableModel(new Object[]{"Moneta ricevuta", "Tipo", "Quantità", "Valore (EUR)", "Arrivo",
-            "In natura"}, 0) {
-            /** @return il tipo della colonna: l'ultima è una casella di spunta */
-            @Override
-            public Class<?> getColumnClass(int c) {
-                return c == COL_NATURA ? Boolean.class : String.class;
+        /** Percentuale e dollari dicono la stessa cosa: scrivendo una si riempie l'altra. */
+        private void Ricava(boolean daiDollari) {
+            if (scrivo) return;
+            dollariScritti = daiDollari;
+            BigDecimal credito = p.piano().CreditoUSD;
+            if (credito != null && credito.signum() > 0) {
+                scrivo = true;
+                try {
+                    if (daiDollari) {
+                        BigDecimal d = Principale_FallimentiVista.Importo(dollari.getText());
+                        percentuale.setText(d == null ? "" : Principale_FallimentiVista.PerCampo(d.multiply(Principale_FallimentiVista.CENTO).divide(credito, 4, RoundingMode.HALF_UP)));
+                    } else {
+                        BigDecimal x = Principale_FallimentiVista.LeggiPercentuale(percentuale.getText());
+                        dollari.setText(x == null ? "" : FormatoNumeri.PerCampo(credito.multiply(x).divide(Principale_FallimentiVista.CENTO, 2, RoundingMode.HALF_UP)));
+                    }
+                } finally {
+                    scrivo = false;
+                }
             }
+            aspetta.restart();
+        }
 
-            /** @return il valore sempre, la quantità solo per i FIAT fuori dal programma, la spunta solo per una moneta bloccata */
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                if (c == COL_VALORE) return true;
-                if (c == COL_QTA) return Depositi.get(r) == null;
-                //A credito esaurito non c'è più nulla da restituire in natura
-                if (c == COL_NATURA) return !Esaurito && MoneteOriginali.contains(String.valueOf(getValueAt(r, COL_MONETA)).toUpperCase());
+        /** Un minuto prima del primo deposito scelto, finché la data non la scrive l'utente. */
+        private void Quando() {
+            if (quandoScritto) return;
+            long primo = deposito.Spuntate().stream().mapToLong(i -> FunzioniDate.ConvertiDataIDinLong(depositi.get(i)[0].split("_")[0])).min().orElse(0);
+            scrivo = true;
+            quando.setText(primo == 0 ? "" : Principale_Fallimenti.IstanteItaliano(primo - 60_000));
+            scrivo = false;
+        }
+
+        private List<Ricevuta> Ricevute() {
+            List<Ricevuta> l = new ArrayList<>();
+            for (int i : deposito.Spuntate()) {
+                String[] v = depositi.get(i);
+                Ricevuta r = new Ricevuta();
+                r.Moneta = v[11];
+                r.Tipo = v[12];
+                r.Qta = Principale_FallimentiVista.Numero(v[13]).abs();
+                r.ValoreEUR = deposito.Euro(i);
+                r.IDDeposito = v[0];
+                r.InNatura = natura.isVisible() && natura.isSelected();
+                l.add(r);
+            }
+            BigDecimal e = Principale_FallimentiVista.Importo(euro.getText());
+            if (e != null && e.signum() > 0) {
+                Ricevuta r = new Ricevuta();
+                r.Moneta = "EUR";
+                r.Tipo = "FIAT";
+                r.Qta = r.ValoreEUR = e;
+                l.add(r);
+            }
+            return l;
+        }
+
+        private BigDecimal Percentuale() {
+            return finito ? null : Principale_FallimentiVista.LeggiPercentuale(percentuale.getText());
+        }
+
+        private BigDecimal Atteso() {
+            return finito ? null : Principale_FallimentiVista.LeggiPercentuale(atteso.getText());
+        }
+
+        /** Perché non si può ancora registrare, vuoto se si può. */
+        String Manca() {
+            if (!euro.getText().isBlank() && Principale_FallimentiVista.Importo(euro.getText()) == null) return "Non capisco gli euro arrivati fuori. Si scrive per esempio 1250,50.";
+            List<Ricevuta> l = Ricevute();
+            if (l.isEmpty()) return "Scegli che cosa è arrivato, o scrivi gli euro.";
+            for (Ricevuta r : l) if (r.ValoreEUR == null) return "Scrivi quanto valeva " + r.Moneta + ", nella colonna Valore.";
+            if (!finito) {
+                if (!dollari.getText().isBlank() && Principale_FallimentiVista.Importo(dollari.getText()) == null) return "Non capisco i dollari. Si scrive per esempio 1250,50.";
+                BigDecimal x = Percentuale(), a = Atteso();
+                if (x == null || x.signum() <= 0) return dollari.isEnabled() ? "Scrivi quanto ha pagato la procedura, in percentuale o in dollari." : "Scrivi quale percentuale del credito ha pagato la procedura.";
+                if (a == null || a.signum() <= 0) return "Il recupero atteso è una percentuale, per esempio 60.";
+            }
+            if (quando.getText().isBlank()) return "Scrivi quando è arrivato.";
+            return "";
+        }
+
+        private void Mostra() {
+            aspetta.stop();
+            //una moneta sola, la stessa che era bloccata: solo allora può essere una restituzione
+            List<Integer> s = deposito.Spuntate();
+            boolean puo = !finito && p.crediti().size() == 1 && s.size() == 1 && depositi.get(s.get(0))[11].equalsIgnoreCase(p.crediti().get(0).MonetaOriginale) && euro.getText().isBlank();
+            natura.setVisible(puo);
+            if (!puo) natura.setSelected(false);
+            attimo.setVisible(!s.isEmpty() && !quandoScritto);
+            String no = Manca();
+            tranche = no.isEmpty() ? Principale_Fallimenti.PreparaTranche(p.piano(), quando.getText().trim(), Percentuale(), Atteso(), Ricevute()) : null;
+            if (tranche != null && tranche.Errore != null) {
+                no = tranche.Errore;
+                tranche = null;
+            }
+            avviso.setText(no);
+            registra.setEnabled(tranche != null);
+            List<JComponent> k = tranche == null ? List.of(OpzioniUI.Spento("Qui vedi quanto credito usa il rimborso e la plusvalenza, prima di registrarlo.")) : Succede(), m = tranche == null ? List.of() : Movimenti();
+            k.forEach(ImportUI::Pronto);
+            m.forEach(ImportUI::Pronto);
+            SchedaUI.Metti(dentroSuccede, 10, k);
+            SchedaUI.Metti(dentroMovimenti, 9, m);
+            schedaMovimenti.setVisible(!m.isEmpty());
+            cambiato.run();
+        }
+
+        private String Anno() {
+            return FunzioniDate.ConvertiDatadaLongAlSecondo(Principale_Fallimenti.IstanteDigitato(quando.getText().trim())).substring(0, 4);
+        }
+
+        private List<JComponent> Succede() {
+            BigDecimal ricevuto = BigDecimal.ZERO, usato = BigDecimal.ZERO, passato = BigDecimal.ZERO, inEuro = BigDecimal.ZERO;
+            for (RigaAnteprima a : tranche.Anteprima) {
+                BigDecimal costo = a.Costo == null ? BigDecimal.ZERO : a.Costo;
+                if (a.Realizza) {
+                    ricevuto = ricevuto.add(a.Valore);
+                    usato = usato.add(costo);
+                } else if (a.Costo != null) passato = passato.add(costo);
+                else inEuro = inEuro.add(a.Valore);
+            }
+            BigDecimal risultato = ricevuto.subtract(usato);
+            List<String[]> v = new ArrayList<>();
+            boolean realizza = ricevuto.signum() != 0 || usato.signum() != 0;
+            if (realizza) {
+                v.add(new String[] {inEuro.signum() > 0 ? "Ricevi per le cripto" : "Ricevi", SezioniUI.ConSimbolo(ricevuto)});
+                v.add(new String[] {"Costo che usa", SezioniUI.ConSimbolo(usato.negate())});
+            }
+            if (passato.signum() != 0) v.add(new String[] {"Costo che passa alle monete", SezioniUI.ConSimbolo(passato)});
+            List<JComponent> l = new ArrayList<>(List.of(GUI_FallimentiPiattaforme_Pannello.ContoDi(v, (risultato.signum() < 0 ? "Minusvalenza " : "Plusvalenza ") + Anno(), risultato)));
+            if (inEuro.signum() > 0) l.add(EffettoSpostamento.Fatto(SezioniUI.ConSimbolo(inEuro) + " vanno al credito in euro", "Quella parte non è una plusvalenza su cripto, e resta fuori dai quadri."));
+            if (finito || tranche.Frazione.signum() == 0 && !p.InEuro()) {
+                l.add(EffettoSpostamento.Fatto("Il credito è già finito", "Il costo l'hanno usato i rimborsi di prima, quindi è tutto plusvalenza."));
+                return l;
+            }
+            long istante = Principale_Fallimenti.IstanteDigitato(quando.getText().trim());
+            if (p.chiusa() != null) istante = Math.min(istante, FunzioniDate.ConvertiDatainLongMinuto(p.chiusa()) - 1);
+            BigDecimal prima = Principale_FallimentiVista.Percentuale(p.crediti(), istante), usa = tranche.Frazione.multiply(Principale_FallimentiVista.CENTO).min(prima), dopo = prima.subtract(usa);
+            if (tranche.Frazione.signum() > 0) {
+                if (p.crediti().size() == 1) {
+                    BigDecimal q = tranche.Anteprima.stream().map(a -> a.QtaUscita).reduce(BigDecimal.ZERO, BigDecimal::add);
+                    l.add(EffettoSpostamento.Fatto("Escono " + Principale_FallimentiVista.Quantita(q) + " " + p.crediti().get(0).MonetaOriginale + " di credito", "Il " + Principale_FallimentiVista.Per(usa) + " di quelli bloccati."));
+                } else l.add(EffettoSpostamento.Fatto("Esce il " + Principale_FallimentiVista.Per(usa) + " del credito", "Di ogni moneta la stessa parte."));
+                l.add(new GUI_FallimentiPiattaforme_Pannello.BarraCredito(new double[] {1 - prima.doubleValue() / 100, usa.doubleValue() / 100, dopo.doubleValue() / 100}, Colore.VERDE, Colore.ARANCIO, Colore.BLU));
+                l.add(new SchedaUI.DueEstremi(SezioniUI.Fila(FlowLayout.LEFT, 0, MascheraUI.EtichettaPiccola("Prima restava il " + Principale_FallimentiVista.Per(prima))),
+                        SezioniUI.Fila(FlowLayout.RIGHT, 0, MascheraUI.EtichettaPiccola("Dopo resta il " + Principale_FallimentiVista.Per(dopo)))));
+            }
+            return l;
+        }
+
+        private List<JComponent> Movimenti() {
+            List<JComponent> l = new ArrayList<>();
+            List<Integer> s = deposito.Spuntate();
+            if (!s.isEmpty()) {
+                Set<String> dove = new LinkedHashSet<>();
+                for (int i : s) dove.add(String.valueOf(deposito.modello.getValueAt(i, 2)));
+                l.add(EffettoSpostamento.Fatto((s.size() == 1 ? "Il deposito su " : "I " + s.size() + " depositi su ") + Principale_PulizieVista.Congiungi(new ArrayList<>(dove)) + (s.size() == 1 ? " viene collegato" : " vengono collegati"),
+                        s.size() == 1 ? "Non resta da classificare." : "Non restano da classificare."));
+            }
+            BigDecimal e = Principale_FallimentiVista.Importo(euro.getText());
+            if (e != null && e.signum() > 0) l.add(EffettoSpostamento.Fatto("Gli euro escono con un prelievo", "Il programma non segue il conto su cui sono arrivati."));
+            if (p.chiusa() != null) l.add(EffettoSpostamento.Fatto("La chiusura si sposta", "Era del " + FunzioniDate.DataItaliana(p.chiusa()) + ". Si toglie e si rifà subito dopo il rimborso, con quello che resta."));
+            for (Fatto f : Principale_FallimentiVista.Presentati(presentati, Integer.parseInt(Anno()))) l.add(EffettoSpostamento.Fatto(f.titolo(), f.testo()));
+            return l;
+        }
+
+        /** @return {@code false} se non si è registrato niente: il motivo è scritto nella finestra */
+        boolean Registra() {
+            if (!deposito.Ferma()) {
+                avviso.setText(deposito.InDubbio() ? "" : "Non capisco il valore scritto nella tabella. Si scrive per esempio 1250,50.");
                 return false;
             }
-        };
-        TabellaRicevute = new JTable(Ricevute);
-        TabellaRicevute.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TabellaRicevute);
-        Tabelle.ColoraTabellaSemplice(TabellaRicevute);
-        TabellaRicevute.setToolTipText("In natura: la stessa moneta che era bloccata, trattata come giroconto (costo trasferito, "
-                + "nessuna plusvalenza) invece che come rimborso");
-
-        JButton DaDeposito = new JButton("Aggiungi da deposito importato");
-        DaDeposito.addActionListener(e -> AggiungiDeposito());
-        JButton Fuori = new JButton("Aggiungi euro ricevuti fuori dal programma");
-        Fuori.setToolTipText("Bonifico, PayPal o azioni valutate in euro: escono dalla piattaforma con un prelievo");
-        GUI_FallimentiPiattaforme_Pannello.Icona(DaDeposito, "Wallet");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Fuori, "Nuovo");
-        Fuori.addActionListener(e -> {
-            Depositi.add(null);
-            Ricevute.addRow(new Object[]{"EUR", "FIAT", "", "", "Fuori dal programma", false});
-        });
-        JButton Togli = new JButton("Togli");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Togli, "Cestino");
-        Togli.addActionListener(e -> {
-            int r = TabellaRicevute.getSelectedRow();
-            if (r >= 0) {
-                Depositi.remove(r);
-                Ricevute.removeRow(r);
-            }
-        });
-        JPanel PulsantiRicevute = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        PulsantiRicevute.add(DaDeposito);
-        PulsantiRicevute.add(Fuori);
-        PulsantiRicevute.add(Togli);
-        JPanel PannelloRicevute = new JPanel(new BorderLayout());
-        PannelloRicevute.add(new JScrollPane(TabellaRicevute), BorderLayout.CENTER);
-        PannelloRicevute.add(PulsantiRicevute, BorderLayout.SOUTH);
-
-        Anteprima = new DefaultTableModel(new Object[]{"Esce", "Quantità", "Entra", "Quantità", "Valore (EUR)",
-            "Costo scaricato", "Risultato", "Trattamento"}, 0) {
-            /** @return sempre {@code false}: l'anteprima non si modifica */
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
-            }
-        };
-        JTable TabellaAnteprima = new JTable(Anteprima);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(TabellaAnteprima);
-        Tabelle.ColoraTabellaSemplice(TabellaAnteprima);
-        //Il nome del token credito e il trattamento sono le colonne da leggere per intero
-        TabellaAnteprima.getColumnModel().getColumn(0).setPreferredWidth(210);
-        TabellaAnteprima.getColumnModel().getColumn(7).setPreferredWidth(300);
-        JPanel PannelloAnteprima = new JPanel(new BorderLayout());
-        PannelloAnteprima.add(new JScrollPane(TabellaAnteprima), BorderLayout.CENTER);
-        PannelloAnteprima.add(Esito, BorderLayout.SOUTH);
-
-        JSplitPane Divisione = new JSplitPane(JSplitPane.VERTICAL_SPLIT, PannelloRicevute, PannelloAnteprima);
-        Divisione.setResizeWeight(0.4);
-        Divisione.setPreferredSize(new Dimension(1250, 440));
-
-        JButton Calcola = new JButton("Anteprima");
-        Calcola.addActionListener(e -> MostraAnteprima());
-        JButton Annulla = new JButton("Annulla");
-        Annulla.addActionListener(e -> dispose());
-        JButton Registra = new JButton("Registra rimborso");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Calcola, "Calcolatrice");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Annulla, "Annulla");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Registra, "Salva");
-        Registra.addActionListener(e -> Registra());
-        JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        Pulsanti.add(Calcola);
-        Pulsanti.add(Annulla);
-        Pulsanti.add(Registra);
-
-        JPanel Contenuto = new JPanel(new BorderLayout(0, 8));
-        Contenuto.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        Contenuto.add(Nord, BorderLayout.NORTH);
-        Contenuto.add(Divisione, BorderLayout.CENTER);
-        Contenuto.add(Pulsanti, BorderLayout.SOUTH);
-        setContentPane(Contenuto);
-        Icone.AdattaIconeAlTema(Contenuto);
-        pack();
-        setMinimumSize(new Dimension(900, 550));
-    }
-
-    private static void Campo(JPanel p, GridBagConstraints g, int y, int x, String Etichetta, java.awt.Component c) {
-        g.gridx = x;
-        g.gridy = y;
-        p.add(new JLabel(Etichetta), g);
-        g.gridx = x + 1;
-        p.add(c, g);
-    }
-
-    private void ProponiUSD() {
-        if (Ricavando || USDScrittiAMano || P.CreditoUSD == null) return;
-        BigDecimal Perc = GUI_FallimentiPiattaforme_Pannello.Numero(Percentuale.getText());
-        Ricava(USD, Perc == null ? "" : P.CreditoUSD.multiply(Perc)
-                .divide(FallimentiPiattaforme.CENTO, 2, RoundingMode.HALF_UP).toPlainString());
-    }
-
-    /** I dollari scritti a mano danno la percentuale: dollari ÷ credito ammesso, a quattro decimali. */
-    private void ProponiPercentuale() {
-        if (Ricavando || !USDScrittiAMano || P.CreditoUSD == null || P.CreditoUSD.signum() <= 0) return;
-        BigDecimal Dollari = GUI_FallimentiPiattaforme_Pannello.Numero(USD.getText());
-        Ricava(Percentuale, Dollari == null ? "" : Dollari.multiply(FallimentiPiattaforme.CENTO)
-                .divide(P.CreditoUSD, 4, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString());
-    }
-
-    /** Scrive il campo ricavato senza che la sua modifica ricalcoli a sua volta l'altro campo. */
-    private void Ricava(JTextField Campo, String Testo) {
-        Ricavando = true;
-        try {
-            Campo.setText(Testo);
-        } finally {
-            Ricavando = false;
+            //un numero diverso da quello letto fino a qui cambia il risultato: prima lo si rivede
+            if (NumeroDubbio.Chiarisci(euro, true, this) != NumeroDubbio.Esito.COME_LETTO || !finito && NumeroDubbio.Chiarisci(dollari, true, this) != NumeroDubbio.Esito.COME_LETTO) return false;
+            Mostra();
+            if (tranche == null) return false;
+            String no = Principale_Fallimenti.RegistraTranche(p.piano(), quando.getText().trim(), Percentuale(), finito || !dollariScritti ? null : Principale_FallimentiVista.Importo(dollari.getText()), Atteso(), Ricevute());
+            if (no == null) return true;
+            avviso.setText(no);
+            return false;
         }
-    }
-
-    /** Sceglie un deposito importato e lo aggiunge alle monete ricevute; propone la data un minuto prima. */
-    private void AggiungiDeposito() {
-        List<String[]> Candidati = Principale_Fallimenti.DepositiCandidati(P);
-        Candidati.removeIf(v -> Depositi.contains(v[0]));
-        DefaultTableModel M = new DefaultTableModel(new Object[]{"Data", "Piattaforma", "Wallet", "Moneta", "Quantità",
-            "Valore (EUR)"}, 0) {
-            /** @return sempre {@code false} */
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
-            }
-        };
-        for (String[] v : Candidati) M.addRow(new Object[]{v[1], v[3], v[4], v[11], v[13], v[15]});
-        JTable T = new JTable(M);
-        T.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        //Quantità e valore sono testi: si ordinano come numeri
-        TableRowSorter<DefaultTableModel> Ordine = new TableRowSorter<>(M);
-        java.util.Comparator<Object> ComeNumeri = (a, b) -> {
-            BigDecimal x = GUI_FallimentiPiattaforme_Pannello.Numero(a), y = GUI_FallimentiPiattaforme_Pannello.Numero(b);
-            if (x == null || y == null) return x == null ? (y == null ? 0 : -1) : 1;
-            return x.compareTo(y);
-        };
-        Ordine.setComparator(4, ComeNumeri);
-        Ordine.setComparator(5, ComeNumeri);
-        T.setRowSorter(Ordine);
-        //Le quantità sono di monete diverse: sommarle nell'intestazione non ha senso, il valore sì
-        T.putClientProperty("ColonneSenzaSomma", java.util.Set.of(4));
-        Tabelle.Tabelle_InizializzaHeader(T);
-        Tabelle.ColoraTabellaSemplice(T);
-        JDialog Scelta = new JDialog(this, "Deposito su cui è arrivato il rimborso", ModalityType.APPLICATION_MODAL);
-        Tabelle_PopupSelezioneMultipla Popup = new Tabelle_PopupSelezioneMultipla(Scelta);
-        JTextField Cerca = new JTextField(24);
-        Cerca.setToolTipText("Mostra solo i depositi che contengono il testo in una qualsiasi colonna");
-        Tabelle.Tabelle_FiltroColonne(T, Cerca, Popup);
-        Cerca.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { Tabelle.Tabelle_FiltroColonne(T, Cerca, Popup); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { Tabelle.Tabelle_FiltroColonne(T, Cerca, Popup); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { Tabelle.Tabelle_FiltroColonne(T, Cerca, Popup); }
-        });
-        JLabel Testo = new JLabel("<html>Depositi su altre piattaforme dal " + FunzioniDate.DataItaliana(P.DataDomanda)
-                + " in poi, non ancora classificati. Diventeranno l'arrivo di un trasferimento dalla piattaforma fallita.<br>"
-                + "Clic sull'intestazione per ordinare, clic destro per filtrare una colonna.</html>");
-        JPanel Ricerca = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        Ricerca.add(new JLabel("Cerca:"));
-        Ricerca.add(Cerca);
-        JPanel Sopra = new JPanel(new BorderLayout());
-        Sopra.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));
-        Sopra.add(Testo, BorderLayout.NORTH);
-        Sopra.add(Ricerca, BorderLayout.SOUTH);
-        int[] Scelto = {-1};
-        Runnable Conferma = () -> {
-            Scelto[0] = T.getSelectedRow() < 0 ? -1 : T.convertRowIndexToModel(T.getSelectedRow());
-            if (Scelto[0] >= 0) Scelta.dispose();
-        };
-        T.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2 && T.getSelectedRow() >= 0) Conferma.run();
-            }
-        });
-        JButton Ok = new JButton("Scegli");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Ok, "Catena");
-        Ok.addActionListener(e -> Conferma.run());
-        JButton Rinuncia = new JButton("Annulla");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Rinuncia, "Annulla");
-        Rinuncia.addActionListener(e -> Scelta.dispose());
-        JPanel Sotto = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        Sotto.add(Rinuncia);
-        Sotto.add(Ok);
-        Scelta.getContentPane().setLayout(new BorderLayout());
-        Scelta.getContentPane().add(Sopra, BorderLayout.NORTH);
-        JScrollPane S = new JScrollPane(T);
-        S.setPreferredSize(new Dimension(800, 300));
-        Scelta.getContentPane().add(S, BorderLayout.CENTER);
-        Scelta.getContentPane().add(Sotto, BorderLayout.SOUTH);
-        Icone.AdattaIconeAlTema(Scelta.getContentPane());
-        Scelta.pack();
-        Scelta.setLocationRelativeTo(this);
-        Scelta.setVisible(true);
-        //Il dialogo non c'è più: la tabella non deve restare nelle mappe statiche dei filtri
-        Tabelle.tableFilters.remove(T);
-        Tabelle.tableFiltersListener.remove(T);
-        if (Scelto[0] < 0) return;
-        String[] v = Candidati.get(Scelto[0]);
-        Depositi.add(v[0]);
-        Ricevute.addRow(new Object[]{v[11], v[12], new BigDecimal(v[13]).abs().toPlainString(), v[15],
-            v[3] + " / " + v[4] + " del " + FunzioniDate.DataItaliana(v[1]), false});
-        if (Data.getText().isBlank()) {
-            long Prima = FunzioniDate.ConvertiDataIDinLong(v[0].split("_")[0]) - 60000;
-            Data.setText(Principale_Fallimenti.IstanteItaliano(Prima));
-        }
-    }
-
-    private List<Principale_Fallimenti.Ricevuta> LeggiRicevute() {
-        if (TabellaRicevute.isEditing()) TabellaRicevute.getCellEditor().stopCellEditing();
-        List<Principale_Fallimenti.Ricevuta> L = new ArrayList<>();
-        for (int r = 0; r < Ricevute.getRowCount(); r++) {
-            Principale_Fallimenti.Ricevuta x = new Principale_Fallimenti.Ricevuta();
-            x.Moneta = String.valueOf(Ricevute.getValueAt(r, COL_MONETA));
-            x.Tipo = String.valueOf(Ricevute.getValueAt(r, 1));
-            x.Qta = GUI_FallimentiPiattaforme_Pannello.Numero(Ricevute.getValueAt(r, COL_QTA));
-            x.ValoreEUR = GUI_FallimentiPiattaforme_Pannello.Numero(Ricevute.getValueAt(r, COL_VALORE));
-            //Per gli euro fuori dal programma quantità e valore coincidono: basta scriverne uno
-            if (Depositi.get(r) == null && "EUR".equals(x.Moneta)) {
-                if (x.Qta == null) x.Qta = x.ValoreEUR;
-                if (x.ValoreEUR == null) x.ValoreEUR = x.Qta;
-            }
-            x.IDDeposito = Depositi.get(r);
-            x.InNatura = Boolean.TRUE.equals(Ricevute.getValueAt(r, COL_NATURA));
-            L.add(x);
-        }
-        return L;
-    }
-
-    private Principale_Fallimenti.Tranche Prepara() {
-        return Principale_Fallimenti.PreparaTranche(P, Data.getText().trim(), Digitato(Percentuale), Digitato(Atteso),
-                LeggiRicevute());
-    }
-
-    /** @return il numero scritto nel campo, {@code null} se vuoto o se il credito è esaurito (il campo non si vede) */
-    private BigDecimal Digitato(JTextField Campo) {
-        return Esaurito ? null : GUI_FallimentiPiattaforme_Pannello.Numero(Campo.getText());
-    }
-
-    private void MostraAnteprima() {
-        Anteprima.setRowCount(0);
-        Principale_Fallimenti.Tranche T = Prepara();
-        if (T.Errore != null) {
-            Esito.setText("<html><font color='red'>" + T.Errore + "</font></html>");
-            return;
-        }
-        BigDecimal Risultato = BigDecimal.ZERO;
-        for (Principale_Fallimenti.RigaAnteprima a : T.Anteprima) {
-            boolean Realizza = a.Realizza;
-            BigDecimal r = Realizza && a.Costo != null ? a.Valore.subtract(a.Costo) : null;
-            if (r != null) Risultato = Risultato.add(r);
-            Anteprima.addRow(new Object[]{a.Credito, Quantita(a.QtaUscita), a.Ricevuta, Quantita(a.QtaEntrata),
-                a.Valore.toPlainString(), a.Costo == null ? "" : a.Costo.toPlainString(),
-                r == null ? "" : r.toPlainString(), a.Trattamento});
-        }
-        String Consumo = T.Frazione.signum() == 0 ? "" : "La tranche consuma il " + T.Frazione.multiply(FallimentiPiattaforme.CENTO)
-                .setScale(4, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "% della quantità bloccata"
-                + ". ";
-        Esito.setText("<html>" + Consumo + "Plusvalenze meno minusvalenze attese: <b>"
-                + Risultato.setScale(2, RoundingMode.HALF_UP).toPlainString() + " EUR</b> (calcolo definitivo dopo il ricalcolo)."
-                + (T.Avviso == null ? "" : "<br>" + T.Avviso) + "</html>");
-    }
-
-    /** @return la quantità a 8 decimali al massimo, solo per la lettura: le righe scritte la tengono intera */
-    private static String Quantita(BigDecimal q) {
-        return q.setScale(8, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
-    }
-
-    private void Registra() {
-        //Procedura chiusa: la chiusura si toglie e si rifà dopo il rimborso, solo con il consenso dell'utente
-        String Chiusa = FallimentiPiattaforme.DataChiusura(P.Id);
-        if (Chiusa != null) {
-            AppDialog.DialogResult Esito = AppDialog.builder(this)
-                    .windowTitle("Rimborso")
-                    .bodyTitle("La procedura " + P.Id + " è chiusa il " + FunzioniDate.DataItaliana(Chiusa))
-                    .showTitleInBody(true)
-                    .theme()
-                    .type(AppDialog.DialogType.WARNING)
-                    .message("La chiusura viene tolta e rifatta subito dopo questo rimborso, con quello che resta del "
-                            + "credito. Se non resta nulla, la procedura risulta con il credito esaurito.")
-                    .details("Annulla ultima operazione toglierà poi la nuova chiusura e quindi questo rimborso: la "
-                            + "chiusura del " + FunzioniDate.DataItaliana(Chiusa) + " non torna.")
-                    .action(AppDialog.DialogAction.builder("annulla", "Annulla").role(AppDialog.ActionRole.SECONDARY).build())
-                    .action(AppDialog.DialogAction.builder("registra", "Registra e sposta la chiusura")
-                            .role(AppDialog.ActionRole.PRIMARY).build())
-                    .showDialog();
-            if (Esito == null || !Esito.isAction("registra")) return;
-        }
-        String Errore = Principale_Fallimenti.RegistraTranche(P, Data.getText().trim(), Digitato(Percentuale),
-                Digitato(USD), Digitato(Atteso), LeggiRicevute());
-        if (Errore != null) {
-            AppDialog.builder(this).windowTitle("Rimborso").showTitleInBody(false).theme()
-                    .type(AppDialog.DialogType.WARNING).message(Errore).primaryAction("ok", "OK").showDialog();
-            return;
-        }
-        Registrata = true;
-        dispose();
     }
 }

@@ -38,7 +38,7 @@ import org.json.JSONObject;
 
 /**
  * Verifica della disponibilità dei servizi di cui il programma ha bisogno, con i tempi di risposta e una diagnosi in
- * parole semplici (pulsante <i>Verifica la disponibilità dei servizi</i> in Opzioni - Varie, finestra
+ * parole semplici (pulsante <i>Verifica i servizi</i> in Opzioni - Aspetto e programma e in Reti e chiavi, finestra
  * {@link GUI_VerificaServizi}). Nata dalla segnalazione di un'installazione Windows in cui il servizio prezzi restava
  * muto per 300 s senza che il log dicesse perché (2026-11-13).
  *

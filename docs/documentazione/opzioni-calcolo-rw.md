@@ -25,8 +25,8 @@ title: Opzioni di calcolo del Quadro RW
 
 ## Introduzione {#introduzione}
 
-Le opzioni di calcolo per il quadro W/RW si trovano in **Opzioni** – **Opzioni Calcolo RW/W**, i gruppi
-wallet e i loro periodi di detenzione in **Opzioni** – **Gruppi Wallet Crypto**. 
+Le opzioni di calcolo per il quadro W/RW si trovano in **Opzioni** – **Calcolo W/RW**, i gruppi
+wallet e i loro periodi di detenzione in **Opzioni** – **Gruppi wallet**. 
 Il quadro si calcola e si controlla dalla scheda **Dichiarazioni** – [Valori e bollo (W/RW)](#la-scheda), e si stampa dalla scheda
 [Le mie dichiarazioni](le-mie-dichiarazioni.html).
 
@@ -82,13 +82,15 @@ Questi 2 righi però facendo parte di uno medesimo wallet e rispettando le regol
 
 Il programma prevede diverse opzioni per i calcoli del quadro W/RW per soddisfare diverse interpretazioni, un po' come caso studio un po' perché effettivamente non si capisce quale sia la più aderente alla normativa, insomma in questo modo ognuno è libero di fare un po' come crede.
 
-Queste sono le opzioni nel loro complesso :
+Queste sono le opzioni nel loro complesso, in **Opzioni** – **Calcolo W/RW** :
 
 ![Le opzioni di calcolo del Quadro W/RW](immagini/opzioni-calcolo-rw/01.png)
 
-Come si può vedere le opzioni si distinguono sostanzialmente in 3 sezioni :
+Un clic su una voce la mostra a destra, con quello che cambia e con quale scelta erano state preparate le dichiarazioni presentate.
+Dopo un cambiamento l’anno va ricalcolato in *Valori e bollo (W/RW)*, e **Rimetti com’era** torna alla scelta di prima. La pagina
+funziona come [Opzioni di calcolo](calcolo-plusvalenze-opzioni.html#le-opzioni-di-calcolo).
 
-**Prima Sezione** - Si sceglie il momento in cui il programma deve scindere i righi.
+**Quando si chiude un rigo** - Si sceglie il momento in cui il programma deve scindere i righi.
 
 In pratica qui si cerca di interpretare cosa intendono per “*fine periodo di detenzione*”.
 
@@ -108,10 +110,14 @@ Viene messo come **valore iniziale** il valore del wallet a **inizio anno o prim
 
 Anche qui il termine del periodo di detenzione delle cripto uscente equivale anche all’inizio di un nuovo periodo di detenzione per la cripto entrante.
 
-**Seconda Sezione** - Si sceglie come gestire casistiche particolari che possono riguardare la gestione dei trasferimenti così come la gestione delle reward etc...
+Il disegno a destra mostra lo stesso anno diviso in righi nei quattro modi. Con **Confronta i quattro modi** il programma calcola un
+anno dei tuoi in tutti e quattro e mette uno accanto all’altro valore iniziale, valore finale e bollo dei righi cripto. La tua scelta e
+il quadro già calcolato non cambiano.
 
-**Terza Sezione** - Riguarda la **liquidità** (euro e altre valute) detenuta presso intermediari esteri: se
-includerla nel quadro e come trattarne l’IVAFE. È descritta nel capitolo
+**Un trasferimento fra i tuoi wallet** e **Costi e giacenze** - Si sceglie come gestire i trasferimenti, il LiFo, le reward e i gruppi con il bollo già pagato. Con l’opzione A queste scelte non entrano nel calcolo.
+
+**Liquidità e derivati** - Riguarda la **liquidità** (euro e altre valute) detenuta presso intermediari esteri: se
+includerla nel quadro e come trattarne l’IVAFE. Le altre scelte sulla liquidità compaiono solo dopo averla inclusa. È descritta nel capitolo
 [Liquidità presso intermediari esteri](#liquidita-presso-intermediari-esteri).
 
 ## Caso studio 1 con esempi di calcolo {#caso-studio-1-con-esempi-di-calcolo}
@@ -169,7 +175,7 @@ Che si traduce nel seguente rigo per l’RW
 #### Le regole della fotografia di inizio e fine anno {#regole-della-fotografia-di-inizio-e-fine-anno}
 
 La stessa “fotografia” delle giacenze viene usata dall’opzione A e, per i gruppi che pagano il bollo, dalla
-casella [“mostra solo giacenza ad inizio fine anno”](#opzione--se-bollo-pagato-mostra-solo-le-giacenze-di-inizio-e-fine-anno).
+opzione [“Se il bollo lo paga l’exchange, solo inizio e fine anno”](#opzione--se-bollo-pagato-mostra-solo-le-giacenze-di-inizio-e-fine-anno).
 Segue queste regole:
 
 - **Cripto e NFT sì, valute no.** Gli NFT fanno parte delle giacenze, gli euro e le altre valute no (la
@@ -273,51 +279,84 @@ Sicuramente ogni exchange è un portafoglio a parte ma per la defi come ci si co
 
 Si crea un rigo per ogni chiave privata, un rigo per ogni indirizzo e per ogni chain o un rigo per ogni portafoglio inteso come trust wallet, ledger etc?
 
-Anche qui nel dubbio il programma lascia all’utente la possibilità di scegliere, in **Opzioni** – **Gruppi Wallet Crypto**.
+Anche qui nel dubbio il programma lascia all’utente la possibilità di scegliere, in **Opzioni** – **Gruppi wallet**.
 
-![Assegnazione dei wallet ai gruppi](immagini/opzioni-calcolo-rw/06.png)
+![La pagina Gruppi wallet](immagini/opzioni-calcolo-rw/06.png)
 
-Come si può vedere dall’immagine è data piena libertà all’utente di decidere in che gruppo fanno parte i vari wallet/indirizzi defi caricati, verrà poi generato un nuovo rigo RW per ogni Gruppo Wallet (o uno per ogni periodo, se il gruppo ha dei [periodi di detenzione](#periodi-di-detenzione)).
-
-Selezionando un gruppo, la parte inferiore della schermata ne mostra il riepilogo: gli exchange e i wallet
-che lo compongono con il numero di movimenti, i dati fiscali e i periodi di detenzione. Da qui si arriva
-anche ai pulsanti **Rinomina Alias**, **Periodi di detenzione e dati fiscali** e **Raggruppa exchange noti**,
-descritti nel capitolo successivo.
+È data piena libertà all’utente di decidere di che gruppo fanno parte i vari wallet e indirizzi DeFi. Ogni gruppo
+genera un rigo del quadro, o uno per ogni periodo se ha dei [periodi di detenzione](#periodi-di-detenzione). La
+pagina è descritta nel [capitolo successivo](#gruppi-wallet-preconfigurati-e-bollo).
 
 **Ma come si comporta il programma in caso di trasferimenti?**
 
 Di default in caso di trasferimenti il token viene spostato in toto con tutta la sua storia sul wallet di destinazione ma ovviamente ci sono diverse opzioni per decidere come gestire i trasferimenti.
 
-**N.B. :** Affinchè il programma consideri correttamente i trasferimenti è importante classificare correttamente i movimenti di deposito e prelievo nella funzione “**Classificazione Depositi/Prelievi**” presente nella sezione “**Analisi Crypto**”.
+**N.B. :** Affinchè il programma consideri correttamente i trasferimenti è importante classificare correttamente i movimenti di deposito e prelievo nella funzione “**Depositi e prelievi**” presente nella sezione “**Analisi**”.
 
 Se questo non viene fatto i Depositi e Prelievi dovuti a dei trasferimenti non verranno trattati correttamente generando quindi errori di calcolo sia per quanto riguarda la plusvalenza sia per quanto riguarda il quadro RW.
 
 ## Gruppi wallet: gruppi preconfigurati e bollo {#gruppi-wallet-preconfigurati-e-bollo}
 
-**Alias.** Ogni gruppo ha un nome fisso (*Wallet 01*, *Wallet 02*, …) e un **alias**, cioè il nome con cui
-compare nel quadro e nella stampa (per esempio *Ledger* o *TrustWallet 1*). L’alias si cambia con il
-pulsante **Rinomina Alias**.
+In **Opzioni** – **Gruppi wallet** ogni riga dell’elenco è un gruppo. Dice quanti wallet e movimenti contiene, quanti
+righi cripto fa nel quadro dell’anno, chi paga il bollo e lo Stato estero della società. Quattro riquadri in alto
+filtrano l’elenco: *Tutti i gruppi*, *Da classificare*, *Con periodi* e *Bollo già pagato*. Sotto ci sono i wallet del
+gruppo selezionato, e a destra la sua scheda. Fino a giugno la pagina parla dell’anno prima, che è quello da
+dichiarare, da luglio dell’anno in corso.
+
+**Nome.** Ogni gruppo ha un numero fisso (*Wallet 01*, *Wallet 02*, …) e un **nome**, con cui compare nel quadro e
+nella stampa (per esempio *Ledger* o *TrustWallet 1*). Si cambia con **Rinomina**. Due gruppi non possono avere lo
+stesso nome. Un nome scelto da te resta anche quando il programma aggiorna i suoi dati.
 
 **Gruppi preconfigurati per gli exchange.** I gruppi da *Wallet 101* a *Wallet 114* sono riservati ai
 principali exchange: Binance, Coinbase, Kraken, Crypto.com, OKX, Bitpanda, Bitget, KuCoin, Bybit, Revolut,
-Nexo, Bitstamp, Gemini e Bitfinex. Portano già l’alias con il nome dell’exchange e, dove sono noti, i suoi
+Nexo, Bitstamp, Gemini e Bitfinex. Hanno già il nome dell’exchange e, dove sono noti, i suoi
 dati fiscali (Stato estero e identificativo dell’intermediario) e i suoi periodi. Quando compare per la
 prima volta un exchange riconosciuto (in un archivio nuovo, oppure un exchange mai importato prima), i suoi
 movimenti vengono associati al gruppo preconfigurato. La scelta dell’utente ha sempre la precedenza: un
 wallet già messo in un gruppo non viene più spostato.
 
-I wallet già presenti in un archivio esistente non vengono spostati da soli, perché cambierebbero i righi
-degli anni già dichiarati. Per raggruppare anche il pregresso si usa il pulsante **Raggruppa exchange noti**: sposta
-nei gruppi preconfigurati solo i wallet degli exchange riconosciuti che si trovano ancora in *Wallet 99*
-(i wallet da classificare), e prima di procedere chiede conferma avvisando che il ricalcolo degli anni già
-presentati non coinciderà più con quanto dichiarato.
+### Wallet da classificare {#gruppi-da-classificare}
 
-**Bollo pagato dall’intermediario.** La colonna **Bollo Pagato dall’Intermediario** della tabella indica i
-gruppi per cui l’intermediario ha già assolto l’imposta: per quei gruppi l’imposta calcolata dal programma
-è zero (vedi [Se il bollo è pagato](#opzione--se-bollo-pagato-mostra-solo-le-giacenze-di-inizio-e-fine-anno)).
-Se il gruppo ha dei periodi di detenzione, il bollo si indica **periodo per periodo**: spuntare la casella
-lo applica a tutti i periodi cripto del gruppo, mentre se i periodi hanno impostazioni diverse la casella
-resta bloccata e il suggerimento elenca il bollo di ciascun periodo.
+Finché non hanno un gruppo, i wallet stanno tutti insieme in *Da classificare* (*Wallet 99*) e fanno **un rigo solo**
+del quadro.
+
+![I wallet da classificare, con il gruppo proposto](immagini/opzioni-calcolo-rw/33.png)
+
+Per ogni wallet il programma dice in quale gruppo lo metterebbe e perché, in due casi:
+
+- è un **exchange conosciuto**, e ha già il suo gruppo,
+- **lo stesso indirizzo** è già in un gruppo, su un’altra rete.
+
+Negli altri casi decidi tu. *Sposta nel gruppo* mette il wallet nel gruppo scelto a destra, *Un gruppo nuovo* ne crea
+uno e ne chiede il nome, e **Accetta le proposte** sposta insieme tutti i wallet che ne hanno una, dopo una conferma
+con l’elenco. Senza la tua conferma non si sposta niente, perché cambierebbero i righi degli anni già dichiarati.
+
+### Spostare un wallet {#spostare-un-wallet}
+
+Si seleziona il gruppo, poi uno o più wallet nella tabella sotto, e si preme **Sposta in un altro gruppo**.
+
+![La finestra per spostare un wallet](immagini/opzioni-calcolo-rw/34.png)
+
+Prima di spostare, **Che cosa cambia** mette a confronto adesso e dopo:
+
+- il numero dei righi e il bollo del quadro W/RW, al massimo per tre anni: gli ultimi già presentati e l’ultimo chiuso,
+- la plusvalenza degli anni in cui cambia, solo se il
+  [costo di carico è separato per gruppo](calcolo-plusvalenze-opzioni.html#calcoli-per-gruppo-wallet).
+
+Compare solo quello che cambia davvero. Se uno di quegli anni è già presentato, con il W/RW o con il T/RT, la finestra
+lo dice. Con un archivio
+grande il confronto richiede qualche secondo, e parte solo premendo *Calcola che cosa cambia*. Usa i prezzi già
+scaricati, quindi un anno con prezzi mancanti può non essere confrontabile.
+
+Dopo uno spostamento una striscia in alto dice che cosa è cambiato, e **Rimetti com’era** torna indietro. Vale per
+l’ultima modifica fatta nella pagina, anche al bollo o ai periodi.
+
+### Bollo pagato dall’intermediario {#bollo-pagato-dall-intermediario}
+
+L’interruttore **È già pagato dall’intermediario** indica i gruppi per cui l’intermediario ha già assolto l’imposta: per
+quei gruppi l’imposta calcolata dal programma è zero (vedi [Se il bollo è
+pagato](#opzione--se-bollo-pagato-mostra-solo-le-giacenze-di-inizio-e-fine-anno)). Vale per tutti i periodi cripto del
+gruppo. Se il bollo cambia da un periodo all’altro l’interruttore non c’è, e si sceglie **periodo per periodo**.
 
 ## Caso Studio 2 : Esempi di gestione dei trasferimenti tra wallet {#caso-studio-2--esempi-di-gestione-dei-trasferimenti-tra-wallet}
 
@@ -459,9 +498,9 @@ L’IC infatti passa dagli **€ 80.75** dei precedenti esempi ai **€ 78.24** 
 
 ## Valorizzazione degli Staking, Airdrop, Cashback e Reward varie {#valorizzazione-degli-staking-airdrop-cashback-e-reward-varie}
 
-In “**Opzioni** – **Opzioni Rewards**” sarà possibile scegliere per ogni tipologia di reward se si tratta o meno di un “**provento da detenzione**”.
+In “**Opzioni** – **Rewards**” sarà possibile scegliere per ogni tipologia di reward se si tratta o meno di un “**provento da detenzione**”.
 
-![Tabella delle opzioni Rewards](immagini/opzioni-calcolo-rw/10.png)
+![I tipi di premio con la loro scelta](immagini/opzioni-calcolo-rw/10.png)
 
 **Cosa significa questo?**
 
@@ -558,7 +597,7 @@ La vendita dei 0,5 BTC del Wallet A riguarderà di default i BTC di inizio anno 
 
 **NB.** Il programma in ogni caso non ragiona mai per Singolo Wallet ma per Gruppi di Wallet.
 
-I Gruppi sono quelli scelti in “**Opzioni**” – “**Gruppi Wallet Crypto**”.
+I Gruppi sono quelli scelti in “**Opzioni**” – “**Gruppi wallet**”.
 
 I Wallet appartenenti allo stesso Gruppo Wallet vengono visti dal programma come un unica entità.
 
@@ -699,33 +738,50 @@ rende sbagliato un rigo unico: l’intermediario inizia (o smette) di applicare 
 trasferisce i conti a una società di un altro Stato, un conto viene chiuso e poi riaperto. Per questi casi
 ogni gruppo può avere dei **periodi di detenzione**, e il quadro produce **un rigo per ciascun periodo**.
 
-I periodi si gestiscono da **Opzioni** – **Gruppi Wallet Crypto**: si seleziona il gruppo e si preme
-**Periodi di detenzione e dati fiscali**.
+I periodi si vedono in **Opzioni** – **Gruppi wallet**, a destra, disegnati sugli anni: una striscia per le cripto e una
+per la [liquidità](#liquidita-presso-intermediari-esteri). Le due strisce sono indipendenti. Un clic su un periodo lo
+apre.
 
-![I periodi di detenzione di un gruppo](immagini/opzioni-calcolo-rw/18.png)
+### Da un certo giorno è cambiato qualcosa {#dividere-un-periodo}
 
-Ogni riga è un periodo, di tipo **CRYPTO** (le cripto-attività) oppure **FIAT** (la
-[liquidità](#liquidita-presso-intermediari-esteri)), e i due tipi sono indipendenti. Con **Aggiungi** e
-**Modifica** si apre la finestra di dettaglio:
+È il modo più semplice di creare un periodo. Si dice che cosa è cambiato e da quale giorno, e il programma divide il
+periodo da solo:
 
-![Modifica di un periodo di detenzione](immagini/opzioni-calcolo-rw/19.png)
+![La finestra che divide un periodo](immagini/opzioni-calcolo-rw/18.png)
 
-- **Data inizio** e **Data fine**. Una data fine vuota indica un periodo ancora aperto. Una data inizio vuota
-  viene **dedotta**: il periodo comincia il giorno dopo la fine del periodo precedente dello stesso tipo e,
+- **Chi paga il bollo**: l’intermediario ha cominciato a pagarlo, o ha smesso. Divide le cripto.
+- **La società o lo Stato**: il conto è passato a un’altra società. Divide la liquidità, e serve anche all’*ISEE*.
+- **Il conto è stato chiuso**: per sempre, o fino al giorno in cui ha riaperto. Vale per le cripto e, se ci sono i dati
+  della società, per la liquidità.
+
+La striscia *Dopo* mostra il risultato prima di confermare, con i righi che il gruppo farà nel quadro.
+
+### Modificare un periodo {#modificare-un-periodo}
+
+**Modifica**, accanto a un periodo, apre i suoi dati:
+
+![Modifica di un periodo delle cripto](immagini/opzioni-calcolo-rw/19.png)
+
+- **Comincia il** e **Finisce il**. Senza una fine il periodo è ancora aperto. Senza un inizio la data
+  viene **dedotta**: il periodo comincia il giorno dopo la fine di quello precedente dello stesso tipo e,
   se non ce n’è nessuno, dal primo movimento del gruppo. È la situazione tipica di un cambio: un periodo
   chiuso il 30/06 e il successivo senza date.
-- **Calcolo iniziale** e **Calcolo finale**: come valutare la giacenza al bordo del periodo (vedi più sotto).
-- **Bollo exchange** (solo CRYPTO): in quel periodo l’intermediario ha già assolto l’imposta di bollo.
-- **Stato estero**, **È conto corrente estero**, **Identificativo fiscale**, **Note** e **Fonte** (solo FIAT):
-  i dati dell’intermediario per la parte liquidità. Il tab *ISEE* ne ricava anche il codice operatore dei
+- **Il bollo**, solo per le cripto: lo paghi tu, o in quel periodo è già pagato dall’intermediario.
+- **Stato estero**, **Identificativo fiscale**, **È un vero conto corrente bancario**, **Nota** e **Da dove viene il
+  dato**, solo per la liquidità: i dati dell’intermediario. La scheda *ISEE* ne ricava anche il codice operatore dei
   rapporti del gruppo, cripto comprese.
+- **Come si calcola il valore nel primo e nell’ultimo giorno**: come valutare la giacenza al bordo del periodo (vedi
+  [più sotto](#periodi-calcolo-iniziale-e-finale)).
 
-Due periodi dello stesso tipo non possono sovrapporsi: il programma lo segnala come errore e non salva. Un
-**buco** fra due periodi è invece ammesso (un conto chiuso e riaperto) e viene solo segnalato. Ogni
-operazione viene salvata subito, senza un pulsante *Salva*. **Ripristina riga** e **Ripristina tutto**
-riportano i periodi ai valori predefiniti del programma: per esempio per il gruppo preconfigurato di Binance
-(*Wallet 101*) vengono proposti due periodi cripto, con il bollo pagato dall’intermediario fino al 30/06/2026 e non più dal 01/07/2026. La colonna
-**Origine** indica se una riga è quella predefinita, se è stata modificata o se è stata aggiunta a mano.
+Due periodi dello stesso tipo non possono sovrapporsi: il programma lo dice e non salva. Un
+**buco** fra due periodi è invece ammesso, per esempio per un conto chiuso e riaperto, e viene solo segnalato. Ogni
+modifica viene salvata subito.
+
+**I periodi proposti dal programma.** Per alcuni exchange i periodi ci sono già: per esempio il gruppo di Binance
+(*Wallet 101*) ha due periodi cripto, con il bollo pagato dall’intermediario fino al 30/06/2026 e non più dal
+01/07/2026. Se ne cambi uno resta come l’hai scritto, e se lo elimini non torna da solo. Per riaverli ci sono *Rimetti
+quello del programma*, nella finestra del periodo, e **Rimetti i periodi del programma** nella scheda del gruppo, che
+toglie i tuoi dopo una conferma.
 
 ### Il risultato nel quadro {#periodi-il-risultato-nel-quadro}
 
@@ -750,23 +806,23 @@ di sempre.
   prima e riaperte alle 00:00 del giorno del confine, allo stesso prezzo di mercato: il valore finale di un
   periodo è quindi il valore iniziale del successivo, e nessuna riga di dettaglio scavalca un confine. Vale
   anche con l’opzione “LiFo applicato alla totalità dei Wallet”.
-- **Opzione A** (e periodi col bollo con la casella “mostra solo giacenza”). Ogni periodo è una fotografia:
+- **Opzione A** (e periodi col bollo con l’opzione “solo inizio e fine anno”). Ogni periodo è una fotografia:
   giacenza all’inizio del primo giorno e alla fine dell’ultimo, con le
   [regole della fotografia](#regole-della-fotografia-di-inizio-e-fine-anno). L’inizio di un periodo
   successivo funziona come un inizio d’anno: conta la giacenza alle 00:00, non i movimenti del giorno.
-- **Buchi.** Un tratto dell’anno non coperto da nessun periodo diventa un rigo a sé, con il bollo indicato
-  per il gruppo nella tabella dei gruppi.
+- **Buchi.** Un tratto dell’anno non coperto da nessun periodo diventa un rigo a sé, con il bollo scelto
+  per il gruppo.
 - **Imposta.** Si calcola su ogni rigo con la stessa formula del rigo unico (valore finale / 365 × giorni ×
   2‰).
 
-### Calcolo iniziale e calcolo finale {#periodi-calcolo-iniziale-e-finale}
+### Il valore nel primo e nell’ultimo giorno {#periodi-calcolo-iniziale-e-finale}
 
 Per default il valore al bordo di un periodo è **solo il residuo**: la giacenza a inizio giornata per il
 valore iniziale, a fine giornata per il valore finale. In alternativa, sui confini fissati dall’utente:
 
-- **Calcolo iniziale**: *primo apporto della giornata + residuo* oppure *somma degli apporti della giornata +
+- **Nel primo giorno**: *primo apporto della giornata + residuo* oppure *somma degli apporti della giornata +
   residuo*.
-- **Calcolo finale**: *ultima uscita della giornata + residuo* oppure *somma delle uscite della giornata +
+- **Nell’ultimo giorno**: *ultima uscita della giornata + residuo* oppure *somma delle uscite della giornata +
   residuo*.
 
 Gli apporti e le uscite del giorno sono presi nell’ordine dei movimenti, esclusi i trasferimenti interni, e
@@ -778,8 +834,8 @@ B, C e D un apporto del giorno di confine è già un rigo aperto al valore del s
 
 ![Opzione: se il bollo è pagato mostra solo le giacenze](immagini/opzioni-calcolo-rw/22.png)
 
-Se questa opzione viene biffata e un gruppo ha il bollo già pagato dall’intermediario (colonna **Bollo
-Pagato dall’Intermediario** in **Opzioni** – **Gruppi Wallet Crypto**, oppure il campo **Bollo exchange** dei
+Se questa opzione è accesa (lo è di norma) e un gruppo ha il bollo già pagato dall’intermediario (interruttore **È già
+pagato dall’intermediario** in **Opzioni** – **Gruppi wallet**, oppure il campo **Il bollo** dei
 suoi periodi), per quel gruppo non verranno mostrati i valori calcolati ma bensì le giacenze di inizio e fine
 anno.
 
@@ -794,43 +850,44 @@ stampa i suoi giorni di detenzione seguono regole diverse nei due quadri:
 
 - **Quadro RW**: restano vuoti quando il gruppo ha detenuto per tutto il periodo (l’anno intero, o l’intero
   periodo di detenzione), altrimenti vengono indicati tra parentesi con un asterisco.
-- **Quadro W**: restano vuoti quando è attiva questa casella oppure l’opzione A, altrimenti vengono indicati
+- **Quadro W**: restano vuoti quando è accesa questa opzione oppure l’opzione A, altrimenti vengono indicati
   tra parentesi con un asterisco.
 
 ## Liquidità presso intermediari esteri {#liquidita-presso-intermediari-esteri}
 
 Oltre alle cripto-attività il quadro può comprendere la **liquidità** (euro e altre valute) detenuta presso
 un intermediario estero, per esempio il saldo in euro di un exchange con sede all’estero. È una parte
-facoltativa, attivata dalla casella in **Opzioni** – **Opzioni Calcolo RW/W**:
+facoltativa, che si accende in **Opzioni** – **Calcolo W/RW** con *Metti nel quadro anche euro e valute*:
 
 ![Le opzioni sulla liquidità](immagini/opzioni-calcolo-rw/23.png)
 
 **Come si compone il rigo.** Il programma ricava il saldo in valuta di ogni gruppo dai movimenti (depositi e
 prelievi di valuta, acquisti e vendite di cripto con valuta) e produce **un rigo per gruppo**, o uno per
-ciascun periodo **FIAT** del gruppo. Il valore è il saldo in euro più il controvalore delle altre valute al
+ciascun periodo di **liquidità** del gruppo. Il valore è il saldo in euro più il controvalore delle altre valute al
 cambio della Banca d’Italia. Oggi è gestito il dollaro USA: per le altre valute il rigo riporta un avviso. La
 data di apertura di un gruppo nato durante l’anno è quella del suo primo movimento. Un saldo negativo vale
 zero e viene segnalato. Un rigo con valore iniziale e finale entrambi a zero non viene prodotto (salvo per i conti
 correnti, dove conta la giacenza media).
 
-**I dati dell’intermediario** si inseriscono in un periodo di tipo FIAT del gruppo:
+**I dati dell’intermediario** si inseriscono in un periodo di liquidità del gruppo, con *Scrivi i dati* o *Modifica i
+dati* nel riquadro *La società*:
 
-![I dati fiscali nel periodo FIAT](immagini/opzioni-calcolo-rw/24.png)
+![Un gruppo con i dati della società](immagini/opzioni-calcolo-rw/24.png)
 
-![Modifica del periodo FIAT](immagini/opzioni-calcolo-rw/25.png)
+![Modifica di un periodo della liquidità](immagini/opzioni-calcolo-rw/25.png)
 
 - **Stato estero**: il codice dello Stato dell’intermediario, scelto dall’elenco ufficiale delle istruzioni di
   Redditi PF. La voce speciale **Italia** in cima all’elenco indica un conto presso un intermediario
   italiano: per quel periodo non viene prodotto nessun rigo, perché il quadro RW riguarda solo le attività
   estere. Per molti exchange i dati sono già compilati, ma vanno comunque verificati.
-- **È conto corrente estero**: da impostare a *SI* solo per un vero conto corrente bancario.
+- **È un vero conto corrente bancario**: da spuntare solo in quel caso, e non per la liquidità ferma su un exchange.
 - **Identificativo fiscale**: il codice dell’intermediario, riportato nella stampa. Il tab *ISEE* lo usa per
   il codice dell’operatore nella DSU. L’identificativo del rapporto (IBAN o numero di conto) si scrive nel tab
   *ISEE*, non qui.
 
 **Codice bene e imposta.**
 
-- **Liquidità** (codice bene **14**): a scelta dell’utente, con i due pulsanti della sezione, si liquida
+- **Liquidità** (codice bene **14**): a scelta dell’utente, con le due voci della sezione, si liquida
   l’**IVAFE ordinaria dello 0,20%** oppure si dichiara in **solo monitoraggio** (colonna 16 barrata, senza
   imposta). Per gli Stati a fiscalità privilegiata (D.M. 4 maggio 1999) dall’anno d’imposta 2024 l’aliquota
   è il **4‰**, e la barratura della colonna 21 va riportata a mano.
@@ -842,9 +899,8 @@ correnti, dove conta la giacenza media).
   giacenza media non supera i **5.000 €**, ma il rigo resta comunque per il monitoraggio (obbligatorio se il
   valore massimo supera i 15.000 €).
 
-**Valore finale: giacenza media o saldo di fine periodo.** Con la casella *Sulla liquidità diversa dai conti
-correnti il valore finale è il maggiore fra la giacenza media del periodo e il saldo a fine periodo*
-(spenta di default) anche i righi con codice bene **14** riportano come valore finale il **maggiore** fra la
+**Valore finale: giacenza media o saldo di fine periodo.** Con l’opzione *Valore finale: il più alto fra saldo e giacenza media*
+(spenta di norma) anche i righi con codice bene **14** riportano come valore finale il **maggiore** fra la
 giacenza media e il saldo all’ultimo giorno del periodo. La giacenza media è quella del **periodo di
 detenzione** del rigo: la somma dei saldi giornalieri divisa per i **giorni del rigo**, gli stessi che il
 quadro riporta in colonna 10. Per esempio, un conto aperto il 1° ottobre con 10.000 € e sceso a 1.000 € il
@@ -865,8 +921,8 @@ i conti correnti non cambiano: per loro il valore è già la giacenza media.
 2016, § 14.1** chiede che, all’interno di un unico rapporto, un **apporto di capitale** (per esempio un
 versamento di contanti) divida la dichiarazione in due righi: il primo con il valore iniziale e il valore
 immediatamente prima dell’apporto, il secondo con il valore subito dopo l’apporto e il valore finale. Le
-semplici compravendite all’interno del rapporto non contano. Con la casella *Un deposito FIAT superiore alla
-soglia chiude il rigo il giorno prima e ne apre uno nuovo* (spenta di default) il programma fa esattamente
+semplici compravendite all’interno del rapporto non contano. Con l’opzione *Un deposito grande apre un
+rigo nuovo* (spenta di norma) il programma fa esattamente
 questo:
 
 - conta **solo la nuova liquidità**, cioè i **depositi FIAT**. La vendita di una cripto porta euro sul conto
@@ -886,12 +942,11 @@ Per esempio, 1.000 € tutto l’anno e un bonifico di 2.000 € il 10 giugno 20
 al 9 giugno (160 giorni, valore finale 1.000 €) e dal 10 giugno al 31 dicembre (205 giorni, valore iniziale e
 finale 3.000 €).
 
-La seconda casella, *Un prelievo FIAT superiore alla soglia chiude il rigo il giorno prima e ne apre uno
-nuovo*, fa la stessa cosa sui **prelievi FIAT**, con una soglia propria. È una libertà in più e non un
+La seconda opzione, *Un prelievo grande apre un rigo nuovo*, fa la stessa cosa sui **prelievi FIAT**, con una soglia propria. È una libertà in più e non un
 obbligo: la circolare parla solo degli apporti, e dividere il rigo su un prelievo **alza** la base
 dell’IVAFE, perché il valore più alto di prima del prelievo pesa per i suoi giorni invece di sparire.
 
-Entrambe le caselle sono attive solo se sulla liquidità si liquida l’IVAFE: in **solo monitoraggio** non ci
+Entrambe si possono accendere solo se sulla liquidità si liquida l’IVAFE: in **solo monitoraggio** non ci
 sono giorni di detenzione da dichiarare e dividere il rigo non avrebbe senso. Non riguardano nemmeno i
 **conti correnti**, per i quali il valore è già la giacenza media dell’anno.
 
@@ -904,8 +959,8 @@ L’IVAFE della liquidità **non** entra nel totale **Bollo** delle cripto-attiv
 riportare è indicato nelle note di compilazione della stampa.
 
 **Crypto.com App.** Per l’app di Crypto.com la liquidità in euro non viene ricavata dai movimenti cripto ma
-dal **Fiat Wallet** (la scheda *Crypto.com*, sotto-scheda *Fiat Wallet*): il saldo del quadro è quindi quello verificabile in
-quella scheda, ed è completo solo se il file del Fiat Wallet copre tutta la storia.
+dal **Fiat Wallet** (la pagina [*Fiat Wallet Crypto.com*](carta-fiat-wallet-cryptocom.html#fiat-wallet)): il saldo del quadro è quindi quello verificabile in
+quella pagina, ed è completo solo se il file del Fiat Wallet copre tutta la storia.
 
 ## Contratti derivati (codice 9) {#contratti-derivati-codice-9}
 
@@ -1010,10 +1065,10 @@ somma di tutti i periodi, mentre i giorni e l'IVAFE restano quelli dei periodi i
 
 ### Opzione: il conto derivati come un solo periodo {#codice-9-periodo-unico}
 
-In alternativa c'è la spunta *Nel rigo con codice 9 il conto derivati è un solo periodo*, in fondo alla scheda *Opzioni
-Calcolo RW/W*. Non è attiva di default.
+In alternativa c'è l'opzione *Conto derivati in un periodo solo*, in fondo alla pagina *Opzioni – Calcolo W/RW*. È spenta di
+norma.
 
-Con la spunta il conto è un rapporto unico, aperto per tutto l'anno:
+Con l'opzione accesa il conto è un rapporto unico, aperto per tutto l'anno:
 
 - c'è un solo periodo, dal primo ingresso all'ultimo giorno con un saldo,
 - in colonna 7 va il valore del primo ingresso,
@@ -1072,17 +1127,19 @@ viene valorizzato alle 00:00 del 1° gennaio successivo. Alcune regole particola
 
 ### Crediti verso piattaforme fallite {#crediti-verso-piattaforme-fallite}
 
-Quando una piattaforma fallisce (per esempio Celsius o FTX), in **Analisi Crypto** – **Fallimenti piattaforme** si
+Quando una piattaforma fallisce (per esempio Celsius o FTX), in **Analisi** – **Fallimenti piattaforme** si
 crea una procedura: alla data della domanda di fallimento le monete depositate sulla piattaforma diventano
 token credito (per esempio *CELSIUS.CREDITO.BTC*), con il loro costo di carico, e restano nel quadro fino
 all'ultimo rimborso o alla chiusura della procedura.
 
-Nella stessa scheda si sceglie il valore dei token credito nel quadro W/RW e in *Giacenze a data*:
+Nella stessa pagina, vista *Come si calcola*, si sceglie il valore dei token credito nel quadro W/RW e in *Giacenze a data*. Accanto a ogni
+scelta ci sono i valori a fine anno:
 
-- **B** (predefinito): il credito ammesso in dollari meno le tranche già pagate, al cambio del giorno, diviso
-  fra le monete in proporzione al loro valore alla data della domanda.
-- **A**: il prezzo di mercato della moneta che era depositata, che può essere molto diverso dal credito.
-- **C**: il costo di carico trasferito al credito.
+- **Quello che manca da rimborsare** (la scelta di partenza): il credito ammesso in dollari meno i rimborsi già pagati, al cambio del giorno,
+  diviso fra le monete in proporzione al loro valore alla data della domanda. Nei PDF è scritto
+  «credito nominale ancora da rimborsare».
+- **Il prezzo della moneta che avevi**: il prezzo di mercato della moneta che era depositata, che può essere molto diverso dal credito.
+- **Il costo di carico**: il costo di carico trasferito al credito.
 
 La scelta non cambia plusvalenze e minusvalenze. Dopo un cambio, un quadro già calcolato mostra l'avviso di
 ricalcolo. Negli anni in cui c'è un credito la scelta compare fra le opzioni stampate in fondo al quadro e
@@ -1102,7 +1159,7 @@ La scheda si trova in **Dichiarazioni – Valori e bollo (W/RW)**. Serve a guard
   entrata o dal 1° gennaio, al giorno in cui è uscita o al 31 dicembre. Il wallet e la moneta finali compaiono solo se sono diversi
   da quelli iniziali. Il tasto destro sul titolo di una colonna la filtra, per esempio per vedere una moneta sola.
 - **La riga scelta**, a destra, ha i valori iniziale e finale con il pulsante **Modifica**, i movimenti coinvolti e, se c'è un errore, la spiegazione e
-  il pulsante per [correggerlo](#gestione-degli-errori). **Giacenze a data** apre *Giacenze a Data* sulla moneta, e
+  il pulsante per [correggerlo](#gestione-degli-errori). **Giacenze a data** apre *Giacenze a data* sulla moneta, e
   **Identifica come SCAM** è acceso solo per un token senza prezzo o già segnato come SCAM.
 
 ## Stampa del quadro {#stampa-del-quadro}
@@ -1170,7 +1227,7 @@ cambiati, anno sotto la soglia dei 51.645,69 euro) e quello che si può fare:
 - **Segna presentata**: per ogni anno si può segnare la dichiarazione presentata, una per il quadro W/RW, una per il quadro
   T/RT e una per il prospetto DSU. *Segna come presentata* in [Le mie dichiarazioni](le-mie-dichiarazioni.html) lo fa per il T/RT e
   il W/RW insieme. Segnandola viene creato anche un backup dei dati, collegato alla dichiarazione e indicato in *Totali*:
-  permette di ricostruire i dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup / Ripristino* chiede una
+  permette di ricostruire i dati da cui nascono i valori dichiarati, e cancellarlo da *Opzioni – Backup e ripristino* chiede una
   conferma in più. *Togli il segno* serve se l'hai messo per errore.
 - **Elimina** cancella la dichiarazione e i suoi file. Per una presentata chiede una conferma in più. Se non ci riesce, per
   esempio perché un file è aperto in un altro programma, lo dice e la dichiarazione resta intera.
@@ -1241,7 +1298,7 @@ Di seguito i possibili errori e le relative correzioni.
 
 ![Errore di giacenza negativa](immagini/opzioni-calcolo-rw/30.png)
 
-Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a Data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare, in quella scheda, il pulsante “**Correggi la giacenza**” sopra il dettaglio dei movimenti, che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
+Per correggere è sufficiente premere il pulsante “**Correggi la giacenza**” e si verrà reindirizzati alla Funzione “**Giacenze a data**” nel rigo in cui la giacenza della crypto è diventata negativa, in questo caso è opportuno capirne il motivo e sistemare il movimento o aggiungerne uno in correzione, in caso di piccoli importi è possibile utilizzare, in quella scheda, il pulsante “**Correggi la giacenza**” sopra il dettaglio dei movimenti, che creerà un movimento fittizio per far tornare la giacenza del Token perlomeno a Zero.
 
 Con l’opzione A e nelle fotografie dei gruppi col bollo una giacenza negativa non viene conteggiata: vale
 zero e resta segnalata come errore finché non viene corretta.
@@ -1254,7 +1311,7 @@ In questo caso si tratta di movimenti di deposito o prelievo non classificati e 
 
 Per risolvere premere il pulsante “**Classifica il deposito**” o “**Classifica il prelievo**”, si aprirà una finestra in cui bisognerà indicare che tipo di movimento si sta gestendo.
 
-Questo genere di errori possono essere evitati se si sistema prima il tutto nella funzione “**Classificazione Depositi/Prelievi**”.
+Questo genere di errori possono essere evitati se si sistema prima il tutto nella funzione “**Depositi e prelievi**”.
 
 ### Valore iniziale o finale non valorizzato {#valore-iniziale-o-finale-non-valorizzato}
 

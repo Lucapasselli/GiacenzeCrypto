@@ -148,7 +148,7 @@ class ImportazioneGenericaScambioDifferitoTest {
         assertEquals(1, Importazioni.ScambiDifferitiAutomatici.size());
         String voce = Importazioni.ScambiDifferitiAutomatici.get(0);
         assertTrue(voce.contains("dà 0.5 BTC") && voce.contains("riceve 20000 EUR") && voce.contains("dopo 10 minuti"), voce);
-        assertTrue(Importazioni.TestoScambiDifferitiAutomatici().contains("SCAMBI DIFFERITI ABBINATI DAL PROGRAMMA : 1"));
+        assertEquals(1, Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.SCAMBI).quanti());
     }
 
     @Test
@@ -169,7 +169,7 @@ class ImportazioneGenericaScambioDifferitoTest {
         assertNotNull(MappaCryptoWallet.get(deposito[0]), "fuori tolleranza: il deposito resta quello originale");
         assertEquals("PRELIEVO CRYPTO", MappaCryptoWallet.get(prelievo[0])[5]);
         assertTrue(Importazioni.ScambiDifferitiAutomatici.isEmpty());
-        assertEquals("", Importazioni.TestoScambiDifferitiAutomatici());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.SCAMBI));
     }
 
     // =============================================================================================

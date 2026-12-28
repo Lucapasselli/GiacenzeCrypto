@@ -1,7 +1,6 @@
 package com.giacenzecrypto.giacenze_crypto;
 
-import com.lowagie.text.pdf.PdfReader;
-import com.lowagie.text.pdf.parser.PdfTextExtractor;
+import com.giacenzecrypto.giacenze_crypto.Principale_NormativaVista.Pezzo;
 import java.awt.Desktop;
 import java.awt.Window;
 import java.io.BufferedReader;
@@ -35,8 +34,9 @@ import org.w3c.dom.NodeList;
 
 /**
  * Logica operativa del tab "Normative": legge il catalogo da {@code Normativa/fonti.csv},
- * orchestra l'aggiornamento dal repository GitHub, estrae e cachea il testo dei documenti per
- * la ricerca a testo libero, apre una copia del file o la fonte ufficiale in browser.
+ * orchestra l'aggiornamento dal repository GitHub, estrae e tiene in cache il testo dei documenti,
+ * apre una copia del file o la fonte ufficiale in browser. Atti, ricerca e confronti sono in
+ * {@link Principale_NormativaVista}.
  *
  * <p>Sul modello di {@link Principale_DocumentiFonte}: metodi {@code public static}, nessun campo
  * Swing, nessun riferimento a {@link Principale}. La parte grafica resta in
@@ -44,13 +44,10 @@ import org.w3c.dom.NodeList;
  */
 public class Principale_Normativa {
 
-    /** Voce "nessun filtro" della combo categoria: mai una combo costruita vuota. */
-    public static final String TUTTE_LE_CATEGORIE = "Tutte";
-
     /**
      * Cartella di primo livello sotto {@code Normativa/} (due livelli sotto {@code Leggi/}, dove
      * "originale"/"estratti"/"consolidato" sono la distinzione che conta) -> etichetta leggibile
-     * per la combo categoria. Le sei chiavi sono le cartelle descritte in {@code Normativa/README.md}.
+     * della categoria. Le sei chiavi sono le cartelle descritte in {@code Normativa/README.md}.
      */
     private static final Map<String, String> ETICHETTE_CATEGORIA = new LinkedHashMap<>();
     static {
@@ -60,14 +57,6 @@ public class Principale_Normativa {
         ETICHETTE_CATEGORIA.put("Prassi_AgenziaEntrate", "Prassi Agenzia delle Entrate");
         ETICHETTE_CATEGORIA.put("Istruzioni_Dichiarazioni", "Istruzioni dichiarazioni");
         ETICHETTE_CATEGORIA.put("ISEE_DSU", "ISEE / DSU");
-    }
-
-    /** @return le etichette di categoria da mettere in combo, "Tutte" compreso e in testa */
-    public static List<String> EtichetteCategorie() {
-        List<String> risultato = new ArrayList<>();
-        risultato.add(TUTTE_LE_CATEGORIE);
-        risultato.addAll(ETICHETTE_CATEGORIA.values());
-        return risultato;
     }
 
     /** @return l'etichetta di categoria del percorso, o la cartella stessa se non mappata */
@@ -108,7 +97,7 @@ public class Principale_Normativa {
                 risultato.add(new DocumentoNormativa(
                         percorso, c.get(1), c.get(2), c.get(3), c.get(4),
                         ParsaData(c.get(5)), ParsaArgomenti(c.get(6)), c.get(7), c.get(9),
-                        Categoria(percorso)));
+                        Categoria(percorso), ParsaData(c.get(8))));
             }
         } catch (IOException ex) {
             LoggerGC.ScriviErrore(ex);
@@ -182,50 +171,49 @@ public class Principale_Normativa {
 
     /**
      * Scarica/aggiorna {@code Normativa/} dal repository GitHub, con la finestra di attesa
-     * {@link Download} (stesso pattern di {@link Principale_Opzioni_Pulizie#CompattaSeConviene}) e
-     * un messaggio di esito.
+     * {@link Download}. Quello che è andato bene lo racconta la pagina: qui si avvisa solo di quello
+     * che non è riuscito.
      *
      * @param owner finestra a cui agganciare l'attesa e i messaggi
-     * @return il riepilogo dell'operazione, o {@code null} se il thread non è mai partito
+     * @return il riepilogo dell'operazione, o {@code null} se si è fermata per un errore
      */
-    public static Funzioni.RisultatoNormativa Aggiorna(Window owner) {
+    static Funzioni.RisultatoNormativa Aggiorna(Window owner) {
         Download dow = new Download();
-        dow.NascondiInterrompi();
-        dow.MostraProgressAttesa("Normative", "Scaricamento in corso da GitHub...");
-        dow.SetLabel("Confronto con il repository, attendere...");
+        dow.Titolo("Normative");
+        dow.SetLabel("Confronto l'archivio con quello su GitHub.");
+        dow.setIndeterminate(true);
         dow.setLocationRelativeTo(owner);
-
         AtomicReference<Funzioni.RisultatoNormativa> esito = new AtomicReference<>();
-        dow.EseguiBloccante(() -> {
-            try {
-                esito.set(Funzioni.AggiornamentoNormativaDaRepository());
-            } catch (Exception ex) {
-                LoggerGC.ScriviErrore(ex);
+        dow.EseguiBloccante(() -> esito.set(Funzioni.AggiornamentoNormativaDaRepository((fatti, quanti) -> {
+            if (fatti == 0) {
+                dow.setIndeterminate(false);
+                dow.SetMassimo(quanti);
+                dow.SetLabel("Scarico i documenti nuovi o cambiati.");
             }
-        }); //bloccante finché il lavoro finisce: la finestra si chiude sempre
-
+            dow.SetAvanzamento(fatti);
+            dow.SetMessaggioAvanzamento(fatti + " di " + quanti);
+        }, () -> Principale.InterrompiCiclo)), "l'aggiornamento delle normative", owner);
         Funzioni.RisultatoNormativa r = esito.get();
-        if (r == null || !r.riuscito()) {
-            Messaggi.WarningMessage("Aggiornamento non riuscito",
-                    "Impossibile scaricare l'archivio da GitHub. Verifica la connessione e riprova: i file già presenti restano invariati.",
-                    owner);
-        } else if (r.aggiornati().isEmpty() && r.cancellati().isEmpty()) {
-            Messaggi.InfoMessage("Normative aggiornate", "L'archivio locale è già allineato al repository.", owner);
-        } else {
-            Messaggi.SuccessMessage("Normative aggiornate",
-                    "%d file scaricati, %d rimossi.".formatted(r.aggiornati().size(), r.cancellati().size()),
-                    owner);
-        }
+        String avviso = r == null ? "" : Avviso(r);
+        if (!avviso.isEmpty()) Messaggi.WarningMessage("Normative", r.riuscito() ? "Mancano dei documenti" : "Non riesco a leggere l'archivio", avviso, owner);
         return r;
+    }
+
+    /** Che cosa non è riuscito, vuoto se niente (B64): un file che manca si dice sempre, anche se gli altri ci sono. */
+    static String Avviso(Funzioni.RisultatoNormativa r) {
+        if (!r.riuscito()) return "GitHub non risponde.<br>I documenti già scaricati restano come sono.";
+        int n = r.falliti().size();
+        String perche = "<br>Riprova più tardi con «Aggiorna da GitHub», riparte da quelli che mancano.";
+        if (r.interrotto()) return "L'aggiornamento è stato fermato." + perche;
+        return n == 0 ? "" : (n == 1 ? "Un documento non si è potuto scaricare o salvare." : n + " documenti non si sono potuti scaricare o salvare.") + perche + "<br>Il dettaglio è nel log.";
     }
 
     // ------------------------------------------------------------------ apertura file/url
 
     /**
-     * Apre una copia del documento con l'applicazione predefinita del sistema. Un XML Akoma Ntoso
-     * non è leggibile da una persona (è markup strutturato, non testo formattato): viene prima
-     * convertito in un file di testo semplice in {@code Temporanei/}, sul modello di
-     * {@link DocumentiFonte#EstraiPerApertura}, ed è quella copia ad essere aperta.
+     * Apre una copia del documento con l'applicazione predefinita del sistema. Un XML Akoma Ntoso e
+     * un estratto in Markdown non sono fatti per essere letti così (B66): diventano prima una pagina
+     * HTML in {@code Temporanei/}, ed è quella copia ad essere aperta.
      */
     public static void ApriCopia(DocumentoNormativa d, Window owner) {
         if (d == null) {
@@ -234,12 +222,12 @@ public class Principale_Normativa {
         File file = new File(VarStatiche.getCartella_Normativa(), d.percorso());
         if (!file.exists()) {
             Messaggi.WarningMessage("File non trovato",
-                    "Il file non è (più) presente sul disco: prova ad aggiornare l'archivio da GitHub.", owner);
+                    "Il documento non è su questo computer.<br>Si scarica con «Aggiorna da GitHub».", owner);
             return;
         }
         File daAprire = file;
-        if (d.percorso().toLowerCase(Locale.ROOT).endsWith(".xml")) {
-            File leggibile = PreparaXmlLeggibile(d, file);
+        if (!d.percorso().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            File leggibile = PreparaLeggibile(d, file);
             if (leggibile != null) {
                 daAprire = leggibile;
             }
@@ -253,25 +241,26 @@ public class Principale_Normativa {
     }
 
     /**
-     * Converte l'XML in una pagina HTML autosufficiente in {@code Temporanei/} (nessun link a
+     * Converte l'XML, o un estratto, in una pagina HTML autosufficiente in {@code Temporanei/} (nessun link a
      * risorse esterne: l'installazione locale non ha lo {@code stile.css} del sito), con
      * l'intestazione del documento (titolo/identificativo/autorità) e il corpo reso leggibile da
-     * {@link #EstraiXmlLeggibile}. {@code Desktop.getDesktop().open()} la apre con il browser
+     * {@link #EstraiXmlLeggibile} o da {@link #MarkdownInHtml}. {@code Desktop.getDesktop().open()} la apre con il browser
      * predefinito del sistema, che è l'associazione normale per {@code .html}. Copia di comodo:
      * {@code Temporanei/} è svuotata automaticamente.
      *
-     * @return il file HTML, {@code null} se la conversione fallisce (in quel caso si apre l'XML originale)
+     * @return il file HTML, {@code null} se la conversione fallisce (in quel caso si apre il file com'è)
      */
-    private static File PreparaXmlLeggibile(DocumentoNormativa d, File xml) {
+    static File PreparaLeggibile(DocumentoNormativa d, File file) {
         try {
-            String corpo = EstraiXmlLeggibile(xml);
+            boolean xml = file.getName().toLowerCase(Locale.ROOT).endsWith(".xml");
+            String corpo = xml ? EstraiXmlLeggibile(file) : MarkdownInHtml(Files.readString(file.toPath(), StandardCharsets.UTF_8));
             File cartella = new File(VarStatiche.getCartella_Temporanei());
             if (!cartella.exists()) {
                 cartella.mkdirs();
             }
-            String nomeBase = xml.getName().replaceFirst("(?i)\\.xml$", "");
+            String nomeBase = file.getName().replaceFirst("(?i)\\.(xml|md)$", "");
             File out = new File(cartella, nomeBase + ".html");
-            Files.writeString(out.toPath(), ComponiPaginaLeggibile(d, corpo), StandardCharsets.UTF_8);
+            Files.writeString(out.toPath(), ComponiPaginaLeggibile(d, corpo, xml), StandardCharsets.UTF_8);
             return out;
         } catch (Exception ex) {
             LoggerGC.ScriviErrore(ex);
@@ -280,11 +269,11 @@ public class Principale_Normativa {
     }
 
     /**
-     * Pagina HTML autosufficiente per {@link #PreparaXmlLeggibile}: stile inline (nessun file
+     * Pagina HTML autosufficiente per {@link #PreparaLeggibile}: stile inline (nessun file
      * esterno), sul modello di {@code Sito/strumenti/genera_indice_normativa.py:scrivi_pagina_leggibile}
      * ma con colori fissi invece delle variabili del tema del sito, che qui non esiste.
      */
-    private static String ComponiPaginaLeggibile(DocumentoNormativa d, String corpoHtml) {
+    private static String ComponiPaginaLeggibile(DocumentoNormativa d, String corpoHtml, boolean xml) {
         return """
                 <!DOCTYPE html>
                 <html lang="it">
@@ -306,7 +295,7 @@ public class Principale_Normativa {
                   .titolo-struttura { font-size:1.25rem; color:#6b6b16; margin:36px 0 16px; padding-bottom:8px; border-bottom:2px solid #ddd; }
                   .articolo { margin:28px 0; padding-top:20px; border-top:1px solid #ddd; }
                   .articolo:first-child { border-top:none; padding-top:0; }
-                  .titolo-articolo { font-size:1.05rem; margin:0 0 14px; font-weight:700; }
+                  .titolo-articolo, .titolo-articolo-allegato { font-size:1.05rem; margin:0 0 14px; font-weight:700; }
                   .comma { display:flex; gap:10px; margin:0 0 12px; align-items:baseline; }
                   .comma .numero-comma { flex:0 0 auto; font-weight:700; color:#6b6b16; font-size:0.88rem; min-width:1.6em; }
                   .comma > *:not(.numero-comma) { flex:1 1 auto; min-width:0; }
@@ -324,8 +313,7 @@ public class Principale_Normativa {
                   <h1>%s</h1>
                   <p class="meta-doc">%s</p>
                   <p class="meta-doc">%s</p>
-                  <div class="avviso-conversione">Versione resa leggibile dal documento XML originale (struttura di
-                  articoli e commi ricostruita dai tag) — a scopo di consultazione, non sostituisce il testo ufficiale.</div>
+                  <div class="avviso-conversione">%s A scopo di consultazione, non sostituisce il testo ufficiale.</div>
                   <div class="corpo-testo">%s</div>
                 </div>
                 </body>
@@ -333,7 +321,29 @@ public class Principale_Normativa {
                 """.formatted(EscapeHtml(d.titolo()), EscapeHtml(d.titolo()),
                 EscapeHtml(d.autorita() == null ? "" : d.autorita()),
                 EscapeHtml(d.identificativo() == null ? "" : d.identificativo()),
+                xml ? "Versione resa leggibile dal documento XML originale (struttura di articoli e commi ricostruita dai tag)." : "Estratto preparato per questo archivio dal testo ufficiale.",
                 corpoHtml);
+    }
+
+    /** Quello che c'è negli estratti e niente di più: titoli, citazioni, elenchi e grassetti. */
+    static String MarkdownInHtml(String s) {
+        StringBuilder b = new StringBuilder();
+        boolean elenco = false;
+        for (String r : s.split("\n")) {
+            String t = EscapeHtml(r.strip()).replaceAll("\\*\\*(.+?)\\*\\*", "<b>$1</b>").replaceAll("`(.+?)`", "<code>$1</code>").replaceAll("&lt;(/?sub)&gt;", "<$1>");
+            boolean voce = t.startsWith("- ");
+            if (elenco != voce && !t.isEmpty()) {
+                b.append(voce ? "<div class=\"elenco-normativo\">" : "</div>");
+                elenco = voce;
+            }
+            if (t.isEmpty() || t.startsWith("# ")) continue;
+            if (t.startsWith("### ")) b.append("<h3 class=\"titolo-articolo\">").append(t.substring(4)).append("</h3>");
+            else if (t.startsWith("## ")) b.append("<h2 class=\"titolo-struttura\">").append(t.substring(3)).append("</h2>");
+            else if (t.startsWith("&gt;")) b.append("<p class=\"nota-atto\">").append(t.substring(4).strip()).append("</p>");
+            else b.append("<p>").append(voce ? t.substring(2) : t).append("</p>");
+        }
+        //le righe di una citazione stanno in un riquadro solo
+        return b.append(elenco ? "</div>" : "").toString().replace("</p><p class=\"nota-atto\">", "<br>");
     }
 
     /** @return {@code true} se {@link DocumentoNormativa#url()} è un indirizzo apribile in browser */
@@ -355,100 +365,57 @@ public class Principale_Normativa {
         }
     }
 
-    // ------------------------------------------------------------------ testo per la ricerca
+    // ------------------------------------------------------------------ testo da leggere e da cercare
+
+    /** Cambia quando cambia il modo di leggere i file: i testi tenuti prima non valgono più, e si rileggono una volta. */
+    private static final String FORMATO = "p1:";
+
+    /** Con quale impronta si tiene il testo: la colonna del database è lunga quanto uno sha256. */
+    static String Impronta(DocumentoNormativa d) {
+        return FORMATO + d.sha256().substring(0, Math.min(60, d.sha256().length()));
+    }
 
     /**
-     * Restituisce il testo del documento, dalla cache {@code NORMATIVA_TESTO} se lo sha coincide
-     * con quello attuale del file (vedi {@code fonti.csv}), altrimenti estraendolo ed
-     * aggiornando la cache. Fa I/O (file e database): da chiamare fuori dall'EDT.
+     * Il testo del documento diviso in articoli o pagine, dalla cache {@code NORMATIVA_TESTO} se il file non è cambiato (lo sha sta in {@code fonti.csv}), altrimenti letto adesso e messo in
+     * cache. Fa I/O (file e database): da chiamare fuori dall'EDT.
      *
-     * @return il testo estratto, stringa vuota se il file manca o non è di un formato riconosciuto
+     * @return vuoto se il file manca o non si legge
      */
-    public static String TestoDocumento(DocumentoNormativa d) {
-        if (d == null || d.sha256() == null || d.sha256().isBlank()) {
-            return "";
-        }
-        String shaCache = DatabaseH2.NormativaTesto_LeggiSha(d.percorso());
-        if (d.sha256().equalsIgnoreCase(shaCache)) {
+    static List<Pezzo> Pezzi(DocumentoNormativa d) {
+        if (d.sha256() == null || d.sha256().isBlank()) return List.of();
+        if (Impronta(d).equalsIgnoreCase(DatabaseH2.NormativaTesto_LeggiSha(d.percorso()))) {
             String testo = DatabaseH2.NormativaTesto_Leggi(d.percorso());
-            if (testo != null) {
-                return testo;
-            }
+            if (testo != null) return Principale_NormativaVista.DaCache(testo);
         }
-        String testo = Estrai(d);
-        DatabaseH2.NormativaTesto_Scrivi(d.percorso(), d.sha256(), testo);
-        return testo;
-    }
-
-    /**
-     * Estrae e cachea il testo di ogni documento del catalogo non ancora in cache (o con sha
-     * cambiato), aggiornando {@code cache} man mano e richiamando {@code dopoOgniDocumento} dopo
-     * ciascuno (tipicamente per aggiornare una label di avanzamento e riapplicare il filtro sull'EDT
-     * - questo metodo gira su un thread in background, non chiama mai Swing direttamente).
-     *
-     * @param catalogo documenti da indicizzare
-     * @param cache mappa percorso→testo da popolare (una {@code ConcurrentHashMap}, letta dall'EDT
-     *        mentre questo metodo scrive da un altro thread)
-     * @param dopoOgniDocumento eseguito dopo ogni documento elaborato, può essere {@code null}
-     */
-    public static void PrecaricaTesti(List<DocumentoNormativa> catalogo, Map<String, String> cache,
-            Runnable dopoOgniDocumento) {
-        for (DocumentoNormativa d : catalogo) {
-            cache.put(d.percorso(), TestoDocumento(d));
-            if (dopoOgniDocumento != null) {
-                dopoOgniDocumento.run();
-            }
-        }
-    }
-
-    private static String Estrai(DocumentoNormativa d) {
         File file = new File(VarStatiche.getCartella_Normativa(), d.percorso());
-        if (!file.exists()) {
-            return "";
-        }
-        String nome = d.percorso().toLowerCase(Locale.ROOT);
+        if (!file.exists()) return List.of();
         try {
-            if (nome.endsWith(".pdf")) {
-                return EstraiPdf(file);
-            }
-            if (nome.endsWith(".xml")) {
-                return EstraiXml(file);
-            }
-            if (nome.endsWith(".md") || nome.endsWith(".txt")) {
-                return Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            }
+            byte[] contenuto = Files.readAllBytes(file.toPath());
+            List<Pezzo> l = Leggi(d.percorso(), contenuto, file);
+            //un aggiornamento riuscito a metà lascia il file di prima con l'impronta nuova: in cache ci resterebbe per sempre
+            if (d.sha256().equalsIgnoreCase(Dichiarazioni.Sha256(contenuto))) DatabaseH2.NormativaTesto_Scrivi(d.percorso(), Impronta(d), Principale_NormativaVista.PerCache(l));
+            return l;
         } catch (Exception | LinkageError ex) {
             //LinkageError: un PDF cifrato con AES, che OpenPDF decifra con bouncycastle, non incluso nel
             //programma. Quel documento resta fuori dalla ricerca invece di fermarla.
             LoggerGC.ScriviErrore(ex);
+            return List.of();
         }
-        return "";
     }
 
-    private static String EstraiPdf(File file) throws IOException {
-        StringBuilder sb = new StringBuilder();
-        //Si legge il PDF in memoria e si passa il byte[] a PdfReader: la variante che prende un
-        //percorso apre il file con memory-mapping, e su Windows la mappa non viene rilasciata
-        //subito alla close() - il file resta bloccato ("utilizzato da un altro processo") finché
-        //non passa il GC, il che faceva fallire la pulizia della @TempDir di Principale_NormativaTest.
-        try (PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()))) {
-            PdfTextExtractor extractor = new PdfTextExtractor(reader);
-            for (int pagina = 1; pagina <= reader.getNumberOfPages(); pagina++) {
-                sb.append(extractor.getTextFromPage(pagina)).append('\n');
-            }
-        }
-        return sb.toString();
+    /** Legge un documento e lo mette in cache, se non c'è già. */
+    static void PreparaTesto(DocumentoNormativa d) {
+        if (d.sha256() != null && !Impronta(d).equalsIgnoreCase(DatabaseH2.NormativaTesto_LeggiSha(d.percorso()))) Pezzi(d);
     }
 
-    private static String EstraiXml(File file) throws Exception {
-        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-        //Niente DTD esterni: i file sono di provenienza controllata (il repository del progetto),
-        //ma disabilitarli non costa nulla ed è la postura corretta per un parser XML.
-        dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        Document doc = dbf.newDocumentBuilder().parse(file);
-        StringBuilder sb = new StringBuilder();
-        RaccogliTesto(doc, sb);
-        return sb.toString();
+    private static List<Pezzo> Leggi(String percorso, byte[] contenuto, File file) throws Exception {
+        String nome = percorso.toLowerCase(Locale.ROOT);
+        if (nome.endsWith(".xml")) return Principale_NormativaVista.DaHtml(EstraiXmlLeggibile(file));
+        if (nome.endsWith(".md") || nome.endsWith(".txt")) return Principale_NormativaVista.DaMarkdown(new String(contenuto, StandardCharsets.UTF_8));
+        List<Pezzo> l = new ArrayList<>();
+        //Si passa il byte[] e non il percorso: su Windows il file mappato in memoria resterebbe bloccato fino al GC
+        if (nome.endsWith(".pdf")) for (String p : LettorePdf.Pagine(contenuto)) l.add(Principale_NormativaVista.Pagina(l.size() + 1, p));
+        return l;
     }
 
     private static void RaccogliTesto(Node nodo, StringBuilder sb) {
@@ -465,8 +432,8 @@ public class Principale_Normativa {
     }
 
     /**
-     * Come {@link #EstraiXml}, ma per la lettura umana invece che per la ricerca: usa la struttura
-     * reale del documento (docType/docTitle nell'intestazione, capitoli e articoli come titoli, i
+     * Il testo di un atto come si legge, senza le note di Normattiva sulle modifiche ({@code meta}): lo usano la copia da aprire, la pagina e la ricerca, che così non trova parole che poi
+     * non si vedono (B65). Usa la struttura reale del documento (docType/docTitle nell'intestazione, capitoli e articoli come titoli, i
      * commi come paragrafi numerati — {@link #RenderNodo}), sul modello di
      * {@code Sito/strumenti/genera_indice_normativa.py:_render_nodo}, la cui logica questo metodo
      * riporta 1:1 sul DOM di Java. Se il render strutturato non produce nulla (variante di schema
@@ -482,7 +449,7 @@ public class Principale_Normativa {
 
         String strutturato = RenderNodo(doc.getDocumentElement());
         if (strutturato != null && !strutturato.isBlank()) {
-            return strutturato;
+            return DividiAllegati(strutturato);
         }
 
         StringBuilder sb = new StringBuilder();
@@ -499,6 +466,25 @@ public class Principale_Normativa {
             }
         }
         return fallback.toString();
+    }
+
+    private static final Pattern ARTICOLO_ALLEGATO = Pattern.compile("(?s)<p>\\s*ART\\.\\s*(\\d+(?:-[a-z]+)*)\\s+(.*?)</p>"),
+            //il titolo finisce dove comincia l'articolo di origine fra parentesi, o il primo comma
+            FINE_TITOLO = Pattern.compile("[\\s(]*\\(\\s*(?:articol|art\\.|comm)|\\s(?:\\(\\()?1\\.\\s"), NUOVA_RIGA = Pattern.compile("(?<=[.;:)])\\s(?=(?:\\(\\()?\\d{1,3}(?:-[a-z]+)?\\. ?(?:\\(\\()?[A-Z(])|(?<=[;:])\\s(?=(?:\\(\\()?[a-z](?:-[a-z]+)?\\) )");
+
+    /**
+     * Un testo unico è l'allegato di un decreto, e Normattiva dà ogni suo articolo in un paragrafo solo. Qui diventano articoli, con i commi e le lettere a capo. Non è in {@link #RenderNodo}
+     * perché quello segue lo script del sito.
+     */
+    static String DividiAllegati(String html) {
+        return ARTICOLO_ALLEGATO.matcher(html).replaceAll(m -> {
+            String t = m.group(2).replaceAll("\\s+", " ").strip();
+            Matcher f = FINE_TITOLO.matcher(t);
+            int fine = f.find() && f.start() < 400 ? f.start() : 0;
+            String titolo = t.substring(0, fine).replace("((", "").replace("))", "").replaceAll("^[ (]+|[ .]+$", "").strip();
+            return Matcher.quoteReplacement("<div class=\"articolo\"><h3 class=\"titolo-articolo-allegato\">Art. " + m.group(1) + ". " + titolo + "</h3><p>"
+                    + String.join("</p><p>", NUOVA_RIGA.split(t.substring(fine).strip())) + "</p></div>");
+        });
     }
 
     private static void RaccogliTestoLeggibile(Node nodo, StringBuilder sb) {
@@ -707,10 +693,7 @@ public class Principale_Normativa {
                 .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
-    // ------------------------------------------------------------------ ricerca per estremi e filtri
-
-    /** Voce "nessun filtro" delle combo tipo di atto e argomento. */
-    public static final String TUTTI = "Tutti";
+    // ------------------------------------------------------------------ ricerca per estremi
 
     /**
      * Tipo di atto, nell'ordine di prova (il primo che combacia vince). Il CSV distingue solo
@@ -833,42 +816,5 @@ public class Principale_Normativa {
             }
         }
         return true;
-    }
-
-    /**
-     * Ripiego quando la frase intera non compare nel testo: tutte le parole, in qualunque punto.
-     *
-     * @param testoMinuscolo testo del documento già in minuscolo
-     * @param ricercaMinuscola testo digitato già in minuscolo
-     */
-    public static boolean ContieneTutteLeParole(String testoMinuscolo, String ricercaMinuscola) {
-        String[] parole = ricercaMinuscola.strip().split("\\s+");
-        for (String p : parole) {
-            if (!p.isEmpty() && !testoMinuscolo.contains(p)) {
-                return false;
-            }
-        }
-        return parole.length > 0 && !parole[0].isEmpty();
-    }
-
-    /** @return i valori distinti, dal più frequente (a parità, in ordine alfabetico), preceduti da {@link #TUTTI} */
-    private static List<String> ValoriPerFrequenza(Stream<String> valori) {
-        Map<String, Long> conta = valori.filter(v -> v != null && !v.isBlank())
-                .collect(Collectors.groupingBy(v -> v, Collectors.counting()));
-        List<String> risultato = new ArrayList<>(conta.keySet());
-        risultato.sort((a, b) -> conta.get(b).equals(conta.get(a))
-                ? a.compareToIgnoreCase(b) : Long.compare(conta.get(b), conta.get(a)));
-        risultato.add(0, TUTTI);
-        return risultato;
-    }
-
-    /** @return i tipi di atto presenti nel catalogo, per la combo "Tipo di atto" */
-    public static List<String> TipiAttoPresenti(List<DocumentoNormativa> catalogo) {
-        return ValoriPerFrequenza(catalogo.stream().map(Principale_Normativa::TipoAtto));
-    }
-
-    /** @return gli argomenti presenti nel catalogo, per la combo "Argomento" */
-    public static List<String> ArgomentiPresenti(List<DocumentoNormativa> catalogo) {
-        return ValoriPerFrequenza(catalogo.stream().flatMap(d -> d.argomenti().stream()));
     }
 }

@@ -178,9 +178,8 @@ public static String[] calcolaSaldiEMedia(
     // Fiat Wallet Crypto.com : lettura del CSV e regole di riconoscimento
     // =======================================================================
     //
-    // Queste regole hanno DUE consumatori: il tab "Crypto.com / Fiat Wallet"
-    // (Principale.CDC_FiatWallet_Funzione_ImportaWallet + _CalcolaListaSaldi, che ci aggiunge sopra
-    // la sola segnalazione degli errori a video) e la parte FIAT del quadro W/RW
+    // Queste regole hanno DUE consumatori: la pagina "Fiat Wallet Crypto.com" (ContoCryptoCom, che ci
+    // aggiunge sopra le righe non contate da mostrare a video) e la parte FIAT del quadro W/RW
     // (Calcoli_RW_Fiat, che per "Crypto.com App" legge di qui invece che dai movimenti crypto).
     // Stanno qui, in un posto solo, perche' il numero che finisce in RW e' proprio quello che
     // l'utente verifica sul tab: due implementazioni potrebbero divergere in silenzio.
@@ -300,6 +299,36 @@ public static String[] calcolaSaldiEMedia(
         } catch (IOException ex) {
             LoggerGC.ScriviErrore(ex);
         }
+    }
+
+    /** Il terzo campo di un tipo di movimento di cui l'utente ha detto se entra o esce. */
+    private static final String PERSONALIZZATO = "Personalizzato";
+
+    /** @return {@code true} se è l'utente ad aver detto che cosa fa questo tipo di movimento */
+    static boolean TipoSceltoDallUtente(String tipo) {
+        String riga = tipo == null ? null : VarCondivise.CDC_FiatWallet_MappaTipiMovimenti.get(tipo.trim());
+        return riga != null && riga.split(";").length > 2 && riga.split(";")[2].trim().equalsIgnoreCase(PERSONALIZZATO);
+    }
+
+    /**
+     * Salva se un tipo di movimento che il programma non conosce entra nel Fiat Wallet o ne esce. Vale anche per la parte in euro del W/RW.
+     * Le altre righe del file restano com'erano: fino alla 1.0.67 insieme alla scelta si scrivevano anche i tipi di default.
+     *
+     * @param tipo il tipo di Crypto.com ({@code [9]} del CSV)
+     * @param entra {@code null} toglie la scelta, e i movimenti tornano fuori dal saldo
+     */
+    static void SalvaTipoMovimento(String tipo, Boolean entra) throws IOException {
+        java.nio.file.Path file = java.nio.file.Path.of(VarStatiche.getFile_CDCFiatWallet_FileTipiMovimentiPers());
+        List<String> righe = new ArrayList<>();
+        if (java.nio.file.Files.exists(file)) {
+            for (String riga : java.nio.file.Files.readAllLines(file)) {
+                String[] parti = riga.split(";");
+                if (parti.length < 3 || !parti[0].trim().equalsIgnoreCase(tipo.trim()) || !parti[2].trim().equalsIgnoreCase(PERSONALIZZATO)) righe.add(riga);
+            }
+        }
+        if (entra != null) righe.add(tipo.trim() + ";" + (entra ? "+" : "-") + ";" + PERSONALIZZATO + ";" + tipo.trim());
+        java.nio.file.Files.write(file, righe);
+        CaricaTipiMovimento();
     }
 
     /**
@@ -476,7 +505,7 @@ public static String[] calcolaSaldiEMedia(
      */
     /**
      * Saldo di apertura del Fiat Wallet: la giacenza in euro che c'era <b>prima</b> del primo movimento
-     * importato, inserita a mano dall'utente nel tab <i>Crypto.com &rarr; Fiat Wallet</i> e salvata in
+     * importato, inserita a mano dall'utente nella pagina <i>Fiat Wallet Crypto.com</i> e salvata in
      * {@code crypto.com.dati.db} insieme alla data a cui si riferisce.
      * <p>
      * Serve al Quadro W/RW quanto serve al tab: il CSV del Fiat Wallet comincia dal primo movimento
@@ -486,14 +515,26 @@ public static String[] calcolaSaldiEMedia(
      * lo riproduce inserendo una gamba sintetica alla data indicata.
      * <p>
      * <b>La data e' quella del primo movimento importato</b>, non il periodo che il tab sta mostrando:
-     * {@code Principale.CDC_FiatWallet_Funzione_...} la confronta con la data della prima riga del Fiat
-     * Wallet e, se non coincide piu' (archivio cambiato), azzera il saldo e riscrive la data. Quindi e'
+     * {@link ContoCryptoCom#ControllaSaldoIniziale} la confronta con la data della prima riga del Fiat
+     * Wallet e, se non coincide piu' (archivio cambiato), azzera il saldo, riscrive la data e lo dice. Quindi e'
      * un'apertura permanente e non un residuo di ci&ograve; che l'utente stava guardando.
      *
      * @return {@code [saldo, data]} con la data in formato {@code yyyy-MM-dd}, oppure {@code null} se il
      *         file non c'&egrave;, non ha le due voci, o il saldo &egrave; zero o illeggibile
      */
     public static String[] SaldoAperturaFiatWallet() {
+        return SaldoApertura("CDC_FiatWallet");
+    }
+
+    /**
+     * La giacenza iniziale della carta, scritta a mano nella pagina <i>Carta Crypto.com</i>: come {@link #SaldoAperturaFiatWallet()}. La legge l'ISEE, che
+     * senza darebbe un saldo al 31/12 diverso da quello della pagina.
+     */
+    static String[] SaldoAperturaCarta() {
+        return SaldoApertura("CDC_CardWallet");
+    }
+
+    private static String[] SaldoApertura(String conto) {
         String saldo = null, data = null;
         java.io.File f = new java.io.File(VarStatiche.getFile_CDCDatiDB());
         if (!f.exists()) {
@@ -504,8 +545,8 @@ public static String[] calcolaSaldiEMedia(
             while ((riga = r.readLine()) != null) {
                 String[] p = riga.split("=");
                 if (p.length != 2) continue;
-                if (p[0].equalsIgnoreCase("CDC_FiatWallet_SaldoIniziale")) saldo = p[1].trim();
-                if (p[0].equalsIgnoreCase("CDC_FiatWallet_DataSaldoIniziale")) data = p[1].trim();
+                if (p[0].equalsIgnoreCase(conto + "_SaldoIniziale")) saldo = p[1].trim();
+                if (p[0].equalsIgnoreCase(conto + "_DataSaldoIniziale")) data = p[1].trim();
             }
         } catch (java.io.IOException ex) {
             return null;
@@ -564,9 +605,9 @@ public static String[] calcolaSaldiEMedia(
     public enum TipoFileCDC {
         /** Transazioni crypto dell'app: si importa da "Import da File", Crypto.com - App CSV */
         APP,
-        /** Fiat Wallet: si carica con Crypto.com - Fiat Wallet CSV, o dalla scheda "Crypto.com", sotto-scheda "Fiat Wallet" */
+        /** Fiat Wallet: si carica con Crypto.com - Fiat Wallet CSV, o dalla pagina "Fiat Wallet Crypto.com" */
         FIAT_WALLET,
-        /** Card Wallet: si carica con Crypto.com - Carta CSV, o dalla scheda "Crypto.com", sotto-scheda "Carta" */
+        /** Card Wallet: si carica con Crypto.com - Carta CSV, o dalla pagina "Carta Crypto.com" */
         CARD_WALLET,
         /** Non ha l'intestazione degli export dell'app Crypto.com */
         SCONOSCIUTO

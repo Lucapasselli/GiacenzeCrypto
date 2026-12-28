@@ -10,8 +10,8 @@ prodotti non compaiono nell'export principale, alcuni file vanno caricati in un 
 pagina raccoglie, exchange per exchange, quello che serve sapere **prima** di importare: quali file
 scaricare, quali file accessori servono e quando, in che ordine caricarli e che cosa ne fa il programma.
 
-Dalla finestra *Importazioni* il collegamento sotto la scelta dell'estrazione apre direttamente la
-sezione dell'exchange selezionato.
+Nella finestra *Carica un file* il pulsante **Quali file e in che ordine** apre direttamente la sezione
+della piattaforma scelta.
 
 Exchange e piattaforme: [Binance](#binance) · [Bitget](#bitget) · [Bybit](#bybit) ·
 [Bybit EU](#bybit-eu) · [Coinbase](#coinbase) · [Coinbase Pro](#coinbase-pro) ·
@@ -41,10 +41,10 @@ Exchange e piattaforme: [Binance](#binance) · [Bitget](#bitget) · [Bybit](#byb
   tengono il collegamento per lo scaricamento solo per un periodo limitato (per esempio 30 giorni), e
   quasi tutti limitano il numero di export che si possono generare ogni mese.
 - **Reimportare lo stesso file non crea doppioni**: vengono aggiunti solo i movimenti che mancano.
-  Con *Sovrascrivere movimenti già presenti* invece i movimenti già importati vengono riscritti come
+  Con *Sovrascrivi i movimenti già presenti* invece i movimenti già importati vengono riscritti come
   li descrive il file, e quelli che erano stati classificati a mano tornano da classificare (il
   resoconto di fine importazione li elenca).
-- **Le voci in prova** compaiono nella finestra con la scritta *(ATTENZIONE : in fase ALFA)*: sono
+- **Le voci in prova** hanno nella finestra il segno *In prova*: sono
   state verificate su pochi file reali, quindi dopo l'importazione conviene controllare il resoconto e le
   giacenze con più attenzione.
 - **Se restano giacenze negative**, di solito manca una parte dei movimenti: un prodotto dell'exchange
@@ -58,12 +58,12 @@ a parte. Le voci della finestra di importazione sono queste.
 
 | Voce nella finestra | Che cosa importa | Quando serve |
 |---|---|---|
-| **CSV** | Il file delle transazioni: è la base | Sempre, in alternativa al Financial Report |
-| **Financial Report** | Il report finanziario annuale | Al posto del CSV, mai insieme sullo stesso periodo |
-| **Formato storico** | Lo stesso file delle transazioni, letto dal vecchio importatore | Per i nuovi import si usa *CSV*. Un periodo già importato con questa voce non va reimportato con *CSV* |
-| **Simple Earn Flessibile - Real-time APR** | Le ricompense Real-time APR di Simple Earn | Se si è usato Simple Earn Flessibile |
-| **Dettaglio Dual Investment** | Abbina acquisto e liquidazione dei contratti | Se si è usato Dual Investment, dopo il CSV |
-| **Dettaglio Auto-Invest** | Ricostruisce i piani Auto-Invest | Se si è usato Auto-Invest, dopo il CSV |
+| **File delle transazioni** | Depositi, prelievi, scambi e premi: è la base | Sempre, in alternativa al Financial Report |
+| **Financial Report** | Il report finanziario annuale | Al posto del file delle transazioni, mai insieme sullo stesso periodo |
+| **File delle transazioni in formato storico** | Lo stesso file, letto dal vecchio importatore | Per i nuovi import si usa *File delle transazioni*. Un periodo già importato con questa voce non va reimportato con l'altra |
+| **Real-time APR di Simple Earn** | Le ricompense Real-time APR di Simple Earn | Se si è usato Simple Earn Flessibile |
+| **Dettaglio Dual Investment** | Abbina acquisto e liquidazione dei contratti | Se si è usato Dual Investment, dopo il file delle transazioni |
+| **Dettaglio Auto-Invest** | Ricostruisce i piani Auto-Invest | Se si è usato Auto-Invest, dopo il file delle transazioni |
 
 In alternativa ai file, i movimenti si possono scaricare dalle API con il pulsante *Exchange API* della
 scheda dei movimenti, con una chiave in **sola lettura** (vedi [più sotto](#binance-api)).
@@ -98,8 +98,8 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   abbinarne i movimenti: per questi servono i file di dettaglio descritti più sotto.
 - **I bonus di Simple Earn negli export dal 2026** sono scritti due volte, sul conto Spot e sul conto
   Earn ("Rewards Income"): il programma importa solo quelli del conto Spot. Se un import fatto con una
-  versione precedente li ha portati in archivio tutti e due, la pulizia è in *Opzioni – Pulizie –
-  Ricompense Binance doppie*.
+  versione precedente li ha portati in archivio tutti e due, si tolgono da *Opzioni – Pulizie*,
+  [Da sistemare](pulizie-backup.html#da-sistemare).
 - **I futures** (conti *USD-M Futures* e *COIN-M Futures*): profitto o perdita realizzati, funding
   (sommato per giorno), commissioni e rimborsi delle commissioni da referral diventano depositi e
   prelievi già classificati come derivati, con il loro risultato nella colonna *Derivati*
@@ -120,8 +120,8 @@ distribuzioni, le spese con la carta Binance e i pagamenti Binance Pay. Alcune c
   *Principale* al ritiro: nessuna plusvalenza, il costo di carico resta quello delle monete versate.
   La pool però restituisce le due monete in proporzioni diverse da quelle versate, perché nel frattempo
   ne ha scambiato una parte al suo prezzo. Alla fine dell'importazione il programma ricava questo
-  scambio, uno per ogni ritiro, ma non lo registra da solo: alla chiusura del resoconto si apre
-  la finestra [Scambi delle pool interne](verifica-saldi-negativi.html#scambi-pool), con gli scambi ricavati già spuntati.
+  scambio, uno per ogni ritiro, ma non lo registra da solo: nel resoconto, fra le cose da fare, il pulsante
+  *Guarda* apre la finestra [Scambi delle pool interne](verifica-saldi-negativi.html#scambi-pool), con gli scambi ricavati già spuntati.
   *Registra* scrive quelli con la spunta sul sotto-wallet, nello stesso
   secondo del ritiro e prima di lui: registrandoli tutti il sotto-wallet torna a zero. Gli altri restano per la prossima
   importazione. *Più tardi*, o la chiusura della finestra, non scrive niente e la
@@ -170,9 +170,8 @@ periodo si importa o l'uno o l'altro, mai entrambi.
 
 ### Lo scaricamento dalle API {#binance-api}
 
-Con una chiave API in **sola lettura** (senza permessi di trading né di prelievo) inserita con il pulsante
-*Exchange API* della scheda dei movimenti, il programma scarica i movimenti direttamente da Binance, senza file (il pulsante non c'è
-nell'edizione distribuita dal Microsoft Store). A fine scaricamento confronta le giacenze dell'archivio
+Con una chiave API in **sola lettura** (senza permessi di trading né di prelievo) inserita nella finestra
+[Exchange API](export-import-csv.html#exchange-api) il programma scarica i movimenti direttamente da Binance, senza file. A fine scaricamento confronta le giacenze dell'archivio
 con i saldi attuali dell'account e mostra le monete che non coincidono. Le API di Binance però non
 restituiscono:
 
@@ -193,7 +192,7 @@ importa prima il file delle transazioni fino a una data recente, poi le API pros
 
 > **NB** — Binance non permette di chiedere tutti gli scambi in una volta: le API li restituiscono solo
 > coppia per coppia. Il programma cerca le coppie più probabili per il periodo, ma qualcuna può
-> sfuggire. Nella scheda *Particolarità Binance* della finestra *Exchange API* si possono elencare le
+> sfuggire. Nella finestra *Exchange API*, scelto Binance, si possono elencare le
 > monete di cui si è sicuri di aver scambiato le coppie (per BTC/USDC vanno inserite sia BTC sia USDC):
 > dallo scaricamento successivo il programma chiede anche i loro scambi.
 
@@ -231,7 +230,7 @@ le ricompense Real-time di qualche ora.
 > Real-time APR e, importato con questa voce, viene scartato riga per riga come causale sconosciuta.
 > Serve il tipo **Flexible - Rewards**.
 
-Il file si importa con la voce *Simple Earn Flessibile - Real-time APR*, in qualunque momento rispetto
+Il file si importa con la voce *Real-time APR di Simple Earn*, in qualunque momento rispetto
 al file delle transazioni. Le righe Bonus Tiered APR dello stesso file vengono ignorate, perché sono già
 in archivio.
 
@@ -362,7 +361,7 @@ collegati, senza doppioni. Annullando una ricostruzione, il collegamento viene t
 3. Il **dettaglio Dual Investment**, se si è usato Dual Investment.
 4. I **dettagli Auto-Invest**, se si sono usati i piani Auto-Invest.
 
-Alla fine conviene controllare il pulsante *Errori* (per esempio le giacenze negative) e,
+Alla fine conviene controllare gli *Errori da correggere* (per esempio le giacenze negative) e,
 con le API configurate, confrontare in *Giacenze a data* le giacenze calcolate con quelle che Binance
 riporta oggi.
 
@@ -380,9 +379,9 @@ riporta oggi.
 
 | Voce nella finestra | Che cosa importa | Quando serve |
 |---|---|---|
-| **CSV** (in prova) | L'export CSV dei movimenti del conto | Se non si usano le API |
+| **Movimenti del conto spot** (in prova) | L'export CSV dei movimenti del conto | Se non si usano le API |
 
-La strada consigliata sono le **API**: con il pulsante *Exchange API* della scheda dei movimenti si
+La strada consigliata sono le **API**: nella finestra [Exchange API](export-import-csv.html#exchange-api) si
 inserisce una chiave creata sul sito di Bitget con il solo permesso **Tax** in lettura, che basta a
 leggere tutto lo storico del conto spot, interessi di Earn compresi. La chiave si crea dalla pagina
 *Tax API* di Bitget (non da quella delle API normali). La passphrase va inserita solo se la chiave ne
@@ -419,10 +418,10 @@ Bybit esporta un file per ogni conto, e ogni conto ha la sua voce. I file si chi
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Spot - Asset Change Details** (in prova) | `AssetChangeDetails_spot_…` | Scambi, commissioni, conversioni dei piccoli saldi, Launchpad, prelievi |
-| **Funding - Asset Change Details** (in prova) | `AssetChangeDetails_fund_…` | Interessi Easy Earn, rendimenti Launchpool, conversioni, depositi e prelievi |
-| **Derivati - Asset Change Details** (in prova) | `AssetChangeDetails_contract_…` | Risultato e funding dei contratti derivati |
-| **Unified Trading Account - Asset Change Details** (in prova) | `AssetChangeDetails_uta_…` | Scambi spot e derivati dopo il passaggio all'Unified Trading Account |
+| **Conto Spot** (in prova) | `AssetChangeDetails_spot_…` | Scambi, commissioni, conversioni dei piccoli saldi, Launchpad, prelievi |
+| **Conto Funding** (in prova) | `AssetChangeDetails_fund_…` | Interessi Easy Earn, rendimenti Launchpool, conversioni, depositi e prelievi |
+| **Conto Derivati** (in prova) | `AssetChangeDetails_contract_…` | Risultato e funding dei contratti derivati |
+| **Unified Trading Account** (in prova) | `AssetChangeDetails_uta_…` | Scambi spot e derivati dopo il passaggio all'Unified Trading Account |
 | **Dettaglio depositi e prelievi** | `assetHistory_withdrawDepositHistory_…` | Hash, indirizzo e rete dei depositi e prelievi già importati |
 
 Vanno importati **tutti i conti** che si sono usati: ciascun file contiene solo i movimenti del suo
@@ -514,8 +513,8 @@ in un gruppo wallet proprio, con l'Austria come Stato estero nel quadro W/RW.
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Funding - Asset Change Details** (in prova) | `AssetChangeDetails_fund_…` | Depositi in euro, conversioni, interessi Easy Earn, premi, depositi e prelievi |
-| **Unified Trading Account - Asset Change Details** (in prova) | `AssetChangeDetails_uta_…` | Scambi spot, anche euro contro cripto |
+| **Conto Funding** (in prova) | `AssetChangeDetails_fund_…` | Depositi in euro, conversioni, interessi Easy Earn, premi, depositi e prelievi |
+| **Unified Trading Account** (in prova) | `AssetChangeDetails_uta_…` | Scambi spot, anche euro contro cripto |
 | **Dettaglio depositi e prelievi** | `assetHistory_withdrawDepositHistory_…` | Hash, indirizzo e rete dei depositi e prelievi già importati |
 
 I file si scaricano dal sito di Bybit EU (bybit.eu) come per Bybit, dalla scheda *Transaction Log*
@@ -544,7 +543,7 @@ conti**, Funding e Unified Trading Account.
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **CSV** (in prova) | L'export *Transactions* del conto Coinbase "retail" |
+| **Transazioni** (in prova) | L'export *Transactions* del conto Coinbase "retail" |
 
 Il file copre tutta la cronologia del conto: invii e ricezioni, conversioni, acquisti, staking,
 ricompense. Per scaricarlo:
@@ -588,7 +587,7 @@ ricompense. Per scaricarlo:
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **Pro / GDAX** (in prova) | Lo statement del conto Pro, file `account.csv` |
+| **Estratto del conto Pro** (in prova) | Lo statement del conto Pro, file `account.csv` |
 
 Coinbase Pro (prima GDAX) ha funzionato fino al 2023. I suoi movimenti vengono registrati su un wallet
 distinto, **Coinbase Pro**, separato da quello di Coinbase "retail", così le due storie non si
@@ -628,9 +627,9 @@ importa il file qui. Come scaricare il file è spiegato nel
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **Formato storico** | L'export CSV, letto dall'importatore interno, che riconosce da solo le due impaginazioni del file |
-| **CSV** | L'export CSV nell'impaginazione attuale |
-| **CSV (vecchio layout)** | L'export CSV nell'impaginazione precedente, ancora in prova |
+| **Trade in formato storico** | L'export CSV, letto dall'importatore interno, che riconosce da solo le due impaginazioni del file |
+| **Trade con le colonne di adesso** | L'export CSV nell'impaginazione attuale |
+| **Trade con le vecchie colonne** | L'export CSV nell'impaginazione precedente, ancora in prova |
 
 - **Un solo exchange o wallet per volta.** Il file di CoinTracking non dice a quale exchange appartiene
   ogni movimento: nella finestra si sceglie che cosa si importa (*Exchange*, *Wallet* o *Transazioni
@@ -643,29 +642,29 @@ importa il file qui. Come scaricare il file è spiegato nel
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **App CSV** | L'export *Crypto Wallet* dell'app Crypto.com |
-| **Exchange CSV** | Il file delle transazioni o gli estratti mensili di Crypto.com Exchange |
-| **Fiat Wallet CSV** | L'export *Fiat Wallet* dell'app: non crea movimenti, va nella scheda *Crypto.com*, sotto-scheda *Fiat Wallet* |
-| **Carta CSV** | L'export della *carta* dell'app: non crea movimenti, va nella scheda *Crypto.com*, sotto-scheda *Carta* |
+| **Transazioni dell'app** | L'export *Crypto Wallet* dell'app Crypto.com |
+| **Transazioni dell'Exchange** | Il file delle transazioni o gli estratti mensili di Crypto.com Exchange |
+| **Fiat Wallet dell'app** | L'export *Fiat Wallet* dell'app: non crea movimenti, va nella pagina [*Fiat Wallet Crypto.com*](carta-fiat-wallet-cryptocom.html) |
+| **Carta dell'app** | L'export della *carta* dell'app: non crea movimenti, va nella pagina [*Carta Crypto.com*](carta-fiat-wallet-cryptocom.html) |
 
 Come scaricare i file è spiegato nel [manuale con le schermate](export-import-csv.html#cryptocom-app).
 
 ### L'app {#crypto-com-app}
 
 L'app esporta tre file con la stessa intestazione: *Crypto Wallet*, *Fiat Wallet* e *carta*. Con la
-voce *App CSV* si importa **solo il Crypto Wallet**, che si esporta dall'app scegliendo *Crypto
+voce *Transazioni dell'app* si importa **solo il Crypto Wallet**, che si esporta dall'app scegliendo *Crypto
 Wallet* e un periodo di al massimo **3 anni** per volta (i passaggi sono nel manuale con le
 schermate). Lo storico anteriore al novembre 2022 può non essere scaricabile da sé: in quel caso va
 chiesto all'assistenza di Crypto.com. Gli altri due non contengono movimenti di cripto e servono a
-seguire i saldi in euro e la loro giacenza media. Si caricano con le voci *Fiat Wallet CSV* e *Carta CSV*
-di questa stessa finestra, anche più file insieme, oppure dalla scheda *Crypto.com*, sotto-schede *Fiat
-Wallet* e *Carta*, con i pulsanti *Carica Dati Fiat Wallet* e *Carica Dati Carta*: le due strade scrivono
+seguire i saldi in euro e la loro giacenza media. Si caricano con le voci *Fiat Wallet dell'app* e *Carta dell'app*
+di questa stessa finestra, anche più file insieme, oppure con il pulsante *Carica un CSV* delle pagine *Fiat
+Wallet Crypto.com* e *Carta Crypto.com*, sotto *Carte*: le due strade scrivono
 negli stessi archivi, e le righe già caricate non si duplicano. Alla fine dell'importazione un avviso dice
-quante righe sono entrate e dove si vedono, perché fra le *Transazioni Crypto* non compaiono: il Fiat Wallet
-nella sotto-scheda *Fiat Wallet* (e nella parte FIAT del quadro W/RW), la carta nella sotto-scheda *Carta* e
-nella scheda *Carte*. I tre file hanno la stessa intestazione: se un file viene scelto con la voce
+quante righe sono entrate e dove si vedono, perché fra le *Transazioni* non compaiono: il Fiat Wallet
+nella sua pagina (e nella parte FIAT del quadro W/RW), la carta nella sua e
+in *Tutte le carte*. Vedi il [manuale delle due pagine](carta-fiat-wallet-cryptocom.html). I tre file hanno la stessa intestazione: se un file viene scelto con la voce
 sbagliata il programma lo riconosce e avvisa, con la possibilità di saltarlo o di importarlo comunque
-(con *App CSV* i movimenti del Fiat Wallet o della carta risulterebbero sconosciuti).
+(con *Transazioni dell'app* i movimenti del Fiat Wallet o della carta risulterebbero sconosciuti).
 
 - **Crypto Earn, staking, Supercharger e lockup dei CRO** diventano in genere trasferimenti interni dal Crypto
   Wallet ai sotto-wallet dell'app (*Earn*, *Staking*, *Supercharger*, *Fondi Bloccati*) e ritorno: non
@@ -682,7 +681,7 @@ sbagliata il programma lo riconosce e avvisa, con la possibilità di saltarlo o 
 ### L'Exchange {#crypto-com-exchange}
 
 Crypto.com Exchange offre due file: il **file delle transazioni** e gli **estratti mensili**. La voce
-*Exchange CSV* li legge entrambi, ma per ogni periodo va usato **un solo tipo**, per evitare movimenti
+*Transazioni dell'Exchange* li legge entrambi, ma per ogni periodo va usato **un solo tipo**, per evitare movimenti
 doppi e incoerenti.
 
 Il file delle transazioni si scarica dal sito crypto.com/exchange, con la lingua impostata
@@ -693,7 +692,7 @@ stessa maschera. Per coprire tutta la storia del conto servono quindi più file.
 ## ether.fi {#ether-fi}
 
 Il conto ether.fi Cash (Optimism) si importa dalla blockchain, con la voce *ether.fi Cash (OP)* in Gestione Wallet. L'unico file
-che si carica dalla finestra *Importazioni* è la cronologia della carta.
+che si carica dalla finestra *Carica un file* è la cronologia della carta.
 
 Il secondo conto di ether.fi, il *TradingSafe* su Ethereum, dove arrivano gli swap verso un'altra catena (per esempio USDC in WBTC),
 non va inserito a mano. Il programma lo trova dagli swap e dalle uscite del conto Cash, lo mette nello stesso gruppo wallet e lo importa
@@ -704,7 +703,7 @@ identificativo in comune. Negli altri casi restano due movimenti da classificare
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Spese della carta (CSV)** | *transaction history* dell'app ether.fi | Spese con la carta (commerciante, categoria, importo, stato, cashback), più prelievi, swap, bridge e depositi del conto |
+| **Spese della carta** | *transaction history* dell'app ether.fi | Spese con la carta (commerciante, categoria, importo, stato, cashback), più prelievi, swap, bridge e depositi del conto |
 
 Non aggiunge movimenti: completa le spese con la carta già scaricate dalla blockchain, quindi il conto deve essere in Gestione
 Wallet e già importato. Se i movimenti non sono scaricati fino all'ultima spesa del file, il programma propone di scaricarli prima.
@@ -749,9 +748,9 @@ con la commissione di rete in una colonna a parte.
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Spot Trade History** | `Spot_TradeHistory_….csv` | Gli scambi a pronti, con le commissioni |
-| **mydeposits** | `mydeposits.csv` | I depositi |
-| **mywithdrawals** | `mywithdrawals.csv` | I prelievi |
+| **Scambi** | `Spot_TradeHistory_….csv` | Gli scambi a pronti, con le commissioni |
+| **Depositi** | `mydeposits.csv` | I depositi |
+| **Prelievi** | `mywithdrawals.csv` | I prelievi |
 
 I movimenti finiscono nel gruppo wallet preconfigurato di Gate.io.
 
@@ -778,9 +777,9 @@ data*) è un file diverso, che il programma non legge.
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Spot Orders - Completed Trades** | `Spot Orders_Completed Trades.csv` | Gli scambi a pronti, con le commissioni |
-| **Deposit List** | `Deposit List.csv` | I depositi |
-| **Withdrawal List** | `Withdrawal List.csv` | I prelievi |
+| **Scambi** | `Spot Orders_Completed Trades.csv` | Gli scambi a pronti, con le commissioni |
+| **Depositi** | `Deposit List.csv` | I depositi |
+| **Prelievi** | `Withdrawal List.csv` | I prelievi |
 
 I movimenti finiscono nel gruppo wallet preconfigurato di KuCoin.
 
@@ -812,11 +811,11 @@ chiesto all'assistenza di KuCoin.
 ## MiniPay {#minipay}
 
 MiniPay si importa dalla blockchain (rete Celo, voce *MiniPay (CELO)* in Gestione Wallet). L'unico file che si carica dalla
-finestra *Importazioni* è la cronologia della carta.
+finestra *Carica un file* è la cronologia della carta.
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Spese della carta (CSV)** | *card history* dell'app MiniPay | Commerciante, importo addebitato in dollari e importo originale di ogni spesa con la carta |
+| **Spese della carta** | *card history* dell'app MiniPay | Commerciante, importo addebitato in dollari e importo originale di ogni spesa con la carta |
 
 Non aggiunge movimenti: completa le spese con la carta già scaricate dalla blockchain, quindi il wallet MiniPay deve essere
 in Gestione Wallet. Se i movimenti non sono scaricati fino all'ultima riga del file, il programma propone di scaricarli prima.
@@ -857,8 +856,8 @@ in Gestione Wallet. Se i movimenti non sono scaricati fino all'ultima riga del f
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **CSV 11 colonne** (in prova) | L'export delle transazioni nel formato da settembre 2026, con le colonne *Fee* e *Fee Currency* |
-| **CSV 9 colonne** (in prova) | L'export delle transazioni nel formato precedente, senza commissioni |
+| **Transazioni da settembre 2026** (in prova) | L'export delle transazioni con le colonne *Fee* e *Fee Currency*, 11 in tutto |
+| **Transazioni prima di settembre 2026** (in prova) | L'export delle transazioni senza le colonne delle commissioni, 9 in tutto |
 
 Il file si scarica dal sito di Nexo: *Transactions* nel menu in alto, poi a destra un periodo che copra
 tutta la storia del conto, tutti i tipi di transazione, tutte le monete, ed *Export*.
@@ -881,10 +880,10 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
   dal fido, le singole spese della carta, i rimborsi degli esercenti, gli storni del cashback, le
   commissioni di cambio della carta e gli interessi del fido. Gli euro escono quando si salda il debito
   (*Manual Sell Order*) e diventano un prelievo in euro.
-- **Le spese della carta** si vedono nella scheda *Carte*, lette dai file Nexo importati: spese e
+- **Le spese della carta** si vedono nella pagina [*Tutte le carte*](tutte-le-carte.html), lette dai file Nexo importati: spese e
   rimborsi degli esercenti in euro, storni del cashback, commissioni di cambio. Nexo dà le commissioni
   solo in dollari: il programma le converte con il cambio della spesa più vicina nel tempo. Le righe
-  rifiutate non compaiono. La scheda è informativa e non entra in nessun calcolo.
+  rifiutate non compaiono. La pagina è informativa e non entra in nessun calcolo.
 - **Il cashback della carta** in NEXO, uno per spesa, è una ricompensa.
 - **La garanzia del fido**: gli spostamenti fra Savings Wallet e Credit Line Wallet sono interni e non
   vengono importati. Gli scambi fatti sulla garanzia (*Exchange Collateral*) sono scambi fra cripto.
@@ -918,8 +917,8 @@ colonne del file (gli export scaricati prima di settembre 2026 e salvati sul dis
 
 | Voce nella finestra | File | Che cosa contiene |
 |---|---|---|
-| **Storico ordini (nexo_pro_trade)** | `nexo_pro_trade` | Gli ordini eseguiti sul Pro |
-| **Depositi e Prelievi (DnWHistory)** | `DnWHistory` | I trasferimenti fra il Nexo e il Pro |
+| **Storico ordini** | `nexo_pro_trade` | Gli ordini eseguiti sul Pro |
+| **Depositi e prelievi** | `DnWHistory` | I trasferimenti fra il Nexo e il Pro |
 
 Il Nexo Pro è un conto a parte, ma sta nello **stesso gruppo wallet del Nexo**: i trasferimenti fra i due
 restano interni al gruppo. I due file si scaricano dalla cronologia delle transazioni del Nexo Pro, per
@@ -930,7 +929,7 @@ tutti gli anni in cui lo si è usato.
   prezzo di esecuzione. Gli ordini annullati non vengono importati.
 - **Depositi e prelievi del Pro** sono sempre trasferimenti da e verso il Nexo: diventano depositi e
   prelievi da abbinare ai "Transfer To/From Pro Wallet" dell'export del Nexo. L'abbinamento si fa con
-  *Assegnazione Automatica* in *Analisi Crypto – Classificazione Depositi/Prelievi*, oppure a mano.
+  *Assegnazione Automatica* in *Analisi – Depositi e prelievi*, oppure a mano.
 - Conviene importare **anche l'export del Nexo** per lo stesso periodo, altrimenti i trasferimenti
   restano senza la loro metà.
 
@@ -938,10 +937,10 @@ tutti gli anni in cui lo si è usato.
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **Funding** | L'export *Funding History* del conto Funding |
-| **Trading** | L'export *Trading History* del conto Trading |
+| **Conto Funding** | L'export *Funding History* del conto Funding |
+| **Conto Trading** | L'export *Trading History* del conto Trading |
 | **Formato storico** | I CSV di OKX letti dal vecchio importatore |
-| **Estratto conto della carta (PDF)** | L'estratto mensile della carta OKX (*OKX Card Statement*): non importa movimenti, corregge il valore delle spese (vedi [sotto](#okx-carta)) |
+| **Estratto conto della carta in PDF** | L'estratto mensile della carta OKX (*OKX Card Statement*): non importa movimenti, corregge il valore delle spese (vedi [sotto](#okx-carta)) |
 
 La strada consigliata sono le **API**: con il pulsante *Exchange API* della scheda dei movimenti si
 inserisce una chiave in **sola lettura** (senza permessi di trading né di prelievo), con secret e passphrase
@@ -952,13 +951,13 @@ inserisce una chiave in **sola lettura** (senza permessi di trading né di preli
 Le API coprono tutta la storia del conto, Funding e Trading, fino al 2021. Altre cose da sapere:
 
 - **Gli interessi di Simple Earn**: OKX li restituisce solo per l'ultimo mese, quindi conviene scaricare
-  almeno una volta al mese. Per i giorni che mancano, nella scheda *Particolarità OKX* della finestra
-  *Exchange API* c'è un'opzione (spenta all'inizio) che li calcola da saldo, sottoscrizioni e riscatti:
+  almeno una volta al mese. Per i giorni che mancano, nella finestra
+  *Exchange API*, scelto OKX, c'è un'opzione (spenta all'inizio) che li calcola da saldo, sottoscrizioni e riscatti:
   il totale di ogni periodo è esatto, la divisione per giorno è una stima.
 - **Uno scaricamento incompleto non importa nulla**: se OKX interrompe la risposta, si riprova più tardi
   senza perdere movimenti.
 - **La carta OKX**: il programma trova da solo il wallet della carta sulla rete X Layer, lo mostra nella
-  scheda *Particolarità OKX* e ne importa i movimenti.
+  finestra *Exchange API* e ne importa i movimenti.
 - **Liquidazione, riduzione automatica (ADL) e consegna a scadenza** di perpetui e futures: dalla versione 1.0.67
   si importano come una chiusura (il contratto si chiude, il margine rientra, perdita o profitto e commissione come
   per ogni chiusura). Una liquidazione ha in più la **penale di liquidazione**, un addebito per derivati a parte
@@ -995,14 +994,14 @@ ultimi 90 giorni, ma il file scaricato copre tutto il periodo scelto.
 - **Le conversioni** dell'app OKX (*Convert*) diventano scambi.
 
 *Formato storico* è il vecchio importatore, rimasto per chi lo usava: per i nuovi import si usano le API
-oppure *Funding* e *Trading*. Come per gli altri exchange, per uno stesso periodo si usa una sola fonte.
+oppure *Conto Funding* e *Conto Trading*. Come per gli altri exchange, per uno stesso periodo si usa una sola fonte.
 
 ### L'estratto conto della carta {#okx-carta}
 
 Le spese con la carta OKX arrivano dal wallet della carta sulla rete X Layer, che il programma trova e scarica da solo insieme alle
 API di OKX. Sulla blockchain si vede solo il token speso (USDG o aXlrUSDG), valorizzato al prezzo di mercato.
 L'estratto conto mensile in PDF della carta (*OKX Card Statement*) dice invece quanto è stato addebitato in euro e a quale
-esercente: la voce *Estratto conto della carta (PDF)* lo usa per correggere le spese già scaricate.
+esercente: la voce *Estratto conto della carta in PDF* lo usa per correggere le spese già scaricate.
 Si possono scegliere più estratti insieme, uno per mese.
 
 - **Non aggiunge movimenti**: il wallet della carta deve essere già stato trovato da uno scaricamento OKX. Se i suoi movimenti non
@@ -1029,11 +1028,11 @@ exchange e wallet.
 
 | Voce nella finestra | Che cosa importa |
 |---|---|
-| **CSV** | L'export CSV nel formato attuale di Tatax |
-| **Formato storico** | L'export CSV nel formato precedente, letto dall'importatore interno |
+| **Movimenti** | L'export CSV nel formato attuale di Tatax |
+| **Movimenti in formato storico** | L'export CSV nel formato precedente, letto dall'importatore interno |
 
 - **Un solo exchange o wallet per volta**: nella finestra si sceglie che cosa si importa (*Exchange*,
   *Wallet* o *Transazioni Blockchain*) e il nome del wallet di destinazione, anche personalizzato.
 - **Sempre la stessa voce** per uno stesso exchange, per non avere movimenti doppi.
-- Con il *Formato storico* i token in staking o in lending, che Tatax scrive con un'estensione (per
+- Con il *Movimenti in formato storico* i token in staking o in lending, che Tatax scrive con un'estensione (per
   esempio `ETH.STAKING@BINANCE`), tornano al loro nome, così prezzi e LIFO restano quelli della moneta.

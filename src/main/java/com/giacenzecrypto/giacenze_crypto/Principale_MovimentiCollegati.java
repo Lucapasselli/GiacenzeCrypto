@@ -96,7 +96,7 @@ public final class Principale_MovimentiCollegati {
             Testo.append("<br><br>Non è stato possibile ricostruire, e sono rimasti com'erano (dettagli nel log):").append(Falliti);
         }
         if (NRiparati > 0) {
-            Testo.append("<br><br>Premi <b>Salva</b> nella sezione 'Transazioni Crypto' per rendere permanenti le modifiche.");
+            Testo.append("<br><br>Premi <b>Salva</b> nella sezione 'Transazioni' per rendere permanenti le modifiche.");
         }
         Messaggi.InfoMessage("Scambi differiti", Testo.toString(), owner);
         return NRiparati > 0;

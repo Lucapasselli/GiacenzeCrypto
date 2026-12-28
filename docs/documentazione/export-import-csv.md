@@ -202,34 +202,75 @@ Il servizio è raggiungibile all'indirizzo
 
 ## Import CSV sul software Giacenze Crypto {#import-csv-sul-software-giacenze-crypto}
 
-Per importare i dati nel programma procedere come segue.
+I file si caricano con **Carica un file**, in *Transazioni* e nella *Dashboard*. La finestra dice da dove arriva ogni file e che cosa cambierebbe, e scrive
+solo quando premi *Importa*.
 
-![Pulsante Carica CSV](immagini/export-import-csv/19.png)
+![Il pulsante Carica un file](immagini/export-import-csv/19.png)
 
-- Premere il pulsante **Carica CSV** presente nella sezione **Transazioni Crypto**.
+### Scegliere i file {#scegliere-i-file}
 
-![Maschera di importazione](immagini/export-import-csv/20.png)
+**Trascina i file nella finestra**, anche più di uno insieme, oppure premi *Scegli i file*. Il programma riconosce da solo da dove arrivano, guardando il contenuto e
+non il nome.
 
-- Selezionare l'exchange dal menù a tendina.
-- Decidere se usare l'opzione **Sovrascrivere movimenti già presenti**, che permette di sovrascrivere i
-  movimenti già in archivio con quelli del file CSV selezionato. Se però si sta reimportando uno stesso
-  periodo è consigliabile cancellare le movimentazioni di quel periodo e reimportarle da capo: i file
-  degli exchange, se scaricati in momenti diversi, possono presentare incongruenze pur riferendosi allo
-  stesso periodo (orari cambiati, valori ritoccati, ecc.).
+![La finestra Carica un file](immagini/export-import-csv/20.png)
 
-![Scelta di tipologia e wallet](immagini/export-import-csv/21.png)
+Se non sai ancora quale file scaricare, scegli la piattaforma a sinistra. In alto ci sono quelle che usi già. A destra trovi i suoi tipi di file, che cosa contiene
+ognuno, quale va caricato per primo e quando hai caricato l'ultimo. *Quali file e in che ordine* apre la guida di quella piattaforma, che è una parte di
+[Particolarità degli import per exchange](particolarita-exchange.html).
 
-- Se si importa un CSV da una piattaforma come CoinTracking, che gestisce più wallet ed exchange insieme,
-  va selezionata anche la tipologia e il **wallet di destinazione** prima di procedere.
-- Premere quindi **Seleziona file da importare** per scegliere il file CSV da caricare.
+### Controllare prima di importare {#controllare-prima}
 
-![Resoconto dell'importazione](immagini/export-import-csv/22.png)
+Con i file scelti la finestra mostra che cosa succederebbe. Fino a qui non è stato scritto niente.
 
-- Terminata l'importazione comparirà un resoconto come questo, in cui sono visibili anche gli eventuali
-  errori, che è possibile copiare per segnalarli via mail o sul canale Telegram.
+![Tre file controllati](immagini/export-import-csv/23.png)
+
+- **Nuovi** sono i movimenti che entrerebbero, **Già presenti** quelli che hai già e che restano come sono, **Non riconosciuti** le righe che il programma non sa leggere.
+- **Guarda i movimenti** li elenca uno per uno, ancora senza prezzi.
+- **Da sapere prima** dice che cosa merita attenzione: righe sconosciute, depositi e prelievi che resteranno da classificare, un file già caricato.
+- **Da scegliere** compare quando due file hanno la stessa forma, come i depositi e i prelievi di KuCoin, o quando il programma non riconosce il file. Si sceglie a destra che
+  cosa contiene, oppure si toglie il file dall'elenco.
+- *Non è questo file? Cambia* corregge un riconoscimento sbagliato.
+- Se il file non dice in che fuso sono gli orari, la finestra lo chiede.
+
+I file che completano movimenti già importati, per esempio il dettaglio Dual Investment o le spese di una carta, non hanno questi conteggi. Si caricano insieme agli altri e
+il programma li legge per ultimi, con la loro conferma o il loro resoconto.
+
+### Sovrascrivere i movimenti già presenti {#sovrascrivere}
+
+**Sovrascrivi i movimenti già presenti** sostituisce i movimenti che hai già con le righe del file. Quelli che avevi classificato tornano da classificare, e la finestra dice
+prima quanti sono. Se si sta reimportando uno stesso periodo è consigliabile cancellare le movimentazioni di quel periodo e reimportarle da capo: i file degli exchange, se
+scaricati in momenti diversi, possono presentare incongruenze pur riferendosi allo stesso periodo (orari cambiati, valori ritoccati, ecc.).
+
+### CoinTracking e Tatax: di chi sono i movimenti {#di-chi-sono}
+
+Questi servizi raccolgono exchange e wallet diversi, e il loro file non dice di chi sono i movimenti. Va quindi esportato e caricato **un exchange o un wallet per volta**, e
+la finestra chiede il nome:
+
+- **Exchange** o **Wallet**: si sceglie dall'elenco, che comincia con i nomi già usati, oppure si scrive un nome nuovo
+- **Blockchain**: si scelgono la rete e l'indirizzo, o un nome. Il wallet si chiamerà con tutti e due, per esempio `0x1111…1111 (ETH)`
+
+![Un file di CoinTracking](immagini/export-import-csv/21.png)
+
+> Fino alla versione 1.0.67 i CSV di CoinTracking e Tatax di una blockchain finivano tutti sotto il nome della rete, per esempio `Ethereum (ETH)`, senza l'indirizzo, e quelli
+> con un nome scritto a mano sotto `*Nome Personalizzato*`. Se ricarichi uno di quei file la finestra lo riconosce e avvisa: importandolo gli stessi movimenti entrerebbero
+> una seconda volta, quindi prima vanno eliminati quelli vecchi.
+
+### Il resoconto {#resoconto}
+
+Finita l'importazione il resoconto dice che cosa è entrato e che cosa resta da fare.
+
+![Il resoconto](immagini/export-import-csv/22.png)
+
+- **Da fare** elenca quello che aspetta te, con il pulsante per farlo: righe non riconosciute, da guardare e se vuoi da inviare all'autore, depositi e prelievi da classificare,
+  movimenti senza prezzo, scambi delle pool da confermare. Quello che non fai adesso si può fare anche dopo.
+- **Fatto dal programma** elenca quello che ha deciso lui, per poterlo controllare: trasferimenti fra wallet tuoi, scambi che nel file erano su due righe. *Mostra* apre
+  l'elenco. Se una coppia è sbagliata, si annulla la classificazione di uno dei due movimenti.
+- **Quanto hai adesso** mostra la quantità di ogni moneta prima e dopo. Confrontala con quella che vedi sull'exchange: se non torna, manca qualche movimento.
+- **Vedi i movimenti nuovi** apre *Transazioni* con i soli movimenti di quel file. **Salva** li rende definitivi. *Chiudi* li lascia nella tabella, da salvare o annullare quando
+  vuoi.
 
 > Ogni file importato viene **conservato dal programma in forma compressa** e resta collegato ai
-> movimenti che ne derivano: l'elenco si trova in *Analisi Crypto – Gestione Documentale*, da cui i file
+> movimenti che ne derivano: l'elenco si trova in *Analisi – Gestione documentale*, da cui i file
 > si possono riaprire, esportare o eliminare. Che cosa mostra la scheda, che differenza c'è fra i
 > movimenti che nascono da un file e quelli solo collegati, e che cosa succede eliminandone uno è
 > spiegato in [Gestione documentale](gestione-documentale.html).
@@ -238,11 +279,30 @@ Per importare i dati nel programma procedere come segue.
 > *Documento collegato*. Sono collegati, per esempio, il dettaglio Dual Investment o i file Subscription e
 > Redemption dell'Auto-Invest, che completano movimenti del file delle transazioni.
 
+## Scaricare i movimenti con Exchange API {#exchange-api}
+
+Con *Exchange API* il programma scarica i movimenti direttamente dall'exchange, senza file. Funziona con Binance, Bitget e OKX. Il pulsante non c'è nell'edizione distribuita dal
+Microsoft Store.
+
+![La finestra Exchange API](immagini/export-import-csv/24.png)
+
+**Collegare un exchange.** Scegli l'exchange fra quelli da collegare, crea la chiave sul suo sito e copiala nella finestra. Serve una chiave in **sola lettura**, senza permessi di
+trading né di prelievo. Il programma la prova subito e la salva sul tuo computer solo se l'exchange la accetta. Se l'exchange non risponde lo dice, e puoi salvarla senza provarla.
+
+**La chiave.** La scheda dice che cosa può fare: se può anche comprare o prelevare te lo segnala, perché al programma basta leggere. Per Bitget si sa solo se la chiave può anche
+scrivere. *Prova* ripete il controllo, *Cambia* la sostituisce, *Togli* la elimina dal programma ma non dal sito dell'exchange. I movimenti già scaricati restano.
+
+**Scaricare.** *Scarica i nuovi movimenti* riparte dall'ultimo che hai, e la scheda dice da quando. *Scarica da tutti* fa lo stesso per ogni exchange collegato. Alla fine compare lo
+[stesso resoconto](#resoconto) dei file.
+
+**Che cosa non arriva da qui** è scritto nella scheda di ogni exchange. Quello che manca si carica da un file. I dettagli sono in
+[Particolarità degli import per exchange](particolarita-exchange.html).
+
 ### Raccordare un estratto ai movimenti già importati {#raccordare-un-estratto}
 
 Se i movimenti di un exchange sono già in archivio perché sono arrivati da un'altra strada, per esempio dall'API o da un altro file, l'estratto CSV ufficiale non va reimportato: si può **raccordare**. Il file viene conservato fra i documenti e collegato ai movimenti che il programma riconosce, così compare fra i documenti di origine della dichiarazione dell'anno.
 
-In *Analisi Crypto – Gestione Documentale* il pulsante **Raccorda un estratto** apre la finestra del raccordo. Quali movimenti non hanno ancora un documento lo dice il riquadro [Senza documento](gestione-documentale.html#senza-documento) della stessa scheda, che la apre già sull'exchange selezionato. Nella finestra:
+In *Analisi – Gestione documentale* il pulsante **Raccorda un estratto** apre la finestra del raccordo. Quali movimenti non hanno ancora un documento lo dice il riquadro [Senza documento](gestione-documentale.html#senza-documento) della stessa scheda, che la apre già sull'exchange selezionato. Nella finestra:
 
 1. si sceglie la **configurazione** con cui il file è stato importato (la stessa che si userebbe per importarlo)
 2. si indica il **nome dell'exchange** usato importando, se la configurazione non lo fissa
@@ -260,8 +320,8 @@ Come funziona il riconoscimento:
 - Un movimento che l'archivio ha in un'altra forma, per esempio un movimento Binance importato dall'API che il CSV descrive in modo diverso, risulta senza corrispondenza.
 - Il file è collegato come **documento collegato** e non come origine: i movimenti che lo avevano già come origine non cambiano, e il collegamento riguarda solo il movimento riconosciuto, non quelli generati da una classificazione. Ripetere il raccordo con lo stesso file non duplica niente.
 - Se non si riconosce nessun movimento il file non viene archiviato.
-- Il raccordo non cambia nessun valore dei movimenti e non richiede un ricalcolo. I collegamenti restano in memoria fino a **Salva** nella scheda *Transazioni Crypto*.
+- Il raccordo non cambia nessun valore dei movimenti e non richiede un ricalcolo. I collegamenti restano in memoria fino a **Salva** nella scheda *Transazioni*.
 
-Il raccordo funziona con le configurazioni JSON. I file dell'app Crypto.com e i CSV mensili di Crypto.com Exchange non si raccordano. Per togliere un collegamento si elimina il documento da *Gestione Documentale*: se non ne nascono movimenti, i movimenti restano e perdono soltanto il collegamento.
+Il raccordo funziona con le configurazioni JSON. I file dell'app Crypto.com e i CSV mensili di Crypto.com Exchange non si raccordano. Per togliere un collegamento si elimina il documento da *Gestione documentale*: se non ne nascono movimenti, i movimenti restano e perdono soltanto il collegamento.
 
 [Torna all'indice della documentazione](./)

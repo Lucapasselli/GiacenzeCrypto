@@ -132,7 +132,7 @@ final class Principale_CarteCategorie {
     }
 
     /**
-     * L'esercente dalle note di un movimento abbinato al file della carta: dopo {@code "Carta MiniPay: "} (o {@code "Carta MiniPay 2/3: "}),
+     * L'esercente dalle note di un movimento abbinato al file della carta: dopo {@code "Carta MiniPay: "} (o {@code "Carta MiniPay (2/3): "}),
      * {@code "Carta ether.fi: "} e {@code "Carta OKX: "} (o {@code "Carta OKX 1/2: "}), fino alla prima virgola. Vuoto se le note non lo hanno.
      */
     static String EsercenteDaNote(String note) {
@@ -141,8 +141,8 @@ final class Principale_CarteCategorie {
             int i = note.indexOf(marcatore);
             while (i >= 0) {
                 int dp = note.indexOf(": ", i + marcatore.length());
-                //Fra il marcatore e i due punti ci può stare solo il contatore ("2/3"): altrimenti non è una riga di pagamento
-                if (dp > 0 && note.substring(i + marcatore.length(), dp).trim().matches("[0-9/]*")) {
+                //Fra il marcatore e i due punti ci può stare solo il contatore ("(2/3)" di MiniPay, "2/3" di OKX): altrimenti non è una riga di pagamento
+                if (dp > 0 && note.substring(i + marcatore.length(), dp).trim().matches("\\(?[0-9/]*\\)?")) {
                     String resto = note.substring(dp + 2);
                     int fine = resto.length();
                     for (String sep : List.of(", ", " | ", "<br>")) {

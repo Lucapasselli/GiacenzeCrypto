@@ -137,7 +137,8 @@ class Principale_GirocontiAutomaticiTest {
         assertTrue(classificata(MappaCryptoWallet.get(p[0])));
         assertTrue(classificata(MappaCryptoWallet.get(d[0])));
         assertEquals(1, Principale_GirocontiAutomatici.Abbinati.size());
-        assertTrue(Principale_GirocontiAutomatici.TestoResoconto().contains("regola A"));
+        assertTrue(Principale_GirocontiAutomatici.Abbinati.get(0).contains("regola A"));
+        assertEquals(1, Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.TRASFERIMENTI).quanti());
     }
 
     @Test

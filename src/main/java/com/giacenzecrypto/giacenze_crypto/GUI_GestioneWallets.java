@@ -89,15 +89,49 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         PreparaTabella();
         PreparaBarra();
         Icone.AdattaIconeAlTema(getContentPane());
+        PreparaVeste();
         //Dopo l'adattamento al tema: l'icona del pulsante principale prende il colore del suo testo (bianca sul blu del tema Blu)
         Color testoPrincipale = UIManager.getColor("Button.default.foreground");
         if (testoPrincipale != null && Bottone_AggiungiWallet.getIcon() != null) {
             Bottone_AggiungiWallet.setIcon(IconaColorata(Bottone_AggiungiWallet.getIcon(), testoPrincipale));
         }
         //Niente Esc per chiudere: lo stesso tasto chiude il menu di Altro e la finestra si chiudeva insieme al menu
-        setSize(1180, 620);
+        setSize(ImportUI.LARGA, 660);
         setMinimumSize(new Dimension(820, 420));
         AggiornaStatoAzioni();
+    }
+
+    /**
+     * Titolo, spiegazione e margini delle altre due finestre da cui entrano i movimenti ({@link ImportUI}): <i>Scarica da tutti</i> sale nella testata, come in
+     * Exchange API, e nella barra resta quello che riguarda le righe.
+     */
+    private void PreparaVeste() {
+        Pannello_Azioni.remove(Bottone_Aggiorna);
+        Bottone_Aggiorna.putClientProperty(FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_TOOLBAR_BUTTON);
+        ((java.awt.FlowLayout) Pannello_Azioni.getLayout()).setAlignOnBaseline(false);
+        for (javax.swing.JButton b : new javax.swing.JButton[] {Bottone_AggiungiWallet, Bottone_AggiornaSelezionati, Bottone_RimuoviWallet, Bottone_Altro, Bottone_Chiudi}) {
+            b.setPreferredSize(new Dimension(b.getPreferredSize().width + 8, 34));
+        }
+        javax.swing.JPanel testata = ImportUI.Testata("Gestione Portafogli",
+                MascheraUI.EtichettaPiccola("I wallet di cui il programma legge i movimenti dalla blockchain. Basta l'indirizzo pubblico, mai la chiave privata."), Bottone_Aggiorna);
+        MascheraUI.CaratteriDaDialogo(testata);
+        testata.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 0, 18));
+        javax.swing.JPanel su = SchedaUI.Bordo(0, 6);
+        getContentPane().remove(Pannello_Barra);
+        su.add(testata, java.awt.BorderLayout.NORTH);
+        su.add(Pannello_Barra, java.awt.BorderLayout.CENTER);
+        getContentPane().add(su, java.awt.BorderLayout.NORTH);
+        Pannello_Barra.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 10, 18));
+        Pannello_Tabella.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 18, 0, 18));
+        Pannello_Stato.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 18, 14, 18));
+        Label_Riepilogo.setForeground(MascheraUI.ColoreSecondario());
+        //il primo pulsante della finestra adesso scarica: aprendola, un Invio di troppo non lo deve far partire
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent e) {
+                TabellaWallets.requestFocusInWindow();
+            }
+        });
     }
 
     /** La stessa icona con ogni pixel non trasparente nel colore dato (le icone del programma sono monocromatiche). */
@@ -154,7 +188,7 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         TabellaWallets.moveColumn(TabellaWallets.convertColumnIndexToView(GestioneWallets.COL_ESCLUSO), 0);
         TabellaWallets.moveColumn(TabellaWallets.convertColumnIndexToView(GestioneWallets.COL_RETE), 1);
         TabellaWallets.moveColumn(TabellaWallets.convertColumnIndexToView(GestioneWallets.COL_WALLET), 2);
-        TabellaWallets.getTableHeader().setToolTipText("Escludi: il wallet non si scarica con Scarica nuovi movimenti da tutti,"
+        TabellaWallets.getTableHeader().setToolTipText("Escludi: il wallet non si scarica con Scarica da tutti,"
                 + " solo selezionandolo e premendo Scarica");
 
         //I loghi da Reti.json, prima dell'elenco della finestra di import: OP e CELO prendono il logo della rete, non
@@ -392,8 +426,8 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                 boolean conFuoco, int riga, int colonna) {
             CopiaAspetto(this, tabella, "", selezionato, conFuoco, riga, colonna);
             setSelected(Boolean.TRUE.equals(valore));
-            setToolTipText(Boolean.TRUE.equals(valore) ? "Escluso da Scarica nuovi movimenti da tutti"
-                    : "Spuntare per non scaricarlo con Scarica nuovi movimenti da tutti");
+            setToolTipText(Boolean.TRUE.equals(valore) ? "Escluso da Scarica da tutti"
+                    : "Spuntare per non scaricarlo con Scarica da tutti");
             Rifinisci(this, tabella, riga, selezionato);
             return this;
         }
@@ -609,7 +643,7 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         Pannello_Azioni.add(Bottone_AggiungiWallet);
 
         Bottone_Aggiorna.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Bottone_Aggiorna.setText("Scarica nuovi movimenti da tutti");
+        Bottone_Aggiorna.setText("Scarica da tutti");
         Bottone_Aggiorna.setToolTipText("Scarica i movimenti nuovi di tutti i wallet dell'elenco, tranne quelli con Escludi");
         Bottone_Aggiorna.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -950,6 +984,8 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         Map<String, String> MappaWallets=DatabaseH2.Pers_Wallets_LeggiTabella();
         //Token truffa marcati SCAM in questa importazione (TokenTruffa), per il messaggio finale
         List<TokenTruffa.Marcatura> TokenMarcati = new ArrayList<>();
+        //Wallet di cui non si e' potuto leggere il saldo sulla blockchain: lo dice il messaggio finale
+        List<String[]> SaldiNonLetti = new ArrayList<>();
 //progress.RipristinaStdout();
 
 
@@ -1021,22 +1057,19 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
                         Importazioni.TransazioniAggiunte = 0;
                     } else {
                     i = scrittura.scritti();
-                    Map<String,String[]> Mappa_Wallet_Dati = scrittura.walletDaRettificare();
+                    List<String[]> DaControllare = RettificaMonetaRete.DaControllare(scrittura.walletDaRettificare().values());
                     //Adesso per ogni wallet coinvolto controllo le giacenze di fine importazione e sistemo in caso di discrepanze
                     //Salto la cronoschain perchè quella viene gestita a parte
-                    String mess="Vuoi che venga controllata la giacenza del token di riferimento delle chain "
-                         + "e in caso di differenze creato un movimento di rettifica?<br><br>"
-                            + "Valida solo per reti gestite da etherscan (No BSC,AVA,BASE,CRO,SOL)";
-                    //Nessuna rete da controllare (es. solo X Layer): la domanda non avrebbe effetto. Nemmeno nella
+                    //Nessuna rete da controllare (es. solo X Layer, Solana o i nodi pubblici): la domanda non avrebbe effetto. Nemmeno nella
                     //ricerca di token indicati dall'utente, che non tocca la moneta della rete
-                    AppDialog.DialogResult result = Mappa_Wallet_Dati.isEmpty() || NodoPubblicoDefi.RicercaTokenAttiva() ? null : AppDialog.builder(SwingUtilities.getWindowAncestor(c))
+                    AppDialog.DialogResult result = DaControllare.isEmpty() || NodoPubblicoDefi.RicercaTokenAttiva() ? null : AppDialog.builder(SwingUtilities.getWindowAncestor(c))
                     .windowTitle("Rettifiche movimenti")
                     .bodyTitle("Rettifiche movimenti")
                     .showTitleInBody(false)
                     .theme()
                     .type(AppDialog.DialogType.INFO)
                     .message("")
-                    .details(mess)
+                    .details(RettificaMonetaRete.Domanda(DaControllare))
                     .action(AppDialog.DialogAction.builder("cancel", "Annulla")
                             .role(AppDialog.ActionRole.SECONDARY)
                             .build())
@@ -1049,9 +1082,9 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
               //  System.out.println(r);
                 if(result != null && result.isAction("si")){
                     //System.out.println("Sistemo le giacenze");
-                    for (String Dati[]:Mappa_Wallet_Dati.values()){
+                    for (String Dati[]:DaControllare){
                         // System.out.println(Dati[0]);
-                        Importazioni.DeFi_GiacenzeL1_Sistema(Dati[0], Dati[1], c, progress);
+                        if (Importazioni.SALDO_NON_LETTO.equals(Importazioni.DeFi_GiacenzeL1_Sistema(Dati[0], Dati[1], c, progress))) SaldiNonLetti.add(Dati);
                     }}
                    // Importazioni.DeFi_GiacenzeL1_Rimanze(Portafogli,"pippo");
                  //   Prezzi.ScriviFileConversioneXXXEUR();
@@ -1091,7 +1124,7 @@ public class GUI_GestioneWallets extends javax.swing.JDialog {
         CorreggiGiacenzeCronos();
          Messaggi.SuccessMessage("Importazione Terminata",
                  "Importazione Terminata <br>Sono stati inseriti " + Importazioni.TransazioniAggiunte + " nuovi movimenti"
-                 + TokenTruffa.Resoconto(TokenMarcati), this);
+                 + TokenTruffa.Resoconto(TokenMarcati) + RettificaMonetaRete.Avviso(SaldiNonLetti), this);
         PopolaTabella();
         c.setCursor(Cursor.getDefaultCursor());
 

@@ -79,24 +79,4 @@ class Principale_NormativaRicercaTest {
         assertEquals("Legge 29 dicembre 2022, n. 197", Principale_Normativa.Estremi(LEGGE));
         assertEquals("Circolare n. 12/E dell'8 aprile 2016", Principale_Normativa.Estremi(CIRC_12E));
     }
-
-    @Test
-    void ilRipiegoSuTutteLeParoleNonRichiedeLaFrase() {
-        String testo = "il trattamento fiscale delle cripto-attivita e dei token di moneta elettronica";
-        assertTrue(Principale_Normativa.ContieneTutteLeParole(testo, "moneta token"));
-        assertFalse(Principale_Normativa.ContieneTutteLeParole(testo, "moneta derivati"));
-        assertFalse(Principale_Normativa.ContieneTutteLeParole(testo, "   "));
-    }
-
-    @Test
-    void ifiltriDelCatalogoElencanoIPiuFrequentiPerPrimi() {
-        List<DocumentoNormativa> cat = List.of(CIRC_12E, CIRC_28E, RIS_36E, LEGGE);
-        List<String> tipi = Principale_Normativa.TipiAttoPresenti(cat);
-        assertEquals(Principale_Normativa.TUTTI, tipi.get(0));
-        assertEquals("Circolare", tipi.get(1));
-        assertTrue(tipi.containsAll(List.of("Risoluzione", "Legge")));
-        List<String> argomenti = Principale_Normativa.ArgomentiPresenti(cat);
-        assertEquals(Principale_Normativa.TUTTI, argomenti.get(0));
-        assertTrue(argomenti.containsAll(List.of("quadro RW", "IVAFE", "codici tributo")));
-    }
 }

@@ -61,6 +61,9 @@ public class AppDialog extends JDialog {
     
     
 
+    /** Come comincia l'id di un pulsante che ha per testo un numero scritto dall'utente ({@link NumeroDubbio}): nel log non si scrive. */
+    static final String ID_NUMERO = "numero-";
+
     public static final class DialogResult {
     private final String actionId;
     private final CloseReason closeReason;
@@ -779,7 +782,7 @@ public class AppDialog extends JDialog {
             sb.append(SenzaVirgolette(config.windowTitle));
             String corpo = SenzaVirgolette(config.bodyTitle);
             if (!corpo.isEmpty() && !corpo.equals(SenzaVirgolette(config.windowTitle))) sb.append(" | ").append(corpo);
-            sb.append(" -> ").append(azione != null ? "\"" + SenzaVirgolette(azione.getText()) + "\"" : scelta);
+            sb.append(" -> ").append(azione != null ? "\"" + (azione.getId().startsWith(ID_NUMERO) ? "..." : SenzaVirgolette(azione.getText())) + "\"" : scelta);
             if (azione != null) sb.append(" (").append(azione.getId()).append(")");
             if (!checkBoxes.isEmpty()) {
                 sb.append(" caselle:");

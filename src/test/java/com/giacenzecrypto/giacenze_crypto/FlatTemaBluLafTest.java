@@ -82,17 +82,25 @@ class FlatTemaBluLafTest {
         assertEquals(selAlt, Tabelle.selezioneAlt);
     }
 
+    /** Il menu laterale è blu notte solo nel Blu: con una chiave in meno un testo scuro finirebbe sul fondo scuro. */
     @Test
-    void ilPulsanteDelTitoloSegueIlTemaSoloSeIlTemaLoDichiara() throws Exception {
-        // Principale legge Giacenze.titoloSfondo/Testo: il Blu e lo Scuro li dichiarano, il Chiaro no (restano i colori del form)
-        for (String file : new String[] {"/Temi/FlatTemaBluLaf.properties", "/Temi/FlatDarkLaf.properties"}) {
+    void iColoriDelMenuLateraleCiSonoTuttiNelBluENessunoNegliAltri() throws Exception {
+        String menu = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/giacenzecrypto/giacenze_crypto/GUI_Menu.java"));
+        java.util.Set<String> chieste = new java.util.TreeSet<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("return Tema\\(\"(\\w+)\"").matcher(menu);
+        while (m.find()) chieste.add("Giacenze.menu" + m.group(1));
+        assertEquals(10, chieste.size(), chieste.toString());
+        java.util.function.Function<String, java.util.Set<String>> dichiarate = file -> {
             java.util.Properties p = new java.util.Properties();
             try (java.io.InputStream in = FlatTemaBluLafTest.class.getResourceAsStream(file)) {
                 p.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
             }
-            assertTrue(p.containsKey("Giacenze.titoloSfondo"), file);
-            assertTrue(p.containsKey("Giacenze.titoloTesto"), file);
-        }
+            return p.stringPropertyNames().stream().filter(k -> k.startsWith("Giacenze.menu")).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        };
+        assertEquals(chieste, dichiarate.apply("/Temi/FlatTemaBluLaf.properties"));
+        assertTrue(dichiarate.apply("/Temi/FlatDarkLaf.properties").isEmpty());
         assertEquals(null, FlatTemaBluLafTest.class.getResource("/Temi/FlatLightLaf.properties"));
     }
 

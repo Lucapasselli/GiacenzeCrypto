@@ -26,7 +26,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Finestra "Verifica la disponibilità dei servizi" (Opzioni - Varie): lancia {@link DiagnosiServizi}, mostra una riga
+ * Finestra "Verifica la disponibilità dei servizi" (Opzioni - Aspetto e programma): lancia {@link DiagnosiServizi}, mostra una riga
  * per servizio appena arriva il suo esito (categoria, nome, esito colorato, tempo, dettaglio), poi la diagnosi in parole
  * semplici e un pulsante per copiare tutto il rapporto, da incollare in una segnalazione. Costruita a codice, senza
  * {@code .form}. Il lavoro gira su un thread a parte: la finestra non si blocca e <b>Interrompi</b> ferma la prova.

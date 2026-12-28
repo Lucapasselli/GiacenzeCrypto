@@ -10,12 +10,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
-import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.SwingUtilities;
@@ -56,17 +54,6 @@ class DateItalianeTestiTest {
         assertEquals("04/03/2025 10:XX:XX", FunzioniDate.DataItaliana("2025-03-04 10:XX:XX"));
         assertEquals("2025-03-04 10:22:37", GUI_ModificaMovimento.IstanteIso("2025-03-04 10:22:37"));
         assertNull(GUI_ModificaMovimento.IstanteIso(null));
-    }
-
-    @Test
-    void ilDettaglioDellePoolMostraLeDateItaliane() {
-        GUI_PoolLiquidita_Pannello.PaginaDettaglio p = new GUI_PoolLiquidita_Pannello.PaginaDettaglio();
-        p.Mostra(new Principale_PoolLiquidita.Dettaglio("Restituzione del 2025-03-04 10:22",
-                List.of(Principale_PoolLiquidita.RigaDettaglio.Campo("Stato", "Chiusa il 2025-04-01", "aperta il 2025-01-02")), "Calcolo", List.of()));
-        List<Component> tutti = Tutti(p, new ArrayList<>());
-        assertTrue(tutti.stream().anyMatch(c -> c instanceof JLabel l && "Restituzione del 04/03/2025 10:22".equals(l.getText())));
-        String html = tutti.stream().filter(c -> c instanceof JEditorPane).map(c -> ((JEditorPane) c).getText()).collect(Collectors.joining()).replaceAll("\\s+", " ");
-        assertTrue(html.contains("Chiusa il 01/04/2025") && html.contains("aperta il 02/01/2025"), html);
     }
 
     /** Il dialogo mostra le date italiane, ma a chi lo apre torna la voce scelta com'era. */

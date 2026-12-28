@@ -197,7 +197,7 @@ final class GUI_Dashboard extends JPanel {
         titoloAnno.setFont(titoloAnno.getFont().deriveFont(Font.BOLD, titoloAnno.getFont().getSize2D() * 1.25f));
         bottoneTransazioni.setIcon(Icona("24_Tabella.png"));
         bottoneTransazioni.addActionListener(e -> ApriTransazioni(annoScelto));
-        bottoneTransazioni.setToolTipText("<html>Apre <i>Transazioni Crypto</i> con il periodo impostato su questo anno.<br>"
+        bottoneTransazioni.setToolTipText("<html>Apre <i>Transazioni</i> con il periodo impostato su questo anno.<br>"
                 + "<i>Azzera filtri</i> rimette il periodo di prima.<br>Vale anche il doppio clic su una riga o su una barra.</html>");
         JPanel intestazioneAnno = new JPanel(new BorderLayout(12, 0));
         //La scelta dell'anno non dipende dalla tabella e dal grafico per anno, che si possono nascondere
@@ -437,8 +437,14 @@ final class GUI_Dashboard extends JPanel {
         area.setBorder(BorderFactory.createEmptyBorder());
         area.setFont(UIManager.getFont("Label.font"));
         area.setForeground(UIManager.getColor("Label.foreground"));
-        //Il cursore non deve seguire il testo: a ogni setText farebbe scorrere la pagina fino a questa riga
-        if (area.getCaret() instanceof javax.swing.text.DefaultCaret cursore) cursore.setUpdatePolicy(javax.swing.text.DefaultCaret.NEVER_UPDATE);
+        //Il cursore non deve portare a video questa riga: a ogni setText farebbe scorrere la pagina fino a qui. NEVER_UPDATE da solo non
+        //basta, il testo del costruttore accoda uno scorrimento che arriva dopo, a pagina già disegnata (la Dashboard si apriva già scorsa)
+        area.setCaret(new javax.swing.text.DefaultCaret() {
+            @Override
+            protected void adjustVisibility(Rectangle dove) {
+            }
+        });
+        ((javax.swing.text.DefaultCaret) area.getCaret()).setUpdatePolicy(javax.swing.text.DefaultCaret.NEVER_UPDATE);
         return area;
     }
 

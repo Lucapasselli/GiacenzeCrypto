@@ -1,12 +1,10 @@
 package com.giacenzecrypto.giacenze_crypto;
 
+import com.giacenzecrypto.giacenze_crypto.Principale_Fallimenti.Posizione;
+import com.giacenzecrypto.giacenze_crypto.Principale_SituazioneImport.Fatto;
 import java.awt.BorderLayout;
-import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.GridLayout;
 import java.awt.Window;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,314 +14,352 @@ import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.Timer;
 
 /**
- * Creazione di una procedura di fallimento: piattaforma, data della domanda, nome breve, anteprima delle giacenze
- * alla data con il valore del credito modificabile, credito in dollari e recupero atteso. Scritto a mano, senza
- * {@code .form}. Alla conferma chiama {@link Principale_Fallimenti#CreaProcedura}; il ricalcolo resta al chiamante.
+ * La finestra <i>Nuova procedura</i> della pagina <i>Fallimenti piattaforme</i> (rifatta il 27/12/2026): quale piattaforma e quando, che cosa c'era quel giorno, il credito ammesso. A destra che cosa
+ * succede, prima di crearla. Le giacenze si leggono da sole quando piattaforma e data ci sono, fuori dal thread della grafica perché i prezzi possono venire dalla rete.
  */
-public class GUI_NuovaProceduraFallimento extends JDialog {
+final class GUI_NuovaProceduraFallimento extends JDialog {
 
-    private static final int COL_INCLUDI = 0;
-    private static final int COL_VALORE = 6;
-
-    private final JComboBox<String> Piattaforma;
-    private final JTextField DataDomanda = new JTextField(10);
-    private final JTextField NomeBreve = new JTextField(14);
-    private final JTextField CreditoUSD = new JTextField(12);
-    private final JTextField RecuperoAtteso = new JTextField("100", 6);
-    private final JLabel Avvisi = new JLabel(" ");
-    private final JButton Leggi = new JButton("Leggi le giacenze");
-    private final JButton Crea = new JButton("Crea procedura");
-    private final DefaultTableModel Modello;
-    private final JTable Tabella;
-    private final List<Principale_Fallimenti.Posizione> Posizioni = new ArrayList<>();
-    private String DataLetta = "";
-    private String PiattaformaLetta = "";
-    private BigDecimal EuroPerDollaro;
-    /** Il credito in dollari scritto a mano non viene più sostituito dalla proposta. */
-    private boolean CreditoScrittoAMano = false;
-    private boolean Creata = false;
+    private static final long serialVersionUID = 1L;
 
     /**
-     * Mostra il dialogo e aspetta che venga chiuso.
-     * @return {@code true} se la procedura è stata creata (i movimenti sono cambiati)
+     * Quello che c'era sulla piattaforma il giorno della domanda.
+     *
+     * @param dopo   quanti movimenti ha la piattaforma da quel giorno in poi
+     * @param cambio euro per un dollaro, {@code null} se non si sa
      */
-    public static boolean Mostra(Window Proprietario) {
-        GUI_NuovaProceduraFallimento d = new GUI_NuovaProceduraFallimento(Proprietario);
-        d.setLocationRelativeTo(Proprietario);
+    record Lettura(String piattaforma, String data, List<Posizione> posizioni, int dopo, BigDecimal cambio) {
+        static Lettura Di(String piattaforma, String data) {
+            List<Posizione> l = Principale_Fallimenti.PosizioniAllaData(piattaforma, data);
+            Principale_Fallimenti.Valorizza(l, data);
+            return new Lettura(piattaforma, data, l, Principale_Fallimenti.MovimentiSuccessivi(piattaforma, data).size(), FallimentiPiattaforme.Numero(Prezzi.CambioUSDEUR("1", data)));
+        }
+    }
+
+    private String creata;
+
+    /** @return l'id della procedura creata, {@code null} se l'utente ha rinunciato */
+    static String Mostra(Window owner, List<String> presentati) {
+        GUI_NuovaProceduraFallimento d = new GUI_NuovaProceduraFallimento(owner, presentati);
         d.setVisible(true);
-        return d.Creata;
+        return d.creata;
     }
 
-    private GUI_NuovaProceduraFallimento(Window Proprietario) {
-        super(Proprietario, ModalityType.APPLICATION_MODAL);
-        setTitle("Nuova procedura di fallimento");
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-
-        Piattaforma = new JComboBox<>(Principale_Fallimenti.Exchange().toArray(new String[0]));
-        Piattaforma.addActionListener(e -> {
-            NomeBreve.setText(Principale_Fallimenti.NomeBreveProposto((String) Piattaforma.getSelectedItem()));
-            Svuota();
+    private GUI_NuovaProceduraFallimento(Window owner, List<String> presentati) {
+        super(owner, "Nuova procedura", ModalityType.APPLICATION_MODAL);
+        Pannello p = new Pannello(presentati, () -> ImportUI.Riadatta(this));
+        JButton annulla = ImportUI.Pulsante("Annulla", "Annulla", false, 38, this::dispose);
+        p.crea.addActionListener(e -> {
+            creata = p.Crea();
+            if (creata != null) dispose();
         });
-        NomeBreve.setText(Principale_Fallimenti.NomeBreveProposto((String) Piattaforma.getSelectedItem()));
-        DataDomanda.setToolTipText("Data della domanda di fallimento, gg/mm/aaaa: le giacenze sono quelle dei giorni precedenti");
-        NomeBreve.setToolTipText("Prima parte del nome dei token credito: NOME.CREDITO.BTC");
-        CreditoUSD.setToolTipText("Credito ammesso in dollari alla data della domanda (lista dei crediti del piano). "
-                + "Proposto dai valori in euro della tabella, finché non lo scrivi a mano");
-        RecuperoAtteso.setToolTipText("Percentuale del credito che ci si aspetta di recuperare in totale: ripartisce il "
-                + "costo fra le tranche future. 100 = ogni tranche scarica la sua percentuale del credito");
-        Leggi.addActionListener(e -> LeggiGiacenze());
-        GUI_FallimentiPiattaforme_Pannello.Icona(Leggi, "Wallet");
-        GUI_FallimentiPiattaforme_Pannello.Icona(Crea, "Salva");
-        CreditoUSD.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyTyped(java.awt.event.KeyEvent e) {
-                CreditoScrittoAMano = true;
-            }
+        p.add(ImportUI.Pronto(ImportUI.Piede(p.avviso, annulla, p.crea)), BorderLayout.SOUTH);
+        ImportUI.PreparaSuMisura(this, p, 1180, owner);
+        SwingUtilities.invokeLater(p.piattaforma::requestFocusInWindow);
+    }
+
+    /** La finestra senza la finestra. */
+    static final class Pannello extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final String SCEGLI = "Scegli una piattaforma";
+        private static final int DOVE = 1, MONETA = 2, QUANTITA = 3, VALORE = 4, DIVENTA = 5;
+
+        final JComboBox<String> piattaforma = new JComboBox<>();
+        final JTextField data = new JTextField(), nome = new JTextField(), dollari = new JTextField(), atteso = new JTextField("100");
+        final TabellaConSpunte tabella = new TabellaConSpunte("NuovaProcedura", new String[] {"", "Dove", "Moneta", "Quantità", "Valore quel giorno", "Diventa"},
+                new SchedaUI.Colonne[] {null, SchedaUI.Colonne.TESTO, SchedaUI.Colonne.TESTO, SchedaUI.Colonne.QUANTITA, SchedaUI.Colonne.EURO, SchedaUI.Colonne.TESTO}, VALORE);
+        final JButton crea = ImportUI.Pulsante("Crea la procedura", "Salva", true, 38, () -> { });
+        final JTextArea avviso = OpzioniUI.Spento("");
+        private final JLabel stato = SchedaUI.Testuale(MascheraUI.EtichettaPiccola(" "));
+        private final JPanel dentroSuccede = SchedaUI.Bordo(0, 0), dentroGuarda = SchedaUI.Bordo(0, 0), sotto = SchedaUI.Bordo(0, 0);
+        private final JPanel schedaSuccede = MascheraUI.Scheda("Che cosa succede", dentroSuccede, null), schedaGuarda = MascheraUI.Scheda("Da guardare", dentroGuarda, null);
+        private final transient List<String> presentati;
+        private final transient Runnable cambiato;
+        private transient Lettura lettura;
+        private transient SwingWorker<Lettura, Void> lavoro;
+        /** Il costo che si porta dietro il credito, {@code null} se non è calcolato. */
+        private transient BigDecimal costo;
+        private boolean aMano, scrivo;
+        private String notaProposta = "";
+        /** A finestra chiusa non parte più niente: la lettura va in rete e la prova tocca per un attimo i movimenti veri. */
+        private final Timer leggi = new Timer(450, e -> {
+            if (isShowing()) Leggi();
+        }), prova = new Timer(250, e -> {
+            if (isShowing()) Costo();
         });
 
-        JPanel Campi = new JPanel(new GridBagLayout());
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(4, 4, 4, 4);
-        g.anchor = GridBagConstraints.WEST;
-        Riga(Campi, g, 0, "Piattaforma:", Piattaforma);
-        Riga(Campi, g, 1, "Data della domanda (gg/mm/aaaa):", DataDomanda);
-        Riga(Campi, g, 2, "Nome breve:", NomeBreve);
-        g.gridx = 2;
-        g.gridy = 1;
-        Campi.add(Leggi, g);
+        Pannello(List<String> presentati, Runnable cambiato) {
+            super(new BorderLayout(0, 14));
+            this.presentati = presentati;
+            this.cambiato = cambiato;
+            leggi.setRepeats(false);
+            prova.setRepeats(false);
+            setBorder(BorderFactory.createEmptyBorder(16, 20, 14, 20));
+            piattaforma.addItem(SCEGLI);
+            Principale_Fallimenti.Exchange().forEach(piattaforma::addItem);
+            piattaforma.setPrototypeDisplayValue("Una piattaforma con un nome");
+            for (JTextField f : List.of(data, nome, dollari, atteso)) f.setPreferredSize(new Dimension(100, 34));
+            data.putClientProperty("JTextField.placeholderText", "gg/mm/aaaa");
+            nome.setToolTipText("La prima parte del nome dei crediti, per esempio CELSIUS.CREDITO.BTC");
+            dollari.setToolTipText("Quello ammesso dalla procedura. Si propone dai valori qui sopra, finché non lo scrivi tu");
+            atteso.setToolTipText("Quanto pensi di ricevere in tutto. Divide il costo fra i rimborsi che arriveranno, e si può cambiare a ogni rimborso");
 
-        Modello = new DefaultTableModel(new Object[]{"Includi", "Sotto-wallet", "Moneta", "Tipo", "Rete", "Quantità",
-            "Valore credito (EUR)", "Token credito"}, 0) {
-            /** @return il tipo della colonna: la prima è una casella di spunta */
-            @Override
-            public Class<?> getColumnClass(int c) {
-                return c == COL_INCLUDI ? Boolean.class : String.class;
-            }
+            JPanel uno = Tre(MascheraUI.Campo("Piattaforma", piattaforma), MascheraUI.Campo("Domanda di fallimento", data), MascheraUI.Campo("Nome corto", nome));
+            JPanel tre = Tre(MascheraUI.Campo("Credito in dollari", dollari), MascheraUI.Campo("Recupero atteso in tutto (%)", atteso), SchedaUI.Bordo(0, 0));
+            sotto.add(ImportUI.InColonna(10, SchedaUI.Grande("2. Che cosa c'era", 2f), MascheraUI.EtichettaPiccola("Il valore si può correggere con quello ammesso dalla procedura."), tabella.scorri,
+                    SchedaUI.Grande("3. Il credito", 2f), tre), BorderLayout.CENTER);
+            JPanel sinistra = ImportUI.InColonna(10, SchedaUI.Grande("1. Quale piattaforma, e quando", 2f), uno, stato, sotto);
+            JPanel destra = new JPanel(new SchedaUI.Pila(10)) {
+                private static final long serialVersionUID = 1L;
 
-            /** @return modificabili solo la spunta e il valore del credito */
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return c == COL_INCLUDI || c == COL_VALORE;
-            }
-        };
-        Modello.addTableModelListener(e -> {
-            if (e.getColumn() == COL_INCLUDI || e.getColumn() == COL_VALORE) ProponiCreditoUSD();
-        });
-        Tabella = new JTable(Modello);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella);
-        Tabelle.ColoraTabellaSemplice(Tabella);
-        //Il nome del token credito è la colonna da leggere per intero, spunta e tipo stanno in poco
-        int[] Larghezze = {60, 140, 90, 70, 90, 120, 140, 230};
-        for (int c = 0; c < Larghezze.length; c++) Tabella.getColumnModel().getColumn(c).setPreferredWidth(Larghezze[c]);
-        JScrollPane Scorrimento = new JScrollPane(Tabella);
-        Scorrimento.setPreferredSize(new Dimension(900, 260));
+                @Override
+                public Dimension getPreferredSize() {
+                    return new Dimension(370, super.getPreferredSize().height);
+                }
+            };
+            destra.setOpaque(false);
+            destra.add(schedaSuccede);
+            destra.add(schedaGuarda);
+            JPanel due = SchedaUI.Bordo(16, 0), adestra = SchedaUI.Bordo(0, 0);
+            adestra.add(destra, BorderLayout.NORTH);
+            due.add(sinistra, BorderLayout.CENTER);
+            due.add(adestra, BorderLayout.EAST);
+            add(ImportUI.Pronto(ImportUI.InColonna(12, SchedaUI.Grande("Una piattaforma fallita", 5f), due)), BorderLayout.CENTER);
+            avviso.setForeground(Principale_GiacenzeaData_Maschera.Arancio());
 
-        JPanel Piano = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        Piano.add(new JLabel("Credito ammesso (USD):"));
-        Piano.add(CreditoUSD);
-        Piano.add(new JLabel("   Recupero atteso (%):"));
-        Piano.add(RecuperoAtteso);
-
-        //Le monete in custodia tornano in quantità: nel credito la loro restituzione consumerebbe tutti i token
-        JLabel NotaCustodia = new JLabel("<html><body style='width:820px'><b>Monete in custodia</b> (per esempio un conto "
-                + "Custody), che la piattaforma restituisce nella stessa quantità: togliendo la spunta <i>Includi</i> "
-                + "restano sul loro sotto-wallet con il loro costo di carico e non entrano nel credito. La loro "
-                + "restituzione si classifica poi come un trasferimento tra wallet propri.</body></html>");
-
-        JPanel Centro = new JPanel(new BorderLayout(0, 6));
-        Centro.add(Scorrimento, BorderLayout.CENTER);
-        JPanel SottoTabella = new JPanel(new BorderLayout(0, 4));
-        SottoTabella.add(Avvisi, BorderLayout.NORTH);
-        SottoTabella.add(NotaCustodia, BorderLayout.CENTER);
-        SottoTabella.add(Piano, BorderLayout.SOUTH);
-        Centro.add(SottoTabella, BorderLayout.SOUTH);
-
-        JButton Annulla = new JButton("Annulla");
-        Annulla.addActionListener(e -> dispose());
-        GUI_FallimentiPiattaforme_Pannello.Icona(Annulla, "Annulla");
-        Crea.setEnabled(false);
-        Crea.addActionListener(e -> CreaProcedura());
-        JPanel Pulsanti = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        Pulsanti.add(Annulla);
-        Pulsanti.add(Crea);
-
-        JPanel Contenuto = new JPanel(new BorderLayout(0, 8));
-        Contenuto.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JPanel CampiASinistra = new JPanel(new BorderLayout());
-        CampiASinistra.add(Campi, BorderLayout.WEST);
-        Contenuto.add(CampiASinistra, BorderLayout.NORTH);
-        Contenuto.add(Centro, BorderLayout.CENTER);
-        Contenuto.add(Pulsanti, BorderLayout.SOUTH);
-        setContentPane(Contenuto);
-        Icone.AdattaIconeAlTema(Contenuto);
-        pack();
-        setMinimumSize(new Dimension(800, 500));
-    }
-
-    private static void Riga(JPanel p, GridBagConstraints g, int y, String Etichetta, java.awt.Component c) {
-        g.gridx = 0;
-        g.gridy = y;
-        p.add(new JLabel(Etichetta), g);
-        g.gridx = 1;
-        p.add(c, g);
-    }
-
-    private void Svuota() {
-        Posizioni.clear();
-        Modello.setRowCount(0);
-        Avvisi.setText(" ");
-        Crea.setEnabled(false);
-    }
-
-    /** Somma le quantità alla data e cerca i prezzi (anche in rete) fuori dal thread della grafica. */
-    private void LeggiGiacenze() {
-        //Nel campo si scrive all'italiana, dati e calcoli vogliono la forma ISO
-        String Data = FunzioniDate.GiornoDigitato(DataDomanda.getText());
-        String Exchange = (String) Piattaforma.getSelectedItem();
-        if (Exchange == null || Data.isEmpty() || FunzioniDate.ConvertiDatainLong(Data) <= 0) {
-            Avvisi.setText("<html><font color='red'>Scegli la piattaforma e scrivi la data come gg/mm/aaaa.</font></html>");
-            return;
+            piattaforma.addActionListener(e -> {
+                nome.setText(Quale() == null ? "" : Principale_Fallimenti.NomeBreveProposto(Quale()));
+                String nota = Principale_FallimentiVista.DomandaNota(Quale());
+                if (data.getText().isBlank() || data.getText().equals(notaProposta)) data.setText(nota);
+                notaProposta = nota;
+                Azzera();
+            });
+            ImportUI.AlCambiare(data, this::Azzera);
+            ImportUI.AlCambiare(nome, this::Nomi);
+            ImportUI.AlCambiare(atteso, this::Mostra);
+            ImportUI.AlCambiare(dollari, () -> {
+                if (!scrivo) aMano = !dollari.getText().isBlank();
+                Mostra();
+            });
+            tabella.modello.addTableModelListener(e -> {
+                if (scrivo || e.getColumn() != TabellaConSpunte.SPUNTA && e.getColumn() != VALORE) return;
+                Nomi();
+                Dollari();
+                costo = null;
+                prova.restart();
+            });
+            Mostra();
         }
-        Svuota();
-        Leggi.setEnabled(false);
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        Avvisi.setText("Lettura delle giacenze e dei prezzi alla data in corso...");
-        new SwingWorker<List<Principale_Fallimenti.Posizione>, Void>() {
-            private int Successivi;
-            private BigDecimal Cambio;
 
-            @Override
-            protected List<Principale_Fallimenti.Posizione> doInBackground() {
-                //Cripto e FIAT: anche le valute diventano un credito (in valuta, che resta FIAT)
-                List<Principale_Fallimenti.Posizione> P = Principale_Fallimenti.PosizioniAllaData(Exchange, Data);
-                Principale_Fallimenti.Valorizza(P, Data);
-                Successivi = Principale_Fallimenti.MovimentiSuccessivi(Exchange, Data).size();
-                //Il cambio può richiedere la rete: si legge qui e non nel thread della grafica
-                Cambio = GUI_FallimentiPiattaforme_Pannello.Numero(Prezzi.CambioUSDEUR("1", Data));
-                return P;
+        private static JPanel Tre(JComponent... c) {
+            JPanel g = new JPanel(new GridLayout(1, 0, 12, 0));
+            g.setOpaque(false);
+            for (JComponent x : c) g.add(x);
+            return g;
+        }
+
+        private String Quale() {
+            return piattaforma.getSelectedIndex() < 1 ? null : (String) piattaforma.getSelectedItem();
+        }
+
+        /** Piattaforma o data sono cambiate: le giacenze lette non valgono più. */
+        private void Azzera() {
+            lettura = null;
+            costo = null;
+            if (lavoro != null) lavoro.cancel(false);
+            leggi.restart();
+            Mostra();
+        }
+
+        private void Leggi() {
+            String giorno = FunzioniDate.GiornoDigitato(data.getText()), quale = Quale();
+            if (quale == null || giorno.isEmpty()) {
+                Mostra();
+                return;
             }
+            stato.setText("Leggo che cosa c'era e cerco i prezzi di quel giorno.");
+            lavoro = new SwingWorker<>() {
+                @Override
+                protected Lettura doInBackground() {
+                    return Lettura.Di(quale, giorno);
+                }
 
-            @Override
-            protected void done() {
-                setCursor(Cursor.getDefaultCursor());
-                Leggi.setEnabled(true);
+                @Override
+                protected void done() {
+                    if (isCancelled()) return;
+                    try {
+                        Carica(get());
+                    } catch (Exception e) {
+                        LoggerGC.ScriviErrore(e);
+                        stato.setText("Non ho potuto leggere le giacenze. Il dettaglio è nel log.");
+                    }
+                }
+            };
+            lavoro.execute();
+        }
+
+        /** Mostra le giacenze lette. Quello che sembra in custodia resta fuori dal credito, finché non lo sceglie l'utente. */
+        void Carica(Lettura l) {
+            leggi.stop();
+            lettura = l;
+            costo = null;
+            aMano = false;
+            scrivo = true;
+            try {
+                Tabelle.Funzioni_PulisciTabella(tabella.modello);
+                for (Posizione p : l.posizioni) tabella.modello.addRow(new Object[] {!Principale_FallimentiVista.Custodia(p.SottoWallet), p.SottoWallet, p.Moneta, p.Qta.toPlainString(), p.ValoreEUR, ""});
+            } finally {
+                scrivo = false;
+            }
+            tabella.Misura(Math.max(2, Math.min(7, l.posizioni.size())), new int[] {0, 74, 66, 84, 146, 230}, new int[] {0, 90, 80, 100, 160, 280});
+            Nomi();
+            Dollari();
+            prova.restart();
+            Mostra();
+        }
+
+        /** Il nome di ogni credito, rifatto a ogni lettera del nome corto (B61). */
+        private void Nomi() {
+            if (lettura != null) {
+                List<Posizione> dentro = Incluse();
+                Map<String, String> nomi = Principale_Fallimenti.NomiToken(Principale_Fallimenti.NormalizzaNomeBreve(nome.getText()), dentro);
+                scrivo = true;
                 try {
-                    Posizioni.addAll(get());
-                } catch (Exception ex) {
-                    LoggerGC.ScriviErrore(ex);
-                    Avvisi.setText("<html><font color='red'>Errore nella lettura delle giacenze.</font></html>");
-                    return;
+                    for (int i = 0; i < lettura.posizioni.size(); i++) {
+                        Posizione p = lettura.posizioni.get(i);
+                        tabella.modello.setValueAt(tabella.Spuntata(i) ? nomi.get(p.ChiaveMoneta()) : "resta dov'è", i, DIVENTA);
+                    }
+                } finally {
+                    scrivo = false;
                 }
-                DataLetta = Data;
-                PiattaformaLetta = Exchange;
-                EuroPerDollaro = Cambio;
-                CreditoScrittoAMano = false;
-                Map<String, String> Nomi = Principale_Fallimenti.NomiToken(
-                        Principale_Fallimenti.NormalizzaNomeBreve(NomeBreve.getText()), Posizioni);
-                for (Principale_Fallimenti.Posizione p : Posizioni) {
-                    Modello.addRow(new Object[]{true, p.SottoWallet, p.Moneta, p.Tipo, p.Rete, p.Qta.toPlainString(),
-                        p.ValoreEUR == null ? "" : p.ValoreEUR.toPlainString(), Nomi.get(p.ChiaveMoneta())});
-                }
-                StringBuilder t = new StringBuilder("<html>");
-                if (Posizioni.isEmpty()) t.append("Nessuna giacenza su ").append(Exchange).append(" alla data.<br>");
-                long SenzaPrezzo = Posizioni.stream().filter(p -> p.ValoreEUR == null).count();
-                if (SenzaPrezzo > 0) t.append("<font color='red'>").append(SenzaPrezzo)
-                        .append(" monete senza prezzo alla data: scrivi il valore del credito a mano.</font><br>");
-                if (Posizioni.stream().anyMatch(p -> "FIAT".equalsIgnoreCase(p.Tipo))) t.append("Le valute FIAT diventano un "
-                        + "credito in valuta, che resta FIAT: nei rimborsi si vede lo scambio dal credito alla moneta ricevuta.<br>");
-                for (String sw : SottoWalletCustodia()) {
-                    t.append("<font color='red'>Il sotto-wallet ").append(sw)
-                            .append(" sembra un conto di custodia: vedi la nota sotto.</font><br>");
-                }
-                if (Successivi > 0) t.append("<font color='red'>").append(Successivi)
-                        .append(Successivi == 1 ? " movimento di " : " movimenti di ").append(Exchange)
-                        .append(Successivi == 1 ? " è" : " sono")
-                        .append(" dal giorno della domanda in poi: dopo il blocco possono dare giacenze negative.</font><br>");
-                Avvisi.setText(t.append("</html>").toString());
-                ProponiCreditoUSD();
-                Crea.setEnabled(!Posizioni.isEmpty());
             }
-        }.execute();
-    }
+            Mostra();
+        }
 
-    /** @return i sotto-wallet delle giacenze lette il cui nome fa pensare a un conto di custodia */
-    private java.util.Set<String> SottoWalletCustodia() {
-        java.util.Set<String> Ris = new java.util.TreeSet<>();
-        for (Principale_Fallimenti.Posizione p : Posizioni) {
-            if (p.SottoWallet.toLowerCase().contains("custod")) Ris.add(p.SottoWallet);
+        /** Le posizioni con la spunta, con il valore scritto nella tabella. */
+        private List<Posizione> Incluse() {
+            List<Posizione> l = new ArrayList<>();
+            if (lettura == null) return l;
+            for (int i : tabella.Spuntate()) {
+                Posizione p = lettura.posizioni.get(i);
+                p.ValoreEUR = tabella.Euro(i);
+                l.add(p);
+            }
+            return l;
         }
-        return Ris;
-    }
 
-    /** Propone il credito in dollari dalla somma dei valori in euro inclusi, al cambio della data. */
-    private void ProponiCreditoUSD() {
-        if (DataLetta.isEmpty() || CreditoScrittoAMano) return;
-        BigDecimal Euro = BigDecimal.ZERO;
-        for (int r = 0; r < Modello.getRowCount(); r++) {
-            if (!Boolean.TRUE.equals(Modello.getValueAt(r, COL_INCLUDI))) continue;
-            BigDecimal v = GUI_FallimentiPiattaforme_Pannello.Numero(Modello.getValueAt(r, COL_VALORE));
-            if (v != null) Euro = Euro.add(v);
+        private static BigDecimal Valore(List<Posizione> l, boolean soloFiat) {
+            return l.stream().filter(p -> p.ValoreEUR != null && (!soloFiat || "FIAT".equalsIgnoreCase(p.Tipo))).map(p -> p.ValoreEUR).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
-        if (EuroPerDollaro != null && EuroPerDollaro.signum() > 0) {
-            CreditoUSD.setText(Euro.divide(EuroPerDollaro, 2, RoundingMode.HALF_UP).toPlainString());
-        }
-    }
 
-    private void Errore(String Testo) {
-        AppDialog.builder(this).windowTitle("Nuova procedura").showTitleInBody(false).theme()
-                .type(AppDialog.DialogType.WARNING).message(Testo).primaryAction("ok", "OK").showDialog();
-    }
+        private void Dollari() {
+            if (aMano || lettura == null || lettura.cambio == null || lettura.cambio.signum() <= 0) return;
+            scrivo = true;
+            dollari.setText(FormatoNumeri.PerCampo(Valore(Incluse(), false).divide(lettura.cambio, 2, RoundingMode.HALF_UP)));
+            scrivo = false;
+        }
 
-    private void CreaProcedura() {
-        if (Tabella.isEditing()) Tabella.getCellEditor().stopCellEditing();
-        String Nome = Principale_Fallimenti.NormalizzaNomeBreve(NomeBreve.getText());
-        if (Nome.isEmpty()) {
-            Errore("Scrivi il nome breve della piattaforma.");
-            return;
+        FallimentiPiattaforme.Procedura Procedura() {
+            FallimentiPiattaforme.Procedura p = new FallimentiPiattaforme.Procedura();
+            p.Id = p.NomeBreve = Principale_Fallimenti.NormalizzaNomeBreve(nome.getText());
+            p.Exchange = lettura.piattaforma;
+            p.DataDomanda = lettura.data;
+            p.CreditoUSD = Principale_FallimentiVista.Importo(dollari.getText());
+            BigDecimal a = Principale_FallimentiVista.LeggiPercentuale(atteso.getText());
+            if (a != null && a.signum() > 0) p.RecuperoAtteso = a;
+            p.FiatEUR = Valore(Incluse(), true);
+            return p;
         }
-        if (!FunzioniDate.GiornoDigitato(DataDomanda.getText()).equals(DataLetta) || !PiattaformaLetta.equals(Piattaforma.getSelectedItem())) {
-            Errore("Piattaforma o data sono cambiate dopo la lettura delle giacenze: rileggile.");
-            return;
+
+        /** Il motore con il blocco in prova: quanto costo passa al credito. */
+        void Costo() {
+            List<Posizione> l = Incluse();
+            if (l.isEmpty() || l.stream().anyMatch(p -> p.ValoreEUR == null) || Principale_PulizieVista.Durata() > Principale_PulizieVista.DA_SOLA) return;
+            try {
+                List<String[]> righe = Principale_Fallimenti.RigheBlocco(Procedura(), l);
+                costo = Calcoli_PlusvalenzeNew.ProvaAggiunta(righe, x -> righe.stream().filter(v -> FallimentiPiattaforme.Inizia(v[18], FallimentiPiattaforme.BLOCCO))
+                        .map(v -> Principale_FallimentiVista.Numero(v[16])).reduce(BigDecimal.ZERO, BigDecimal::add));
+            } catch (RuntimeException e) {
+                LoggerGC.ScriviErrore(e);
+            }
+            Mostra();
         }
-        List<Principale_Fallimenti.Posizione> Incluse = new ArrayList<>();
-        BigDecimal FiatEUR = BigDecimal.ZERO;
-        for (int r = 0; r < Modello.getRowCount(); r++) {
-            if (!Boolean.TRUE.equals(Modello.getValueAt(r, COL_INCLUDI))) continue;
-            Principale_Fallimenti.Posizione p = Posizioni.get(r);
-            p.ValoreEUR = GUI_FallimentiPiattaforme_Pannello.Numero(Modello.getValueAt(r, COL_VALORE));
-            if (p.ValoreEUR != null) p.ValoreEUR = p.ValoreEUR.abs().setScale(2, RoundingMode.HALF_UP);
-            if (p.ValoreEUR != null && "FIAT".equalsIgnoreCase(p.Tipo)) FiatEUR = FiatEUR.add(p.ValoreEUR);
-            Incluse.add(p);
+
+        /** Perché non si può ancora creare, vuoto se si può. */
+        String Manca() {
+            if (Quale() == null) return "Scegli la piattaforma.";
+            if (data.getText().isBlank()) return "Scrivi la data della domanda di fallimento.";
+            if (FunzioniDate.GiornoDigitato(data.getText()).isEmpty()) return "La data si scrive come gg/mm/aaaa.";
+            if (lettura == null) return "";
+            if (lettura.posizioni.isEmpty()) return "Quel giorno su " + lettura.piattaforma + " non c'era niente.";
+            List<Posizione> l = Incluse();
+            if (l.isEmpty()) return "Metti la spunta su quello che fa parte del credito.";
+            for (Posizione p : l) if (p.ValoreEUR == null) return "Scrivi quanto valeva " + p.Moneta + ", non ho trovato il prezzo.";
+            String id = Principale_Fallimenti.NormalizzaNomeBreve(nome.getText());
+            if (id.isEmpty()) return "Scrivi un nome corto.";
+            if (!Principale_Fallimenti.MovimentiProcedura(id).isEmpty()) return "C'è già una procedura " + id + ". Scegli un altro nome corto.";
+            if (!dollari.getText().isBlank() && Principale_FallimentiVista.Importo(dollari.getText()) == null) return "Non capisco il credito in dollari. Si scrive per esempio 33058,85.";
+            BigDecimal a = Principale_FallimentiVista.LeggiPercentuale(atteso.getText());
+            return a == null || a.signum() <= 0 ? "Il recupero atteso è una percentuale, per esempio 60." : "";
         }
-        BigDecimal Atteso = GUI_FallimentiPiattaforme_Pannello.Numero(RecuperoAtteso.getText());
-        if (Atteso == null || Atteso.signum() <= 0) {
-            Errore("Il recupero atteso dev'essere una percentuale maggiore di zero.");
-            return;
+
+        private void Mostra() {
+            String no = Manca();
+            avviso.setText(no);
+            crea.setEnabled(lettura != null && no.isEmpty());
+            sotto.setVisible(lettura != null && !lettura.posizioni.isEmpty());
+            if (lettura != null) stato.setText("C'era questo il " + FunzioniDate.DataItaliana(lettura.data) + ", contando i movimenti dei giorni prima.");
+            else if (leggi.isRunning() || lavoro == null || lavoro.isDone()) stato.setText("Per Celsius, FTX e Voyager la data è già scritta.");
+            List<Posizione> l = Incluse();
+            List<JComponent> k = new ArrayList<>(), g = new ArrayList<>();
+            if (l.isEmpty()) k.add(OpzioniUI.Spento("Quello che c'era quel giorno diventa un credito verso la procedura."));
+            else {
+                List<String[]> v = new ArrayList<>(List.of(new String[] {"Valore del credito", SezioniUI.ConSimbolo(Valore(l, false))}, new String[] {"Costo che si porta dietro", costo == null ? "..." : SezioniUI.ConSimbolo(costo)}));
+                k.add(GUI_FallimentiPiattaforme_Pannello.ContoDi(v, "Plusvalenza", BigDecimal.ZERO));
+                k.add(EffettoSpostamento.Fatto("Le monete diventano un credito", "Dal " + FunzioniDate.DataItaliana(lettura.data) + ", con lo stesso costo. Si realizza qualcosa solo con i rimborsi."));
+                if (l.stream().anyMatch(p -> "FIAT".equalsIgnoreCase(p.Tipo))) k.add(EffettoSpostamento.Fatto("Anche gli euro diventano un credito", "Resta un credito in valuta, senza plusvalenze."));
+                boolean fuori = false;
+                for (Posizione p : lettura.posizioni) fuori |= Principale_FallimentiVista.Custodia(p.SottoWallet);
+                if (fuori) g.add(EffettoSpostamento.Fatto("Una parte sembra in custodia", "Le monete in custodia tornano nella stessa quantità, quindi le ho lasciate fuori.\nSe invece fanno parte del credito, metti la spunta."));
+                if (lettura.dopo > 0) g.add(EffettoSpostamento.Fatto(lettura.dopo == 1 ? "C'è un movimento dopo la domanda" : "Ci sono " + Principale_PulizieVista.Numero(lettura.dopo) + " movimenti dopo la domanda",
+                        "Se tolgono monete che ora sono nel credito, la giacenza della piattaforma va sotto zero."));
+                if (dollari.getText().isBlank()) g.add(EffettoSpostamento.Fatto("Manca il credito in dollari", "Senza, nel W/RW il credito vale quanto valeva alla domanda."));
+                for (Fatto f : Principale_FallimentiVista.Presentati(presentati, Integer.parseInt(lettura.data.substring(0, 4)))) g.add(EffettoSpostamento.Fatto(f.titolo(), f.testo()));
+            }
+            for (JComponent c : k) ImportUI.Pronto(c);
+            for (JComponent c : g) ImportUI.Pronto(c);
+            SchedaUI.Metti(dentroSuccede, 10, k);
+            SchedaUI.Metti(dentroGuarda, 9, g);
+            schedaGuarda.setVisible(!g.isEmpty());
+            cambiato.run();
         }
-        FallimentiPiattaforme.Procedura P = new FallimentiPiattaforme.Procedura();
-        P.Id = Nome;
-        P.NomeBreve = Nome;
-        P.Exchange = PiattaformaLetta;
-        P.DataDomanda = DataLetta;
-        P.CreditoUSD = GUI_FallimentiPiattaforme_Pannello.Numero(CreditoUSD.getText());
-        P.RecuperoAtteso = Atteso;
-        P.FiatEUR = FiatEUR;
-        String Esito = Principale_Fallimenti.CreaProcedura(P, Incluse);
-        if (Esito != null) {
-            Errore(Esito);
-            return;
+
+        /** @return l'id, {@code null} se non si è potuta creare: il motivo è scritto nella finestra */
+        String Crea() {
+            if (!tabella.Ferma()) {
+                avviso.setText(tabella.InDubbio() ? "" : "Non capisco il valore scritto nella tabella. Si scrive per esempio 1250,50.");
+                return null;
+            }
+            if (lettura == null || !Manca().isEmpty()) {
+                Mostra();
+                return null;
+            }
+            if (NumeroDubbio.Chiarisci(dollari, true, this) == NumeroDubbio.Esito.ANNULLATO) return null;
+            FallimentiPiattaforme.Procedura p = Procedura();
+            String no = Principale_Fallimenti.CreaProcedura(p, Incluse());
+            if (no == null) return p.Id;
+            avviso.setText(no);
+            return null;
         }
-        Creata = true;
-        dispose();
     }
 }

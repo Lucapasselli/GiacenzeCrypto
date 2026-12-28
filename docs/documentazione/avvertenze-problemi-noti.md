@@ -71,7 +71,7 @@ avvertenze sul corretto utilizzo del programma.
   Su World Chain i wallet della World App (Safe) non si leggono dai nodi pubblici, che non permettono di cercarne i movimenti:
   serve la ApiKey Etherscan. Su Abstract Etherscan conta una commissione anche sulle transazioni pagate da un paymaster, che il
   wallet non ha pagato: con la ApiKey Etherscan il saldo ETH di un Abstract Global Wallet risulta più basso di quello vero. I nodi
-  pubblici non hanno questo problema e si possono scegliere in *Opzioni – Preferenze Provider DeFi*.
+  pubblici non hanno questo problema e si possono scegliere in [*Opzioni – Reti e chiavi*](reti-e-chiavi.html#scegliere).
 
 - Alcune movimentazioni gestite **all'interno** di piattaforme DeFi non vengono esposte dagli explorer
   e quindi non possono essere importate dal programma.
@@ -119,7 +119,8 @@ avvertenze sul corretto utilizzo del programma.
 
 ## Prima di lavorare sui dati {#prima-di-lavorare-sui-dati}
 
-- Fare un **backup** prima di operazioni massive o di un aggiornamento: *Opzioni – Backup / Ripristino*
+- Fare un **backup** prima di operazioni massive o di un aggiornamento: *Opzioni – Backup e ripristino*
+  ([manuale](pulizie-backup.html#backup))
   crea un unico archivio con movimenti, impostazioni, gruppi wallet, prezzi inseriti a mano, documenti
   di origine e configurazioni di importazione.
 

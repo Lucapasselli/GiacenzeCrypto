@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -46,7 +47,7 @@ import static com.giacenzecrypto.giacenze_crypto.Principale.MappaCryptoWallet;
  *
  * <p>Segue lo schema delle altre estrazioni ({@code DocumentiFonte}, {@code Principale_GiacenzeaData}) :
  * metodi {@code public static}, nessun campo Swing, nessun riferimento a {@link Principale}. La parte
- * grafica sta in {@link GUI_Backup_Pannello}, l'orchestrazione dei pulsanti in {@link Principale_Backup},
+ * grafica sta in {@link GUI_Backup_Pannello}, i testi in {@link Principale_BackupVista}, l'orchestrazione dei pulsanti in {@link Principale_Backup},
  * il controllo di compatibilità in {@link Backup_Compatibilita}.
  *
  * <h2>Cosa entra nel backup, e perché proprio questo</h2>
@@ -177,7 +178,7 @@ public class Backup_Restore {
 
     /** Opzioni che non hanno senso su un'altra installazione, o che sono pura cache di sessione. */
     private static final Set<String> OPZIONI_ESCLUSE = Set.of(
-            "Tema", "Finestra_Larghezza", "Finestra_Altezza", "Finestra_Massimizzata",
+            "Tema", Principale_AspettoVista.OPZIONE_CARATTERI, "Finestra_Larghezza", "Finestra_Altezza", "Finestra_Massimizzata",
             "Directory_ImportazioniGestione", "Versione", "GiacenzeAData_Data",
             "Data_Lista_Coinbase", "Data_Lista_Coingecko", "Data_Lista_CoinMarketCap");
 
@@ -465,6 +466,8 @@ public class Backup_Restore {
         public boolean CacheToken = true;
         /** {@code true} per i backup di sicurezza creati automaticamente prima di un ripristino. */
         public boolean Automatico = false;
+        /** Una riga per riconoscerlo, scritta dall'utente o dal programma: può essere vuota. */
+        public String Nota = "";
     }
 
     /**
@@ -507,6 +510,10 @@ public class Backup_Restore {
         public final Map<String, TabellaSalvata> Tabelle = new LinkedHashMap<>();
         public long DimensioneCompressa;
         public long DimensioneOriginale;
+        /** Una riga per riconoscerlo. Le versioni fino alla 1.0.67 ignorano la chiave. */
+        public String Nota = "";
+        /** Quanti movimenti nuovi, cambiati o eliminati non erano ancora salvati quando è stato fatto: qui dentro non ci sono. */
+        public int NonSalvati;
 
         /** @return i gruppi effettivamente presenti in questo archivio */
         public Set<Gruppo> GruppiPresenti() {
@@ -565,8 +572,21 @@ public class Backup_Restore {
         }
         LocalDateTime adesso = LocalDateTime.now();
         String nomeBase = (Opzioni.Automatico ? "backup_auto_" : "backup_") + adesso.format(FMT_NOME);
+        //Due nello stesso secondo: il secondo non prende il posto del primo
+        for (int n = 2; new File(cartella, nomeBase + ".zip").exists(); n++) {
+            nomeBase = nomeBase.replaceFirst("_n\\d+$", "") + "_n" + n;
+        }
         File zip = new File(cartella, nomeBase + ".zip");
         File json = new File(cartella, nomeBase + ".json");
+        //Prende il nome definitivo solo da intero: un programma chiuso a metà non lascia nell'elenco un archivio a metà
+        File parziale = new File(cartella, nomeBase + ".parziale");
+        //quelli rimasti da un'interruzione non servono a nessuno, e possono pesare molto
+        File[] vecchi = cartella.listFiles((d, n) -> n.endsWith(".parziale"));
+        if (vecchi != null) {
+            for (File v : vecchi) {
+                v.delete();
+            }
+        }
 
         Manifest m = new Manifest();
         m.FormatoBackup = FORMATO_BACKUP;
@@ -576,13 +596,15 @@ public class Backup_Restore {
         m.ChiaviApi = Opzioni.ChiaviApi;
         m.CacheToken = Opzioni.CacheToken;
         m.Automatico = Opzioni.Automatico;
+        m.Nota = Opzioni.Nota == null ? "" : Opzioni.Nota.trim();
 
         boolean completato = false;
-        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(parziale))) {
             out.setLevel(Deflater.BEST_SPEED);
 
             Fase(progress, "Riepilogo dei movimenti...", 1, 6);
-            RiempiRiepiloghi(m);
+            Collection<String[]> movimenti = MovimentiSalvati(m);
+            RiempiRiepiloghi(m, movimenti);
             if (Interrotto(progress)) {
                 return null;
             }
@@ -627,7 +649,7 @@ public class Backup_Restore {
             Fase(progress, Opzioni.PrezziCompleti
                     ? "Esportazione di tutti i prezzi (può richiedere qualche minuto)..."
                     : "Esportazione dei prezzi necessari...", 5, 6);
-            m.RighePrezzi = EsportaPrezzi(out, Opzioni.PrezziCompleti, progress);
+            m.RighePrezzi = EsportaPrezzi(out, Opzioni.PrezziCompleti, movimenti, progress);
             m.LivelloPrezzi = m.RighePrezzi < 0 ? "assenti" : (Opzioni.PrezziCompleti ? "completi" : "necessari");
             if (m.RighePrezzi < 0) {
                 m.RighePrezzi = 0;
@@ -645,11 +667,17 @@ public class Backup_Restore {
             System.out.println("Backup_Restore.Esegui : " + e.getMessage());
         } finally {
             if (!completato) {
-                //Uno zip troncato è peggio di nessuno zip: comparirebbe nell'elenco come backup valido
-                zip.delete();
+                parziale.delete();
             }
         }
         if (!completato) {
+            return null;
+        }
+        try {
+            Files.move(parziale.toPath(), zip.toPath());
+        } catch (IOException e) {
+            LoggerGC.ScriviErrore(e);
+            parziale.delete();
             return null;
         }
 
@@ -666,14 +694,28 @@ public class Backup_Restore {
     }
 
     /**
-     * Percorre {@code MappaCryptoWallet} <b>una volta sola</b> e riempie tutti i conteggi del manifest.
+     * I movimenti che finiscono nell'archivio: quelli del <b>file</b>, che non sono quelli in memoria se c'è qualcosa da salvare. Fino alla 1.0.67 il manifest contava la memoria e lo zip conteneva
+     * il file: un numero di movimenti sbagliato, e al ripristino il falso allarme «i calcoli non coincidono» (B46).
+     */
+    private static Collection<String[]> MovimentiSalvati(Manifest m) throws IOException {
+        MovimentiDaSalvare.Differenze d = MovimentiDaSalvare.Confronta(MappaCryptoWallet.values());
+        if (d.Nessuna()) {
+            return MappaCryptoWallet.values();
+        }
+        m.NonSalvati = d.Quante();
+        File f = new File(VarStatiche.getFile_CryptoWallet());
+        return f.isFile() ? CopieMovimenti.Leggi(f) : List.of();
+    }
+
+    /**
+     * Percorre i movimenti <b>una volta sola</b> e riempie tutti i conteggi del manifest.
      *
      * <p>Le date si confrontano come stringhe: il prefisso dell'ID è {@code yyyyMMddHHmmss}, quindi
      * l'ordine lessicografico è già cronologico e non serve convertire nulla. È lo stesso trucco di
      * {@code DocumentiFonte.Riepiloghi()}.
      */
-    private static void RiempiRiepiloghi(Manifest m) {
-        for (String[] v : MappaCryptoWallet.values()) {
+    private static void RiempiRiepiloghi(Manifest m, Collection<String[]> Movimenti) {
+        for (String[] v : Movimenti) {
             if (v == null || v.length < 4) {
                 continue;
             }
@@ -682,8 +724,7 @@ public class Backup_Restore {
             if (data.length() >= 4) {
                 m.MovimentiPerAnno.merge(data.substring(0, 4), 1, Integer::sum);
             }
-            String wallet = v[3] == null || v[3].isBlank() ? "(senza wallet)" : v[3].trim();
-            m.MovimentiPerWallet.merge(wallet, 1, Integer::sum);
+            m.MovimentiPerWallet.merge(CopieMovimenti.Wallet(v), 1, Integer::sum);
             if (!data.isEmpty()) {
                 if (m.PrimoMovimento.isEmpty() || data.compareTo(m.PrimoMovimento) < 0) {
                     m.PrimoMovimento = data;
@@ -694,7 +735,8 @@ public class Backup_Restore {
             }
         }
         m.EpocaRicalcolo = Calcoli_PlusvalenzeNew.EpocaCorrente();
-        m.ImprontaPlusvalenze = ImprontaPlusvalenze();
+        //Con modifiche non salvate i costi nel file sono quelli dell'ultimo Salva, fatti magari con altre opzioni: un'impronta che non può tornare sarebbe un falso allarme
+        m.ImprontaPlusvalenze = m.NonSalvati > 0 ? "" : ImprontaPlusvalenze();
     }
 
     /** Copia nel manifest le opzioni salvate, così sono leggibili prima del ripristino. */
@@ -1114,12 +1156,12 @@ public class Backup_Restore {
      *
      * @return il numero di righe scritte, {@code -1} se il database prezzi non è disponibile
      */
-    private static long EsportaPrezzi(ZipOutputStream out, boolean Completi, Download progress) throws IOException {
+    private static long EsportaPrezzi(ZipOutputStream out, boolean Completi, Collection<String[]> Movimenti, Download progress) throws IOException {
         Connection c = DatabaseH2.connectionPrezzi;
         if (c == null) {
             return -1;
         }
-        List<long[]> intervalli = Completi ? null : IntervalliPrezziNecessari();
+        List<long[]> intervalli = Completi ? null : IntervalliPrezziNecessari(Movimenti);
         //Si scrive **direttamente dentro la voce dello zip**, riga per riga, senza accumulare in
         //memoria: con l'opzione "tutti i prezzi" questo CSV misura 779 MB sull'archivio reale, e
         //bufferizzarlo (come faceva la prima versione) significherebbe tenerne in RAM il doppio prima
@@ -1208,9 +1250,13 @@ public class Backup_Restore {
      * @return coppie {@code {da, a}} in millisecondi epoch, senza sovrapposizioni
      */
     static List<long[]> IntervalliPrezziNecessari() {
+        return IntervalliPrezziNecessari(MappaCryptoWallet.values());
+    }
+
+    static List<long[]> IntervalliPrezziNecessari(Collection<String[]> Movimenti) {
         Set<Long> istanti = new LinkedHashSet<>();
         Set<String> anni = new LinkedHashSet<>();
-        for (String[] v : MappaCryptoWallet.values()) {
+        for (String[] v : Movimenti) {
             if (v == null || v.length < 16 || v[1] == null || v[1].trim().length() < 16) {
                 continue;
             }
@@ -1286,17 +1332,24 @@ public class Backup_Restore {
      * @return il digest esadecimale, stringa vuota se non calcolabile
      */
     public static String ImprontaPlusvalenze() {
+        return ImprontaPlusvalenze(MappaCryptoWallet.values());
+    }
+
+    /** Come {@link #ImprontaPlusvalenze()}, di altri movimenti: per esempio quelli del file, che hanno i costi dell'ultimo Salva. */
+    static String ImprontaPlusvalenze(Collection<String[]> Movimenti) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             //L'ordine deve essere stabile fra due esecuzioni: MappaCryptoWallet è ordinata per ID, ma
             //ordinare esplicitamente rende l'impronta indipendente dal tipo di mappa
-            List<String> ids = new ArrayList<>(MappaCryptoWallet.keySet());
-            Collections.sort(ids);
-            for (String id : ids) {
-                String[] v = MappaCryptoWallet.get(id);
-                if (v == null) {
-                    continue;
+            Map<String, String[]> perId = new TreeMap<>();
+            for (String[] v : Movimenti) {
+                if (v != null) {
+                    perId.put(v[0], v);
                 }
+            }
+            for (Map.Entry<String, String[]> e : perId.entrySet()) {
+                String id = e.getKey();
+                String[] v = e.getValue();
                 md.update(id.getBytes(StandardCharsets.UTF_8));
                 for (int i : CAMPI_CALCOLATI) {
                     String s = i < v.length && v[i] != null ? v[i] : "";
@@ -1390,14 +1443,95 @@ public class Backup_Restore {
         }
     }
 
+    /**
+     * Che cosa ha detto la lettura completa di un archivio.
+     *
+     * @param errore vuoto se si legge fino in fondo
+     * @param righe  quante righe ha ogni file di {@code movimenti/}, con il nome del file: quelli dei movimenti possono essere di più o di meno di quelli
+     *               dichiarati dal manifest nei backup fatti fino alla 1.0.67 con modifiche non salvate (B46)
+     */
+    record Controllo(String errore, Map<String, Integer> righe) {
+        boolean Integro() {
+            return errore.isEmpty();
+        }
+
+        /** Quanti movimenti ci sono davvero dentro, -1 se non si sa. */
+        int Movimenti() {
+            return righe.getOrDefault(new File(VarStatiche.getFile_CryptoWallet()).getName(), -1);
+        }
+    }
+
+    /** Legge ogni parte di un archivio fino in fondo, confrontandola con la sua somma di controllo (B51). Circa 0,2 secondi per 40 MB. */
+    static Controllo Controlla(File Zip) {
+        Map<String, Integer> righe = new TreeMap<>();
+        try (ZipFile z = new ZipFile(Zip)) {
+            if (z.getEntry(NOME_MANIFEST) == null) {
+                return new Controllo("Manca la descrizione di che cosa contiene.", righe);
+            }
+            byte[] b = new byte[1 << 16];
+            for (ZipEntry e : Collections.list(z.entries())) {
+                boolean conta = e.getName().startsWith("movimenti/");
+                java.util.zip.CRC32 somma = new java.util.zip.CRC32();
+                int n = 0, a = 0;
+                byte ultimo = '\n';
+                try (InputStream in = z.getInputStream(e)) {
+                    while ((n = in.read(b)) > 0) {
+                        somma.update(b, 0, n);
+                        ultimo = b[n - 1];
+                        if (conta) {
+                            for (int i = 0; i < n; i++) {
+                                if (b[i] == '\n') {
+                                    a++;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (e.getCrc() != -1 && e.getCrc() != somma.getValue()) {
+                    return new Controllo("Una parte è cambiata da quando è stato fatto.", righe);
+                }
+                if (conta) {
+                    righe.put(e.getName().substring("movimenti/".length()), a + (ultimo == '\n' ? 0 : 1));
+                }
+            }
+            return new Controllo("", righe);
+        } catch (IOException | RuntimeException e) {
+            System.out.println("Backup_Restore.Controlla " + Zip.getName() + " : " + e.getMessage());
+            return new Controllo("Il file è rovinato o incompleto.", righe);
+        }
+    }
+
+    /** I movimenti dentro un archivio, senza metterli da nessuna parte: per dire che cosa cambierebbe a ripristinarlo. */
+    static List<String[]> LeggiMovimenti(File Zip) throws IOException {
+        try (ZipFile z = new ZipFile(Zip)) {
+            ZipEntry e = z.getEntry("movimenti/" + new File(VarStatiche.getFile_CryptoWallet()).getName());
+            if (e == null) {
+                return List.of();
+            }
+            try (InputStream in = z.getInputStream(e)) {
+                return CopieMovimenti.Leggi(in);
+            }
+        }
+    }
+
+    /** Cambia la nota di un archivio, nel solo manifest affiancato: lo zip non si riscrive. @return {@code false} se non si è potuta scrivere */
+    static boolean ImpostaNota(Manifest m, String Nota) {
+        String era = m.Nota;
+        m.Nota = Nota == null ? "" : Nota.trim();
+        if (RiscriviManifestEsterno(m.Archivio, m)) {
+            return true;
+        }
+        m.Nota = era;
+        return false;
+    }
+
     /** Elimina archivio e manifest affiancato. */
     public static boolean Elimina(File Zip) {
-        if (Zip == null || !Zip.isFile()) {
+        if (Zip == null || !Zip.isFile() || !Zip.delete()) {
             return false;
         }
-        File json = new File(Zip.getParentFile(), NomeBase(Zip) + ".json");
-        json.delete();
-        return Zip.delete();
+        new File(Zip.getParentFile(), NomeBase(Zip) + ".json").delete();
+        return true;
     }
 
     /**
@@ -1459,17 +1593,31 @@ public class Backup_Restore {
             return null;
         }
         m.Importato = true;
+        //una nota scritta dopo sta solo nel manifest affiancato, che viaggia insieme all'archivio
+        try {
+            File json = new File(ZipEsterno.getParentFile(), NomeBase(ZipEsterno) + ".json");
+            if (json.isFile()) {
+                Manifest fuori = JsonAManifest(new JSONObject(new String(Files.readAllBytes(json.toPath()), StandardCharsets.UTF_8)));
+                if (fuori.Creato.equals(m.Creato)) {
+                    m.Nota = fuori.Nota;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            //un .json qualsiasi con lo stesso nome non impedisce di importare
+        }
         RiscriviManifestEsterno(dest, m);
         return dest;
     }
 
     /** Riscrive il manifest affiancato a un archivio. */
-    private static void RiscriviManifestEsterno(File Zip, Manifest m) {
+    private static boolean RiscriviManifestEsterno(File Zip, Manifest m) {
         File json = new File(Zip.getParentFile(), NomeBase(Zip) + ".json");
         try {
             Files.write(json.toPath(), ManifestAJson(m).toString(2).getBytes(StandardCharsets.UTF_8));
+            return true;
         } catch (IOException e) {
             System.out.println("Backup_Restore : manifest esterno non riscritto : " + e.getMessage());
+            return false;
         }
     }
 
@@ -1490,10 +1638,14 @@ public class Backup_Restore {
         public boolean Riuscito;
         /** Righe scritte per tabella e file ripristinati, in ordine di esecuzione. */
         public final List<String> Dettaglio = new ArrayList<>();
-        /** Problemi non bloccanti (tabelle assenti, colonne scartate). */
+        /** Le parti non tornate, da dire <b>sempre</b> anche se {@link #Riuscito} è vero (B47). */
         public final List<String> Avvisi = new ArrayList<>();
         /** {@code true} se i movimenti sono stati riscritti e vanno ricaricati dal chiamante. */
         public boolean MovimentiRipristinati;
+        /** La versione del programma che ha fatto l'archivio: se è più vecchia i movimenti passano dalle sistemazioni di un cambio di versione. */
+        public String Versione = "";
+        /** Il backup di com'era prima, per tornarci: lo mette chi orchestra ({@link Principale_Backup#Ripristina}). */
+        public File Sicurezza;
         /** Impronta delle plusvalenze contenuta nel backup, da confrontare dopo il ricalcolo. */
         public String ImprontaAttesa = "";
         /**
@@ -1535,6 +1687,7 @@ public class Backup_Restore {
             return esito;
         }
         esito.ImprontaAttesa = m.ImprontaPlusvalenze;
+        esito.Versione = m.Versione;
         esito.PrezziNellArchivio = m.GruppiPresenti().contains(Gruppo.PREZZI);
 
         try (ZipFile z = new ZipFile(Zip)) {
@@ -1560,7 +1713,8 @@ public class Backup_Restore {
                     n = ImportaTabella(t.Db.Connessione(), t.Nome, in, SvuotaAlRipristino(t.Db));
                 }
                 if (n < 0) {
-                    esito.Avvisi.add("Tabella " + t.Chiave() + " non ripristinata.");
+                    //ogni tabella è una transazione: quella che non si è potuta scrivere è rimasta com'era
+                    esito.Avvisi.add(t.Gr.Etichetta() + ": la tabella " + t.Nome + " non si è potuta scrivere, ed è rimasta quella di adesso.");
                 } else {
                     esito.Dettaglio.add(t.Chiave() + " : " + n + " righe");
                 }
@@ -1579,7 +1733,7 @@ public class Backup_Restore {
                         n = ImportaTabella(DatabaseH2.connectionPrezzi, "PrezziNew", in, false);
                     }
                     if (n < 0) {
-                        esito.Avvisi.add("Prezzi di mercato non ripristinati.");
+                        esito.Avvisi.add("I prezzi di mercato non si sono potuti aggiungere.");
                     } else {
                         esito.Dettaglio.add("prezzi/PrezziNew : " + n + " righe sovrascritte");
                     }
@@ -1725,6 +1879,9 @@ public class Backup_Restore {
         JSONObject o = new JSONObject();
         o.put("formatoBackup", m.FormatoBackup);
         o.put("creato", m.Creato);
+        if (!m.Nota.isEmpty()) {
+            o.put("nota", m.Nota);
+        }
         o.put("programma", new JSONObject()
                 .put("versione", m.Versione)
                 .put("colonneTabella", m.ColonneTabella));
@@ -1733,7 +1890,8 @@ public class Backup_Restore {
                 .put("perAnno", new JSONObject(m.MovimentiPerAnno))
                 .put("perWallet", new JSONObject(m.MovimentiPerWallet))
                 .put("primo", m.PrimoMovimento)
-                .put("ultimo", m.UltimoMovimento));
+                .put("ultimo", m.UltimoMovimento)
+                .put("nonSalvati", m.NonSalvati));
         o.put("documenti", new JSONObject().put("numero", m.Documenti).put("byte", m.DocumentiByte));
         o.put("dichiarazioni", new JSONObject().put("numero", m.Dichiarazioni));
         o.put("fileSupporto", m.FileSupporto);
@@ -1764,6 +1922,7 @@ public class Backup_Restore {
         Manifest m = new Manifest();
         m.FormatoBackup = o.optInt("formatoBackup", 0);
         m.Creato = o.optString("creato", "");
+        m.Nota = o.optString("nota", "");
         JSONObject p = o.optJSONObject("programma");
         if (p != null) {
             m.Versione = p.optString("versione", "");
@@ -1774,6 +1933,7 @@ public class Backup_Restore {
             m.MovimentiTotali = mv.optInt("totale", 0);
             m.PrimoMovimento = mv.optString("primo", "");
             m.UltimoMovimento = mv.optString("ultimo", "");
+            m.NonSalvati = mv.optInt("nonSalvati", 0);
             CopiaConteggi(mv.optJSONObject("perAnno"), m.MovimentiPerAnno);
             CopiaConteggi(mv.optJSONObject("perWallet"), m.MovimentiPerWallet);
         }

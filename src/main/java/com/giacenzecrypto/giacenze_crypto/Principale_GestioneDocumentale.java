@@ -365,7 +365,7 @@ final class Principale_GestioneDocumentale {
     // ------------------------------------------------------------------------------------------------ se lo elimini
 
     /** Fino a {@code Salva} l'eliminazione che tocca dei movimenti si annulla. */
-    static final String FINO_A_SALVA = "Fino a Salva, in Transazioni Crypto, il pulsante Annulla riporta tutto com'era.";
+    static final String FINO_A_SALVA = "Fino a Salva, in Transazioni, il pulsante Annulla riporta tutto com'era.";
 
     /** Che cosa succede eliminando questi documenti insieme. Con più documenti nessuno deve avere movimenti suoi. */
     static List<Fatto> Effetti(List<Doc> scelti, Usi usi) {

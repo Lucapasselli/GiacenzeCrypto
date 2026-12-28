@@ -846,10 +846,10 @@ public final class Calcoli_RW_Fiat {
     }
 
     /**
-     * Interpreta una soglia scritta dall'utente : accetta la virgola decimale e il punto delle
-     * migliaia all'italiana ({@code 1.500,50}, e anche {@code 1.500} senza decimali, che altrimenti
-     * varrebbe 1,5) ; un punto che non separa gruppi di tre cifre resta il separatore decimale
-     * ({@code 500.5}) ; vuoto = {@link #SOGLIA_TAGLIO_DEFAULT} ; {@code null} se non numerica o negativa.
+     * Interpreta una soglia, salvata o scritta dall'utente : il punto e la virgola separano i decimali
+     * ({@code 500.5}, {@code 500,5}). Il punto separa le migliaia solo dove non può fare altro
+     * ({@code 1.500,50}, {@code 1.500.000}). Un {@code 1.500} scritto a mano si chiede prima, con
+     * {@link NumeroDubbio} ; vuoto = {@link #SOGLIA_TAGLIO_DEFAULT} ; {@code null} se non numerica o negativa.
      */
     public static BigDecimal leggiSoglia(String testo) {
         String t = trim(testo);
@@ -858,7 +858,7 @@ public final class Calcoli_RW_Fiat {
         }
         if (t.contains(",")) {
             t = t.replace(".", "").replace(",", ".");
-        } else if (t.matches("\\d{1,3}(\\.\\d{3})+")) {
+        } else if (t.matches("\\d{1,3}(\\.\\d{3}){2,}")) {
             t = t.replace(".", "");
         }
         try {

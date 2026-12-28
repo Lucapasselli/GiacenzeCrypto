@@ -239,6 +239,8 @@ public class Principale_GiacenzeaData {
         .showDialog();
 
 String m = result.isAction("confirm") ? result.getInputValue() : null;
+            //una giacenza in valuta che si può leggere in due modi si chiede, se non è quella proposta
+            if (m != null && isFiat && !m.equals(GiacenzaVoluta.toPlainString())) m = NumeroDubbio.Chiarisci(m, false, owner);
             //  completato = m!=null; //se premo annulla nel messaggio non devo poi chiudere la finestra, quindi metto completato=false
             if (m != null) {
                 m = m.replace(",", ".").trim();//sostituisco le virgole con i punti per la separazione corretta dei decimali
@@ -579,7 +581,7 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
                                 .showTitleInBody(true)
                                 .theme()
                                 .type(AppDialog.DialogType.INFO)
-                                .details("Ricordarsi di salvare i movimenti nella sezione '<b>Transazioni Crypto</b>'.")
+                                .details("Ricordarsi di salvare i movimenti nella sezione '<b>Transazioni</b>'.")
                                 .primaryAction("ok", "OK")
                                 .showDialog();
                         Principale.TabellaCryptodaAggiornare=true;
@@ -1393,6 +1395,21 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
         }
         return new String[]{Livello, Momento, Qta.toPlainString(), Controvalore,
             Costo == null ? "-" : "€ " + Costo, Unitario};
+    }
+
+    /**
+     * La data da cui partire: quella salvata, ma mai dopo oggi (le giacenze future non esistono).
+     *
+     * @param Data in formato ISO, anche vuota o {@code null}
+     * @return una data ISO, oggi se {@code Data} non si legge o è nel futuro
+     */
+    static String DataPossibile(String Data, java.time.LocalDate Oggi) {
+        try {
+            java.time.LocalDate d = java.time.LocalDate.parse(Data);
+            return d.isAfter(Oggi) ? Oggi.toString() : Data;
+        } catch (java.time.format.DateTimeParseException | NullPointerException e) {
+            return Oggi.toString();
+        }
     }
 
     /**

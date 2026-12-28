@@ -336,8 +336,7 @@ final class Principale_DepositiPrelievi_Maschera {
         voci.add(notaVoci, BorderLayout.SOUTH);
         schedaVoci = Riquadro(voci, 10);
 
-        JPanel azioni = new JPanel(new GridLayout(2, 2, 8, 8));
-        azioni.setOpaque(false);
+        JPanel azioni = PulizieUI.AColonne(2);
         Azione(azioni, c.creaOpposto, "Crea mov. opposto", "Crea il movimento opposto su un altro wallet");
         Azione(azioni, c.dettaglioDefi, "Dettaglio DeFi", "Apre la transazione sull'explorer della blockchain");
         Azione(azioni, c.scam, "Identifica come SCAM", "Marca come SCAM i token dei movimenti selezionati");

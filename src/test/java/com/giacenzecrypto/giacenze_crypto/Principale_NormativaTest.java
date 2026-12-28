@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Test di {@link Principale_Normativa}: lettura di {@code fonti.csv}, mappatura delle categorie,
- * estrazione del testo per la ricerca (PDF/XML/Markdown) e sua cache in {@code NORMATIVA_TESTO}.
+ * lettura del testo (PDF/XML/Markdown), sua cache in {@code NORMATIVA_TESTO} e copia da aprire.
  *
  * <p>Gira su una working directory temporanea (come {@code DocumentiFonteTest}): {@code Normativa/}
  * viene quindi creata lì, mai nell'archivio vero dell'utente.
@@ -135,51 +135,93 @@ class Principale_NormativaTest {
 
     // ------------------------------------------------------------------ estrazione testo + cache
 
-    @Test
-    void estraeECacheaIlTestoMarkdownERiestraeSoloSeLoShaCambia() throws Exception {
-        Path file = scriviFile("Prassi_AgenziaEntrate/cache_md.md", "Testo di prova sulle plusvalenze.");
-        DocumentoNormativa v1 = documento("Prassi_AgenziaEntrate/cache_md.md", "", "sha-v1");
-
-        assertEquals("Testo di prova sulle plusvalenze.", Principale_Normativa.TestoDocumento(v1));
-        assertEquals("sha-v1", DatabaseH2.NormativaTesto_LeggiSha("Prassi_AgenziaEntrate/cache_md.md"));
-
-        //il file cambia (come dopo un aggiornamento da GitHub) e con lui lo sha
-        Files.writeString(file, "Nuovo contenuto, diverso dal precedente.");
-        DocumentoNormativa v2 = documento("Prassi_AgenziaEntrate/cache_md.md", "", "sha-v2");
-
-        assertEquals("Nuovo contenuto, diverso dal precedente.", Principale_Normativa.TestoDocumento(v2));
-        assertEquals("sha-v2", DatabaseH2.NormativaTesto_LeggiSha("Prassi_AgenziaEntrate/cache_md.md"));
-
-        //sha invariato e file sparito: la cache deve bastare da sola, senza toccare il disco
-        Files.delete(file);
-        assertEquals("Nuovo contenuto, diverso dal precedente.", Principale_Normativa.TestoDocumento(v2));
+    private static String testo(DocumentoNormativa d) {
+        return Principale_Normativa.Pezzi(d).stream().map(Principale_NormativaVista.Pezzo::Testo).collect(java.util.stream.Collectors.joining("\n"));
     }
 
     @Test
-    void estraeIlTestoDaUnPdf() throws Exception {
+    void leggeIlTestoUnaVoltaEDiNuovoSoloSeIlFileCambia() throws Exception {
+        String percorso = "Prassi_AgenziaEntrate/cache_md.md";
+        Path file = scriviFile(percorso, "Testo di prova sulle plusvalenze.");
+        DocumentoNormativa v1 = documento(percorso, "", Dichiarazioni.Sha256(Files.readAllBytes(file)));
+
+        assertEquals("Testo di prova sulle plusvalenze.", testo(v1));
+        assertEquals(Principale_Normativa.Impronta(v1), DatabaseH2.NormativaTesto_LeggiSha(percorso));
+
+        //il file cambia (come dopo un aggiornamento da GitHub) e con lui lo sha
+        Files.writeString(file, "Nuovo contenuto, diverso dal precedente.");
+        DocumentoNormativa v2 = documento(percorso, "", Dichiarazioni.Sha256(Files.readAllBytes(file)));
+        assertEquals("Nuovo contenuto, diverso dal precedente.", testo(v2));
+        assertEquals(Principale_Normativa.Impronta(v2), DatabaseH2.NormativaTesto_LeggiSha(percorso));
+
+        //sha invariato e file sparito: la cache deve bastare da sola, senza toccare il disco
+        Files.delete(file);
+        assertEquals("Nuovo contenuto, diverso dal precedente.", testo(v2));
+    }
+
+    /** Un aggiornamento riuscito a metà lascia il file di prima con l'impronta nuova nel catalogo: si legge, ma in cache ci resterebbe anche dopo aver scaricato quello giusto. */
+    @Test
+    void unFileCheNonEQuelloDelCatalogoNonVaInCache() throws Exception {
+        String percorso = "Prassi_AgenziaEntrate/vecchio.md";
+        Path file = scriviFile(percorso, "Il testo di prima.");
+        DocumentoNormativa nuovo = documento(percorso, "", "a".repeat(64));
+        assertEquals("Il testo di prima.", testo(nuovo));
+        assertNull(DatabaseH2.NormativaTesto_LeggiSha(percorso));
+        Files.writeString(file, "Il testo nuovo.");
+        assertEquals("Il testo nuovo.", testo(nuovo));
+    }
+
+    /** Le versioni di prima tenevano il testo in un altro modo: quello che c'è nel database non vale, anche con lo sha giusto. */
+    @Test
+    void ilTestoTenutoDalleVersioniDiPrimaSiRilegge() throws Exception {
+        String percorso = "Prassi_AgenziaEntrate/altra_versione.md";
+        String sha = Dichiarazioni.Sha256(Files.readAllBytes(scriviFile(percorso, "Il testo del file.")));
+        DatabaseH2.NormativaTesto_Scrivi(percorso, sha, "tutto il testo in una riga");
+        assertEquals("Il testo del file.", testo(documento(percorso, "", sha)));
+    }
+
+    @Test
+    void estraeIlTestoDaUnPdfPaginaPerPagina() throws Exception {
         Path pdf = tempDir.resolve("Normativa/Istruzioni_Dichiarazioni/cache_pdf.pdf");
         Files.createDirectories(pdf.getParent());
         Document doc = new Document();
         PdfWriter.getInstance(doc, new FileOutputStream(pdf.toFile()));
         doc.open();
         doc.add(new Paragraph("Parola chiave PDFTEST dentro il documento."));
+        doc.newPage();
+        doc.add(new Paragraph("La seconda pagina."));
         doc.close();
 
-        DocumentoNormativa d = documento("Istruzioni_Dichiarazioni/cache_pdf.pdf", "", "sha-pdf");
-
-        assertTrue(Principale_Normativa.TestoDocumento(d).contains("PDFTEST"));
+        List<Principale_NormativaVista.Pezzo> p = Principale_Normativa.Pezzi(documento("Istruzioni_Dichiarazioni/cache_pdf.pdf", "", "sha-pdf"));
+        assertEquals(List.of("Pagina 1", "Pagina 2"), p.stream().map(Principale_NormativaVista.Pezzo::nome).toList());
+        assertEquals("Parola chiave PDFTEST dentro il documento.", p.get(0).Testo());
+        assertEquals("La seconda pagina.", p.get(1).Testo());
     }
 
+    /** Le note di Normattiva sulle modifiche non si vedono nella copia da leggere, e cercandole si troverebbero atti che non ne parlano (B65). */
     @Test
-    void estraeIlTestoDaUnXmlIgnorandoITag() throws Exception {
-        scriviFile("Leggi/Originale/LeggiBilancio/cache_xml.xml",
-                "<?xml version=\"1.0\"?><root><section><para>Contiene la parola chiave XMLTEST qui dentro.</para></section></root>");
+    void ilTestoDiUnXmlSonoGliArticoliSenzaTagESenzaNote() throws Exception {
+        scriviFile("Leggi/Originale/LeggiBilancio/cache_xml.xml", "<akomaNtoso><act><meta><analysis><text>la modifica NOTATEST</text></analysis></meta><body><article><num>Art. 5.</num><heading>Prova</heading>"
+                + "<paragraph><num>1.</num><content><p>Contiene la parola chiave XMLTEST qui dentro.</p></content></paragraph></article></body></act></akomaNtoso>");
+        List<Principale_NormativaVista.Pezzo> p = Principale_Normativa.Pezzi(documento("Leggi/Originale/LeggiBilancio/cache_xml.xml", "", "sha-xml"));
+        assertEquals(1, p.size());
+        assertEquals("Art. 5 - Prova", p.get(0).nome());
+        assertEquals("5", p.get(0).articolo());
+        assertEquals("1. Contiene la parola chiave XMLTEST qui dentro.", p.get(0).Testo());
+    }
 
-        DocumentoNormativa d = documento("Leggi/Originale/LeggiBilancio/cache_xml.xml", "", "sha-xml");
-
-        String testo = Principale_Normativa.TestoDocumento(d);
-        assertTrue(testo.contains("XMLTEST"));
-        assertFalse(testo.contains("<para>"), "i tag non devono comparire nel testo estratto");
+    /** Un estratto si apre come pagina, non come testo con i segni di formattazione (B66). */
+    @Test
+    void unEstrattoSiApreComePagina() throws Exception {
+        String percorso = "Leggi/Estratti/NormeRichiamate/prova.md";
+        Path file = scriviFile(percorso, "# Titolo\n\n> **Nota** di lettura\n> seconda riga\n\n### Art. 67. — Redditi diversi\n\n**1.** Testo & altro:\n\n- **a)** la prima;\n\n- **b)** la <seconda>.\n");
+        String h = Files.readString(Principale_Normativa.PreparaLeggibile(documento(percorso, "", "x"), file.toFile()).toPath());
+        assertTrue(h.contains("<h3 class=\"titolo-articolo\">Art. 67. — Redditi diversi</h3>"), h);
+        assertTrue(h.contains("<p><b>1.</b> Testo &amp; altro:</p>"), h);
+        assertTrue(h.contains("<div class=\"elenco-normativo\"><p><b>a)</b> la prima;</p><p><b>b)</b> la &lt;seconda&gt;.</p></div>"), h);
+        assertTrue(h.contains("<p class=\"nota-atto\"><b>Nota</b> di lettura<br>seconda riga</p>"), h);
+        assertFalse(h.contains("**"), h);
+        assertTrue(h.contains("Estratto preparato per questo archivio"), h);
     }
 
     private static Path scriviFile(String percorsoRelativo, String contenuto) throws Exception {

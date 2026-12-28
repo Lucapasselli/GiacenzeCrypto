@@ -26,8 +26,7 @@ capire che cosa succede se lo elimini.
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Analisi Crypto – Gestione Documentale**. Ci si arriva anche da *Opzioni – Export*, con il pulsante *Gestione dei
-documenti di origine dei movimenti*. Il pulsante **Guida** in alto a destra apre questo manuale.
+Nella scheda **Analisi – Gestione documentale**. Il pulsante **Guida** in alto a destra apre questo manuale.
 
 ![La scheda con un file CSV selezionato](immagini/gestione-documentale/01.png)
 
@@ -85,8 +84,8 @@ Un documento resta senza movimenti quando un'importazione è stata annullata o r
 
 - **Apri una copia** apre il documento con il programma del computer. È sempre una copia: l'originale non cambia. Funziona anche il
   doppio clic sull'elenco.
-- **Vedi i movimenti** apre *Transazioni Crypto* con i soli movimenti di quel documento, compresi quelli collegati. Il pulsante *Azzera
-  tutti*, accanto ai filtri attivi, riporta tutto com'era, comprese le date in alto.
+- **Vedi i movimenti** apre *Transazioni* con i soli movimenti di quel documento, compresi quelli collegati. Il pulsante *Azzera
+  tutti*, accanto ai filtri attivi, riporta tutto com'era, compreso il periodo.
 - **Esporta** scrive una copia, non compressa, nella cartella che scegli.
 - **Elimina** è spiegato [qui sotto](#eliminare).
 
@@ -123,7 +122,7 @@ Il riquadro **Se lo elimini** dice che cosa succede prima di premere il pulsante
 | È uno scarico di OKX, o un file di Nexo | Il programma non lo legge più per i saldi di OKX o per le spese di Nexo. |
 | Non lo usa niente | Non cambia nulla, il file non si può più recuperare dal programma. |
 
-Se l'eliminazione tocca dei movimenti è **provvisoria**: con *Annulla*, in *Transazioni Crypto*, tornano i movimenti e il documento.
+Se l'eliminazione tocca dei movimenti è **provvisoria**: con *Annulla*, in *Transazioni*, tornano i movimenti e il documento.
 Diventa definitiva con *Salva*. Se non tocca nessun movimento è invece **immediata**.
 
 Un documento con i suoi movimenti si elimina **uno alla volta**. Più documenti insieme si eliminano solo se da nessuno nascono

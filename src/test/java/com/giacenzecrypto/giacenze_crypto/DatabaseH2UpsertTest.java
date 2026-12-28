@@ -304,4 +304,33 @@ class DatabaseH2UpsertTest {
         assertEquals("MAIU", DatabaseH2.TokenSolana_Leggi("AbCdEf")[0]);
         assertEquals("MINU", DatabaseH2.TokenSolana_Leggi("abcdef")[0]);
     }
+
+    // ------------------------------------------------------------------
+    // OPZIONI personali: la tabella ha lo stesso nome nei due database
+    // ------------------------------------------------------------------
+
+    @Test
+    void opzionePersonale_cancellata_nonTornaDopoIlRiavvio() {
+        DatabaseH2.Pers_Opzioni_Scrivi("Prova_Cancella", "SI");
+        DatabaseH2.Pers_Opzioni_Scrivi("Prova_Altra", "resta");
+
+        DatabaseH2.Pers_Opzioni_CancellaOpzione("Prova_Cancella");
+
+        //Senza la cache si legge il database, come fa il programma al riavvio
+        DatabaseH2.Pers_Opzioni_InvalidaCache();
+        assertNull(DatabaseH2.Pers_Opzioni_Leggi("Prova_Cancella"));
+        assertEquals("resta", DatabaseH2.Pers_Opzioni_Leggi("Prova_Altra"));
+    }
+
+    @Test
+    void opzionePersonale_cancellata_nonToccaQuellaOmonimaDelDatabasePrincipale() {
+        DatabaseH2.Opzioni_Scrivi("Prova_Omonima", "principale");
+        DatabaseH2.Pers_Opzioni_Scrivi("Prova_Omonima", "personale");
+
+        DatabaseH2.Pers_Opzioni_CancellaOpzione("Prova_Omonima");
+
+        DatabaseH2.Pers_Opzioni_InvalidaCache();
+        assertNull(DatabaseH2.Pers_Opzioni_Leggi("Prova_Omonima"));
+        assertEquals("principale", DatabaseH2.Opzioni_Leggi("Prova_Omonima"));
+    }
 }

@@ -150,7 +150,7 @@ Per Binance non c'è il token: il risultato è quello calcolato da Binance.
 | Dove | Cosa mostra |
 |---|---|
 | Tabella dei movimenti, colonna *Derivati* | Il risultato di ogni movimento classificato |
-| Totali sotto la tabella di *Transazioni Crypto* | Plusvalenza cripto e redditi da derivati, separati |
+| Totali sotto la tabella di *Transazioni* | Plusvalenza cripto e redditi da derivati, separati |
 | Menu dei movimenti, *Analizza*, *Mostra il giro del movimento* | Tutti i movimenti di una posizione, dall'apertura alla chiusura, ciascuno con una riga che dice cos'è |
 | *Giacenze a data*, righe **.DERIVATI** | Le monete sul conto derivati, con il loro costo di carico separato |
 | *Giacenze a data*, pulsante *Contratti aperti* | Le posizioni con il token del contratto ancora aperte a una data (vedi [I contratti derivati aperti](giacenze-a-data.html#contratti-aperti)) |

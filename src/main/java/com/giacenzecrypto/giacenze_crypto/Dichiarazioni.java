@@ -640,7 +640,15 @@ public final class Dichiarazioni {
         Map<String, String> ob = new LinkedHashMap<>(B.Opzioni);
         OPZIONI_TOLTE.forEach(k -> { oa.remove(k); ob.remove(k); });
         //diff ha solo i valori, a questo punto: totali, righi ed errori
-        if (diff.isEmpty()) OPZIONI_SOLO_CON_I_VALORI.forEach(k -> { oa.remove(k); ob.remove(k); });
+        if (diff.isEmpty()) {
+            OPZIONI_SOLO_CON_I_VALORI.forEach(k -> { oa.remove(k); ob.remove(k); });
+            for (String k : OPZIONI_SCRITTE_MALE.keySet()) {
+                if (OpzioneDubbia(A, k) || OpzioneDubbia(B, k)) {
+                    oa.remove(k);
+                    ob.remove(k);
+                }
+            }
+        }
         ConfrontaMappe("Opzione: ", oa, ob, diff);
         return diff;
     }
@@ -651,6 +659,28 @@ public final class Dichiarazioni {
      * accanto a dei valori cambiati, che possono spiegare: da sole direbbero diversa una definitiva con gli stessi numeri.
      */
     static final java.util.Set<String> OPZIONI_SOLO_CON_I_VALORI = java.util.Set.of(Principale.NOME_OPZIONE_POOL_DEX);
+
+    /** I nomi nel manifest di due opzioni che le versioni fino alla {@link #ULTIMA_CON_OPZIONI_SCRITTE_MALE} potevano scrivere sbagliate. */
+    static final String OPZIONE_TRASFERIMENTI = "Trasferimenti tra wallet", OPZIONE_CASHBACK_FIAT = "Cashback come FIAT";
+    static final String TRASFERIMENTI_CHIUDONO = "chiudono il periodo e ne aprono uno nuovo", TRASFERIMENTI_ORIGINE = "valore iniziale sul wallet di origine",
+            TRASFERIMENTI_NON_CONTANO = "non conteggiati";
+
+    /**
+     * Le voci lette da una pagina che all'avvio non riprendeva la scelta salvata (bug B24 e B25): il calcolo usava quella giusta, nel manifest finiva
+     * quella con cui la pagina nasceva, che è il valore qui sotto.
+     */
+    private static final Map<String, String> OPZIONI_SCRITTE_MALE = Map.of(OPZIONE_TRASFERIMENTI, TRASFERIMENTI_CHIUDONO, OPZIONE_CASHBACK_FIAT, "dal 2010");
+    static final String ULTIMA_CON_OPZIONI_SCRITTE_MALE = "1.0.67.02";
+
+    /**
+     * @return {@code true} se la voce può essere sbagliata: il testo è quello con cui nasceva la pagina e la dichiarazione è di una versione col difetto.
+     *         Da sola non è una differenza: se la scelta è davvero cambiata, di solito sono cambiati anche i valori
+     */
+    static boolean OpzioneDubbia(Dichiarazione D, String Voce) {
+        String sospetto = OPZIONI_SCRITTE_MALE.get(Voce);
+        return sospetto != null && sospetto.equals(D.Opzioni.get(Voce)) && !D.Versione.isBlank()
+                && Funzioni.ConfrontaVersioni(D.Versione, ULTIMA_CON_OPZIONI_SCRITTE_MALE) <= 0;
+    }
 
     /**
      * Opzioni che il programma non ha più: restano scritte nei manifest delle dichiarazioni già archiviate, ma una
@@ -846,7 +876,7 @@ public final class Dichiarazioni {
         chiavi.addAll(Succ.Opzioni.keySet());
         for (String k : chiavi) {
             String a = Prec.Opzioni.getOrDefault(k, ""), b = Succ.Opzioni.getOrDefault(k, "");
-            if (a.equals(b)) {
+            if (a.equals(b) || OpzioneDubbia(Prec, k) || OpzioneDubbia(Succ, k)) {
                 continue;
             }
             if (a.isBlank() || b.isBlank()) {

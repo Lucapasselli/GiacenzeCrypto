@@ -68,4 +68,43 @@ class FunzioniNormativaTest {
 
         assertTrue(cancellati.isEmpty());
     }
+
+    // ------------------------------------------------------------------ l'aggiornamento, senza rete
+
+    /** Un file che non si riesce a scaricare o a scrivere non ferma gli altri, ma va detto: prima l'aggiornamento risultava riuscito e «già allineato» (B64). */
+    @Test
+    void unFileNonRiuscitoSiDiceEGliAltriArrivanoLoStesso() throws Exception {
+        List<String> avanzamento = new java.util.ArrayList<>();
+        Funzioni.RisultatoNormativa r = Funzioni.AllineaNormativa(tempDir.toString(), java.util.Map.of("fonti.csv", "1", "Leggi/a.xml", "2", "Prassi_AgenziaEntrate/b.pdf", "3"), (path, sha) -> {
+            if (path.startsWith("Prassi")) throw new java.io.IOException("disco pieno");
+            Files.createDirectories(tempDir.resolve(path).getParent());
+            Files.writeString(tempDir.resolve(path), sha);
+            return true;
+        }, (fatti, quanti) -> avanzamento.add(fatti + "/" + quanti), () -> false);
+        assertTrue(r.riuscito());
+        assertFalse(r.interrotto());
+        assertEquals(List.of("Prassi_AgenziaEntrate/b.pdf"), r.falliti());
+        assertEquals(List.of("Leggi/a.xml", "fonti.csv"), r.aggiornati());
+        assertEquals(List.of("0/3", "1/3", "2/3", "3/3"), avanzamento);
+        assertTrue(Principale_Normativa.Avviso(r).startsWith("Un documento non si è potuto scaricare o salvare."), Principale_Normativa.Avviso(r));
+    }
+
+    @Test
+    void tuttoBeneNonDiceNiente() {
+        assertEquals("", Principale_Normativa.Avviso(Funzioni.AllineaNormativa(tempDir.toString(), java.util.Map.of("fonti.csv", "1"), (path, sha) -> false, (a, b) -> { }, () -> false)));
+        assertTrue(Principale_Normativa.Avviso(Funzioni.RisultatoNormativa.nonRiuscito()).startsWith("GitHub non risponde."));
+    }
+
+    /** Fermandosi a metà non si cancella niente, e l'elenco dei documenti resta quello di prima perché viene per ultimo. */
+    @Test
+    void fermandosiAMetaRestaQuelloCheCera() throws Exception {
+        Files.writeString(tempDir.resolve("vecchio.pdf"), "x");
+        List<String> chiesti = new java.util.ArrayList<>();
+        Funzioni.RisultatoNormativa r = Funzioni.AllineaNormativa(tempDir.toString(), java.util.Map.of("fonti.csv", "1", "Leggi/a.xml", "2", "Leggi/b.xml", "3"), (path, sha) -> chiesti.add(path), (a, b) -> { },
+                () -> chiesti.size() == 1);
+        assertTrue(r.interrotto());
+        assertEquals(List.of("Leggi/a.xml"), chiesti);
+        assertTrue(Files.exists(tempDir.resolve("vecchio.pdf")));
+        assertTrue(Principale_Normativa.Avviso(r).startsWith("L'aggiornamento è stato fermato."));
+    }
 }

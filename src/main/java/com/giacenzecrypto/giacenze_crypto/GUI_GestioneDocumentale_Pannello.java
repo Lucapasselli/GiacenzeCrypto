@@ -469,7 +469,7 @@ final class GUI_GestioneDocumentale_Pannello extends JPanel {
     private void Larghezze() {
         int w = getWidth();
         boolean minima = w > 0 && w < 900, stretta = w > 0 && w < 1200;
-        Colonna(elenco, NOME, "Documento", minima ? 140 : stretta ? 210 : 220, 300, null);
+        Colonna(elenco, NOME, "Documento", minima ? 140 : w > 0 && w < 1040 ? 190 : stretta ? 210 : 220, 300, null);
         Colonna(elenco, VIA, "Arriva da", 100, 105, null);
         Colonna(elenco, WALLET, "Exchange o wallet", 110, 160, null);
         Colonna(elenco, IMPORTATO, "Importato il", 90, 96, null);
@@ -477,7 +477,8 @@ final class GUI_GestioneDocumentale_Pannello extends JPanel {
         Colonna(elenco, AL, "Al", 86, 92, null);
         Colonna(elenco, MOVIMENTI, "Movimenti", 80, 84, null);
         Colonna(elenco, STATO, "Stato", minima ? 148 : 164, 170, null);
-        if (stretta) Nascondi(elenco, VIA, DAL, AL);
+        if (w > 0 && w < 1350) Nascondi(elenco, VIA);
+        if (stretta) Nascondi(elenco, DAL, AL);
         if (w > 0 && w < 1040) Nascondi(elenco, WALLET);
         if (minima) Nascondi(elenco, IMPORTATO);
         AdattaScorrimento(elenco, scorriElenco, ALTEZZA_INTESTAZIONE);
@@ -769,7 +770,7 @@ final class GUI_GestioneDocumentale_Pannello extends JPanel {
         Primario(apri, "Apri una copia", "Documento", "Apre una copia del documento con il programma del computer. L'originale non cambia");
         apri.setEnabled(d.copia);
         l.add(apri);
-        if (!d.SenzaMovimenti()) Secondario(vai, "Vedi i movimenti", "Tabella", "Apre Transazioni Crypto con i soli movimenti di questo documento. Azzera tutti riporta com'era");
+        if (!d.SenzaMovimenti()) Secondario(vai, "Vedi i movimenti", "Tabella", "Apre Transazioni con i soli movimenti di questo documento. Azzera tutti riporta com'era");
         else if (!d.versamenti.isEmpty()) Secondario(vai, "Vai a Versamenti", "Tabella", "Apre la scheda Versamenti di Dichiarazioni");
         else if (d.registro.EGiustificativo()) Secondario(vai, "Vai a Giustificativi acquisti", "Tabella", "Apre la scheda Giustificativi acquisti di Dichiarazioni");
         if (!d.SenzaMovimenti() || !d.versamenti.isEmpty() || d.registro.EGiustificativo()) l.add(vai);
@@ -818,7 +819,7 @@ final class GUI_GestioneDocumentale_Pannello extends JPanel {
             l.add(raccorda);
         }
         if (w.senza > 0) {
-            Secondario(vai, "Vedi i movimenti", "Tabella", "Apre Transazioni Crypto con i movimenti senza documento di questo wallet, compresi quelli scritti a mano o generati nello stesso periodo");
+            Secondario(vai, "Vedi i movimenti", "Tabella", "Apre Transazioni con i movimenti senza documento di questo wallet, compresi quelli scritti a mano o generati nello stesso periodo");
             l.add(vai);
         }
         Destra(l, List.of(), Principale_GestioneDocumentale.Fatti(w), List.of(), List.of());
@@ -966,7 +967,7 @@ final class GUI_GestioneDocumentale_Pannello extends JPanel {
         String titolo = esito.Movimenti() > 0
                 ? Movimenti(esito.Movimenti()) + (esito.Movimenti() == 1 ? " eliminato" : " eliminati") + " insieme al documento"
                 : Movimenti(esito.Collegamenti()) + (esito.Collegamenti() == 1 ? " ha perso" : " hanno perso") + " il collegamento al documento";
-        Messaggi.SuccessMessage("Documento eliminato", titolo, "Con Salva, in Transazioni Crypto, l'eliminazione diventa definitiva.<br>Fino ad allora Annulla riporta tutto com'era, documento compreso.", Finestra());
+        Messaggi.SuccessMessage("Documento eliminato", titolo, "Con Salva, in Transazioni, l'eliminazione diventa definitiva.<br>Fino ad allora Annulla riporta tutto com'era, documento compreso.", Finestra());
     }
 
     private Window Finestra() {

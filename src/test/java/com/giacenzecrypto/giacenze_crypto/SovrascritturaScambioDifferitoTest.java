@@ -129,7 +129,7 @@ class SovrascritturaScambioDifferitoTest {
         assertEquals(1, conMoneta("BTC"), "un solo deposito");
         assertEquals(2, MappaCryptoWallet.size());
         assertEquals(2, Importazioni.ClassificazioniAnnullate, "contati una volta sola, non di nuovo al secondo");
-        assertTrue(Importazioni.TestoClassificazioniAnnullate().contains("2"));
+        assertEquals(2, Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.TORNATI).quanti());
     }
 
     @Test
@@ -154,7 +154,7 @@ class SovrascritturaScambioDifferitoTest {
 
         assertEquals(1, MappaCryptoWallet.size());
         assertEquals(0, Importazioni.ClassificazioniAnnullate);
-        assertEquals("", Importazioni.TestoClassificazioniAnnullate());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.TORNATI));
     }
 
     @Test

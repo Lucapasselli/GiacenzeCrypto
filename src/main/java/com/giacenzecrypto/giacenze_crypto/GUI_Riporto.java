@@ -134,6 +134,7 @@ public class GUI_Riporto extends JDialog {
     }
 
     private void ProponiRiportabile() {
+        if (NumeroDubbio.Chiarisci(Realizzata, true, this) == NumeroDubbio.Esito.ANNULLATO) return;
         Integer origine = LeggiOrigine();
         BigDecimal perdita = LeggiImportoOZero(Realizzata.getText());
         if (origine == null || perdita == null) {
@@ -156,9 +157,10 @@ public class GUI_Riporto extends JDialog {
                     "Per un anno prima del " + Principale_Riporti.PRIMO_ANNO_CRIPTO + " scegli il gruppo dei redditi finanziari.", this);
             return;
         }
+        if (NumeroDubbio.Chiarisci(Realizzata, true, this) == NumeroDubbio.Esito.ANNULLATO || NumeroDubbio.Chiarisci(Riportabile, true, this) == NumeroDubbio.Esito.ANNULLATO) return;
         BigDecimal realizzata = LeggiImportoOZero(Realizzata.getText());
         if (realizzata == null || realizzata.signum() == 0) {
-            Messaggi.WarningMessage("Minusvalenza", "La perdita non è valida.", "Scrivi la perdita netta dell'anno come numero maggiore di zero, per esempio 2.500,00.", this);
+            Messaggi.WarningMessage("Minusvalenza", "La perdita non è valida.", "Scrivi la perdita netta dell'anno come numero maggiore di zero, per esempio 2500,00.", this);
             return;
         }
         BigDecimal riportabile = LeggiImportoOZero(Riportabile.getText());

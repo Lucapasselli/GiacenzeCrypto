@@ -225,6 +225,41 @@ class DichiarazioniTest {
         assertEquals(List.of("Totale", "Opzione: " + Principale.NOME_OPZIONE_POOL_DEX), Dichiarazioni.Confronta(a, b).stream().map(d -> d[0]).toList());
     }
 
+    /**
+     * B24 e B25: fino alla 1.0.67.02 la pagina delle opzioni poteva mostrare, e far archiviare, una scelta diversa da quella usata nel calcolo. Da sola non è una
+     * differenza, con un valore cambiato può spiegarlo.
+     */
+    @Test
+    void unaVoceScrittaMaleDallePrimeVersioniDaSolaNonEUnaDifferenza() {
+        String m = Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE;
+        Dichiarazioni.Dichiarazione a = rw("2025", m, "01 (Binance)", "10", "20"), b = rw("2025", m, "01 (Binance)", "10", "20");
+        a.Versione = "1.0.67.02";
+        b.Versione = "1.0.68";
+        a.Opzioni.put(Dichiarazioni.OPZIONE_TRASFERIMENTI, Dichiarazioni.TRASFERIMENTI_CHIUDONO);
+        b.Opzioni.put(Dichiarazioni.OPZIONE_TRASFERIMENTI, Dichiarazioni.TRASFERIMENTI_NON_CONTANO);
+        a.Opzioni.put(Dichiarazioni.OPZIONE_CASHBACK_FIAT, "dal 2010");
+        b.Opzioni.put(Dichiarazioni.OPZIONE_CASHBACK_FIAT, "dal 2024");
+        assertTrue(Dichiarazioni.Confronta(a, b).isEmpty());
+        assertTrue(Dichiarazioni.Confronta(b, a).isEmpty());
+        b.Totali.put("Totale", "1");
+        assertEquals(3, Dichiarazioni.Confronta(a, b).size(), "con un valore cambiato le due voci si riportano");
+        b.Totali.remove("Totale");
+        //una versione senza il difetto scrive la scelta vera
+        a.Versione = "1.0.68";
+        assertEquals(2, Dichiarazioni.Confronta(a, b).size());
+        //e una scelta diversa da quella con cui nasceva la pagina era vera anche prima
+        a.Versione = "1.0.67.02";
+        a.Opzioni.put(Dichiarazioni.OPZIONE_TRASFERIMENTI, Dichiarazioni.TRASFERIMENTI_ORIGINE);
+        a.Opzioni.put(Dichiarazioni.OPZIONE_CASHBACK_FIAT, "No");
+        assertEquals(2, Dichiarazioni.Confronta(a, b).size());
+        //nemmeno la continuità fra due anni si ferma per una voce così
+        Dichiarazioni.Dichiarazione p = rw("2024", m, "01 (Binance)", "0", "10");
+        p.Versione = "1.0.67";
+        p.Opzioni.put(Dichiarazioni.OPZIONE_TRASFERIMENTI, Dichiarazioni.TRASFERIMENTI_CHIUDONO);
+        b.Opzioni.remove(Dichiarazioni.OPZIONE_CASHBACK_FIAT);
+        assertEquals("", Dichiarazioni.ConfrontaContinuita(p, b).NonVerificabile);
+    }
+
     @Test
     void gliAllegatiSiAggiungonoEToglono() throws IOException {
         Dichiarazioni.Dichiarazione d = registra(Dichiarazioni.Famiglia.RT, "2025", "1");

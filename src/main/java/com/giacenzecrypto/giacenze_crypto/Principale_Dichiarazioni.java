@@ -797,7 +797,7 @@ public final class Principale_Dichiarazioni {
             dettagli.append("<br><br>").append(Principale_DichiarazioneAnno.AvvisoPdfVecchi("I PDF", true));
         }
         dettagli.append("<br><br>Viene creato anche un backup dei dati come sono adesso, collegato alla dichiarazione:"
-                + " serve a ricostruire i valori dichiarati anche dopo modifiche successive ai movimenti.");
+                + " serve a ricostruire i valori dichiarati anche dopo modifiche successive ai movimenti.").append(NonNelBackup());
         AppDialog.DialogResult r = AppDialog.builder(owner)
                 .windowTitle("Dichiarazione presentata")
                 .bodyTitle("Segnare come presentata?")
@@ -825,7 +825,7 @@ public final class Principale_Dichiarazioni {
         File zip = CreaBackup(owner);
         if (zip == null) {
             Messaggi.WarningMessage("Dichiarazione presentata", "La dichiarazione è segnata come presentata, ma il backup non è stato creato.",
-                    "Si può creare a mano da Opzioni - Backup / Ripristino.", owner);
+                    "Si può creare a mano da Opzioni - Backup e ripristino.", owner);
             return true;
         }
         try {
@@ -837,6 +837,12 @@ public final class Principale_Dichiarazioni {
                     String.valueOf(e.getMessage()), owner);
             return false;
         }
+    }
+
+    /** Il backup di una dichiarazione copia i movimenti salvati: se ce ne sono altri si dice prima, o i valori dichiarati non si ricostruirebbero (B46). Vuoto se è tutto salvato. */
+    static String NonNelBackup() {
+        MovimentiDaSalvare.Differenze d = MovimentiDaSalvare.Confronta(Principale.MappaCryptoWallet.values());
+        return d.Nessuna() ? "" : "<br><b>Ci sono modifiche non salvate, che nel backup non ci saranno:</b> " + d.Testo() + ".<br>Per averle premi Annulla, salva i movimenti e riprova.";
     }
 
     /**

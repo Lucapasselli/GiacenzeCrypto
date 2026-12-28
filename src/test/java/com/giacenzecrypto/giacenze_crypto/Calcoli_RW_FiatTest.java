@@ -1422,8 +1422,9 @@ class Calcoli_RW_FiatTest {
 
     @Test
     void leggiSoglia_formatiItalianiEPuntoDecimale() {
-        assertEquals("1500", Calcoli_RW_Fiat.leggiSoglia("1.500").toPlainString(), "punto delle migliaia, non 1,5");
-        assertEquals("10000", Calcoli_RW_Fiat.leggiSoglia("10.000").toPlainString());
+        assertEquals("1.500", Calcoli_RW_Fiat.leggiSoglia("1.500").toPlainString(), "il punto separa i decimali, la domanda la fa chi conferma");
+        assertEquals("10000", Calcoli_RW_Fiat.leggiSoglia("10000").toPlainString());
+        assertEquals("1500000", Calcoli_RW_Fiat.leggiSoglia("1.500.000").toPlainString());
         assertEquals("1500.50", Calcoli_RW_Fiat.leggiSoglia("1.500,50").toPlainString());
         assertEquals("500.5", Calcoli_RW_Fiat.leggiSoglia("500.5").toPlainString());
         assertEquals("500", Calcoli_RW_Fiat.leggiSoglia("").toPlainString(), "vuoto = default");

@@ -477,25 +477,6 @@ public class Trans_Bitcoin {
     //  UNISAT API — BRC-20 e Runes
     // =========================================================================
 
-    /**
-     * Valida l'API key di UniSat con una chiamata di prova.
-     */
-    public static boolean isApiKeyValida(String apiKey) {
-        if (apiKey == null || apiKey.isBlank()) return false;
-        try {
-            Request req = new Request.Builder()
-                    .url(UNISAT_API + "/v1/indexer/blockchain/info")
-                    .addHeader("Authorization", "Bearer " + apiKey)
-                    .build();
-            try (Response r = httpClient.newCall(req).execute()) {
-                if (!r.isSuccessful()) return false;
-                String body = r.body() != null ? r.body().string() : "";
-                return new JSONObject(body).optInt("code", -1) == 0;
-            }
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
     /**
      * Ottiene i ticker BRC-20 per cui un indirizzo ha avuto attività (saldo attuale).

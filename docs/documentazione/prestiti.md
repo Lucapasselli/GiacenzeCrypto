@@ -37,8 +37,8 @@ ricevuti, non il valore di mercato del momento. La parte pagata per gli interess
 mercato, e il pagamento va prima agli interessi e poi al capitale.
 
 Con AAVE versione 3 tutto questo si classifica da solo all'importazione del wallet. Con le altre piattaforme, con AAVE
-versione 2 e nei casi che il programma non riconosce, i movimenti si classificano a mano dalla scheda *Analisi Crypto –
-Classificazione Depositi/Prelievi*. Questo manuale spiega le due strade con esempi completi.
+versione 2 e nei casi che il programma non riconosce, i movimenti si classificano a mano dalla scheda *Analisi –
+Depositi e prelievi*. Questo manuale spiega le due strade con esempi completi.
 
 Il manuale descrive cosa calcola il programma. Le scelte fiscali restano dell'utente.
 
@@ -90,7 +90,7 @@ La tabella riassume come il programma tratta ogni passaggio. Le sezioni che segu
 | Collaterale su AAVE | scambio cripto → aToken | come ogni scambio | secondo le opzioni sugli scambi |
 | Fondi ricevuti | deposito *PRESTITO* | entrano con costo = valore all'arrivo | no |
 | Token di debito coniato | deposito *MINT TOKEN DI DEBITO* | entra a costo zero e valore zero | no |
-| Interessi del collaterale su AAVE | reward *INTERESSI ATOKEN AAVE* | entrano con costo = valore, o a costo zero | sì, provento, se è spuntata la casella *Interessi* delle *Opzioni Rewards* (di default) |
+| Interessi del collaterale su AAVE | reward *INTERESSI ATOKEN AAVE* | entrano con costo = valore, o a costo zero | sì, provento, se *Interessi* in *Opzioni – Rewards* è su *Conta subito* (di norma) |
 | Restituzione | prelievo *RESTITUZIONE PRESTITO* | escono i lotti, come sempre | sì, al valore del prestito per il capitale, al valore di mercato per gli interessi |
 | Liquidazione | prelievo *LIQUIDAZIONE PRESTITO* | escono i lotti, come sempre | sì, al valore del prestito se il debito è indicato |
 | Token di debito bruciato | prelievo *BURN TOKEN DI DEBITO* | esce senza plusvalenza | no |
@@ -235,7 +235,7 @@ plusvalenza o la minusvalenza. Il corrispettivo dipende dal **debito estinto**:
   interessi al valore di mercato, poi il capitale al valore dei prestiti chiusi. Debito, interessi e prestiti si indicano
   nella stessa [finestra di chiusura](#finestra-chiusura)
 - senza il debito indicato il corrispettivo è il valore di mercato del collaterale liquidato, e la liquidazione compare
-  nel pulsante *Errori* alla voce *Restituzioni e liquidazioni senza prestito*.
+  fra gli *Errori da correggere*, alla voce *Restituzioni e liquidazioni senza prestito*.
 
 Il collaterale messo con *Collaterale* sta sul sotto-wallet *Collaterale Bloccato*. La liquidazione lo
 riprende da lì: nello stesso istante il programma crea due movimenti di *SBLOCCO PER LIQUIDAZIONE* che riportano nel
@@ -277,20 +277,20 @@ Il saldo di un aToken cresce da solo, senza movimenti. Con AAVE versione 3 il pr
 sull'aToken, una reward *INTERESSI ATOKEN AAVE* con gli interessi maturati dall'operazione precedente, al prezzo
 dell'aToken, e corregge della stessa quantità il movimento dell'aToken. Il saldo non cambia.
 
-La reward segue la casella **Interessi** della scheda *Opzioni – Opzioni Rewards*, spuntata di default:
+La reward segue la scelta **Interessi** della pagina *Opzioni – Rewards*, che di norma è *Conta subito*:
 
-- **casella spuntata**: la reward è un provento. Entra nel LiFo con costo pari al suo valore e con una plusvalenza pari al
+- **Conta subito**: la reward è un provento. Entra nel LiFo con costo pari al suo valore e con una plusvalenza pari al
   valore
-- **casella senza spunta**: la reward entra nel LiFo a costo zero, senza plusvalenza. Il suo valore conta quando la
+- **A costo zero**: la reward entra nel LiFo a costo zero, senza plusvalenza. Il suo valore conta quando la
   cripto si vende o si scambia.
 
 Per gli anni fino al 2022 conta anche l'opzione sulle
 [rendite passive ante 2023](calcolo-plusvalenze-opzioni.html#staking-e-altre-rendite-passive) di *Opzioni – Opzioni di
-calcolo*: se è attiva la reward entra a costo zero anche con la casella spuntata.
+calcolo*: se è accesa la reward entra a costo zero anche con *Conta subito*.
 
-La casella vale per ogni reward la cui descrizione contiene «interessi» o «interest» e nessuna delle altre parole della
-tabella (cashback, staking, airdrop, earn, reward). Le reward degli interessi Aave della carta OKX su X Layer hanno come
-descrizione *REWARD* e seguono quindi la casella *Reward Generica*.
+La scelta vale per ogni reward la cui descrizione contiene «interessi» o «interest» e nessuna delle altre parole della
+pagina (cashback, staking, airdrop, earn, reward). Le reward degli interessi Aave della carta OKX su X Layer hanno come
+descrizione *REWARD* e seguono quindi la scelta *Altri premi*.
 
 ## Il registro dei prestiti aperti {#registro}
 
@@ -364,7 +364,7 @@ In quel caso repay con aToken, liquidazioni e swapDebt automatici non trovano il
 - **Dettaglio del movimento** e **Giro di un movimento**: riportano la stessa spiegazione, riga per riga (quantità
   restituita o debito estinto, interessi pagati per primi al valore di mercato, prestiti chiusi con la data e il valore,
   corrispettivo).
-- **Sezione *Prestiti*** di *Analisi Crypto*: tutti i prestiti e le chiusure in un posto solo (vedi
+- **Sezione *Prestiti*** di *Analisi*: tutti i prestiti e le chiusure in un posto solo (vedi
   [La sezione Prestiti](#sezione-prestiti)).
 - **Pulsante *Errori***, voce *Restituzioni e liquidazioni senza prestito*: le restituzioni che non trovano un prestito
   aperto e le liquidazioni senza il debito estinto. Il loro corrispettivo è il valore di mercato. La correzione apre la
@@ -375,7 +375,7 @@ la riga non compare negli *Errori*.
 
 ## La sezione Prestiti {#sezione-prestiti}
 
-La scheda *Analisi Crypto – Prestiti* mostra i prestiti ricavati dai movimenti, sia quelli classificati a mano sia quelli
+La scheda *Analisi – Prestiti* mostra i prestiti ricavati dai movimenti, sia quelli classificati a mano sia quelli
 del giro automatico di AAVE versione 3. Non scrive niente: è un quadro per capire e correggere.
 
 ![Un prestito restituito in parte, con la sua storia](immagini/prestiti/01.png)
@@ -426,7 +426,7 @@ I pulsanti degli anni mostrano solo i movimenti di un anno, e accanto c'è la lo
 - **Correggi la chiusura** riapre la [finestra di chiusura](#finestra-chiusura), se la riga è classificata a mano. Le
   chiusure di AAVE riconosciute dal programma si cambiano annullando la classificazione della transazione.
 - **Dettaglio** apre il movimento.
-- **Movimenti** apre *Transazioni Crypto* sui movimenti di quel giorno. *Azzera tutti* riporta la tabella com'era.
+- **Movimenti** apre *Transazioni* sui movimenti di quel giorno. *Azzera tutti* riporta la tabella com'era.
 
 ### Le chiusure da correggere {#scheda-da-correggere}
 
@@ -438,7 +438,7 @@ I pulsanti degli anni mostrano solo i movimenti di un anno, e accanto c'è la lo
 | *Da controllare* | la riga è calcolata come l'hai scelta, ma c'era anche un prestito aperto nella moneta restituita |
 
 A destra si legge che cosa manca, che effetto ha adesso sul corrispettivo e quali prestiti erano aperti quel giorno. Il
-pulsante apre la finestra per correggere. Le prime due sono le stesse del pulsante *Errori*, che porta qui.
+pulsante apre la finestra per correggere. Le prime due sono anche fra gli *Errori da correggere*, che portano qui.
 
 ### Il collaterale bloccato {#scheda-collaterale}
 
@@ -607,7 +607,7 @@ classificazione (vedi [Annullare e rifare](#annullare)) e si preme *Assegnazione
 
 ## Classificare a mano: le voci del dialogo {#voci-a-mano}
 
-La classificazione si fa dalla scheda *Analisi Crypto – Classificazione Depositi/Prelievi*: si seleziona il movimento e
+La classificazione si fa dalla scheda *Analisi – Depositi e prelievi*: si seleziona il movimento e
 si preme *Classifica Movimento*. La tabella mostra depositi e prelievi. Uno scambio (due monete nella stessa riga) non
 compare: se un passaggio del prestito è stato importato come scambio, lo si divide prima con il tasto destro, *Separa e
 unisci – Separa in Deposito/Prelievo*. Ciascuna delle due metà prende il proprio valore in euro (quello dello scambio, o un
@@ -623,7 +623,7 @@ prezzo cercato per la sua moneta).
 | deposito del collaterale restituito | *Sblocco collaterale* | riporta le cripto dal *Collaterale Bloccato*, senza plusvalenza |
 | conio di un token di debito non riconosciuto | *Costo zero* | entra a costo zero, senza plusvalenza |
 | burn di un token di debito non riconosciuto | *Donazione, furto*, poi *BURN* | esce dal LiFo senza plusvalenza |
-| interessi ricevuti sul collaterale | *Reward* | reward, secondo le *Opzioni Rewards* |
+| interessi ricevuti sul collaterale | *Reward* | reward, secondo *Opzioni – Rewards* |
 
 ### La finestra di chiusura {#finestra-chiusura}
 
@@ -869,7 +869,7 @@ Una classificazione si annulla dal dialogo di classificazione, scegliendo la tes
   se ne vanno davvero. Cancellando solo un movimento creato dalla classificazione, per esempio una reward, la transazione
   torna com'era all'importazione.
 
-Le modifiche vanno salvate dalla scheda *Transazioni Crypto*, come ogni altra.
+Le modifiche vanno salvate dalla scheda *Transazioni*, come ogni altra.
 
 ## Limiti e cose da sapere {#limiti}
 
@@ -879,8 +879,8 @@ Le modifiche vanno salvate dalla scheda *Transazioni Crypto*, come ogni altra.
   è una vendita come le altre.
 - **Gli interessi degli aToken di AAVE versione 2** non compaiono nei movimenti: si recuperano con *Correggi la giacenza*
   (esempio D).
-- **Gli interessi degli aToken di AAVE versione 3** seguono la casella *Interessi* delle *Opzioni Rewards*, spuntata di
-  default: un provento, oppure costo zero. Per gli anni fino al 2022 conta anche l'opzione sulle rendite passive ante
+- **Gli interessi degli aToken di AAVE versione 3** seguono la scelta *Interessi* di *Opzioni – Rewards*: di norma
+  un provento, oppure costo zero. Per gli anni fino al 2022 conta anche l'opzione sulle rendite passive ante
   2023.
 - **Interessi prima del capitale.** È la regola dell'art. 1194 del codice civile per i debiti in denaro, usata per
   analogia. Un prestito di cripto è un mutuo di cose fungibili, e la giurisprudenza riferisce la regola alle obbligazioni

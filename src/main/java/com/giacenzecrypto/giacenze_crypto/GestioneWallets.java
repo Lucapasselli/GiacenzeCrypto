@@ -26,7 +26,7 @@ final class GestioneWallets {
     static final int COL_DATA = 3;
     static final int COL_BLOCCO = 4;
     static final int COL_NOTE = 5;
-    /** {@code Boolean}: il wallet non si scarica con "Scarica nuovi movimenti da tutti", l'unica colonna modificabile. */
+    /** {@code Boolean}: il wallet non si scarica con "Scarica da tutti", l'unica colonna modificabile. */
     static final int COL_ESCLUSO = 6;
 
     /**

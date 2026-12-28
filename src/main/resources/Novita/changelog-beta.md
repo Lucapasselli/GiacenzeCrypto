@@ -5,6 +5,192 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.03
+
+Questa versione finisce di rinnovare il programma: un menu a sinistra al posto delle linguette, e le pagine rimaste, comprese quelle di *Opzioni*, con lo stesso schema delle altre. Le regole di calcolo delle plusvalenze e dei quadri non cambiano. Alcune correzioni riguardano però opzioni che tornavano al valore di prima e importi letti male: conviene leggerle. È una versione di prova, meglio fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Menu a sinistra al posto delle linguette**: tutte le pagine sono in un menu solo, divise per gruppi e alcune con un nome più corto. Accanto a una voce c'è il numero degli errori che si correggono lì. In fondo ci sono i movimenti da salvare con *Salva* e *Annulla*, il profilo aperto e l'avviso di una versione nuova. Il menu si può ridurre alle sole icone. C'è una pagina di manuale, con la tabella dei nomi di prima.
+
+- **Periodo in un pulsante, solo dove serve**: le due date in alto non ci sono più. Il periodo sta in *Transazioni* e nelle due pagine *Crypto.com*, le sole che lo usano, e si passa da un anno all'altro con le frecce. Decide che cosa si vede, i calcoli non cambiano.
+
+- **Vai a**: con Ctrl+K, o dal menu, si cerca una pagina o una singola opzione scrivendo una parola. Trova anche i nomi che le schede avevano prima.
+
+- **Lettura della tabella dei movimenti**: la moneta sta ora sotto la quantità, invece che accanto, e le due si distinguono meglio.
+
+- **Carica un file, al posto di Carica CSV**: trascini i file nella finestra, anche di piattaforme diverse, e il programma riconosce da solo da dove arrivano. Prima di scrivere dice quanti movimenti sono nuovi, quanti hai già e quali righe non conosce.
+
+- **Resoconto dell'importazione, rinnovato**: *Da fare* elenca quello che aspetta te, con il pulsante per farlo, e *Fatto dal programma* quello che ha deciso lui, da controllare. Mostra anche la quantità di ogni moneta prima e dopo. Le domande che comparivano alla chiusura sono ora righe di *Da fare*.
+
+- **Exchange API, finestra rinnovata**: ogni exchange ha la sua scheda, con l'ultima lettura, che cosa non arriva da lì e la chiave, che ora si può cambiare senza toglierla. Il programma prova la chiave e avvisa se può anche comprare o prelevare.
+
+- **Opzioni di calcolo, Rewards, Calcolo W/RW ed E-Money Token, pagine rinnovate**: ogni opzione dice che cosa succede nei due casi. Prima di scegliere si vede come cambierebbe la plusvalenza di ogni anno con i tuoi movimenti, e *Rimetti com'era* torna indietro. *Confronta i quattro modi* calcola i modi di chiudere un rigo del W/RW su un anno dei tuoi. Aggiungendo più E-Money Token insieme, quelli che ci sono già tengono la loro data.
+
+- **Gruppi wallet, pagina rinnovata**: l'elenco è dei gruppi, con i righi che ognuno fa nel W/RW e chi paga il bollo. Per i wallet da classificare il programma propone un gruppo e dice perché. Prima di spostare un wallet si vede come cambierebbero righi, bollo e plusvalenze.
+
+- **Periodi di detenzione, più semplici**: sono disegnati sugli anni. Con *Da un certo giorno è cambiato qualcosa* scegli che cosa è cambiato, e il programma divide il periodo da solo.
+
+- **Prezzo di un movimento, finestra rinnovata**: i prezzi trovati partono dal più vicino, e nella stessa finestra puoi scriverne uno a mano, in euro o in dollari. Prima di confermare vedi che cosa cambia nella plusvalenza e se hai già presentato quell'anno.
+
+- **Dettaglio di un movimento, rinnovato**: mostra come nasce la plusvalenza con i lotti usati, quanto ne avevi prima e dopo, da dove viene il movimento e gli altri della stessa operazione. *Precedente* e *Successivo* seguono l'elenco da cui sei partito.
+
+- **Versioni precedenti di un movimento, rinnovate**: di ogni modifica fatta a mano vedi solo i campi cambiati, prima e dopo. *Rimetti com'era prima* riporta il prezzo, la quantità o le note a prima di una modifica. Ora lascia una versione anche *Modifica Note*.
+
+- **Pagine Carta Crypto.com e Fiat Wallet Crypto.com, rinnovate**: il conto del periodo si legge come una somma, con il grafico del saldo e la giacenza media. *Carica un CSV* accetta più file insieme e avvisa se il file è quello sbagliato. Se il saldo va sotto zero la pagina dice da quando, e se nella carta manca una ricarica.
+
+- **ISEE, giacenza iniziale della carta Crypto.com**: il saldo al 31/12 della carta comprende ora anche la giacenza iniziale scritta nella pagina *Carta Crypto.com*. Se non l'hai scritta non cambia niente. Se l'hai scritta, una DSU già segnata come presentata risulta con un valore diverso.
+
+- **Pagina Tutte le carte, rinnovata**: un riquadro per ogni carta dice quanto hai speso nell'anno. Le spese si raggruppano per esercente, per categoria o per mese, un grafico confronta ogni mese con l'anno prima e gli abbonamenti si riconoscono da soli. C'è una pagina di manuale.
+
+- **Scheda Pool di liquidità, rinnovata**: di ogni posizione si legge il conto come una somma e il confronto con le monete tenute ferme. *Da controllare* dice che cosa non torna e ha il pulsante per sistemarlo.
+
+- **Pulizie, pagina rinnovata**: prima di eliminare i movimenti di un wallet o di un periodo vedi quanti spariscono, come cambia la plusvalenza di ogni anno e se hai già presentato quegli anni. Il programma può fare prima un backup, e se non riesce non elimina niente. *Da sistemare* raccoglie i bonus Binance doppi, le commissioni da collegare e i prezzi non trovati.
+
+- **Backup e ripristino, pagina rinnovata**: di ogni backup vedi quanti movimenti sono cambiati da allora, e puoi aggiungere una nota. Prima di ripristinare c'è il confronto fra adesso e il backup, e dopo *Torna a com'era prima* rimette tutto.
+
+- **Copie dei movimenti**: il programma ne teneva già da solo, ma non si vedevano. Ora si può tornare a una di quelle, per esempio a prima dell'ultimo Salva, oppure eliminarle.
+
+- **Token scam, pagina rinnovata**: di ogni token segnato vedi il motivo. *Forse SCAM* elenca quelli non ancora segnati, e può controllarli con GoPlusLabs mandando solo l'indirizzo del token e la rete. Più token si eliminano insieme, vedendo prima che cosa cambia.
+
+- **Fallimenti piattaforme, pagina rinnovata**: un riquadro per ogni piattaforma dice quanto credito resta e com'è andata. *Registra un rimborso* e *Nuova procedura* mostrano il risultato prima di scrivere, e i dati del piano si possono correggere anche dopo.
+
+- **Normative, pagina rinnovata**: leggi, circolari e istruzioni si leggono nella pagina, con i passaggi trovati evidenziati. *Com'era e com'è* mostra che cosa è cambiato in un articolo, e *Copia citazione* copia l'atto con l'articolo o la pagina.
+
+- **Reti e chiavi, al posto di ApiKey e Provider DeFi**: per ogni blockchain dei tuoi wallet si vede chi la legge e se la chiave funziona. Le chiavi si provano una per una o tutte insieme, e prima di aggiungerne o toglierne una vedi quali reti cambiano.
+
+- **Esportazioni, al posto di Export**: per i file di Tatax scegli il wallet e gli anni, e prima di crearli vedi quante righe ci saranno e che cosa resta fuori. Nella stessa pagina ci sono le modifiche fatte a mano, da salvare in un file e rimettere dopo una reimportazione.
+
+- **Aspetto e programma, al posto di Temi e Varie**: i temi si scelgono da un disegno e valgono dal prossimo avvio. Ci sono anche gli aggiornamenti, la verifica dei servizi e l'invio di una segnalazione. *Cancella movimenti da un elenco CSV* è ora in *Pulizie*.
+
+- **Grandezza dei caratteri**: in *Aspetto e programma* si sceglie fra quattro misure.
+
+- **Numeri scritti a mano**: il punto e la virgola che scrivi separano sempre i decimali. Un importo come `1.234` si può leggere in due modi, e il programma ora chiede se intendi 1,234 o 1234. Prima ogni finestra decideva da sola: per esempio nei versamenti F24 e nei riporti diventava 1234, nel prezzo di un movimento 1,23. Se hai scritto importi così, conviene ricontrollarli. Le quantità di cripto non fanno la domanda.
+
+- **Profili, pagina rinnovata**: di ogni profilo vedi quanti movimenti ha, l'ultimo backup, lo spazio che occupa e i dati che mancano per il modello F24. Un profilo nuovo si crea da una finestra sola.
+
+- **Donazioni, pagina rinnovata**: un riquadro per ogni modo, con il codice da inquadrare e il pulsante per copiare l'indirizzo.
+
+**Correzione di bug**
+
+Da controllare, se ti riguardano:
+
+- **Quadro W/RW, metodo di calcolo che tornava al D**: chi usa il programma dalle prime versioni poteva ritrovare il metodo *D* a ogni avvio, anche dopo averne scelto un altro. La vecchia opzione si applica un'ultima volta, al primo avvio con questa versione, poi resta il metodo che scegli.
+
+- **Calcolo W/RW, gruppi con il bollo pagato dall'intermediario**: l'opzione che mostra solo le giacenze di inizio e fine anno si riaccendeva a ogni avvio. Ora resta come la lasci. Se la tieni spenta, i valori di quei gruppi seguono il calcolo scelto.
+
+- **Gruppi wallet, tasto destro sul bollo**: aprire il menu sulla casella del bollo cambiava anche il bollo del gruppo, quindi l'imposta nel W/RW, senza dirlo. Conviene controllare che le scelte dei tuoi gruppi siano quelle giuste.
+
+- **Fallimenti piattaforme, credito scritto con il punto e la virgola**: con un credito scritto `33.058,85` la procedura nasceva senza credito e senza avviso. Ora si legge.
+
+- **Prezzo in dollari con il segno sbagliato**: scegliendo il cambio del dollaro per un acquisto pagato in dollari, il movimento prendeva un valore negativo. Ora è sempre positivo.
+
+- **CoinTracking e Tatax, nome del wallet**: importando i movimenti di una blockchain l'indirizzo scritto non si usava, e due wallet sulla stessa rete finivano insieme. Ora il wallet ha il nome che scegli. Se ricarichi un file già importato con il nome di prima la finestra avvisa, perché gli stessi movimenti entrerebbero una seconda volta.
+
+- **Esportazione per Tatax interrotta**: con una vecchia *Rettifica di Giacenza* in archivio l'esportazione si fermava senza dirlo, e i file restavano vuoti o a metà. Se hai usato uno di quei file, conviene rifarlo.
+
+Opzioni e calcoli:
+
+- **Calcolo W/RW, scelta sui trasferimenti fra wallet**: dopo un riavvio la pagina, e le opzioni scritte nei PDF, potevano mostrare una scelta diversa dalla tua. I calcoli usavano quella giusta, quindi i valori non cambiano.
+
+- **Rewards, anno del cashback come euro**: a ogni avvio la pagina tornava al 2010, e l'anno sbagliato finiva nelle opzioni dei PDF. I calcoli usavano l'anno giusto.
+
+- **Opzioni di calcolo, testi**: due spiegazioni erano tagliate, e quella dei prezzi condivisi di giacenzecrypto.it diceva che l'opzione è attiva di default mentre è spenta.
+
+- **Gruppi wallet, nome di un exchange**: se avevi rinominato il gruppo di un exchange conosciuto, un aggiornamento dei dati del programma gli rimetteva il nome originale. Ora resta il tuo.
+
+- **Periodi di detenzione eliminati**: quelli proposti dal programma tornavano al primo aggiornamento dei dati. Ora restano eliminati, e si rimettono con un pulsante.
+
+Movimenti, pool e carte:
+
+- **Prezzo scritto a mano in dollari**: il campo continuava a dire «in Euro». Ora dice la valuta scelta.
+
+- **Modifica dal dettaglio, movimento sbagliato**: se dal dettaglio di un movimento ne aprivi un altro e lo chiudevi, *Modifica* e *Versioni precedenti* lavoravano sul secondo. Ora ogni finestra lavora sul suo.
+
+- **Nome di un token con del codice dentro**: aprendo il dettaglio il programma poteva collegarsi all'indirizzo scritto nel nome del token. Ora il nome si mostra e basta.
+
+- **Versioni precedenti dopo un'unione**: si vedeva solo il primo dei movimenti uniti, e i campi segnati come cambiati erano sbagliati.
+
+- **Pool di liquidità, movimento senza prezzo**: contava zero, e la posizione sembrava in guadagno di tutto il suo valore. Ora il risultato è *n.d.* finché il prezzo non c'è.
+
+- **Pool di liquidità, confronto con il tenere**: non toglieva i costi di rete, e sbagliava se il token della pool era entrato o uscito senza le monete. Le plusvalenze non cambiano.
+
+- **Tutte le carte, spesa senza prezzo**: contava zero nei totali senza dirlo. Ora c'è scritto quante spese sono fuori dai totali.
+
+- **Tutte le carte, avviso sulle ricariche**: segnalava come mancanti anche le ricariche di prima dell'inizio del file del Fiat Wallet. Ora dice solo quelle dei giorni che il file comprende.
+
+- **Tutte le carte, esercenti di MiniPay**: quando un movimento della blockchain copriva più pagamenti l'esercente non si vedeva. Ora si vede il primo.
+
+- **Carta e Fiat Wallet Crypto.com, giacenza iniziale**: il campo non accettava la virgola. Inoltre, caricando un file più vecchio, l'importo tornava a zero senza dirlo: ora la pagina avvisa.
+
+- **Carta e Fiat Wallet Crypto.com, ripristino di un backup**: le righe di prima restavano insieme a quelle del backup fino al riavvio. Ora si vedono solo quelle ripristinate.
+
+- **Carta e Fiat Wallet Crypto.com, giacenza media sul valore più alto del giorno**: la domenica in cui finisce l'ora legale non si contava, e la media risultava più bassa. W/RW e ISEE non cambiano.
+
+Backup e pulizie:
+
+- **Ripristino di un backup senza la copia di com'era**: se il backup automatico di prima non riusciva, il ripristino andava avanti lo stesso. Ora si ferma, e non cambia niente.
+
+- **Ripristino di un backup riuscito a metà**: se una parte dei dati non si poteva rimettere, il programma diceva che era andato tutto bene. Ora dice quale.
+
+- **Backup con modifiche non salvate**: al ripristino il programma diceva che i calcoli non coincidevano. Ora la finestra propone di salvare prima, e altrimenti resta scritto quante modifiche mancano. L'avviso c'è anche in *Segna come presentata*, che crea un backup.
+
+- **Modifiche perse con un ripristino**: le modifiche non salvate restavano fra le *Versioni precedenti* dei movimenti. Ora no.
+
+- **Ripristino di un backup di una versione vecchia**: i movimenti non passavano dalle sistemazioni che si fanno a ogni aggiornamento. Ora sì.
+
+- **Backup rovinato**: si scopriva solo al ripristino. Ora lo dice la pagina.
+
+- **Copie dei movimenti dopo un aggiornamento**: nella prima sessione dopo un aggiornamento ogni *Annulla* ne faceva un'altra. Ora se ne fa una sola.
+
+- **Pulizia di carta e Fiat Wallet Crypto.com**: se il file non si poteva scrivere il programma diceva lo stesso *eliminati correttamente*. Ora lo dice, e il file resta com'era.
+
+- **Pulizie con una data vuota**: i pulsanti non facevano niente. Ora una data vuota vuol dire nessun limite da quella parte.
+
+Token scam, fallimenti e normative:
+
+- **Token scam che non si vedevano**: alcuni token segnati, per esempio quelli di un exchange, non comparivano nella pagina. Ora ci sono tutti.
+
+- **Token scam, NFT**: di una collezione si vedeva e si eliminava un pezzo solo. Ora la collezione è una riga sola con tutti i suoi pezzi.
+
+- **Token scam, scambi pagati davvero**: eliminando i movimenti di un token comprato, la moneta spesa tornava nella giacenza senza dirlo. Ora lo scambio resta fuori finché non lo scegli.
+
+- **Token scam, nome dato a mano**: segnando un token e togliendo poi il segno si perdeva il nome che gli avevi dato. Ora resta.
+
+- **Fallimenti piattaforme, Elimina e poi Annulla**: i movimenti tornavano ma i dati della procedura no. Ora tornano insieme.
+
+- **Normative, ricerca che non trovava**: accenti, apostrofi e parole divise a fine riga nascondevano molti documenti. Ora non contano.
+
+- **Normative, documenti nascosti dal filtro per data**: il filtro toglieva senza dirlo i file senza una data. Ora ogni atto ha la sua data o il suo anno.
+
+- **Normative, aggiornamento riuscito a metà**: ora il programma dice quanti documenti mancano, e lo scarico si può fermare e riprendere.
+
+- **Normative, estratti delle leggi**: si aprivano come testo grezzo. Ora si aprono come una pagina.
+
+Chiavi, esportazioni e resto:
+
+- **Exchange API, prova della chiave**: per OKX il programma diceva che la chiave era valida senza averla provata, e per Binance che non lo era quando mancava la rete. Ora la prova con tutti e tre gli exchange, e se non ci riesce lo dice.
+
+- **Chiave aggiunta ma non usata**: dopo aver aggiunto una chiave, *Salva* nella scheda dei provider fissava i servizi di prima. Ora il servizio cambia da solo, salvo dove l'hai scelto tu.
+
+- **Chiave Blockscout non usata**: chi aveva scelto Blockscout prima di aggiungere la chiave restava sull'indirizzo pubblico, più lento.
+
+- **Rettifica della moneta di rete con la chiave Blockscout**: il saldo di Optimism, Gnosis, Ink e Robinhood non si leggeva, e il programma non lo diceva. Ora si legge, e se un saldo non arriva il messaggio finale lo dice.
+
+- **Etherscan su HyperEVM**: la scelta si perdeva senza dirlo. Ora resta, per chi ha un piano che la copre.
+
+- **Chiave che non si poteva salvare**: spostando una chiave da un campo a quello accanto il pulsante *Salva* restava spento, e senza connessione nessuna chiave si salvava.
+
+- **Esportazione per Tatax, token SCAM**: alcuni token segnati come SCAM entravano nei file. Ora restano fuori, insieme ai loro prelievi e ai contratti derivati.
+
+- **Esportazione per Tatax, file sostituito**: un file con lo stesso nome si sostituiva senza chiedere, e un nome scritto con `.csv` diventava `.csv.csv`.
+
+- **Profili, dati persi per un errore**: con un campo sbagliato la finestra si chiudeva e quello che avevi scritto andava perso. Ora l'errore si legge mentre scrivi.
+
+- **Dashboard aperta a metà**: all'avvio poteva aprirsi già scorsa, con il titolo e i pulsanti in alto nascosti. Ora parte dall'inizio.
+
+- **Data futura in Giacenze a data**: con un periodo che finiva nel futuro la pagina accettava una data dopo oggi senza avvisare. Ora avvisa sempre e torna alla data di oggi.
+
 ## Versione 1.0.67.02
 
 Questa versione rinnova altre otto schede con lo stesso schema: in alto i riquadri, a sinistra l'elenco e a destra quello che hai selezionato, con i pulsanti che servono in quel momento. Il calcolo delle plusvalenze e dei quadri non cambia. È una versione di prova: conviene fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.

@@ -88,8 +88,8 @@ Gli errori più frequenti delle configurazioni scritte da un'IA, tutti segnalati
 
 **Disponibile dalla versione 1.0.66**
 
-Nella finestra *Importazioni* il pulsante **Prova configurazione** legge un CSV con una configurazione e mostra
-cosa produrrebbe, **senza importare nulla**. Si può provare la configurazione selezionata nelle tendine oppure un
+Nella finestra *Carica un file* il menu *Configurazioni* ha la voce **Prova una configurazione su un file**: legge un CSV con una configurazione e mostra
+cosa produrrebbe, **senza importare nulla**. Si può provare la configurazione scelta nella finestra oppure un
 file JSON qualunque, anche fuori dalle cartelle del programma, per esempio appena scritto con un'IA.
 
 La finestra della prova ha quattro schede:
@@ -117,9 +117,9 @@ fa sull'archivio dopo aver scritto i movimenti: l'abbinamento degli `SCAMBIO DIF
 Una configurazione che funziona può servire ad altri utenti con lo stesso exchange. Il programma ha un
 catalogo di configurazioni condivise dalla community.
 
-**Scaricare.** Nella finestra *Importazioni* il pulsante **Configurazioni della community** apre il
+**Scaricare.** Nella finestra *Carica un file*, dal menu *Configurazioni*, la voce **Configurazioni della community** apre il
 catalogo. **Scarica** salva le configurazioni scelte nella cartella `config/community/` della cartella di
-lavoro, e da quel momento compaiono nelle tendine con il prefisso *Community:*. Prima di salvare un file il
+lavoro, e da quel momento compaiono fra i tipi di file della loro piattaforma con il segno *Community*. Prima di salvare un file il
 programma ne verifica l'impronta e ripete tutti i controlli di sicurezza. Le configurazioni della community
 sono controllate dall'autore del programma prima della pubblicazione, ma nessuno può provarle su ogni file
 reale: **prima di importare, prova la configurazione sul tuo CSV** e controlla i movimenti.
@@ -322,8 +322,8 @@ recente di quella installata, il programma continua a usare la copia che ha già
 nuova e smettere di proporla.
 
 Un'opzione che il programma non conosce, per un errore di battitura nel nome o perché aggiunta da una versione più
-recente, viene ignorata, e il resoconto dell'importazione la elenca fra le *opzioni della configurazione non
-riconosciute*. Le chiavi che cominciano con `_` sono commenti e non vengono mai segnalate.
+recente, viene ignorata, e il resoconto dell'importazione la elenca fra le *opzioni della configurazione che
+questa versione non conosce*. Le chiavi che cominciano con `_` sono commenti e non vengono mai segnalate.
 
 ```json
 "versioneMinimaApp": "1.0.64.06"

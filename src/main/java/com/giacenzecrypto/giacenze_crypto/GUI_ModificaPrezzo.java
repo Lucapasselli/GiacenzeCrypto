@@ -1,869 +1,152 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package com.giacenzecrypto.giacenze_crypto;
 
+import static com.giacenzecrypto.giacenze_crypto.OpzioniUI.*;
+import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
+
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Domanda;
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Effetto;
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Gamba;
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Prezzo;
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Scelta;
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Scritto;
+import com.giacenzecrypto.giacenze_crypto.Principale_PrezzoVista.Uso;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
-import javax.swing.ImageIcon;
-import javax.swing.JOptionPane;
+import java.util.function.Supplier;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableRowSorter;
 
 /**
+ * La finestra del prezzo: a sinistra i prezzi trovati attorno a quel momento e il campo per scriverne uno, a destra il prezzo scelto e che cosa cambia nelle
+ * plusvalenze. Una sola per i tre modi di aprirla ({@link Uso}). Le regole sono in {@link Principale_PrezzoVista}. Costruita a codice, senza {@code .form}.
  *
- * @author luca.passelli
+ * <p>Non scrive niente finché non si preme <i>Usa questo prezzo</i>, e anche allora scrive solo {@link #PerMovimento}: negli altri casi la scelta torna a chi ha
+ * aperto la finestra.
  */
-public class GUI_ModificaPrezzo extends javax.swing.JDialog {
-    
-    //private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(GUI_ModificaPrezzo.class.getName());
-    public String ID;
-    public Moneta MU;
-    public Moneta ME;
-    String PrezzoT;
-    String Rete;
-    public long TimeStamp;
-    public boolean ModalitaRitorno=false;
-    public String Ritorno[];
+public class GUI_ModificaPrezzo extends JDialog {
+
+    private static final long serialVersionUID = 1L;
+
+    private transient Scelta risposta;
+    final Pannello pannello;
+
+    GUI_ModificaPrezzo(Window owner, Domanda d) {
+        super(owner, "Prezzo", ModalityType.APPLICATION_MODAL);
+        var archivio = d.uso == Uso.MOVIMENTO ? Archivio() : List.<Dichiarazioni.Dichiarazione>of();
+        pannello = new Pannello(d, Principale_GruppiVista.Presentati(archivio, Dichiarazioni.Famiglia.RT), Principale_GruppiVista.Presentati(archivio, Dichiarazioni.Famiglia.RW), new Azioni() {
+            @Override
+            public void CercaOvunque() {
+                Cerca(d);
+            }
+
+            @Override
+            public void Pool() {
+                GUI_PoolDex.Mostra(GUI_ModificaPrezzo.this, d.ConIndirizzo(), d.istante);
+            }
+
+            @Override
+            public void Usa(Scelta s) {
+                risposta = s;
+                dispose();
+            }
+
+            @Override
+            public void Annulla() {
+                dispose();
+            }
+        });
+        getRootPane().setDefaultButton(pannello.usa);
+        ImportUI.Prepara(this, pannello, 1200, 780, owner, this::dispose);
+        SwingUtilities.invokeLater((d.prezzi.isEmpty() ? pannello.importo : pannello.tabella)::requestFocusInWindow);
+    }
+
+    private void Cerca(Domanda d) {
+        Download attesa = new Download();
+        attesa.NascondiInterrompi();
+        attesa.MostraProgressAttesa("Prezzi", "Ricerca in tutte le fonti");
+        attesa.SetLabel("Ricerca dei prezzi in corso...");
+        attesa.setLocationRelativeTo(this);
+        attesa.EseguiBloccante(() -> {
+            d.CercaOvunque();
+            d.Leggi();
+        }, "la ricerca dei prezzi", this);
+        pannello.Riempi();
+    }
 
     /**
-     * Creates new form GUI_ModificaPrezzo
-     */
-    public GUI_ModificaPrezzo() {
-        initComponents();
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_PrezzoAttuale);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Prezzi);
-        ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
-        this.setIconImage(icon.getImage());
-
-    }
-    public GUI_ModificaPrezzo(String ID,Download dow) {
-        initComponents();
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_PrezzoAttuale);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Prezzi);
-        PrezzoT=null;
-        MU=null;
-        ME=null;
-        ModalitaRitorno=false;
-        ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
-        this.setIconImage(icon.getImage());  
-        
-        CaricaTabellaPrezzoAttualedaID(ID); 
-        CaricaTabellaPrezzi(ID);
-        //Qui sono io a chiudere la finestra di attesa tanto non devo ritornare nulla, il cambiamento viene fatto direttamente sul movimento
-        if (dow!=null)dow.ChiudiFinestra();
-        SwingUtilities.invokeLater(this::InPrimoPiano);
-        
-    }
-
-    /** Porta la finestra davanti alle altre: non ha una finestra proprietaria e alcuni desktop la aprirebbero dietro. */
-    private void InPrimoPiano() {
-        this.toFront();
-        this.requestFocus();
-        this.requestFocusInWindow();
-        this.setAlwaysOnTop(true);
-        this.setAlwaysOnTop(false);
-    }
-
-    /**
-     * Prepara la finestra dei prezzi mentre è aperta quella di attesa, poi chiude l'attesa e la mostra. Ritorna quando l'utente ha scelto o
-     * rinunciato, quindi chi la chiama può leggere subito il suo {@code Ritorno}.
-     * <p>La finestra dei prezzi <b>non si apre dentro il lavoro</b> di {@link Download#EseguiBloccante}: l'attesa resterebbe aperta, e a volte
-     * davanti, finché non si chiude anche quella dei prezzi.
+     * Legge i prezzi mentre è aperta la finestra di attesa, la chiude e poi chiede. Ritorna quando l'utente ha finito, quindi la scelta si legge subito.
+     * <p>La finestra dei prezzi <b>non si apre dentro il lavoro</b> di {@link Download#EseguiBloccante}: l'attesa resterebbe aperta, e a volte davanti, finché non si
+     * chiude anche quella dei prezzi.
      *
      * @param attesa la finestra di attesa, non ancora mostrata
-     * @param prepara crea la finestra (legge i prezzi, anche dalla rete): gira fuori dal thread della grafica
-     * @param c componente rispetto a cui centrare la finestra
-     * @param descrizione cosa si stava facendo, per il messaggio se la preparazione non riesce
-     * @param owner finestra proprietaria di quel messaggio
+     * @param leggi prepara la domanda e ne legge i prezzi, anche dalla rete: gira fuori dal thread della grafica
+     * @param c componente a cui appartiene la finestra
+     * @param descrizione che cosa si stava facendo, per il messaggio se la lettura non riesce
+     * @return la scelta, {@code null} se l'utente ha rinunciato o ha chiuso l'attesa
      */
-    static void MostraDopoAttesa(Download attesa, java.util.function.Supplier<GUI_ModificaPrezzo> prepara, java.awt.Component c, String descrizione,
-            java.awt.Window owner) {
-        GUI_ModificaPrezzo[] pronta = new GUI_ModificaPrezzo[1];
-        attesa.EseguiBloccante(() -> pronta[0] = prepara.get(), descrizione, owner);
-        //Vuota se la preparazione non è riuscita o se l'utente ha chiuso l'attesa: in quel caso ha rinunciato
-        GUI_ModificaPrezzo t = pronta[0];
-        if (t == null) return;
-        t.setLocationRelativeTo(c);
-        SwingUtilities.invokeLater(t::InPrimoPiano);
-        t.setVisible(true);
-    }
-    
-    public GUI_ModificaPrezzo(Moneta MU,Moneta ME, Prezzi.InfoPrezzo IPr, long TimeStamp,String Rete,String[] Ritorno) {
-        this.MU=MU;
-        this.ME=ME;
-        this. TimeStamp=TimeStamp;
-        this.Rete=Rete;
-        this.Ritorno=Ritorno;
-        PrezzoT=IPr.prezzoQta.toPlainString();
-        
-        
-        initComponents();
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_PrezzoAttuale);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella_Prezzi);
-        ModalitaRitorno=true;
-        ImageIcon icon = new ImageIcon(VarStatiche.getPathRisorse()+"logo.png");
-        this.setIconImage(icon.getImage());  
-        
-        CaricaTabellaPrezzoAttualedaID(IPr); 
-        CaricaTabellaPrezzi();
-    }
-    
-
-    
-    private void CaricaTabellaPrezzoAttualedaID(Prezzi.InfoPrezzo IPr){
-        DefaultTableModel ModTabPrezzoAttuale = (DefaultTableModel) Tabella_PrezzoAttuale.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModTabPrezzoAttuale);
-       // Tabelle.ColoraTabellaSemplice(Tabella_PrezzoAttuale);
-        //Tabelle.evidenziaRiga(Tabella_PrezzoAttuale, 0);
-        
-       // System.out.println(PrezzoT);
-                
-        //Set<String> righeAggiunte = new HashSet<>();
-
-        //Compilo la tabella del prezzo attuale
-        String PrezzoAttualeE[]=new String[8];
-        String PrezzoAttualeU[]=new String[8];
-        String ora=FunzioniDate.ConvertiDatadaLongAlSecondo(TimeStamp);
-        if(MU!=null&&MU.Moneta!=null&&!MU.Moneta.isBlank()){
-            PrezzoAttualeU[0]=MU.Moneta;
-            PrezzoAttualeU[1]=ora;
-            PrezzoAttualeU[2]=MU.Qta;
-            if(IPr.Moneta.equalsIgnoreCase(MU.Moneta)){
-                PrezzoAttualeU[3]=IPr.Fonte;
-                if (IPr.Fonte.contains("TUTTI"))PrezzoAttualeU[3]=PrezzoAttualeU[3].split("\\(")[0].trim();
-                if (IPr.timestamp!=0)PrezzoAttualeU[4]=IPr.RitornaStringData();
-                if (IPr.timestamp!=0)PrezzoAttualeU[5]=IPr.RitornaStringDiffData(TimeStamp);
-                if (PrezzoAttualeU[4]!=null&&PrezzoAttualeU[4].contains("XX"))PrezzoAttualeU[5]="1 ora";
-                if (IPr.prezzoUnitario!=null)PrezzoAttualeU[6]=IPr.prezzoUnitario.toPlainString();
-            }
-            if (PrezzoT!=null)
-                PrezzoAttualeU[7]=PrezzoT;
-            else
-                PrezzoAttualeU[7]="0.00";
-            
-            //AggiungiATabellaseNuova(righeAggiunte,PrezzoAttualeU,ModTabPrezzoAttuale);
-            ModTabPrezzoAttuale.addRow(PrezzoAttualeU);
-        }
-        if(ME!=null&&ME.Moneta!=null&&!ME.Moneta.isBlank()){
-            PrezzoAttualeE[0]=ME.Moneta;
-            PrezzoAttualeE[1]=ora;
-            PrezzoAttualeE[2]=ME.Qta;
-            if(IPr.Moneta.equalsIgnoreCase(ME.Moneta)){
-                PrezzoAttualeE[3]=IPr.Fonte;
-                if (IPr.Fonte.contains("TUTTI"))PrezzoAttualeE[3]=PrezzoAttualeE[3].split("\\(")[0].trim();
-                if (IPr.timestamp!=0)PrezzoAttualeE[4]=IPr.RitornaStringData();
-                if (IPr.timestamp!=0)PrezzoAttualeE[5]=IPr.RitornaStringDiffData(TimeStamp);
-                if (PrezzoAttualeU[4]!=null&&PrezzoAttualeU[4].contains("XX"))PrezzoAttualeU[5]="1 ora";
-                if (IPr.prezzoUnitario!=null)PrezzoAttualeE[6]=IPr.prezzoUnitario.toPlainString();
-            }
-            if (PrezzoT!=null)
-                PrezzoAttualeE[7]=PrezzoT;
-            else
-                PrezzoAttualeE[7]="0.00";
-            
-            //AggiungiATabellaseNuova(righeAggiunte,PrezzoAttualeE,ModTabPrezzoAttuale);
-            ModTabPrezzoAttuale.addRow(PrezzoAttualeE);
-            
-        }
-
-        
-
-    }
-    
-    
-
-    
-    private void CaricaTabellaPrezzoAttualedaID(String ID){
-        DefaultTableModel ModTabPrezzoAttuale = (DefaultTableModel) Tabella_PrezzoAttuale.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModTabPrezzoAttuale);
-       // Tabelle.ColoraTabellaSemplice(Tabella_PrezzoAttuale);
-       // Tabelle.evidenziaRiga(Tabella_PrezzoAttuale, 0);
-      // Set<String> righeAggiunte = new HashSet<>();
-       
-        this.ID=ID;
-                
-        
-        String Movimento[]=Principale.MappaCryptoWallet.get(ID);
-        if (Movimento!=null){
-        String ora=Movimento[0].split("_")[0].substring(12);
-        ora=Movimento[1]+":"+ora;
-        long data=FunzioniDate.ConvertiDatainLongSecondo(ora);
-        Prezzi.InfoPrezzo IPID=new Prezzi.InfoPrezzo(Movimento[40]);
-        //Compilo la tabella del prezzo attuale
-        String PrezzoAttualeE[]=new String[8];
-        String PrezzoAttualeU[]=new String[8];
-        //Prezzi.InfoPrezzo IPr=new Prezzi.InfoPrezzo(BigDecimal.ZERO, ora, data, BigDecimal.ZERO, BigDecimal.ONE, ora);
-        if(!Movimento[8].isBlank()){
-            PrezzoAttualeU[0]=Movimento[8];
-            PrezzoAttualeU[1]=ora;
-            PrezzoAttualeU[2]=Movimento[10];
-            if(IPID.Fonte!=null&&!IPID.Fonte.isBlank()){
-                
-                if(IPID.Moneta.equalsIgnoreCase(Movimento[8])){ 
-                    PrezzoAttualeU[3]=IPID.Fonte;
-                    if (IPID.Fonte.contains("TUTTI"))PrezzoAttualeU[3]=PrezzoAttualeU[3].split("\\(")[0].trim();
-                    PrezzoAttualeU[4]=IPID.RitornaStringData();
-                    PrezzoAttualeU[5]=IPID.RitornaStringDiffData(data);
-                    PrezzoAttualeU[6]=IPID.prezzoUnitario.toPlainString();
-                }
-            }
-            PrezzoAttualeU[7]=Movimento[15];
-            
-            //AggiungiATabellaseNuova(righeAggiunte,PrezzoAttualeU,ModTabPrezzoAttuale);
-            ModTabPrezzoAttuale.addRow(PrezzoAttualeU);
-        }
-        if(!Movimento[11].isBlank()){
-            PrezzoAttualeE[0]=Movimento[11];
-            PrezzoAttualeE[1]=ora;
-            PrezzoAttualeE[2]=Movimento[13];
-            if(IPID.Fonte!=null&&!IPID.Fonte.isBlank()){
-                
-                if(IPID.Moneta.equalsIgnoreCase(Movimento[11])){ 
-                    PrezzoAttualeE[3]=IPID.Fonte;
-                    if (IPID.Fonte.contains("TUTTI"))PrezzoAttualeE[3]=PrezzoAttualeE[3].split("\\(")[0].trim();
-                    PrezzoAttualeE[4]=IPID.RitornaStringData();
-                    PrezzoAttualeE[5]=IPID.RitornaStringDiffData(data);
-                    PrezzoAttualeE[6]=IPID.prezzoUnitario.toPlainString();
-                }
-            }            
-            PrezzoAttualeE[7]=Movimento[15];
-            
-            //AggiungiATabellaseNuova(righeAggiunte,PrezzoAttualeE,ModTabPrezzoAttuale);
-            ModTabPrezzoAttuale.addRow(PrezzoAttualeE);
-            
-        }
-}
-        
-    }
-    
-    
-    
-
-
-
-
-
-    
-    private void CaricaTabellaPrezzi(String ID){
-        DefaultTableModel ModTabPrezzi = (DefaultTableModel) Tabella_Prezzi.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModTabPrezzi);
-        Tabelle.ColoraTabellaSemplice(Tabella_Prezzi);
-                
-        
-        String Movimento[]=Principale.MappaCryptoWallet.get(ID);
-        String ora=Movimento[0].split("_")[0].substring(12);
-        ora=Movimento[1]+":"+ora;
-        
-        //PARTE 1 - Come prima cosa recupero i prezzi di entrambe le monete
-        Moneta M[]=new Moneta[2];
-        long data=FunzioniDate.ConvertiDatainLongSecondo(ora);
-        Rete = Funzioni.TrovaReteDaIMovimento(Movimento);
-
-        M[0] = new Moneta();
-        M[1] = new Moneta();
-        if(Rete==null||Principale.MappaRetiSupportate.get(Rete)==null){
-                Rete="";
-                M[0].MonetaAddress="";
-                M[1].MonetaAddress="";
-            }else{
-                M[0].MonetaAddress = Movimento[26];
-                M[1].MonetaAddress = Movimento[28];
-            }
-            M[0].Moneta = Movimento[8];
-            M[0].Tipo = Movimento[9];
-            M[0].Qta = Movimento[10];
-            M[0].Rete = Rete;
-            M[1].Moneta = Movimento[11];
-            M[1].Tipo = Movimento[12];
-            M[1].Qta = Movimento[13];
-            M[1].Rete = Rete;
-        //Forzo lo scaricamento dei prezzi di entrambe le monete
-        for(int i=0;i<2;i++){
-            String NomeOriginale=M[i].Moneta;
-        if (M[i].Moneta!=null&&!M[i].Moneta.isBlank()){
-            //Prima di iniziare vedo se è una moneta codificata con address per cui devo cercare il prezzo da altre parti piuttosto che coingecko
-            //in quel caso cambio anche il nome per trovare i prezzi es WBNB in BNB u USDT0 in USDT
-            //ovviamente bisogna che si tratti di monete con lo stesso prezzo.
-             if (M[i] != null && Principale.Mappa_AddressRete_Nome.get(M[i].MonetaAddress + "_" + M[i].Rete) != null) {
-                M[i].Moneta = Principale.Mappa_AddressRete_Nome.get(M[i].MonetaAddress + "_" + M[i].Rete);
-            }
-            
-            Prezzi.CambioXXXEUR(M[i].Moneta, M[i].Qta, data,M[i].MonetaAddress,M[i].Rete,"",false);
-            
-            
-            //A - Vedo se è una fiat e in quel caso la tratto come tale
-            if (M[i].Tipo.equalsIgnoreCase("FIAT")) {
-                listaPrezziFIAT(M[i],Movimento[15],data,ModTabPrezzi);
-                //Non vado a cercare le FIAT oltre, mi fermo qua dando solo questa possibilità
-                continue;
-            }
-            
-            //Cerco i prezzi da coingecko e li inserisco in tabella
-            listaPrezziCoingecko(M[i],Movimento[15],data,NomeOriginale,ModTabPrezzi);
-            
-            //Adesso cerco i prezzi da ccxt ma solo se non ho address o comunque se è un address riconosciuto da coingecko
-            listaPrezziCCXT(M[i],Movimento[15],data,ModTabPrezzi);
-            
-            
-            //Adesso cerco i prezzi nel vecchio database
-            listaPrezziVecchiDB(M[i],Movimento[15],data,NomeOriginale,ModTabPrezzi);
-           
-                
-            }
-        }
-        Tabelle.Funzioni_EliminaRigheDuplicate(Tabella_Prezzi);
-        Tabelle.GUI_ModificaPrezzo_ColoraTabelle(Tabella_PrezzoAttuale, Tabella_Prezzi);
-    }
-    
-    
-
-    
-
-    
-    
-        private void CaricaTabellaPrezzi(){
-        DefaultTableModel ModTabPrezzi = (DefaultTableModel) Tabella_Prezzi.getModel();
-        Tabelle.Funzioni_PulisciTabella(ModTabPrezzi);
-        Tabelle.ColoraTabellaSemplice(Tabella_Prezzi);
-                
-        
-        //String Movimento[]=CDC_Grafica.MappaCryptoWallet.get(ID);
-        String ora=FunzioniDate.ConvertiDatadaLongAlSecondo(TimeStamp);
-        
-        //PARTE 1 - Come prima cosa recupero i prezzi di entrambe le monete
-        Moneta M[]=new Moneta[2];
-        long data=FunzioniDate.ConvertiDatainLongSecondo(ora);
-
-        if (MU!=null) M[0] = MU; else M[0]=new Moneta();
-        if (ME!=null) M[1] = ME; else M[1]=new Moneta();
-        if(Rete==null||Principale.MappaRetiSupportate.get(Rete)==null){
-                Rete="";
-                M[0].MonetaAddress="";
-                M[1].MonetaAddress="";
-            }
-            M[0].Rete = Rete;
-            M[1].Rete = Rete;
-        //Forzo lo scaricamento dei prezzi di entrambe le monete
-        for(int i=0;i<2;i++){
-           // System.out.println(M[i].Moneta);
-            String NomeOriginale=M[i].Moneta;
-        if (M[i].Moneta!=null&&!M[i].Moneta.isBlank()){
-            //Prima di iniziare vedo se è una moneta codificata con address per cui devo cercare il prezzo da altre parti piuttosto che coingecko
-            //in quel caso cambio anche il nome per trovare i prezzi es WBNB in BNB u USDT0 in USDT
-            //ovviamente bisogna che si tratti di monete con lo stesso prezzo.
-             if (M[i] != null && Principale.Mappa_AddressRete_Nome.get(M[i].MonetaAddress + "_" + M[i].Rete) != null) {
-                M[i].Moneta = Principale.Mappa_AddressRete_Nome.get(M[i].MonetaAddress + "_" + M[i].Rete);
-            }
-            
-            Prezzi.CambioXXXEUR(M[i].Moneta, M[i].Qta, data,M[i].MonetaAddress,M[i].Rete,"",false);
-            
-            
-            //A - Vedo se è una fiat e in quel caso la tratto come tale
-            if (M[i].Tipo.equalsIgnoreCase("FIAT")) {
-                listaPrezziFIAT(M[i],PrezzoT,data,ModTabPrezzi);
-                //Non vado a cercare le FIAT oltre, mi fermo qua dando solo questa possibilità
-                continue;
-            }
-            
-            
-            //Cerco i prezzi da Coingecko
-            listaPrezziCoingecko(M[i],PrezzoT,data,NomeOriginale,ModTabPrezzi);
-            
-            //Cerco i prezzi da ccxt ma solo se non ho address o comunque se è un address riconosciuto da coingecko
-            //Il tutto gestito dalla funzione
-            listaPrezziCCXT(M[i],PrezzoT,data,ModTabPrezzi);
-            
-            //Cerco i prezzi nel vecchio database
-            listaPrezziVecchiDB(M[i],PrezzoT,data,NomeOriginale,ModTabPrezzi);
-                
-            }
-        }
-        Tabelle.Funzioni_EliminaRigheDuplicate(Tabella_Prezzi);
-        Tabelle.GUI_ModificaPrezzo_ColoraTabelle(Tabella_PrezzoAttuale, Tabella_Prezzi);
-        
-    }
-    
-    
-    private void listaPrezziCoingecko(Moneta M,String PrezzoRif,long data,String NomeOriginale,DefaultTableModel ModTabPrezzi){
-    if (Funzioni_WalletDeFi.isValidAddress(M.MonetaAddress, M.Rete)) {
-                    List<Prezzi.InfoPrezzo> ListaIP = Prezzi.DammiListaPrezziDaDatabase("", data, M.Rete, M.MonetaAddress, 60, new BigDecimal(M.Qta));
-                    if (ListaIP.isEmpty()){
-                        //Se non ho niente nel database preso da coingecko effettuo lo scaricamento
-                        String DataIniziale=FunzioniDate.ConvertiDatadaLong(data);
-                        Prezzi.RecuperaTassidiCambiodaAddress_Coingecko(DataIniziale, M.MonetaAddress, M.Rete, M.Moneta);
-                        ListaIP = Prezzi.DammiListaPrezziDaDatabase("", data, M.Rete, M.MonetaAddress, 60, new BigDecimal(M.Qta));
-                    }
-                    for (Prezzi.InfoPrezzo IPl : ListaIP) {
-                        String rigo[] = new String[9];
-                        rigo[0] = NomeOriginale;
-                        rigo[1] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                        rigo[2] = M.Qta;
-                        rigo[3] = IPl.Fonte;
-                        if (IPl.Fonte.contains("TUTTI"))rigo[3]=rigo[3].split("\\(")[0].trim();
-                        
-                        rigo[4] = FunzioniDate.ConvertiDatadaLongAlSecondo(IPl.timestamp);
-                        //Questa parte si occupa di calcolare la differenza tra il timestamp del movimento e quello del prezzo
-                        rigo[5] = IPl.RitornaStringDiffData(data);
-                        rigo[6] = IPl.prezzoUnitario.toPlainString();
-                        rigo[8] = IPl.prezzoQta.setScale(2, RoundingMode.HALF_UP).toPlainString();
-                        rigo[7] = IPl.prezzoQta.setScale(2, RoundingMode.HALF_UP).subtract(new BigDecimal(PrezzoRif)).toPlainString();
-                        ModTabPrezzi.addRow(rigo);
-                    }
-                }
-    } 
-
-
-    private void listaPrezziFIAT(Moneta M,String PrezzoRif,long data,DefaultTableModel ModTabPrezzi){
-        Prezzi.InfoPrezzo IPF;
-                String DataDollaro = FunzioniDate.ConvertiDatadaLong(data);
-                if (M.Moneta.equalsIgnoreCase("EUR")) {
-                    String rigo[] = new String[9];
-                    rigo[0] = M.Moneta;
-                    rigo[1] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                    rigo[2] = M.Qta;
-                    rigo[3] = "";
-                    rigo[4] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                    rigo[5] = "0 sec";
-                    rigo[6] = "1";
-                    rigo[8] = new BigDecimal(M.Qta).abs().setScale(2, RoundingMode.HALF_UP).toPlainString();
-                    rigo[7] = new BigDecimal(M.Qta).abs().subtract(new BigDecimal(PrezzoRif)).toPlainString();
-                    ModTabPrezzi.addRow(rigo);
-                } 
-                else if (M.Moneta.equalsIgnoreCase("USD")) {
-                    String PT = Prezzi.CambioUSDEUR("1", DataDollaro);
-                    if (PT != null) {
-                        BigDecimal PrezzoTransazione = new BigDecimal(PT).abs().stripTrailingZeros();
-                        IPF = new Prezzi.InfoPrezzo();
-                        IPF.Moneta = M.Moneta;
-                        IPF.Qta = new BigDecimal(M.Qta);
-                        IPF.Fonte = "bancaditalia";
-                        IPF.prezzoUnitario = PrezzoTransazione;
-                        IPF.timestamp = data;
-                        IPF.prezzoQta=IPF.prezzoUnitario.multiply(IPF.Qta);
-                        String rigo[] = new String[9];
-                        rigo[0] = M.Moneta;
-                        rigo[1] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                        rigo[2] = M.Qta;
-                        rigo[3] = IPF.Fonte;
-                        rigo[4] = FunzioniDate.ConvertiDatadaLong(IPF.timestamp);
-                        rigo[5] = "1 giorno";
-                        rigo[6] = IPF.prezzoUnitario.toPlainString();
-                        rigo[8] = IPF.prezzoQta.setScale(2, RoundingMode.HALF_UP).toPlainString();
-                        rigo[7] = IPF.prezzoQta.setScale(2, RoundingMode.HALF_UP).subtract(new BigDecimal(PrezzoRif)).toPlainString();
-                        ModTabPrezzi.addRow(rigo);
-                    }
-                }
-    }
-    
-     
-    private void listaPrezziCCXT(Moneta M,String PrezzoRif,long data,DefaultTableModel ModTabPrezzi){
-   String AddressNoPrezzo = DatabaseH2.GestitiCoingecko_Leggi(M.MonetaAddress + "_" + M.Rete);
-            if (!Funzioni_WalletDeFi.isValidAddress(M.MonetaAddress, M.Rete) || AddressNoPrezzo != null) {
-
-                List<Prezzi.InfoPrezzo> ListaIP = Prezzi.DammiListaPrezziDaDatabase(M.Moneta, data, "", "", 60, new BigDecimal(M.Qta));
-                if (ListaIP.isEmpty()) {
-                    //Se non ho niente nel database preso da coingecko effettuo lo scaricamento
-                    Prezzi.RecuperaPrezziDaCCXT(M.Moneta, data);
-                    ListaIP = Prezzi.DammiListaPrezziDaDatabase(M.Moneta, data, "", "", 60, new BigDecimal(M.Qta));
-                }
-                //Riempio la tabella con i prezzi
-                for (Prezzi.InfoPrezzo IPl : ListaIP) {
-                    String rigo[] = new String[9];
-                    //Con il nome, se la fonte lo conosce (omonimi CoinMarketCap): e' la moneta che finisce nel campo 40
-                    rigo[0] = Prezzi.InfoPrezzo.ConNome(M.Moneta, IPl.NomeMoneta);
-                    rigo[1] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                    rigo[2] = M.Qta;
-                    rigo[3] = IPl.Fonte;
-                    if (IPl.Fonte.contains("TUTTI"))rigo[3]=rigo[3].split("\\(")[0].trim();
-                    rigo[4] = FunzioniDate.ConvertiDatadaLongAlSecondo(IPl.timestamp);
-                    //Questa parte si occupa di calcolare la differenza tra il timestamp del movimento e quello del prezzo
-                 /*   long DiffOrario = Math.abs(data - IPl.timestamp) / 1000;
-                    String unitaTempo;
-                    if (DiffOrario >= 60) {
-                        DiffOrario = DiffOrario / 60;  // converto in minuti
-                        unitaTempo = " min";
-                    } else {
-                        unitaTempo = " sec";
-                    }
-                    rigo[5] = String.valueOf(DiffOrario) + unitaTempo;*/
-
-                    rigo[5] = IPl.RitornaStringDiffData(data);
-                    rigo[6] = IPl.prezzoUnitario.toPlainString();
-                    rigo[8] = IPl.prezzoQta.setScale(2, RoundingMode.HALF_UP).toPlainString();
-                    rigo[7] = IPl.prezzoQta.setScale(2, RoundingMode.HALF_UP).subtract(new BigDecimal(PrezzoRif)).toPlainString();
-                    ModTabPrezzi.addRow(rigo);
-                }
-            }
-    }     
-    
-    
-     private void listaPrezziVecchiDB(Moneta M,String PrezzoRif,long data,String NomeOriginale,DefaultTableModel ModTabPrezzi){
-         
-         String DataOra = FunzioniDate.ConvertiDatadaLongallOra(data);
-            String PrezzoUnitario = DatabaseH2.XXXEUR_Leggi(DataOra + " " + M.Moneta);
-            Prezzi.InfoPrezzo IP = new Prezzi.InfoPrezzo();
-            //System.out.println(PrezzoUnitario);
-            if (PrezzoUnitario != null) {
-                if (DatabaseH2.XXXEUR_LeggiPers(DataOra + " " + M.Moneta)!=null)IP.Fonte="Personalizzato (Old)";
-                else IP.Fonte = "DB Interno (Old)";
-                IP.timestamp = FunzioniDate.ConvertiDatainLongMinuto(DataOra + ":00");
-                IP.prezzoUnitario = new BigDecimal(PrezzoUnitario);
-                IP.Qta = new BigDecimal(M.Qta);
-                IP.Moneta = M.Moneta;
-                String rigo[] = new String[9];
-                rigo[0] = M.Moneta;
-                rigo[1] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                rigo[2] = M.Qta;
-                rigo[3] = IP.Fonte;
-                rigo[4] = DataOra + ":XX:XX";
-                rigo[5] = "1 ora";
-
-                rigo[6] = IP.prezzoUnitario.toPlainString();
-                if (IP.prezzoQta==null)IP.prezzoQta=IP.prezzoUnitario.multiply(IP.Qta).abs();
-                rigo[8] = IP.prezzoQta.setScale(2, RoundingMode.HALF_UP).toPlainString();
-                rigo[7] = IP.prezzoQta.setScale(2, RoundingMode.HALF_UP).subtract(new BigDecimal(PrezzoRif)).toPlainString();
-                ModTabPrezzi.addRow(rigo);
-            }
-            
-
-            //Adesso cerco i prezzi nel vecchio database coingecko
-           // System.out.println(M.MonetaAddress+"--"+M.Rete);
-            if (Funzioni_WalletDeFi.isValidAddress(M.MonetaAddress, M.Rete)) {
-                //System.out.println("Sono qui");
-                PrezzoUnitario = DatabaseH2.PrezzoAddressChain_Leggi(DataOra + "_" + M.MonetaAddress + "_" + M.Rete);
-                IP = new Prezzi.InfoPrezzo();
-                //Se per qualche motivo PrezzoUnitario non è un numero valido forzo PrezzoUnitario a null per evitare problemi nelle conversioni
-                if (!Funzioni.isNumeric(PrezzoUnitario, false))PrezzoUnitario=null;
-                if (PrezzoUnitario != null) {
-                    if(DatabaseH2.PrezzoAddressChainPers_Leggi(DataOra + "_" + M.MonetaAddress + "_" + M.Rete)==null)IP.Fonte="coingecko (Old)";
-                    IP.Fonte = "Personalizzato (Old)";
-                    IP.timestamp = FunzioniDate.ConvertiDatainLongMinuto(DataOra + ":00");
-                    IP.prezzoUnitario = new BigDecimal(PrezzoUnitario);
-                    IP.Qta = new BigDecimal(M.Qta);
-                    IP.Moneta = M.Moneta;
-                    String rigo[] = new String[9];
-                    rigo[0] = NomeOriginale;
-                    rigo[1] = FunzioniDate.ConvertiDatadaLongAlSecondo(data);
-                    rigo[2] = M.Qta;
-                    rigo[3] = IP.Fonte;
-                    rigo[4] = DataOra + ":XX:XX";
-                    rigo[5] = "1 ora";
-
-                    rigo[6] = IP.prezzoUnitario.toPlainString();
-                    if (IP.prezzoQta == null) {
-                        IP.prezzoQta = IP.prezzoUnitario.multiply(IP.Qta).abs();
-                    }
-                    rigo[8] = IP.prezzoQta.setScale(2, RoundingMode.HALF_UP).toPlainString();
-                    rigo[7] = IP.prezzoQta.setScale(2, RoundingMode.HALF_UP).subtract(new BigDecimal(PrezzoRif)).toPlainString();
-                    ModTabPrezzi.addRow(rigo);
-                }
-            }
-     }
-   
-    /** L'istante a cui si riferisce la maschera: quello del movimento (al secondo, dall'ID) o quello passato dal chiamante. */
-    private long IstanteMaschera() {
-        if (ID != null && Principale.MappaCryptoWallet.get(ID) != null) {
-            String[] Movimento = Principale.MappaCryptoWallet.get(ID);
-            String ora = Movimento[1] + ":" + Movimento[0].split("_")[0].substring(12);
-            return FunzioniDate.ConvertiDatainLongSecondo(ora);
-        }
-        return FunzioniDate.ConvertiDatainLongSecondo(FunzioniDate.ConvertiDatadaLongAlSecondo(TimeStamp));
+    static Scelta Chiedi(Download attesa, Supplier<Domanda> leggi, Component c, String descrizione) {
+        Window owner = c instanceof Window w ? w : c == null ? null : SwingUtilities.getWindowAncestor(c);
+        Domanda[] pronta = new Domanda[1];
+        attesa.EseguiBloccante(() -> pronta[0] = leggi.get(), descrizione, owner);
+        Domanda d = pronta[0];
+        if (d == null) return null;
+        GUI_ModificaPrezzo g = new GUI_ModificaPrezzo(owner, d);
+        g.setVisible(true);
+        return g.risposta;
     }
 
-    /** I token della maschera con indirizzo di contratto: {simbolo, address, rete}. */
-    private java.util.List<String[]> TokenConAddress() {
-        java.util.List<String[]> token = new java.util.ArrayList<>();
-        if (ID != null && Principale.MappaCryptoWallet.get(ID) != null) {
-            String[] Movimento = Principale.MappaCryptoWallet.get(ID);
-            String rete = Funzioni.TrovaReteDaIMovimento(Movimento);
-            if (rete == null) rete = "";
-            for (int i = 0; i < 2; i++) {
-                String moneta = (i == 0) ? Movimento[8] : Movimento[11];
-                String address = (i == 0) ? Movimento[26] : Movimento[28];
-                if (moneta != null && !moneta.isBlank() && Funzioni_WalletDeFi.isValidAddress(address, rete)) {
-                    token.add(new String[]{moneta, address, rete});
-                }
-            }
-        } else {
-            for (Moneta m : new Moneta[]{MU, ME}) {
-                if (m == null || m.Moneta == null || m.Moneta.isBlank()) continue;
-                String rete = m.Rete != null && !m.Rete.isBlank() ? m.Rete : (Rete == null ? "" : Rete);
-                if (Funzioni_WalletDeFi.isValidAddress(m.MonetaAddress, rete)) token.add(new String[]{m.Moneta, m.MonetaAddress, rete});
-            }
-        }
-        return token;
+    static Download Attesa(Component c) {
+        Download d = new Download();
+        d.MostraProgressAttesa("Prezzi", "Attendi, sto cercando i prezzi");
+        d.setLocationRelativeTo(c);
+        return d;
     }
 
-    private void scaricaPrezziDaID(String id) {
-        String[] Movimento = Principale.MappaCryptoWallet.get(id);
-        if (Movimento == null) return;
-        String ora = Movimento[0].split("_")[0].substring(12);
-        ora = Movimento[1] + ":" + ora;
-        long data = FunzioniDate.ConvertiDatainLongSecondo(ora);
-        String rete = Funzioni.TrovaReteDaIMovimento(Movimento);
-        if (rete == null || Principale.MappaRetiSupportate.get(rete) == null) rete = "";
-
-        //Gli exchange CCXT si interrogano per tutte le monete in un colpo solo (in parallelo nel processo
-        //Node persistente), poi le altre fonti moneta per moneta come prima.
-        java.util.List<String> simboliCCXT = new java.util.ArrayList<>();
-        for (int i = 0; i < 2; i++) {
-            String moneta = (i == 0) ? Movimento[8] : Movimento[11];
-            String tipo = (i == 0) ? Movimento[9] : Movimento[12];
-            String address = rete.isBlank() ? "" : ((i == 0) ? Movimento[26] : Movimento[28]);
-            if (moneta == null || moneta.isBlank() || tipo.equalsIgnoreCase("FIAT")) continue;
-            String monAlias = AliasPrezziToken.Alias(address, rete, data);
-            simboliCCXT.add(monAlias != null ? monAlias : moneta);
-        }
-        Prezzi.RecuperaPrezziDaCCXTTutti(simboliCCXT, data);
-
-        for (int i = 0; i < 2; i++) {
-            String moneta = (i == 0) ? Movimento[8] : Movimento[11];
-            String tipo = (i == 0) ? Movimento[9] : Movimento[12];
-            String address = rete.isBlank() ? "" : ((i == 0) ? Movimento[26] : Movimento[28]);
-            if (moneta == null || moneta.isBlank() || tipo.equalsIgnoreCase("FIAT")) continue;
-            String monAlias = AliasPrezziToken.Alias(address, rete, data);
-            if (monAlias != null) moneta = monAlias;
-            if (Funzioni_WalletDeFi.isValidAddress(address, rete)) {
-                Prezzi.RecuperaTassidiCambiodaAddress_Coingecko(FunzioniDate.ConvertiDatadaLong(data), address, rete, moneta);
-                //DefiLlama all'istante esatto (la serie /chart non si usa piu')
-                PrezziDefiLlama.ScaricaIstante(data, address, rete);
-                //Le pool dei DEX da qui si chiedono sempre, anche con l'opzione spenta (scelta dell'utente del 09/12/2026): spenta,
-                //il prezzo si vede in tabella ma nessun calcolo lo usa finche' l'utente non lo applica
-                PrezziPoolDex.ScaricaIstante(data, address, rete, true);
-            }
-            ServizioPrezziClient.tentaRecupero(moneta, data);
-            //Da "tutte le fonti" si scaricano anche gli omonimi di CoinMarketCap: l'utente sceglie quello giusto
-            Prezzi.RecuperaPrezziDaCoinMarketCap(moneta, data, true);
-        }
+    /** Chiede il prezzo di un movimento e lo scrive. @return {@code true} se il movimento è cambiato: le tabelle si rileggono quando la finestra principale lo vede */
+    static boolean PerMovimento(String id, Component c) {
+        if (id == null || Principale.MappaCryptoWallet.get(id) == null) return false;
+        Scelta s = Chiedi(Attesa(c), () -> {
+            Domanda d = Principale_PrezzoVista.DiMovimento(id);
+            return d == null ? null : d.Leggi();
+        }, c, "la ricerca dei prezzi");
+        String[] v = Principale.MappaCryptoWallet.get(id);
+        if (s == null || v == null) return false;
+        ApplicaPrezzoScelto(v, s.valore(), s.riferimento());
+        Principale.TabellaCryptodaAggiornare = true;
+        return true;
     }
-
-    private void scaricaPrezziDaMonete() {
-        String ora = FunzioniDate.ConvertiDatadaLongAlSecondo(TimeStamp);
-        long data = FunzioniDate.ConvertiDatainLongSecondo(ora);
-        Moneta[] M = new Moneta[]{MU != null ? MU : new Moneta(), ME != null ? ME : new Moneta()};
-        String rete = (Rete != null && Principale.MappaRetiSupportate.get(Rete) != null) ? Rete : "";
-
-        //Come in scaricaPrezziDaID: exchange CCXT per tutte le monete in una volta, poi le altre fonti.
-        java.util.List<String> simboliCCXT = new java.util.ArrayList<>();
-        for (Moneta m : M) {
-            if (m.Moneta == null || m.Moneta.isBlank() || m.Tipo == null || m.Tipo.equalsIgnoreCase("FIAT")) continue;
-            String address = rete.isBlank() ? "" : m.MonetaAddress;
-            String monAlias = AliasPrezziToken.Alias(address, rete, data);
-            simboliCCXT.add(monAlias != null ? monAlias : m.Moneta);
-        }
-        Prezzi.RecuperaPrezziDaCCXTTutti(simboliCCXT, data);
-
-        for (Moneta m : M) {
-            if (m.Moneta == null || m.Moneta.isBlank() || m.Tipo == null || m.Tipo.equalsIgnoreCase("FIAT")) continue;
-            String address = rete.isBlank() ? "" : m.MonetaAddress;
-            String nomeMoneta = m.Moneta;
-            String monAlias = AliasPrezziToken.Alias(address, rete, data);
-            if (monAlias != null) nomeMoneta = monAlias;
-            if (Funzioni_WalletDeFi.isValidAddress(address, rete)) {
-                Prezzi.RecuperaTassidiCambiodaAddress_Coingecko(FunzioniDate.ConvertiDatadaLong(data), address, rete, nomeMoneta);
-                //DefiLlama all'istante esatto (la serie /chart non si usa piu')
-                PrezziDefiLlama.ScaricaIstante(data, address, rete);
-                //Come in scaricaPrezziDaID: le pool dei DEX sempre
-                PrezziPoolDex.ScaricaIstante(data, address, rete, true);
-            }
-            ServizioPrezziClient.tentaRecupero(nomeMoneta, data);
-            Prezzi.RecuperaPrezziDaCoinMarketCap(nomeMoneta, data, true);
-        }
-    }
-
-    
 
     /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        jScrollPane1 = new javax.swing.JScrollPane();
-        Tabella_PrezzoAttuale = new javax.swing.JTable();
-        Bottone_OK = new javax.swing.JButton();
-        Bottone_Annulla = new javax.swing.JButton();
-        jScrollPane2 = new javax.swing.JScrollPane();
-        Tabella_Prezzi = new javax.swing.JTable();
-        jLabel1 = new javax.swing.JLabel();
-        jLabel2 = new javax.swing.JLabel();
-        jLabel3 = new javax.swing.JLabel();
-        jLabel4 = new javax.swing.JLabel();
-        Bottone_Personalizzato = new javax.swing.JButton();
-        Bottone_RiscaricaPrezzi = new javax.swing.JButton();
-        Bottone_PoolDex = new javax.swing.JButton();
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Gestione Prezzo");
-        setModalityType(java.awt.Dialog.ModalityType.APPLICATION_MODAL);
-
-        Tabella_PrezzoAttuale.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Moneta", "Orario", "Qta", "Fonte", "Orario Fonte", "Precisione", "Prezzo Unitario", "Prezzo Totale"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        Tabella_PrezzoAttuale.setEnabled(false);
-        jScrollPane1.setViewportView(Tabella_PrezzoAttuale);
-
-        Bottone_OK.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Prezzo.png"))); // NOI18N
-        Bottone_OK.setText("Applica prezzo selezionato");
-        Bottone_OK.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_OKActionPerformed(evt);
-            }
-        });
-
-        Bottone_Annulla.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Annulla.png"))); // NOI18N
-        Bottone_Annulla.setText("Annulla");
-        Bottone_Annulla.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_AnnullaActionPerformed(evt);
-            }
-        });
-
-        Tabella_Prezzi.setAutoCreateRowSorter(true);
-        Tabella_Prezzi.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Moneta", "Orario", "Qta", "Fonte", "Orario Fonte", "Precisione", "Prezzo Unitario", "Diff.Prezzo", "Prezzo Totale"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        jScrollPane2.setViewportView(Tabella_Prezzi);
-        if (Tabella_Prezzi.getColumnModel().getColumnCount() > 0) {
-            Tabella_Prezzi.getColumnModel().getColumn(5).setMinWidth(80);
-            Tabella_Prezzi.getColumnModel().getColumn(5).setPreferredWidth(80);
-            Tabella_Prezzi.getColumnModel().getColumn(5).setMaxWidth(80);
-            Tabella_Prezzi.getColumnModel().getColumn(6).setMinWidth(100);
-            Tabella_Prezzi.getColumnModel().getColumn(6).setPreferredWidth(100);
-            Tabella_Prezzi.getColumnModel().getColumn(6).setMaxWidth(150);
-            Tabella_Prezzi.getColumnModel().getColumn(8).setMinWidth(100);
-            Tabella_Prezzi.getColumnModel().getColumn(8).setPreferredWidth(100);
-            Tabella_Prezzi.getColumnModel().getColumn(8).setMaxWidth(100);
-        }
-
-        jLabel1.setText("Prezzo Attuale");
-
-        jLabel2.setText("Prezzi Disponibili piu' vicini");
-
-        jLabel3.setText("Fai click sulla riga corrispndente al prezzo voluto e conferma con il tasto \"Applica prezzo selezionato\" per cambiare il prezzo alla transazione.");
-
-        jLabel4.setText("In alternativa premere sul tasto \"Prezzo Personalizzato\" per inserire un prezzo personalizzato per il token/transazione.");
-
-        Bottone_Personalizzato.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
-        Bottone_Personalizzato.setText("Prezzo Personalizzato");
-        Bottone_Personalizzato.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_PersonalizzatoActionPerformed(evt);
-            }
-        });
-
-        Bottone_RiscaricaPrezzi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Aggiorna.png"))); // NOI18N
-        Bottone_RiscaricaPrezzi.setText("Riscarica tutti i prezzi dalle fonti");
-        Bottone_RiscaricaPrezzi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_RiscaricaPrezziActionPerformed(evt);
-            }
-        });
-
-        Bottone_PoolDex.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_DeFi.png"))); // NOI18N
-        Bottone_PoolDex.setText("Pool e liquidità");
-        Bottone_PoolDex.setToolTipText("Mostra le pool dei DEX del token, con prezzo e liquidità all'istante del movimento");
-        Bottone_PoolDex.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_PoolDexActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1)
-                    .addComponent(jScrollPane2, javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jLabel3)
-                            .addComponent(jLabel1)
-                            .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel4)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 230, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(Bottone_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(Bottone_RiscaricaPrezzi, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(Bottone_OK, javax.swing.GroupLayout.DEFAULT_SIZE, 230, Short.MAX_VALUE)
-                            .addComponent(Bottone_Personalizzato, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
-                .addContainerGap())
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jLabel1)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 72, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jLabel2)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 293, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Bottone_OK, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(jLabel3)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jLabel4)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Bottone_RiscaricaPrezzi, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_PoolDex, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Personalizzato, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(Bottone_Annulla, javax.swing.GroupLayout.PREFERRED_SIZE, 52, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(9, 9, 9))
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    /**
-     * Scrive su un movimento il prezzo scelto dalla tabella. Oltre a {@code [15]} e {@code [40]} marca
-     * {@code [32]="SI"}: l'utente ha confermato il valore nel dialogo, quindi anche uno zero è un prezzo
-     * dichiarato e non un prezzo mancante. Senza, un movimento con {@code [32]="NO"} resterebbe fra gli
-     * errori "senza prezzo" (con un valore diverso da zero lo ripara {@code Prezzi.isMovimentoPrezzato},
-     * con {@code 0.00} no). Stessa regola di {@code Funzioni.GUIModificaPrezzo(Component, String)}.
+     * Scrive su un movimento il prezzo scelto. Oltre a {@code [15]} e {@code [40]} marca {@code [32]="SI"}: l'utente ha confermato il valore, quindi anche uno zero è un
+     * prezzo dichiarato e non un prezzo mancante. Senza, un movimento con {@code [32]="NO"} resterebbe fra gli errori «senza prezzo» (con un valore diverso da zero lo
+     * ripara {@code Prezzi.isMovimentoPrezzato}, con {@code 0.00} no).
      */
     static void ApplicaPrezzoScelto(String[] Movimento, String Prezzo, String Riferimento) {
         //Una modifica a mano va nello storico (prima di scrivere, che la versione salvata sia quella di prima): è ciò che
@@ -877,139 +160,493 @@ public class GUI_ModificaPrezzo extends javax.swing.JDialog {
         Movimento[40] = Riferimento;
     }
 
-    private void Bottone_OKActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_OKActionPerformed
-        // TODO add your handling code here:
-          if (Tabella_Prezzi.getSelectedRow() >= 0) {
-            if (Ritorno==null)Ritorno=new String[2];
-            int rigaselezionata = Tabella_Prezzi.getRowSorter().convertRowIndexToModel(Tabella_Prezzi.getSelectedRow());
-            
-            String Fonte=Tabella_Prezzi.getModel().getValueAt(rigaselezionata, 3).toString();
-            String Prezzo=Tabella_Prezzi.getModel().getValueAt(rigaselezionata, 8).toString();
-            String PrezzoU=Tabella_Prezzi.getModel().getValueAt(rigaselezionata, 6).toString();
-            String TimeStampa=Tabella_Prezzi.getModel().getValueAt(rigaselezionata, 4).toString();
-            String Token=Tabella_Prezzi.getModel().getValueAt(rigaselezionata, 0).toString();
-            String PrezzoPrecedente=Tabella_PrezzoAttuale.getModel().getValueAt(0, 7).toString();
-            long timestamp;
-            if(TimeStampa.contains("XX"))
-            {
-                TimeStampa=TimeStampa.substring(0, 13);
-                timestamp=FunzioniDate.ConvertiDatainLongMinuto(TimeStampa+":00");
+    /** Quello che la finestra sa fare e il suo contenuto no. */
+    interface Azioni {
+        /** Cerca in tutte le fonti e poi chiama {@link Pannello#Riempi}. */
+        void CercaOvunque();
+
+        void Pool();
+
+        void Usa(Scelta s);
+
+        void Annulla();
+    }
+
+    /** Il contenuto della finestra, senza la finestra: i test lo costruiscono senza schermo. */
+    static final class Pannello extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final int FONTE = 0, MONETA = 1, QUANDO = 2, UNA = 3, VALORE = 4, DIFFERENZA = 5, STATO = 6;
+
+        private final transient Domanda d;
+        private final transient Azioni azioni;
+        private final transient List<String> presentatiRt, presentatiRw;
+        private final transient List<Gamba> una;
+        private transient List<Prezzo> righe = List.of();
+        private final DefaultTableModel modello = new DefaultTableModel(new String[] {"Fonte", "Moneta", "Quando", "Per una", "Valore", "Differenza", " "}, 0) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int riga, int colonna) {
+                return false;
             }
-            else timestamp=FunzioniDate.ConvertiDatainLongSecondo(TimeStampa);
-            if (timestamp!=0){
-                TimeStampa=String.valueOf(timestamp);
-            }else TimeStampa="";
-            
-           // System.out.println("aaaa"+TimeStampa);
-            /*String domanda="<html>Sicuro di voler applicare il prezzo di <b>€"+Prezzo+"</b> alla transazione?<br>";
-            if (!Fonte.isBlank()){
-                domanda=domanda+"Il prezzo è preso dalla seguente fonte : <b>"+Fonte+"</b><br>";
+
+            @Override
+            public Class<?> getColumnClass(int colonna) {
+                return colonna == QUANDO ? Quando.class : colonna >= UNA && colonna <= DIFFERENZA ? BigDecimal.class : String.class;
             }
-            domanda=domanda+"<br>Il prezzo attualmente memorizzato e' di <b>€"+PrezzoPrecedente+"</b><br></html>";*/
-              String domanda = """
-<html>
-  <body style='font-family: Noto Sans, sans-serif; font-size: 13pt;'>
-    <div style='text-align: left;'>
-      <p>Vuoi applicare il prezzo di <b>€%s</b> a questa transazione?</p>
-      <div style='text-align: center;'>                         
-        %s
-      </div>                         
-      <p><br>Il prezzo attualmente memorizzato è di <b>€%s</b></p>
-    </div>
-  </body>
-</html>
-""".formatted(Prezzo,
-                      Fonte.isBlank() ? "" : "<p>(Prezzo ottenuto da: <b>" + Fonte + "</b>)</p>",
-                      PrezzoPrecedente).replaceAll("\\R", "");
-            int risposta=Dialoghi.showOptionDialog(this,domanda, "Cambio Prezzo", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, new Object[]{"Si", "No"}, "Si");
-            if (risposta==0){
-                    if (ID!=null){
-                        ApplicaPrezzoScelto(Principale.MappaCryptoWallet.get(ID), Prezzo, Token+"|"+TimeStampa+"|"+PrezzoU+"|"+Fonte);
-                        Principale.TabellaCryptodaAggiornare=true;
-                    }
-                    
-                    //Questo sarà il dato da leggere una volta chiusa la finestra con i dati
-                    Ritorno[0]=Prezzo;
-                    Ritorno[1]=Token+"|"+TimeStampa+"|"+PrezzoU+"|"+Fonte;
-                
-                this.dispose();
+        };
+        final JTable tabella = new JTable(modello);
+        private final TableRowSorter<DefaultTableModel> ordine = new TableRowSorter<>(modello);
+        /** Tutti, poi una moneta per volta. {@code null} con una moneta sola. */
+        final JToggleButton[] monete;
+        /** Tutto il movimento, poi il prezzo di una moneta. */
+        final JToggleButton[] modi;
+        final JTextField importo = new JTextField();
+        final JComboBox<String> valuta = new JComboBox<>(new String[] {"euro", "dollari"});
+        final JTextArea letto = Spento("");
+        final JButton usa = ImportUI.Pulsante("Usa questo prezzo", "Conferma", true, 38, this::Usa), annulla, cerca, cercaVuota, zero;
+        private final CardLayout pagine = new CardLayout();
+        private final JPanel centro = new JPanel(pagine), scelto = Bordo(0, 0), effetto = Bordo(0, 0);
+        private final JPanel schedaEffetto;
+        private final JTextArea vuotaTitolo = Titolone("Nessun prezzo trovato", 2f), vuotaTesto = Spento("");
+        private final transient Timer attesa = new Timer(180, e -> MostraEffetto(false));
+        private boolean riempimento;
+        private transient Scelta scelta;
+        private transient BigDecimal valoreScelto;
+
+        /** La distanza dal movimento, che si ordina per quanto è lontana. */
+        private record Quando(Prezzo p) implements Comparable<Quando> {
+            @Override
+            public int compareTo(Quando o) {
+                return java.util.Comparator.comparing((Quando q) -> q.p.grana()).thenComparingLong(q -> Math.abs(q.p.distanza())).compare(this, o);
             }
-          }
-    }//GEN-LAST:event_Bottone_OKActionPerformed
 
-    private void Bottone_AnnullaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_AnnullaActionPerformed
-        // TODO add your handling code here:
-        this.dispose();
-    }//GEN-LAST:event_Bottone_AnnullaActionPerformed
-
-    private void Bottone_RiscaricaPrezziActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_RiscaricaPrezziActionPerformed
-        Download dow = new Download();
-        dow.NascondiInterrompi();
-        dow.MostraProgressAttesa("Scaricamento Prezzi", "Prezzi in fase di riscaricamento");
-        dow.SetLabel("Scaricamento prezzi in corso...");
-        dow.setLocationRelativeTo(this);
-        dow.EseguiBloccante(() -> {
-            if (ID != null) scaricaPrezziDaID(ID);
-            else scaricaPrezziDaMonete();
-        }, "il riscaricamento dei prezzi", this); // bloccante finché il lavoro finisce: la finestra si chiude sempre
-        if (ID != null) CaricaTabellaPrezzi(ID);
-        else CaricaTabellaPrezzi();
-    }//GEN-LAST:event_Bottone_RiscaricaPrezziActionPerformed
-
-    private void Bottone_PoolDexActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_PoolDexActionPerformed
-        //Solo consultazione: GUI_PoolDex legge le pool dei token della maschera e non scrive nessun prezzo
-        GUI_PoolDex.Mostra(this, TokenConAddress(), IstanteMaschera());
-    }//GEN-LAST:event_Bottone_PoolDexActionPerformed
-
-    private void Bottone_PersonalizzatoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_PersonalizzatoActionPerformed
-        // TODO add your handling code here:
-       // System.out.println(ID);
-     // System.out.println("quauqa");
-       if (ID!=null){
-        if(Funzioni.GUIModificaPrezzo(this,ID))
-        {
-            System.out.println("id");
-            Principale.MappaCryptoWallet.get(ID)[40]="|||Personalizzato";
-           // Principale.MappaCryptoWallet.get(ID)[32]="SI";
-            Principale.TabellaCryptodaAggiornare=true;
-            this.dispose();
-        }
-        } else {
-           String ritPrz;
-           if(MU==null||MU.Moneta==null||MU.Moneta.isBlank()){
-               ritPrz = Funzioni.GUIDammiPrezzo(this, ME.Moneta, TimeStamp, ME.Qta, PrezzoT);
-              // System.out.println("me");
-           }else if(ME==null||ME.Moneta==null||ME.Moneta.isBlank()){
-               ritPrz = Funzioni.GUIDammiPrezzo(this, MU.Moneta, TimeStamp, MU.Qta, PrezzoT);
-              // System.out.println("mu");
-           }
-           else{//String m = Funzioni.GUIDammiPrezzo(this, mon, data, Qta.toString(), Prezzo);
-              // System.out.println("doppio");
-                ritPrz = Funzioni.GUIModificaPrezzo(this, MU, ME, PrezzoT, TimeStamp, Rete);
-           }
-            if (ritPrz != null) {
-                Ritorno[0] = ritPrz;
-                Ritorno[1] = "|||Personalizzato";
-                this.dispose();
+            @Override
+            public String toString() {
+                return p.Quando();
             }
         }
-    }//GEN-LAST:event_Bottone_PersonalizzatoActionPerformed
 
-    
+        /** @param presentatiRt gli anni il cui T/RT è già stato presentato, {@code presentatiRw} quelli del W/RW */
+        Pannello(Domanda d, List<String> presentatiRt, List<String> presentatiRw, Azioni azioni) {
+            super(new BorderLayout(0, 12));
+            this.d = d;
+            this.azioni = azioni;
+            this.presentatiRt = presentatiRt;
+            this.presentatiRw = presentatiRw;
+            una = d.DaPrezzare();
+            attesa.setRepeats(false);
+            setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 20, 14, 20));
+            annulla = ImportUI.Pulsante("Annulla", "Annulla", false, 38, azioni::Annulla);
+            cerca = SezioniUI.Leggero("Cerca ancora", "RicalcolaPrezzi", "Scarica i prezzi da tutte le fonti", azioni::CercaOvunque);
+            cercaVuota = ImportUI.Pulsante("Cerca in tutte le fonti", "Cerca", false, 36, azioni::CercaOvunque);
+            zero = ImportUI.Pulsante("Non vale niente", "PrezzoZero", false, 36, this::Zero);
+            zero.setVisible(d.uso == Uso.MOVIMENTO && !una.isEmpty());
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton Bottone_Annulla;
-    private javax.swing.JButton Bottone_OK;
-    private javax.swing.JButton Bottone_Personalizzato;
-    private javax.swing.JButton Bottone_PoolDex;
-    private javax.swing.JButton Bottone_RiscaricaPrezzi;
-    private javax.swing.JTable Tabella_Prezzi;
-    private javax.swing.JTable Tabella_PrezzoAttuale;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel2;
-    private javax.swing.JLabel jLabel3;
-    private javax.swing.JLabel jLabel4;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JScrollPane jScrollPane2;
-    // End of variables declaration//GEN-END:variables
+            //testata
+            JPanel riquadri = new JPanel(new GridLayout(1, 0, 10, 0));
+            riquadri.setOpaque(false);
+            for (Gamba g : d.gambe) riquadri.add(RiquadroGamba(g));
+            riquadri.add(Riquadro3("Vale adesso", d.Manca() ? "Manca" : Principale_TransazioniVista.Euro(d.adesso), FonteDiAdesso(), null));
+            JButton guida = ImportUI.DiTestata("Guida", "Libro", "Apre il manuale", () -> DocumentiAiuto.Apri(DocumentiAiuto.DETTAGLIO_MOVIMENTO, "prezzo"));
+            add(MascheraUI.Colonna(12, ImportUI.Testata(d.uso == Uso.MONETA && !d.gambe.isEmpty() ? "Prezzo di " + d.gambe.get(0).Nome() : "Prezzo del movimento", Testuale(MascheraUI.EtichettaPiccola(Sotto())), guida), riquadri),
+                    BorderLayout.NORTH);
+
+            //prezzi trovati
+            JPanel sinistra = Bordo(0, 10);
+            JPanel titolo = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+            titolo.setOpaque(false);
+            titolo.add(Grande("Prezzi trovati", 1f));
+            if (d.gambe.size() > 1) {
+                monete = new JToggleButton[d.gambe.size() + 1];
+                monete[0] = new JToggleButton("Tutti", true);
+                for (int i = 0; i < d.gambe.size(); i++) monete[i + 1] = Voce(d.gambe.get(i).Nome(), "", false);
+                titolo.add(javax.swing.Box.createHorizontalStrut(12));
+                titolo.add(Selettore(monete, this::Filtra));
+            } else monete = null;
+            JPanel destra = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
+            destra.setOpaque(false);
+            destra.add(cerca);
+            if (!d.ConIndirizzo().isEmpty()) destra.add(SezioniUI.Leggero("Pool e liquidità", "Catena", "Le pool dei DEX del token, con prezzo e liquidità in quel momento", azioni::Pool));
+            sinistra.add(new DueEstremi(titolo, destra), BorderLayout.NORTH);
+            PreparaTabella();
+            JScrollPane scorri = new JScrollPane(tabella);
+            scorri.setColumnHeaderView(tabella.getTableHeader());
+            scorri.getViewport().setBackground(MascheraUI.ColoreScheda());
+            JPanel vuota = Bordo(0, 0), pulsanti = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+            pulsanti.setOpaque(false);
+            pulsanti.add(cercaVuota);
+            pulsanti.add(javax.swing.Box.createHorizontalStrut(8));
+            pulsanti.add(zero);
+            vuota.add(ImportUI.InColonna(10, vuotaTitolo, vuotaTesto, pulsanti), BorderLayout.NORTH);
+            centro.setOpaque(false);
+            centro.add(scorri, "prezzi");
+            centro.add(Riquadro(vuota, 14), "vuota");
+            sinistra.add(centro, BorderLayout.CENTER);
+
+            //scritto a mano
+            modi = new JToggleButton[una.size() + 1];
+            //di una moneta a una data di solito si conosce il prezzo di una
+            boolean subitoUna = d.uso == Uso.MONETA && !una.isEmpty();
+            modi[0] = new JToggleButton(d.uso == Uso.MONETA ? "Tutta la quantità" : "Tutto il movimento", !subitoUna);
+            for (int i = 0; i < una.size(); i++) modi[i + 1] = Voce(una.get(i).Nome(), "1 ", subitoUna && i == 0);
+            importo.setColumns(11);
+            importo.putClientProperty("JTextField.placeholderText", "Importo");
+            importo.getAccessibleContext().setAccessibleName("Importo");
+            valuta.getAccessibleContext().setAccessibleName("Euro o dollari");
+            //in una finestra stretta la valuta va a capo, invece di sparire
+            JPanel riga = SezioniUI.FilaACapo(8, Selettore(modi, i -> Letto()), importo, valuta);
+            riga.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, -8, 0, 0));
+            sinistra.add(MascheraUI.Scheda("Oppure scrivilo tu", MascheraUI.Colonna(8, riga, letto), null), BorderLayout.SOUTH);
+            ImportUI.AlCambiare(importo, this::Letto);
+            valuta.addActionListener(e -> Letto());
+
+            //a destra
+            schedaEffetto = MascheraUI.Scheda(switch (d.uso) {
+                case MOVIMENTO -> "Che cosa cambia nelle plusvalenze";
+                case MASCHERA -> "Dove va";
+                case MONETA -> "Dove vale";
+            }, effetto, null);
+            JPanel colonna = new JPanel(new Pila(10));
+            JScrollPane lato = ColonnaDestra(colonna, Riquadro(scelto, 14), schedaEffetto);
+            lato.setPreferredSize(new Dimension(362, 100));
+            JPanel mezzo = Bordo(14, 0);
+            mezzo.add(sinistra, BorderLayout.CENTER);
+            mezzo.add(lato, BorderLayout.EAST);
+            add(mezzo, BorderLayout.CENTER);
+            add(ImportUI.Piede(null, annulla, usa), BorderLayout.SOUTH);
+
+            ImportUI.Pronto(this);
+            tabella.setRowHeight(AltezzaRiga(tabella));
+            ImportUI.MisuraVoci(32, modi);
+            if (monete != null) ImportUI.MisuraVoci(32, monete);
+            importo.setPreferredSize(new Dimension(importo.getPreferredSize().width, 32));
+            valuta.setPreferredSize(new Dimension(valuta.getPreferredSize().width, 32));
+            Riempi();
+        }
+
+        // -------------------------------------------------------------------------------------------- pezzi
+
+        private String Sotto() {
+            String quando = FunzioniDate.DataItaliana(FunzioniDate.ConvertiDatadaLongAlSecondo(d.istante));
+            String[] v = d.id == null ? null : Principale.MappaCryptoWallet.get(d.id);
+            return v == null ? quando : Principale_TransazioniVista.Tipo(v[5]) + ", " + Principale_DettaglioVista.NomeWallet(v[3]) + ", " + quando;
+        }
+
+        private String FonteDiAdesso() {
+            if (d.Manca()) return "Nessuna fonte lo conosce";
+            String f = Principale_PrezzoVista.NomeFonte(d.inUso.Fonte);
+            return f.isEmpty() ? "Fonte non indicata" : f;
+        }
+
+        private JComponent RiquadroGamba(Gamba g) {
+            BigDecimal q = g.qta().abs();
+            String quanto = g.simbolo().equalsIgnoreCase("EUR") ? Principale_TransazioniVista.Euro(q) : Principale_RW_Vista.Quantita(q) + " " + g.Nome();
+            String prezzo = g.Fiat() ? "Valuta" : d.Manca() ? "Senza prezzo" : "1 " + g.Nome() + " = " + Principale_TransazioniVista.Unitario(d.adesso, g.qta());
+            boolean moneta = d.uso == Uso.MONETA;
+            return Riquadro3(moneta ? "Quantità" : g.esce() ? "Esce" : "Entra", quanto, prezzo, moneta ? null : g.esce() ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde());
+        }
+
+        /** Un riquadro in alto: che cosa è, quanto, e una nota. */
+        static JComponent Riquadro3(String nome, String valore, String nota, Color colore) {
+            JLabel q = Testuale(Grande(" ", valore.length() > 26 ? 1f : 5f)), n = Testuale(MascheraUI.EtichettaPiccola(" "));
+            q.setText(valore);
+            q.setFont(FontApplicazione.PerTesto(q.getFont(), valore));
+            q.setToolTipText(Suggerimento(valore));
+            if (colore != null) q.setForeground(colore);
+            n.setText(nota);
+            n.setToolTipText(Suggerimento(nota));
+            for (JLabel l : new JLabel[] {q, n}) l.setMinimumSize(new Dimension(20, l.getPreferredSize().height));
+            JPanel p = Bordo(0, 1);
+            p.add(MascheraUI.EtichettaPiccola(nome), BorderLayout.NORTH);
+            p.add(q, BorderLayout.CENTER);
+            p.add(n, BorderLayout.SOUTH);
+            return Riquadro(p, 11);
+        }
+
+        private void PreparaTabella() {
+            tabella.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            tabella.setRowSorter(ordine);
+            tabella.getTableHeader().setReorderingAllowed(false);
+            PreparaElenco(tabella, 34);
+            //Invio usa il prezzo scelto, invece di scendere di una riga
+            tabella.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "niente");
+            Cella testo = new Cella(Colonne.TESTO), euro = new Cella(Colonne.EURO), unitario = new Cella(Colonne.EURO) {
+                @Override
+                String Testo(JTable t, Object valore, int riga) {
+                    return Principale_PrezzoVista.Euro((BigDecimal) valore);
+                }
+            }, diverso = new Cella(Colonne.EURO) {
+                @Override
+                String Testo(JTable t, Object valore, int riga) {
+                    return (((BigDecimal) valore).signum() > 0 ? "+" : "") + super.Testo(t, valore, riga);
+                }
+            };
+            ColonnaPastiglie lontano = new ColonnaPastiglie() {
+                @Override
+                Principale_RT_Vista.StatoAnno Stato(JTable t, int riga) {
+                    return new Principale_RT_Vista.StatoAnno(righe.get(riga).Quando(), SezioniUI.Colore.ARANCIO, "");
+                }
+            }, inUso = new ColonnaPastiglie() {
+                @Override
+                Principale_RT_Vista.StatoAnno Stato(JTable t, int riga) {
+                    return d.InUso(righe.get(riga)) ? new Principale_RT_Vista.StatoAnno("In uso", SezioniUI.Colore.BLU, "") : null;
+                }
+            };
+            TableCellRenderer quando = (t, v, s, f, r, c) -> (((Quando) v).p.Lontano() ? StessoFondo(lontano) : testo).getTableCellRendererComponent(t, v.toString(), s, f, r, c);
+            Colonna(tabella, FONTE, "Fonte", 90, 142, testo);
+            Colonna(tabella, MONETA, "Moneta", 62, 96, testo);
+            Colonna(tabella, QUANDO, "Quando", 128, 152, quando);
+            Colonna(tabella, UNA, "Per una", 92, 108, unitario);
+            Colonna(tabella, VALORE, "Valore", 92, 106, euro);
+            Colonna(tabella, DIFFERENZA, "Differenza", 102, 104, diverso);
+            Colonna(tabella, STATO, " ", 72, 74, StessoFondo(inUso));
+            tabella.getTableHeader().setDefaultRenderer(new Intestazione(tabella.getTableHeader().getDefaultRenderer()));
+            tabella.getSelectionModel().addListSelectionListener(e -> {
+                if (e.getValueIsAdjusting() || riempimento || tabella.getSelectedRow() < 0) return;
+                riempimento = true;
+                importo.setText("");
+                letto.setText(Aiuto());
+                riempimento = false;
+                Mostra();
+            });
+        }
+
+        /** Le pastiglie hanno il fondo della riga scelta delle altre tabelle, qui serve quello di questa. */
+        private static TableCellRenderer StessoFondo(TableCellRenderer base) {
+            return (t, v, s, f, r, c) -> {
+                Component x = base.getTableCellRendererComponent(t, v, s, f, r, c);
+                if (s) x.setBackground(t.getSelectionBackground());
+                return x;
+            };
+        }
+
+        /** I titoli delle colonne con i numeri stanno a destra come i numeri. */
+        private record Intestazione(TableCellRenderer base) implements TableCellRenderer {
+            @Override
+            public Component getTableCellRendererComponent(JTable t, Object valore, boolean scelta, boolean fuoco, int riga, int colonna) {
+                Component c = base.getTableCellRendererComponent(t, valore, scelta, fuoco, riga, colonna);
+                int m = t.convertColumnIndexToModel(colonna);
+                if (c instanceof JLabel l) {
+                    l.setHorizontalAlignment(m >= UNA && m <= DIFFERENZA ? JLabel.RIGHT : JLabel.LEFT);
+                    l.setBorder(javax.swing.BorderFactory.createCompoundBorder(l.getBorder(), javax.swing.BorderFactory.createEmptyBorder(0, 5, 0, 5)));
+                }
+                return c;
+            }
+        }
+
+        /** Il nome di un token può essere lungo quanto vuole chi l'ha creato: sul pulsante si accorcia. */
+        private static JToggleButton Voce(String moneta, String prima, boolean accesa) {
+            JToggleButton b = new JToggleButton("", accesa);
+            b.putClientProperty("html.disable", Boolean.TRUE);
+            b.setText(prima + (moneta.length() > 16 ? moneta.substring(0, 15) + "…" : moneta));
+            if (moneta.length() > 16) b.setToolTipText(Suggerimento(moneta));
+            return b;
+        }
+
+        private String Aiuto() {
+            return (d.uso == Uso.MONETA ? "Tutta la quantità" : "Tutto il movimento") + " o una sola moneta" + (d.dollaro == null ? ", in euro." : ", in euro o in dollari.");
+        }
+
+        // -------------------------------------------------------------------------------------------- riempimento
+
+        /** Rimette i prezzi della domanda, anche dopo averne cercati altri. La riga scelta resta scelta se c'è ancora. */
+        void Riempi() {
+            Prezzo era = PrezzoScelto();
+            riempimento = true;
+            righe = d.prezzi;
+            modello.setRowCount(0);
+            for (Prezzo p : righe)
+                modello.addRow(new Object[] {Principale_PrezzoVista.NomeFonte(p.fonte()).isEmpty() ? "Il movimento" : Principale_PrezzoVista.NomeFonte(p.fonte()), p.riferimento().equalsIgnoreCase(p.gamba().quotato()) ? p.gamba().Nome() : Principale_TransazioniVista.Moneta(p.riferimento()),
+                    new Quando(p), p.unitario(), p.valore(), p.valore().subtract(d.adesso), ""});
+            pagine.show(centro, righe.isEmpty() ? "vuota" : "prezzi");
+            List<String> nomi = d.gambe.stream().filter(g -> !g.Fiat()).map(Gamba::Nome).toList();
+            vuotaTesto.setText(nomi.isEmpty() ? "Il programma ha solo il cambio del dollaro.\nPer un'altra valuta scrivi tu il valore in euro."
+                    : "Nessuna fonte ha un prezzo di " + String.join(" o di ", nomi) + " in quel momento." + (d.uso == Uso.MOVIMENTO && d.Manca() ? "\nFinché resta così il movimento vale zero euro ed è fra gli errori da correggere." : ""));
+            cercaVuota.setVisible(!nomi.isEmpty());
+            cerca.setVisible(!righe.isEmpty() && !nomi.isEmpty());
+            valuta.setVisible(d.dollaro != null);
+            int i = era == null ? -1 : righe.indexOf(era);
+            if (i >= 0) {
+                int r = tabella.convertRowIndexToView(i);
+                if (r >= 0) tabella.setRowSelectionInterval(r, r);
+            }
+            if (letto.getText().isEmpty()) letto.setText(Aiuto());
+            riempimento = false;
+            Mostra();
+        }
+
+        private void Filtra(int quale) {
+            ordine.setRowFilter(quale == 0 ? null : new RowFilter<DefaultTableModel, Integer>() {
+                @Override
+                public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> r) {
+                    return righe.get(r.getIdentifier()).gamba() == d.gambe.get(quale - 1);
+                }
+            });
+            Mostra();
+        }
+
+        Prezzo PrezzoScelto() {
+            int r = tabella.getSelectedRow();
+            return r < 0 ? null : righe.get(tabella.convertRowIndexToModel(r));
+        }
+
+        private Scritto ScrittoAdesso() {
+            int m = 0;
+            for (int i = 0; i < modi.length; i++) if (modi[i].isSelected()) m = i;
+            return d.Leggi(importo.getText(), m == 0 ? null : una.get(m - 1), d.dollaro != null && valuta.getSelectedIndex() == 1);
+        }
+
+        /** Vale zero, e va confermato come ogni altro prezzo. */
+        private void Zero() {
+            modi[0].setSelected(true);
+            importo.setText("0");
+        }
+
+        /** Un importo scritto prende il posto della riga scelta. */
+        private void Letto() {
+            if (riempimento) return;
+            Scritto s = ScrittoAdesso();
+            if (s != null && tabella.getSelectedRow() >= 0) {
+                riempimento = true;
+                tabella.clearSelection();
+                riempimento = false;
+            }
+            letto.setText(s == null ? Aiuto() : d.Racconta(s) + (s.Buono() && FormatoNumeri.Dubbio(importo.getText()) ? "\nSe intendevi " + FormatoNumeri.SenzaPunto(importo.getText()) + ", scrivilo senza punto." : ""));
+            letto.setForeground(s != null && !s.Buono() ? Principale_GiacenzeaData_Maschera.Arancio() : MascheraUI.ColoreSecondario());
+            Mostra();
+        }
+
+        /** La scelta a destra: la riga, l'importo scritto o niente. */
+        private void Mostra() {
+            Prezzo p = PrezzoScelto();
+            Scritto s = p != null ? null : ScrittoAdesso();
+            scelta = p != null ? p.Scegli() : s != null && s.Buono() ? d.Scegli(s) : null;
+            valoreScelto = p != null ? p.valore() : scelta != null ? s.valore() : null;
+            boolean gia = p != null && d.InUso(p);
+            usa.setEnabled(scelta != null && !gia);
+            String sopra = scelta == null ? "Il prezzo di adesso" : p != null ? gia ? "Il prezzo già in uso" : "Il prezzo che hai scelto" : "Il prezzo che hai scritto";
+            String quanto = scelta != null ? Principale_TransazioniVista.Euro(valoreScelto) : d.Manca() ? "Manca" : Principale_TransazioniVista.Euro(d.adesso);
+            String sotto = p != null ? p.Racconto() + "." : scelta != null ? d.Manca() ? "Scritto a mano, prima mancava." : "Scritto a mano, al posto di " + Principale_TransazioniVista.Euro(d.adesso) + "."
+                    : "Scegli una riga, o scrivi tu l'importo.";
+            JLabel g = Grande(quanto, 9f);
+            Metti(scelto, 3, Pronti(List.of(MascheraUI.EtichettaPiccola(sopra), g, Spento(sotto))));
+            scelto.revalidate();
+            scelto.repaint();
+            attesa.restart();
+        }
+
+        private static List<JComponent> Pronti(List<JComponent> l) {
+            for (JComponent c : l) ImportUI.Pronto(c);
+            return l;
+        }
+
+        private void MettiEffetto(List<JComponent> l) {
+            schedaEffetto.setVisible(!l.isEmpty());
+            Metti(effetto, 9, Pronti(l));
+            effetto.revalidate();
+            effetto.repaint();
+        }
+
+        /** I numeri li calcola il motore: con un archivio grande su un computer lento partono da un pulsante. */
+        void MostraEffetto(boolean richiesto) {
+            attesa.stop();
+            if (d.uso == Uso.MASCHERA) {
+                MettiEffetto(List.of(Spento("Il prezzo va nella maschera del movimento.\nResta scritto quando la salvi.")));
+                return;
+            }
+            if (d.uso == Uso.MONETA) {
+                MettiEffetto(List.of(Spento(d.dove)));
+                return;
+            }
+            if (scelta == null || Principale.MappaCryptoWallet.get(d.id) == null) {
+                MettiEffetto(List.of());
+                return;
+            }
+            if (valoreScelto.compareTo(d.adesso) == 0 && !d.Manca()) {
+                MettiEffetto(List.of(Spento("Il valore è lo stesso di adesso, quindi non cambia niente.")));
+                return;
+            }
+            if (!richiesto && Principale_PrezzoVista.DurataPrevista() > Principale_PrezzoVista.DA_SOLA) {
+                long s = Math.max(1, Math.round(Principale_PrezzoVista.DurataPrevista() / 1000.0));
+                MettiEffetto(List.of(Spento("Ci vuole circa " + (s == 1 ? "un secondo" : s + " secondi") + ", e intanto la finestra resta ferma."),
+                        Pulsante("Calcola che cosa cambia", "Calcolatrice", false, () -> MostraEffetto(true))));
+                return;
+            }
+            Cursor prima = getCursor();
+            setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+            try {
+                MettiEffetto(Numeri(d.id, Principale_PrezzoVista.Prova(d.id, Principale_PrezzoVista.Campi(scelta)), presentatiRt, presentatiRw, "Con questo prezzo"));
+            } finally {
+                setCursor(prima);
+            }
+        }
+
+        private void Usa() {
+            if (scelta == null || !usa.isEnabled()) return;
+            //se il numero non è quello letto fino a qui, prima si rivede che cosa cambia
+            if (PrezzoScelto() == null && NumeroDubbio.Chiarisci(importo, modi[0].isSelected(), this) != NumeroDubbio.Esito.COME_LETTO) return;
+            //riscrivere il campo fa ripartire la prova, che a finestra chiusa non serve
+            attesa.stop();
+            azioni.Usa(scelta);
+        }
+
+        /** Il testo del prezzo scelto e del suo effetto, per i test. */
+        JPanel Scelto() {
+            return scelto;
+        }
+
+        JPanel Effetto() {
+            return effetto;
+        }
+    }
+
+    /**
+     * Che cosa cambia nelle plusvalenze, in una tabellina e in frasi.
+     *
+     * @param con come comincia la frase sugli anni già presentati, per esempio {@code Con questo prezzo}
+     */
+    static List<JComponent> Numeri(String id, Effetto e, List<String> presentatiRt, List<String> presentatiRw, String con) {
+        List<JComponent> l = new ArrayList<>();
+        String anno = Principale.MappaCryptoWallet.get(id)[1].substring(0, 4);
+        List<String> anni = e.Anni();
+        if (e.Niente()) l.add(Spento("Le plusvalenze non cambiano."));
+        else {
+            List<String[]> r = new ArrayList<>();
+            r.add(new String[] {"", "Adesso", "Dopo"});
+            if (e.prima().compareTo(e.dopo()) != 0) r.add(new String[] {"Movimento", Principale_TransazioniVista.Euro(e.prima()), Principale_TransazioniVista.Euro(e.dopo())});
+            for (String a : anni) {
+                Anno(r, "Anno " + a, a, e.plus());
+                Anno(r, "Derivati " + a, a, e.derivati());
+            }
+            if (r.size() > 1) l.add(Tabellina(r, -1));
+            if (!e.altri().isEmpty()) {
+                Principale_PrezzoVista.Altro x = e.altri().get(0);
+                String[] v = Principale.MappaCryptoWallet.get(x.id());
+                l.add(EffettoSpostamento.Fatto(e.altri().size() == 1 ? "Cambia anche un altro movimento" : "Cambiano anche altri " + Principale_TransazioniVista.Numero(e.altri().size()) + " movimenti",
+                        (e.altri().size() == 1 ? "" : "Il primo: ") + Principale_TransazioniVista.Titolo(v) + ", " + Principale_PrestitiVista.Giorno(v[1]) + ", da " + Principale_TransazioniVista.Euro(x.prima()) + " a "
+                                + Principale_TransazioniVista.Euro(x.dopo()) + "."));
+            }
+            if (anni.isEmpty()) l.add(Spento("Il totale di ogni anno resta com'è."));
+        }
+        List<String> rt = presentatiRt.stream().filter(anni::contains).toList();
+        if (!rt.isEmpty()) l.add(Avviso("Hai già presentato " + Principale_GruppiVista.Elenco(rt), con + " la plusvalenza " + (rt.size() == 1 ? "di quell'anno" : "di quegli anni") + " non è più quella."));
+        else if (presentatiRw.contains(anno)) l.add(Avviso("Hai già presentato il W/RW del " + anno, con + " i suoi valori possono cambiare."));
+        return l;
+    }
+
+    private static void Anno(List<String[]> righe, String nome, String anno, List<java.util.TreeMap<String, BigDecimal>> l) {
+        BigDecimal a = l.get(0).getOrDefault(anno, BigDecimal.ZERO), b = l.get(1).getOrDefault(anno, BigDecimal.ZERO);
+        if (a.compareTo(b) != 0) righe.add(new String[] {nome, Principale_TransazioniVista.Euro(a), Principale_TransazioniVista.Euro(b)});
+    }
+
+    private static JComponent Avviso(String titolo, String testo) {
+        JPanel p = Bordo(0, 1);
+        JTextArea t = Titolone(titolo, 0f);
+        t.setForeground(Principale_GiacenzeaData_Maschera.Arancio());
+        p.add(t, BorderLayout.NORTH);
+        p.add(GUI_Dashboard.TestoACapo(testo), BorderLayout.CENTER);
+        p.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 3, 0, 0, Principale_GiacenzeaData_Maschera.Arancio()), javax.swing.BorderFactory.createEmptyBorder(1, 9, 1, 0)));
+        return p;
+    }
 }

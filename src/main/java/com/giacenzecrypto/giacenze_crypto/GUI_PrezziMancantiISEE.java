@@ -322,6 +322,11 @@ public class GUI_PrezziMancantiISEE extends javax.swing.JDialog {
             if (testo == null) {
                 return null;
             }
+            String chiaro = NumeroDubbio.Chiarisci(testo, false, owner);
+            if (chiaro == null) {
+                continue;
+            }
+            testo = chiaro;
             BigDecimal p = Principale_ISEE_Media.LeggiPrezzo(testo);
             if (p != null) {
                 return p;

@@ -432,7 +432,7 @@ public class GUI_Versamenti_Pannello extends PannelloASezioni {
 
     private void ApriQuietanza(Principale_Versamenti.Versamento v) {
         if (!DocumentiFonte.Apri(v.documento())) {
-            Messaggi.WarningMessage("Versamenti", "La quietanza non si è potuta aprire.", "Il documento potrebbe essere stato eliminato dalla Gestione Documentale.", Proprietario());
+            Messaggi.WarningMessage("Versamenti", "La quietanza non si è potuta aprire.", "Il documento potrebbe essere stato eliminato dalla Gestione documentale.", Proprietario());
         }
     }
 }

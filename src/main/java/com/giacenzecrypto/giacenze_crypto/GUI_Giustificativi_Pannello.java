@@ -83,7 +83,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
     private final JButton fascicolo = SezioniUI.Bottone("Fascicolo dell'anno", "Condividi", "Scrive in una cartella l'elenco degli acquisti dell'anno e i documenti collegati");
     private final JPanel conto = Bordo(0, 0);
     private final JPanel riquadroConto = Riquadro(conto, 8);
-    private final JButton salvaQui = SezioniUI.Bottone("Salva", "Salva", "Scrive nell'archivio tutti i movimenti modificati, come Salva di Transazioni Crypto");
+    private final JButton salvaQui = SezioniUI.Bottone("Salva", "Salva", "Scrive nell'archivio tutti i movimenti modificati, come Salva di Transazioni");
     private final Striscia nonSalvati = new Striscia(SezioniUI.Colore.BLU, salvaQui);
 
     private final JToggleButton[] viste = {new JToggleButton("Acquisti dell'anno", true), new JToggleButton("Tutti gli anni"), new JToggleButton("Conti ed estratti")};
@@ -590,7 +590,7 @@ public class GUI_Giustificativi_Pannello extends JPanel {
         int n = daSalvare.size();
         salvaQui.setVisible(salva != null);
         nonSalvati.Mostra(n == 0 ? "" : "Collegamenti da salvare: " + Quanti(n, "acquisto", "acquisti"),
-                "Salva scrive nell'archivio tutti i movimenti modificati.\nPer tornare indietro c'è Annulla in Transazioni Crypto.");
+                "Salva scrive nell'archivio tutti i movimenti modificati.\nPer tornare indietro c'è Annulla in Transazioni.");
     }
 
     // ------------------------------------------------------------------------------------------------ azioni

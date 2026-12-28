@@ -97,7 +97,7 @@ public class GUI_VersamentoF24 extends JDialog {
         Aggiungi(campi, riga++, "Anno di riferimento", anno, "");
         AnnoRiferimento.setToolTipText(SpiegazioniRighi.Html(SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.ANNO_RIFERIMENTO, annoScheda)));
         Aggiungi(campi, riga++, "Data del versamento", Data, "Giorno, mese e anno, per esempio 30/06/2026");
-        Aggiungi(campi, riga++, "Importo in euro", Importo, "Tutto l'importo versato con quel codice, con i centesimi se ci sono, per esempio 1.234,56");
+        Aggiungi(campi, riga++, "Importo in euro", Importo, "Tutto l'importo versato con quel codice, con i centesimi se ci sono, per esempio 1234,56");
         JPanel maggiorazione = new JPanel(new BorderLayout(6, 0));
         maggiorazione.add(Maggiorazione, BorderLayout.CENTER);
         String testoMaggiorazione = SpiegazioniRighi.Testo(SpiegazioniRighi.Voce.MAGGIORAZIONE, annoScheda);
@@ -305,6 +305,10 @@ public class GUI_VersamentoF24 extends JDialog {
     }
 
     private void Conferma() {
+        //un importo diverso da quello letto fino a qui può riproporre la maggiorazione: prima la si rivede
+        NumeroDubbio.Esito dubbio = NumeroDubbio.Chiarisci(Importo, true, this);
+        if (dubbio == NumeroDubbio.Esito.ANNULLATO || dubbio == NumeroDubbio.Esito.CAMBIATO && !Maggiorazione.getText().isBlank()) return;
+        if (NumeroDubbio.Chiarisci(Maggiorazione, true, this) == NumeroDubbio.Esito.ANNULLATO) return;
         BigDecimal importo = LeggiImporto(Importo.getText());
         LocalDate data;
         int anno;
@@ -321,13 +325,13 @@ public class GUI_VersamentoF24 extends JDialog {
             return;
         }
         if (importo == null) {
-            Messaggi.WarningMessage("Versamento", "L'importo non è valido.", "Scrivi un importo maggiore di zero, per esempio 1.234,56.", this);
+            Messaggi.WarningMessage("Versamento", "L'importo non è valido.", "Scrivi un importo maggiore di zero, per esempio 1234,56.", this);
             return;
         }
         BigDecimal maggiorazione = Maggiorazione.getText().isBlank() ? BigDecimal.ZERO : FormatoNumeri.LeggiNonNegativo(Maggiorazione.getText());
         if (maggiorazione == null || maggiorazione.compareTo(importo) >= 0) {
             Messaggi.WarningMessage("Versamento", "La maggiorazione non è valida.",
-                    "È la parte dell'importo che corrisponde allo 0,40%, per esempio 4,00 su 1.004,00. Lascia il campo vuoto se non c'è.", this);
+                    "È la parte dell'importo che corrisponde allo 0,40%, per esempio 4,00 su 1004,00. Lascia il campo vuoto se non c'è.", this);
             return;
         }
         int documento = DocumentoEsistente;

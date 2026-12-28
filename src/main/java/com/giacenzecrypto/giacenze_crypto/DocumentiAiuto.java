@@ -44,8 +44,37 @@ public class DocumentiAiuto {
     /** Guida passo per passo ai fallimenti delle piattaforme (scheda Analisi Crypto, Fallimenti piattaforme). */
     public static final String FALLIMENTI_PIATTAFORME = "fallimenti-piattaforme.html";
 
+    /** Pulsante <i>Guida</i> delle pagine Carta Crypto.com e Fiat Wallet Crypto.com. */
+    public static final String CARTA_FIAT_WALLET = "carta-fiat-wallet-cryptocom.html";
+
+    /** La pagina «Tutte le carte»: quanto si spende, dove e con quale carta, le categorie e che cosa manca */
+    public static final String TUTTE_LE_CARTE = "tutte-le-carte.html";
+
+    /** La cornice della finestra: menu laterale, periodo, <i>Vai a</i>, salvataggio, errori, profilo e dove sono le schede di prima. */
+    public static final String FINESTRA_PRINCIPALE = "finestra-principale.html";
+
     /** La scheda <i>Transazioni Crypto</i>: riquadri, filtri, la scheda del movimento scelto e che cosa c'è da salvare. */
     public static final String TRANSAZIONI_CRYPTO = "transazioni-crypto.html";
+
+    /** Le pagine <i>Pulizie</i> e <i>Backup e ripristino</i> di Opzioni. */
+    public static final String PULIZIE_BACKUP = "pulizie-backup.html";
+    /** La pagina Normative: leggere, cercare, confrontare due versioni di un articolo e aggiornare l'archivio */
+    public static final String NORMATIVE = "normative.html";
+
+    /** La pagina <i>Token scam</i>: i token segnati, quelli sospetti e che cosa cambia togliendoli. */
+    public static final String TOKEN_SCAM = "token-scam.html";
+
+    /** Le chiavi dei servizi e chi legge ogni blockchain, pagina <i>Reti e chiavi</i> di Opzioni. */
+    public static final String RETI_E_CHIAVI = "reti-e-chiavi.html";
+
+    /** I file per Tatax e le modifiche fatte a mano, pagina <i>Esportazioni</i> di Opzioni. */
+    public static final String ESPORTAZIONI = "esportazioni.html";
+
+    /** Tema, caratteri, aggiornamenti e log, pagina <i>Aspetto e programma</i> di Opzioni. */
+    public static final String ASPETTO_PROGRAMMA = "aspetto-programma.html";
+
+    /** Le finestre che si aprono da un movimento: dettaglio, prezzo e versioni precedenti. */
+    public static final String DETTAGLIO_MOVIMENTO = "dettaglio-movimento.html";
 
     /**
      * Il manuale della scheda Analisi Crypto, Giacenze a Data: la tabella dei token, il dettaglio movimenti, la
@@ -136,7 +165,7 @@ public class DocumentiAiuto {
     static final String[] TUTTI = {
         OPZIONI_CALCOLO_RW, DISCLAIMER, AVVERTENZE_PROBLEMI_NOTI, CALCOLO_PLUSVALENZE_OPZIONI,
         CLASSIFICAZIONI_MOVIMENTI, EXPORT_IMPORT_CSV, CREAZIONE_JSON_IMPORTAZIONI, PARTICOLARITA_EXCHANGE,
-        FALLIMENTI_PIATTAFORME, TRANSAZIONI_CRYPTO, GIACENZE_A_DATA, SALDI_NEGATIVI, SITUAZIONE_IMPORT, GESTIONE_DOCUMENTALE, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, MIE_DICHIARAZIONI, NOVITA_VERSIONI
+        FALLIMENTI_PIATTAFORME, TOKEN_SCAM, RETI_E_CHIAVI, ESPORTAZIONI, ASPETTO_PROGRAMMA, PULIZIE_BACKUP, NORMATIVE, FINESTRA_PRINCIPALE, TRANSAZIONI_CRYPTO, DETTAGLIO_MOVIMENTO, TUTTE_LE_CARTE, CARTA_FIAT_WALLET, GIACENZE_A_DATA, SALDI_NEGATIVI, SITUAZIONE_IMPORT, GESTIONE_DOCUMENTALE, COSTO_MEDIO_NETTO, ISEE, DERIVATI, PRESTITI, PROFILI, GIUSTIFICATIVI, VERSAMENTI, RIPORTI, GUIDA_RIGHI_F24, MIE_DICHIARAZIONI, NOVITA_VERSIONI
     };
 
     private DocumentiAiuto() {

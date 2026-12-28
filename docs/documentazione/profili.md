@@ -7,10 +7,10 @@ title: Profili, più contribuenti nello stesso programma
 
 - [A cosa servono](#a-cosa-servono)
 - [Cosa ha ogni profilo e cosa è in comune](#comune-e-profilo)
-- [La scheda Profili](#scheda-profili)
+- [La pagina Profili](#scheda-profili)
 - [Creare un profilo](#creare)
 - [Aprire un altro profilo](#aprire)
-- [Modificare e togliere dall'elenco](#rinominare-togliere)
+- [Cambiare i dati e togliere dall'elenco](#rinominare-togliere)
 - [Backup e ripristino con più profili](#backup)
 - [Dichiarazioni archiviate](#dichiarazioni)
 - [I prezzi in comune e gli anni già dichiarati](#prezzi-comuni)
@@ -40,50 +40,58 @@ Si apre **un profilo per volta**. Chi non crea profili non vede nessuna differen
 | Chiavi API degli exchange e degli explorer | Elenco dei chatbot di *Chiedi a IA* |
 | Documenti di origine, dichiarazioni archiviate, backup | |
 | Dati di Crypto.com (Fiat Wallet e carta) | |
-| Tema, dimensioni delle finestre, colonne delle tabelle | |
+| Tema, caratteri, dimensioni delle finestre, colonne delle tabelle | |
 | Log del programma | |
 
 Un prezzo inserito a mano resta del suo profilo: è una scelta di quel contribuente e non entra nei calcoli
 degli altri.
 
-## La scheda Profili {#scheda-profili}
+## La pagina Profili {#scheda-profili}
 
-I profili si gestiscono da *Opzioni*, scheda *Profili*.
+I profili si gestiscono da *Opzioni – Profili*.
 
-![La scheda Profili: l'elenco dei profili con cartella, data di creazione, ultima apertura e il profilo aperto, e i pulsanti Apri il profilo, Nuovo profilo, Modifica e Togli dall'elenco](immagini/profili/01.png)
+![La pagina Profili, con un profilo chiuso scelto a destra](immagini/profili/01.png)
 
-La tabella mostra per ogni profilo il nome, il contribuente (cognome e nome), il codice fiscale, le note, la
-cartella, la data di creazione, l'ultima apertura e quale profilo è aperto. Un doppio clic su una riga apre quel profilo.
+La tabella mostra per ogni profilo il contribuente, quanti movimenti ha, l'ultima apertura, l'ultimo backup e lo spazio che occupa, senza quello
+che è in comune come i prezzi. I riquadri in alto filtrano l'elenco:
 
-Con più di un profilo il nome di quello aperto compare anche nel titolo della finestra principale, dopo il
-nome del programma.
+- **Aperto adesso**: il profilo su cui stai lavorando
+- **Tutti i profili**
+- **Senza backup**: quelli che non ne hanno nemmeno uno nella loro cartella. Una cartella di backup esterna si conosce solo per il profilo aperto
+- **Dati che mancano**: quelli a cui manca qualcosa per compilare il modello F24
+
+A destra c'è il profilo scelto, con i dati del contribuente e i pulsanti per aprirlo, aprire la sua cartella o toglierlo dall'elenco. Un doppio
+clic su una riga apre quel profilo.
+
+Con più di un profilo il nome di quello aperto compare anche nel titolo della finestra principale, dopo il nome del programma.
 
 ## Creare un profilo {#creare}
 
-*Nuovo profilo* chiede prima da cosa parte il nuovo profilo:
+*Nuovo profilo* apre una finestra sola. A sinistra scegli da cosa parte:
 
-- **Profilo vuoto**: senza movimenti, wallet e documenti, con le preferenze scelte dal profilo aperto (qui
+- **Vuoto**: senza movimenti, wallet e documenti, con le preferenze scelte dal profilo aperto (qui
   sotto).
-- **Copia del profilo aperto**: una copia completa, per esempio per provare un'opzione senza toccare l'archivio
+- **Copia di quello aperto**: una copia completa, per esempio per provare un'opzione senza toccare l'archivio
   vero (vedi [la copia](#copia)).
 - **Da un backup**: un archivio di backup, anche di un altro profilo o di un'altra installazione (vedi
   [il profilo da un backup](#da-backup)).
 
+A destra scrivi il nome. Se c'è già un profilo con quel nome, o un dato non va bene, lo leggi accanto al campo mentre scrivi, e quello che hai
+scritto negli altri campi resta.
+
+![La finestra Nuovo profilo](immagini/profili/02.png)
+
 ### Il profilo vuoto {#vuoto}
 
-Il dialogo chiede il nome e cosa copiare dal profilo aperto.
+Quattro caselle decidono cosa prendere dal profilo aperto:
 
-![Il dialogo del profilo vuoto: il campo del nome e le quattro caselle per copiare aspetto, impostazioni, EMoney Token e chiavi API degli explorer](immagini/profili/02.png)
-
-Le quattro caselle decidono cosa prendere dal profilo aperto:
-
-- **Aspetto**: il tema, le dimensioni delle finestre, le colonne scelte nelle tabelle, la disposizione della
+- **Aspetto e finestre**: il tema, la grandezza dei caratteri, le dimensioni delle finestre, le colonne scelte nelle tabelle, la disposizione della
   *Dashboard* e il canale degli aggiornamenti (stabile o beta).
-- **Impostazioni**: le opzioni di calcolo delle plusvalenze, dei rewards e dei quadri W/RW e T/RT, e le
+- **Opzioni di calcolo**: le opzioni delle plusvalenze, dei rewards e dei quadri W/RW e T/RT, e le
   preferenze delle schede (per esempio i microsaldi di *Giacenze a data* o la tolleranza della
   classificazione).
-- **EMoney Token**: l'elenco dei token di moneta elettronica con le loro date.
-- **Chiavi API degli explorer**: le chiavi di Etherscan, Helius, Moralis e degli altri fornitori di dati.
+- **E-Money Token**: l'elenco dei token di moneta elettronica con le loro date.
+- **Chiavi delle reti**: le [chiavi](reti-e-chiavi.html#chiavi) di Etherscan, Helius, Moralis e degli altri fornitori di dati.
 
 Quello che non si copia parte dai valori predefiniti, come in un'installazione nuova. Un profilo creato senza
 copiare gli EMoney Token, alla prima apertura, avvisa che la tabella degli EMoney Token è vuota.
@@ -120,11 +128,11 @@ Il file del backup resta dov'è: il programma ne mette una copia nella cartella 
 alla prima apertura, con tutto quello che contiene.
 
 Se il ripristino alla prima apertura non riesce, il profilo si apre vuoto con un avviso, e il backup resta nella
-sua cartella come `ripristino-iniziale.non-riuscito.zip`, da ripristinare a mano da *Backup / Ripristino*.
+sua cartella come `ripristino-iniziale.non-riuscito.zip`, da ripristinare a mano da *Backup e ripristino*.
 
 ## Aprire un altro profilo {#aprire}
 
-*Apri il profilo* chiude il programma e lo riapre con il profilo scelto. Prima della chiusura, se ci sono
+*Apri questo profilo* chiude il programma e lo riapre con il profilo scelto. Prima della chiusura, se ci sono
 movimenti non salvati, il programma chiede se salvarli, come alla chiusura con la X della finestra.
 
 Alla riapertura successiva si torna all'ultimo profilo usato.
@@ -135,10 +143,15 @@ riaperto a mano, e si apre il profilo scelto.
 Se si prova ad avviare il programma una seconda volta mentre è già aperto, un messaggio lo dice, anche quando
 la seconda copia userebbe un altro profilo.
 
-## Modificare e togliere dall'elenco {#rinominare-togliere}
+## Cambiare i dati e togliere dall'elenco {#rinominare-togliere}
 
-*Modifica* cambia il nome mostrato del profilo e i dati del contribuente: nome, cognome, codice fiscale e note.
-La cartella del profilo resta la stessa. Anche il *Profilo principale* si può modificare.
+*Cambia i dati*, o *Completa i dati* se ne manca qualcuno, cambia il nome mostrato del profilo e i dati del contribuente. La cartella del
+profilo resta la stessa. Vale anche per il *Profilo principale*.
+
+![I dati del profilo, con un errore da correggere prima di salvare](immagini/profili/03.png)
+
+La data e il luogo di nascita, il sesso e il domicilio servono solo a compilare il [modello F24](versamenti.html#dati-contribuente). La pagina dice
+quali mancano.
 
 Nome, cognome, codice fiscale e note si possono scrivere anche quando si crea il profilo, in tutti e tre i modi
 (vuoto, copia del profilo aperto, da un backup). Nella copia sono già compilati con i dati del profilo aperto:
@@ -162,7 +175,7 @@ tutti i dati e si può cancellare a mano. Il *Profilo principale* e il profilo a
 
 ## Backup e ripristino con più profili {#backup}
 
-Il backup (*Opzioni*, *Backup / Ripristino*) salva il profilo aperto, compresi i prezzi che servono ai suoi
+Il backup (*Opzioni*, *Backup e ripristino*) salva il profilo aperto, compresi i prezzi che servono ai suoi
 calcoli.
 
 Ripristinare il backup di un profilo non toglie niente agli altri:

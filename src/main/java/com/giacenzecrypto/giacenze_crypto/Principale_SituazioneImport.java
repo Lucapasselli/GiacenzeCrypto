@@ -399,7 +399,7 @@ final class Principale_SituazioneImport {
         API("Scarica i nuovi movimenti", "Aggiorna", "Apre Exchange API, con questo exchange già scelto"),
         CATENA("Scarica dalla blockchain", "Aggiorna", "Apre Gestione Portafogli, con questo wallet già scelto"),
         A_MANO("Aggiungi un movimento", "Nuovo", "Apre un movimento nuovo su questo wallet"),
-        CSV("Carica un CSV", "Upload", "Apre Carica CSV, con questo exchange già scelto se il programma ha il suo formato");
+        CSV("Carica i suoi file", "Upload", "Apre Carica un file, con questo exchange già scelto se il programma ha il suo formato");
 
         final String testo, icona, aiuto;
 

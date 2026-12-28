@@ -159,41 +159,9 @@ class Principale_GruppiWalletRWTest {
                 riga("FIAT", "1", "", "", "", "", "", "", "", ""),
                 riga("FIAT", "2", "", "", "", "", "", "", "", ""));
         assertTrue(Principale_GruppiWalletRW.validaPeriodi(righe).isEmpty());
-        List<String> avv = Principale_GruppiWalletRW.avvisiPeriodi(righe);
+        List<String> avv = Principale_GruppiVista.Avvisi(righe);
         assertEquals(1, avv.size());
         assertTrue(avv.get(0).contains("senza date"), avv.toString());
-    }
-
-    @Test
-    void avvisiPeriodi_buchiFraDatatiSegnalatiSenzaBloccare() {
-        List<String[]> righe = lista(
-                riga("FIAT", "1", "2024-01-01", "2024-03-31", "", "", "", "", "", ""),
-                riga("FIAT", "2", "2024-07-01", "2024-12-31", "", "", "", "", "", ""));
-        assertTrue(Principale_GruppiWalletRW.validaPeriodi(righe).isEmpty(), "il buco non è un errore");
-        List<String> avv = Principale_GruppiWalletRW.avvisiPeriodi(righe);
-        assertEquals(1, avv.size());
-        assertTrue(avv.get(0).contains("FIAT") && avv.get(0).contains("2024-04-01") && avv.get(0).contains("2024-06-30"),
-                avv.toString());
-        assertTrue(Principale_GruppiWalletRW.salvaPeriodi("Wallet 20", righe).isEmpty(), "salvataggio non bloccato dal buco");
-    }
-
-    @Test
-    void avvisiPeriodi_periodoSenzaDateAccantoADatati_nonCopreIBuchi() {
-        // Da quando l'inizio mancante si deduce (finestreEffettive), una riga senza date NON è più un
-        // "fallback che copre tutto" : parte dal giorno dopo l'ultima fine, qui il 2025-01-01. Il buco
-        // fra i due periodi datati resta quindi segnalato.
-        List<String> avv = Principale_GruppiWalletRW.avvisiPeriodi(lista(
-                riga("FIAT", "1", "", "", "", "", "", "", "", ""),
-                riga("FIAT", "2", "2024-01-01", "2024-03-31", "", "", "", "", "", ""),
-                riga("FIAT", "3", "2024-07-01", "2024-12-31", "", "", "", "", "", "")));
-        assertEquals(1, avv.size(), avv.toString());
-        assertTrue(avv.get(0).contains("2024-04-01"), avv.toString());
-    }
-
-    @Test
-    void avvisiPeriodi_unicoPeriodoSenzaDate_copreTutto() {
-        assertTrue(Principale_GruppiWalletRW.avvisiPeriodi(lista(
-                riga("FIAT", "1", "", "", "", "", "", "", "", ""))).isEmpty());
     }
 
     @Test
@@ -218,35 +186,6 @@ class Principale_GruppiWalletRWTest {
         full[Principale_GruppiWalletRW.COL_STATO_ESTERO] = stato;
         full[Principale_GruppiWalletRW.COL_IDENT_FISCALE] = ident;
         return full;
-    }
-
-    @Test
-    void statoEsteroEffettivo_senzaPeriodiFiat_vuoto() {
-        assertEquals("", Principale_GruppiWalletRW.statoEsteroEffettivo("Wallet 40"));
-        assertEquals("", Principale_GruppiWalletRW.identificativoFiscaleEffettivo("Wallet 40"));
-        assertEquals("— non impostato", Principale_GruppiWalletRW.descriviRiferimento("Wallet 40"));
-    }
-
-    @Test
-    void statoEsteroEffettivo_periodoFiatAperto_valeSempre() {
-        assertTrue(Principale_GruppiWalletRW.salvaPeriodi("Wallet 02",
-                lista(rigaF("1", "", "", "092", "LU12345678"))).isEmpty());
-
-        assertEquals("092", Principale_GruppiWalletRW.statoEsteroEffettivo("Wallet 02"));
-        assertEquals("LU12345678", Principale_GruppiWalletRW.identificativoFiscaleEffettivo("Wallet 02"));
-        assertTrue(Principale_GruppiWalletRW.descriviRiferimento("Wallet 02").contains("092"));
-    }
-
-    @Test
-    void statoEsteroEffettivo_duePeriodiFiat_risolvePerData() {
-        assertTrue(Principale_GruppiWalletRW.salvaPeriodi("Wallet 04", lista(
-                rigaF("1", "", "2021-01-31", "031", ""),
-                rigaF("2", "2021-02-01", "", "040", "711781"))).isEmpty());
-
-        assertEquals("031", Principale_GruppiWalletRW.statoEsteroEffettivo("Wallet 04", java.time.LocalDate.of(2020, 6, 1)));
-        assertEquals("040", Principale_GruppiWalletRW.statoEsteroEffettivo("Wallet 04", java.time.LocalDate.of(2022, 6, 1)));
-        assertEquals("040", Principale_GruppiWalletRW.statoEsteroEffettivo("Wallet 04")); // periodo corrente
-        assertEquals("711781", Principale_GruppiWalletRW.identificativoFiscaleEffettivo("Wallet 04"));
     }
 
     @Test
@@ -456,7 +395,7 @@ class Principale_GruppiWalletRWTest {
                 rigaB("CRYPTO", "2", "", "", "NO")));
         assertEquals(Principale_GruppiWalletRW.BOLLO_STATO_MISTI,
                 Principale_GruppiWalletRW.statoBolloPeriodi("Wallet 23"));
-        assertTrue(Principale_GruppiWalletRW.periodiBolloIncoerenti("Wallet 23"));
+        assertEquals(Principale_GruppiWalletRW.BOLLO_STATO_MISTI, Principale_GruppiWalletRW.statoBolloPeriodi("Wallet 23"));
     }
 
     @Test
@@ -488,15 +427,6 @@ class Principale_GruppiWalletRWTest {
     }
 
     // ---------------- gruppi wallet preconfigurati per exchange ----------------
-
-    @Test
-    void etichettaGruppo_mostraLAliasQuandoDiversoDalNomeGruppo() {
-        DatabaseH2.Pers_GruppoAlias_Scrivi("Wallet 101", "Binance", false);
-        assertEquals("Wallet 101 — Binance", Principale_GruppiWalletRW.etichettaGruppo("Wallet 101"));
-        // alias uguale al nome del gruppo (caso Wallet 01..40) -> nessun suffisso
-        DatabaseH2.Pers_GruppoAlias_Scrivi("Wallet 05", "Wallet 05", false);
-        assertEquals("Wallet 05", Principale_GruppiWalletRW.etichettaGruppo("Wallet 05"));
-    }
 
     @Test
     void ordineGruppo_numericoNonLessicografico() {
@@ -668,117 +598,7 @@ class Principale_GruppiWalletRWTest {
         assertEquals("Wallet 101", DatabaseH2.Pers_GruppoWallet_Leggi("Binance", false));
     }
 
-    @Test
-    void raggruppaForzato_spostaAncheIlPregressoCongelato_maNonLeScelteUtente() {
-        DatabaseH2.Pers_GruppoWallet_Scrivi("Binance", Principale_GruppiWalletRW.GRUPPO_NON_CLASSIFICATI);
-        DatabaseH2.Pers_GruppoWallet_Scrivi("Kraken", "Wallet 07"); // scelta dell'utente
-        Principale_GruppiWalletRW.congelaPreesistentiSeNecessario();
-
-        java.util.List<String[]> spostati = Principale_GruppiWalletRW.raggruppaWalletExchangeNoti(
-                java.util.List.of("Binance", "Kraken"));
-
-        assertEquals(1, spostati.size());
-        assertEquals("Binance", spostati.get(0)[0]);
-        assertEquals("Wallet 101", spostati.get(0)[1]);
-        assertEquals("Wallet 101", DatabaseH2.Pers_GruppoWallet_Leggi("Binance", false));
-        assertEquals("Wallet 07", DatabaseH2.Pers_GruppoWallet_Leggi("Kraken", false),
-                "la scelta dell'utente non va toccata neanche dal raggruppamento forzato");
-    }
-
-    @Test
-    void raggruppaForzato_nienteDaFare_ritornaListaVuota() {
-        DatabaseH2.Pers_GruppoWallet_Scrivi("Binance", "Wallet 101");
-        Principale_GruppiWalletRW.congelaPreesistentiSeNecessario();
-        assertTrue(Principale_GruppiWalletRW.raggruppaWalletExchangeNoti(java.util.List.of("Binance")).isEmpty());
-    }
-
     // ---------------- riepilogo "Info su Gruppo Wallet selezionato" ----------------
-
-    @Test
-    void formattaTimestampId_formatoLeggibile() {
-        assertEquals("2024-03-15 10:30", Principale_GruppiWalletRW.formattaTimestampId("20240315103000"));
-        assertEquals("", Principale_GruppiWalletRW.formattaTimestampId(null));
-        assertEquals("abc", Principale_GruppiWalletRW.formattaTimestampId("abc")); // non conforme: restituito com'è
-    }
-
-    @Test
-    void infoWalletDelGruppo_contaMovimentiEDate() {
-        DatabaseH2.Pers_GruppoWallet_Scrivi("Coinbase", "Wallet 102");
-        DatabaseH2.Pers_GruppoWallet_Scrivi("Kraken", "Wallet 102");
-        String[] w1 = new String[45]; w1[0] = "20240101120000_x_001_AC"; w1[3] = "Coinbase";
-        String[] w2 = new String[45]; w2[0] = "20240310090000_x_002_PC"; w2[3] = "Coinbase";
-        String[] w3 = new String[45]; w3[0] = "20231201080000_x_003_DC"; w3[3] = "Kraken";
-        String[] w4 = new String[45]; w4[0] = "20240101000000_x_004_AC"; w4[3] = "AltroWallet"; // altro gruppo
-        try {
-            Principale.MappaCryptoWallet.put(w1[0], w1);
-            Principale.MappaCryptoWallet.put(w2[0], w2);
-            Principale.MappaCryptoWallet.put(w3[0], w3);
-            Principale.MappaCryptoWallet.put(w4[0], w4);
-
-            List<String[]> info = Principale_GruppiWalletRW.infoWalletDelGruppo("Wallet 102");
-            assertEquals(2, info.size(), "solo i wallet associati a Wallet 102");
-            // ordine per LOWER(Wallet): Coinbase, Kraken
-            assertArrayEquals(new String[]{"Coinbase", "2", "2024-01-01 12:00", "2024-03-10 09:00"}, info.get(0));
-            assertArrayEquals(new String[]{"Kraken", "1", "2023-12-01 08:00", "2023-12-01 08:00"}, info.get(1));
-        } finally {
-            Principale.MappaCryptoWallet.remove(w1[0]);
-            Principale.MappaCryptoWallet.remove(w2[0]);
-            Principale.MappaCryptoWallet.remove(w3[0]);
-            Principale.MappaCryptoWallet.remove(w4[0]);
-        }
-    }
-
-    @Test
-    void infoWalletDelGruppo_walletSenzaMovimenti_conteggioZero() {
-        DatabaseH2.Pers_GruppoWallet_Scrivi("Bitget", "Wallet 107");
-        List<String[]> info = Principale_GruppiWalletRW.infoWalletDelGruppo("Wallet 107");
-        assertEquals(1, info.size());
-        assertArrayEquals(new String[]{"Bitget", "0", "", ""}, info.get(0));
-    }
-
-    @Test
-    void datiFiscaliGruppo_periodoFiatCorrenteEBollo() {
-        DatabaseH2.Pers_GruppoAlias_Scrivi("Wallet 102", "Coinbase", false);
-        assertTrue(Principale_GruppiWalletRW.salvaPeriodi("Wallet 102",
-                lista(rigaF("1", "", "", "092", "LU36476644"))).isEmpty());
-
-        // chiave -> valore, per comodità
-        java.util.Map<String, String> m = new java.util.HashMap<>();
-        for (String[] r : Principale_GruppiWalletRW.datiFiscaliGruppo("Wallet 102")) {
-            m.put(r[0], r[1]);
-        }
-        assertEquals("Coinbase", m.get("Alias"));
-        assertTrue(m.get("Stato estero (corrente)").contains("092"), m.toString());
-        assertEquals("LU36476644", m.get("Identificativo fiscale (corrente)"));
-        assertEquals("NO", m.get("Bollo pagato dall'intermediario"));
-    }
-
-    @Test
-    void datiFiscaliGruppo_senzaPeriodiFiat_nessunoStato() {
-        DatabaseH2.Pers_GruppoAlias_Scrivi("Wallet 09", "Mio gruppo", true);
-        java.util.Map<String, String> m = new java.util.HashMap<>();
-        for (String[] r : Principale_GruppiWalletRW.datiFiscaliGruppo("Wallet 09")) {
-            m.put(r[0], r[1]);
-        }
-        assertTrue(m.get("Periodo FIAT corrente").startsWith("— nessuno"), m.toString());
-        assertEquals("SI", m.get("Bollo pagato dall'intermediario")); // dal flag per-gruppo
-    }
-
-    @Test
-    void periodiPerVista_sottoinsiemeColonne_bolloSoloCryptoDatiFiscaliSoloFiat() {
-        Principale_GruppiWalletRW.salvaPeriodi("Wallet 102", java.util.List.of(
-                rigaB(Principale_GruppiWalletRW.TIPO_CRYPTO, "1", "2025-01-01", "", Principale_GruppiWalletRW.BOLLO_SI),
-                rigaF("1", "2025-01-01", "", "092", "LU36476644")));
-        List<String[]> v = Principale_GruppiWalletRW.periodiPerVista("Wallet 102");
-        assertEquals(2, v.size());
-        assertEquals(10, v.get(0).length);
-        assertEquals(Principale_GruppiWalletRW.TIPO_CRYPTO, v.get(0)[0]);
-        assertEquals("n/d", v.get(0)[6], "sul rigo CRYPTO lo Stato estero è n/d");
-        assertEquals("SI", v.get(0)[8]);
-        assertTrue(v.get(1)[6].contains("092"));
-        assertEquals("LU36476644", v.get(1)[7]);
-        assertEquals("n/d", v.get(1)[8], "sul rigo FIAT il bollo è n/d");
-    }
 
     private static String nz(String s) {
         return s == null ? "" : s;
@@ -884,7 +704,7 @@ class Principale_GruppiWalletRWTest {
         List<String[]> p = Principale_GruppiWalletRW.prospettivaConCandidato(correnti, -1, nuova);
 
         assertTrue(Principale_GruppiWalletRW.validaPeriodi(p).isEmpty());
-        assertTrue(Principale_GruppiWalletRW.avvisiPeriodi(p).isEmpty());
+        assertTrue(Principale_GruppiVista.Avvisi(p).isEmpty());
     }
 
     /** Un buco fra due periodi resta un avviso, non un errore: il dialogo chiede conferma, non blocca. */
@@ -896,7 +716,7 @@ class Principale_GruppiWalletRWTest {
         List<String[]> p = Principale_GruppiWalletRW.prospettivaConCandidato(correnti, -1, nuova);
 
         assertTrue(Principale_GruppiWalletRW.validaPeriodi(p).isEmpty());
-        assertFalse(Principale_GruppiWalletRW.avvisiPeriodi(p).isEmpty());
+        assertFalse(Principale_GruppiVista.Avvisi(p).isEmpty());
     }
 
 }

@@ -2333,11 +2333,11 @@ public class ImportazioneGenerica {
         //Percorsi puntati ("coppia.importoQuote") delle chiavi della config che non compaiono in CHIAVI_NOTE:
         //un errore di battitura in una config dell'utente, o una funzione aggiunta al formato da una versione
         //piu' recente di questa, che senza avviso verrebbe ignorata in silenzio. Riempita da carica(),
-        //portata nel resoconto da importaRighe (Importazioni.TestoChiaviConfigSconosciute).
+        //portata nel resoconto da importaRighe (Principale_ResocontoImport).
         public List<String> chiaviSconosciute = new ArrayList<>();
 
         //--- Valori che dovrebbero essere tipi interni e non lo sono (vedi TipiSconosciuti) ------------
-        //Riempita da carica(), portata nel resoconto da importaRighe (Importazioni.TestoTipiConfigSconosciuti).
+        //Riempita da carica(), portata nel resoconto da importaRighe (Principale_ResocontoImport).
         public List<String> tipiSconosciuti = new ArrayList<>();
 
         /**
@@ -2724,7 +2724,7 @@ public class ImportazioneGenerica {
          * correttamente il trattamento fiscale — tipicamente prodotti derivati/a termine (es. i Dual
          * Investment di Binance, i perpetui di Bybit) importati e trattati come cripto-attività.
          * Ogni riga che le incontra fa comparire, a fine importazione, un avviso in
-         * {@link Importazioni_Resoconto} (vedi {@link Importazioni#SegnalaCausaleDerivato}):
+         * {@link GUI_ResocontoImport} (vedi {@link Importazioni#SegnalaCausaleDerivato}):
          * indipendente dall'esito dell'abbinamento delle singole righe, serve solo a segnalare il
          * limite del programma su quel tipo di operazione. Contiene anche tutte le chiavi di
          * {@link #causaliDerivati}, aggiunte al caricamento.

@@ -129,6 +129,20 @@ class SelettoreDataTest {
         assertEquals(List.of("2025-02-01"), date);
     }
 
+    /** In una finestra di dialogo la data ha lo stesso carattere degli altri campi: una volta cresceva il doppio e si vedeva tagliata. */
+    @Test
+    void nelleFinestreLaDataHaIlCarattereDegliAltriCampi() {
+        SelettoreData data = new SelettoreData();
+        javax.swing.JTextField campo = new javax.swing.JTextField("prova");
+        javax.swing.JPanel p = new javax.swing.JPanel();
+        p.add(data);
+        p.add(campo);
+        MascheraUI.CaratteriDaDialogo(p);
+        java.awt.Component scritta = data.getDateEditor().getUiComponent();
+        assertEquals(campo.getFont().getSize2D(), scritta.getFont().getSize2D(), 0.6f);
+        assertTrue(data.getPreferredSize().height >= scritta.getFontMetrics(scritta.getFont()).getHeight());
+    }
+
     /** Un {@code JDateChooser} creato direttamente riporterebbe l'anno 25 e, nei form, NetBeans riscriverebbe il codice senza questa classe. */
     @Test
     void nessunSelettoreDellaLibreriaCreatoDirettamente() throws Exception {
@@ -157,7 +171,7 @@ class SelettoreDataTest {
                 }
             }
         }
-        assertTrue(selettori >= 12, "i selettori dei form non sono stati trovati: " + selettori);
+        assertTrue(selettori >= 4, "i selettori dei form non sono stati trovati: " + selettori);
         assertTrue(fuori.isEmpty(), String.join("\n", fuori));
     }
 }

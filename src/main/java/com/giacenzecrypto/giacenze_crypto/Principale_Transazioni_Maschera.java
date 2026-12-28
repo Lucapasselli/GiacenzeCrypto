@@ -71,7 +71,7 @@ import javax.swing.table.TableColumn;
  *
  * <p>Quattro regole da non rompere:</p>
  * <ul>
- * <li><b>Numeri italiani, nomi dei wallet, quantità con la moneta accanto e pastiglie sono solo disegno</b> ({@link Disegno}): modello, filtri,
+ * <li><b>Numeri italiani, nomi dei wallet, quantità con la moneta sotto e pastiglie sono solo disegno</b> ({@link Disegno}): modello, filtri,
  * ordinamento ed esportazione leggono i valori di prima.</li>
  * <li><b>I riquadri sono un filtro di riga</b> (chiave {@link #FILTRO_FAMIGLIA}): il riquadro acceso si legge da lì e non si ricorda altrove, così
  * <i>Azzera</i> e gli altri punti che svuotano i filtri non lo lasciano indietro. Contano i movimenti che passano tutti gli altri filtri.</li>
@@ -93,7 +93,8 @@ final class Principale_Transazioni_Maschera {
         JButton portafogli;
         JButton exchangeApi;
         JButton nuovo;
-        JButton errori;
+        /** Il comando del periodo ({@link GUI_Periodo}). */
+        JPanel periodo;
         JButton filtri;
         JButton azzera;
         JButton colonne;
@@ -155,8 +156,8 @@ final class Principale_Transazioni_Maschera {
             OPZIONE_ALTEZZA = "Transazioni_SchedaAltezza";
 
     private static final int ALTEZZA_INTESTAZIONE = 46, DIVISORE = 14, LARGA = 402, STRETTA = 358, ALTA = 262, BASSA = 214;
-    /** Sotto questa altezza della pagina i riquadri stanno su una riga sola. */
-    private static final int PAGINA_BASSA = 700;
+    /** Sotto questa altezza della pagina i riquadri stanno su una riga sola: ci rientra una finestra a tutto schermo su un monitor da 768. */
+    private static final int PAGINA_BASSA = 745;
     private static final int MASSIMO_OPERAZIONE = 5, MASSIMO_MONETE = 12;
     private static final Set<Integer> QUANTITA = Set.of(10, 13), EURO = Set.of(14, 15, 16, 17, 46), RISULTATO = Set.of(19, 44, 45);
     /** La quantità e la colonna della sua moneta. */
@@ -181,7 +182,7 @@ final class Principale_Transazioni_Maschera {
     private final Map<Famiglia, Carta> carte = new EnumMap<>(Famiglia.class);
     private final JPanel filaCarte = new JPanel(new GridLayout(1, 0, 10, 0));
     private JComponent barra;
-    private final JButton errori = SezioniUI.Bottone("Errori", "Alert", null), colonne = SezioniUI.Bottone("Colonne", "Tabella", "Scegli quali colonne mostrare nella tabella dei movimenti"),
+    private final JButton colonne = SezioniUI.Bottone("Colonne", "Tabella", "Scegli quali colonne mostrare nella tabella dei movimenti"),
             posizione = SezioniUI.Bottone("Scheda in basso", "SchedaSotto", null), allarga = SezioniUI.Bottone("Allarga la tabella", "FrecceContrapposte", null),
             filtri = SezioniUI.Bottone("Altri filtri", "Imbuto", null);
     private final JButton mostraDaSalvare = SezioniUI.Bottone("Mostrali", "Occhio", "Mostra nella tabella solo i movimenti nuovi e quelli modificati"), annulla = SezioniUI.Bottone("Annulla", "Annulla", "Torna ai movimenti dell'ultimo salvataggio"),
@@ -338,31 +339,18 @@ final class Principale_Transazioni_Maschera {
     private JComponent Testata() {
         JPanel titoli = Bordo(0, 2);
         titoli.add(Grande("Transazioni crypto", 6f), BorderLayout.NORTH);
-        JLabel sotto = MascheraUI.EtichettaPiccola("Tutti i movimenti del periodo scritto in alto a destra.");
+        JLabel sotto = MascheraUI.EtichettaPiccola("Tutti i movimenti del periodo scelto.");
         titoli.add(sotto, BorderLayout.CENTER);
         List<JComponent> l = new ArrayList<>();
-        l.add(Copia(c.importa, "Carica CSV", "Upload", "Importa i movimenti dal file di un exchange"));
+        l.add(Copia(c.importa, "Carica un file", "Upload", "Importa i movimenti dal file di un exchange o di un'app"));
         l.add(Copia(c.portafogli, "Gestione portafogli", "Wallet", "I tuoi wallet sulla blockchain, da cui scaricare i movimenti"));
         //l'edizione dello Store non scarica dagli exchange e nasconde il suo pulsante
         if (c.exchangeApi.isVisible()) l.add(Copia(c.exchangeApi, "Exchange API", "Chiave", "Scarica i movimenti da un exchange con una chiave di sola lettura"));
         l.add(Copia(c.nuovo, "Nuovo movimento", "Nuovo", "Scrive un movimento a mano, partendo da quello scelto se ce n'è uno"));
-        l.add(Piatto(errori, "Errori", null));
         JButton guida = SezioniUI.Bottone("Guida", "Libro", null);
         guida.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.TRANSAZIONI_CRYPTO));
         l.add(Piatto(guida, "Guida", "Apre il manuale di questa scheda"));
-        SeguiErrori();
-        c.errori.addPropertyChangeListener(e -> SeguiErrori());
-        errori.addActionListener(e -> c.errori.doClick(0));
         return new DueEstremi(titoli, Fila(4, l.toArray(JComponent[]::new)));
-    }
-
-    private void SeguiErrori() {
-        errori.setText(c.errori.getText());
-        errori.setEnabled(c.errori.isEnabled());
-        errori.setToolTipText(c.errori.getToolTipText());
-        Color k = c.errori.isEnabled() ? Principale_GiacenzeaData_Maschera.Rosso() : null;
-        errori.setForeground(k);
-        errori.setIcon(Icone.Colorata("Alert", k == null ? MascheraUI.ColoreSecondario() : k));
     }
 
     /** Un pulsante piatto che preme quello del {@code .form}. */
@@ -411,7 +399,7 @@ final class Principale_Transazioni_Maschera {
         Piatto(colonne, "Colonne", "Scegli quali colonne mostrare nella tabella dei movimenti");
         Piatto(posizione, "Scheda in basso", null);
         Piatto(allarga, "Allarga la tabella", null);
-        return new DueEstremi(InFila(8, c.cerca, walletCombo, monetaCombo, filtri), Fila(4, colonne, posizione, allarga));
+        return new DueEstremi(InFila(8, c.periodo, c.cerca, walletCombo, monetaCombo, filtri), Fila(4, colonne, posizione, allarga));
     }
 
     private void PreparaTendina(JComboBox<String> k, int larga, String tutti, String suggerimento) {
@@ -472,6 +460,14 @@ final class Principale_Transazioni_Maschera {
             p.add(componenti[i]);
         }
         return p;
+    }
+
+    private static void Largo(JComponent k, int larghezza) {
+        if (k.getPreferredSize().width == larghezza) return;
+        Dimension d = new Dimension(larghezza, k.getPreferredSize().height);
+        k.setPreferredSize(d);
+        k.setMaximumSize(d);
+        k.revalidate();
     }
 
     private JComponent Piede() {
@@ -637,6 +633,11 @@ final class Principale_Transazioni_Maschera {
         if (w <= 0 || h <= 0) return;
         boolean compatta = h < PAGINA_BASSA && dove == Posizione.BASSO && !nascosta, corta = w < (compatta ? 1500 : 1250);
         for (Carta k : carte.values()) k.Misura(compatta, corta);
+        //su una pagina stretta i filtri si accorciano, così la riga non va a capo e la tabella tiene la sua altezza
+        boolean stretti = w < 1250;
+        Largo(c.cerca, stretti ? 130 : 210);
+        Largo(walletCombo, stretti ? 145 : 180);
+        Largo(monetaCombo, stretti ? 125 : 150);
         if (!nascosta && Spazio() > 0) {
             int voluta = dove == Posizione.DESTRA ? larghezza > 0 ? larghezza : w < 1450 ? STRETTA : LARGA : altezza > 0 ? altezza : h < PAGINA_BASSA ? BASSA : ALTA;
             int minimo = dove == Posizione.DESTRA ? sinistra.getMinimumSize().width : sinistra.getMinimumSize().height;
@@ -866,6 +867,7 @@ final class Principale_Transazioni_Maschera {
     private void PreparaElenco() {
         JTable t = c.elenco;
         SchedaUI.PreparaElenco(t, ALTEZZA_INTESTAZIONE);
+        AdattaAltezza();
         t.putClientProperty(Tabelle.PROP_FILTRO_SU_ALTRA_COLONNA, MONETA_DI);
         Tabelle.Tabelle_ImpostaEtichettaFiltro(t, 3, this::Wallet);
         Tabelle.Tabelle_ImpostaEtichettaFiltro(t, 5, Principale_TransazioniVista::Tipo);
@@ -916,10 +918,20 @@ final class Principale_Transazioni_Maschera {
             String titolo = LayoutColonneMovimenti.TITOLI_MOVIMENTI.get(k.getModelIndex());
             if (titolo != null) k.setHeaderValue(titolo);
         }
+        AdattaAltezza();
         AdattaScorrimento();
         Tabelle.Tabelle_getSommeColonne(c.elenco);
         c.elenco.getTableHeader().repaint();
         c.elenco.repaint();
+    }
+
+    /** Le righe sono alte solo se almeno una moneta sta sotto la sua quantità: con le monete nelle loro colonne bastano quelle basse. */
+    private void AdattaAltezza() {
+        boolean sotto = MONETA_DI.values().stream().anyMatch(m -> !InVista(m));
+        int alta = sotto ? Math.max(SchedaUI.AltezzaRiga(c.elenco), CellaQuantita.Altezza(c.elenco)) : SchedaUI.AltezzaRiga(c.elenco);
+        if (c.elenco.getRowHeight() == alta) return;
+        c.elenco.setRowHeight(alta);
+        MostraScelta();
     }
 
     /** Se le colonne scelte non stanno nemmeno alle larghezze minime la tabella scorre in orizzontale, invece di nascondere le ultime. */
@@ -1061,6 +1073,7 @@ final class Principale_Transazioni_Maschera {
     final class Disegno implements TableCellRenderer {
         private final TableCellRenderer base;
         private final CellaPastiglia cella = new CellaPastiglia();
+        private final CellaQuantita quantita = new CellaQuantita();
 
         Disegno(TableCellRenderer base) {
             this.base = base;
@@ -1086,12 +1099,13 @@ final class Principale_Transazioni_Maschera {
             l.setFont(t.getFont());
             BigDecimal n = destra ? Principale_TransazioniVista.NumeroDi(grezzo) : null;
             String testo = l.getText(), intero = grezzo;
+            Quanto due = null;
             if (QUANTITA.contains(m)) {
                 String[] v = Principale.MappaCryptoWallet.get(String.valueOf(t.getModel().getValueAt(r, 0)));
                 boolean conMoneta = !InVista(MONETA_DI.get(m));
                 intero = v == null ? grezzo : Principale_TransazioniVista.Gamba(v, m == 10, true);
-                testo = v == null || grezzo.isBlank() ? grezzo : conMoneta ? CheCiSta(l, intero, n, Principale_TransazioniVista.Moneta(v[m == 10 ? 8 : 11]), t.getColumnModel().getColumn(colonna).getWidth() - 18)
-                        : n == null ? testo : PosizioniLiquidita.TestoQuantita(v, m == 10) != null ? testo : Principale_RW_Vista.Quantita(n);
+                due = v == null || !conMoneta ? null : Principale_TransazioniVista.InDuePezzi(v, m == 10);
+                testo = v == null || grezzo.isBlank() ? grezzo : conMoneta ? "" : n == null ? testo : PosizioniLiquidita.TestoQuantita(v, m == 10) != null ? testo : Principale_RW_Vista.Quantita(n);
             } else if (destra) {
                 testo = n == null ? grezzo : (n.signum() == 0 ? "-" : Principale_TransazioniVista.Euro(n)) + (testo.endsWith(" *") ? " *" : "");
                 intero = testo;
@@ -1106,18 +1120,27 @@ final class Principale_Transazioni_Maschera {
                 l.setForeground((m == 8 || m == 10) && !grezzo.isBlank() || segno < 0 ? Principale_GiacenzeaData_Maschera.Rosso() : (m == 11 || m == 13) && !grezzo.isBlank() || segno > 0 ? Principale_GiacenzeaData_Maschera.Verde()
                         : testo.equals("-") ? MascheraUI.ColoreSecondario() : UIManager.getColor("Label.foreground"));
             }
+            if (due != null) {
+                quantita.Di(CheCiSta(l, due, t.getColumnModel().getColumn(colonna).getWidth() - 18), due.moneta(), t.getFont(), l.getForeground(), scelta ? l.getForeground() : UIManager.getColor("Label.foreground"));
+                quantita.setBackground(l.getBackground());
+                quantita.setToolTipText(l.getToolTipText());
+                return quantita;
+            }
             return l;
         }
     }
 
-    /** La quantità intera se ci sta, altrimenti accorciata: la moneta deve restare leggibile, il numero esatto sta nel suggerimento e nella scheda. */
-    private static String CheCiSta(JLabel l, String intero, BigDecimal n, String moneta, int spazio) {
-        if (n == null) return intero;
+    /** La quantità intera se ci sta, altrimenti accorciata: il numero esatto sta nel suggerimento e nella scheda. */
+    private static String CheCiSta(JLabel l, Quanto q, int spazio) {
+        BigDecimal n = q.valore();
         var m = l.getFontMetrics(l.getFont());
-        if (m.stringWidth(intero) <= spazio) return intero;
+        if (n == null || m.stringWidth(q.numero()) <= spazio) return q.numero();
         BigDecimal a = n.abs();
-        String otto = Principale_PrestitiVista.Qta(a.compareTo(BigDecimal.ONE) < 0 ? n.round(new MathContext(6, RoundingMode.HALF_UP)) : n.setScale(Math.min(Math.max(0, n.scale()), 6), RoundingMode.HALF_UP), moneta);
-        return m.stringWidth(otto) <= spazio ? otto : Principale_PrestitiVista.QtaBreve(n, moneta);
+        String otto = Principale_PrestitiVista.Qta(a.compareTo(BigDecimal.ONE) < 0 ? n.round(new MathContext(6, RoundingMode.HALF_UP)) : n.setScale(Math.min(Math.max(0, n.scale()), 6), RoundingMode.HALF_UP), "");
+        if (m.stringWidth(otto) <= spazio) return otto;
+        String breve = Principale_PrestitiVista.QtaBreve(n, "");
+        //sopra i mille i centesimi sono la parte che conta meno: senza, ci stanno anche le quantità enormi di certi token
+        return m.stringWidth(breve) <= spazio || a.compareTo(new BigDecimal(1000)) < 0 ? breve : Principale_RW_Vista.Quantita(n.setScale(0, RoundingMode.HALF_UP));
     }
 
     /** Copiando una quantità la moneta la segue nella cella accanto, anche se a video sta nella stessa colonna. */
@@ -1256,7 +1279,7 @@ final class Principale_Transazioni_Maschera {
         boolean righe = c.elenco.getRowCount() > 0, archivio = !Principale.MappaCryptoWallet.isEmpty();
         JLabel titolo = Grande(righe ? "Nessun movimento scelto" : "Nessun movimento da mostrare", 3f);
         JTextArea testo = GUI_Dashboard.TestoACapo(righe ? "Scegli una riga per vedere da dove viene, quanto vale e come nasce la sua plusvalenza.\nCon Ctrl o Maiusc ne scegli più di una insieme."
-                : archivio ? "Con questo periodo e questi filtri non c'è nessun movimento.\nIl periodo si cambia in alto a destra." : "");
+                : archivio ? "Con questo periodo e questi filtri non c'è nessun movimento.\nIl periodo si cambia nella riga dei filtri." : "");
         testo.setForeground(MascheraUI.ColoreSecondario());
         return List.of(Riquadro(MascheraUI.Colonna(8, titolo, testo), 12));
     }
@@ -1419,7 +1442,7 @@ final class Principale_Transazioni_Maschera {
         return MascheraUI.Scheda(k.titolo(), MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), null);
     }
 
-    private static JComponent FattoDi(Fatto f) {
+    static JComponent FattoDi(Fatto f) {
         JTextArea titolo = GUI_Dashboard.TestoACapo(f.titolo());
         titolo.setFont(FontApplicazione.PerTesto(Grande("", 0f).getFont(), f.titolo()));
         if (f.testo().isEmpty()) return titolo;
@@ -1446,7 +1469,7 @@ final class Principale_Transazioni_Maschera {
     }
 
     /** Poche righe di sola lettura: la prima colonna a sinistra, le altre a destra. {@code colori} per colonna, anche {@code null}. */
-    private static JPanel Tabellina(String[] titoli, List<String[]> righe, Color[] colori) {
+    static JPanel Tabellina(String[] titoli, List<String[]> righe, Color[] colori) {
         JPanel g = new JPanel(new GridBagLayout());
         g.setOpaque(false);
         GridBagConstraints b = new GridBagConstraints();
@@ -1535,7 +1558,7 @@ final class Principale_Transazioni_Maschera {
     private JComponent PaginaVuota() {
         JPanel g = new JPanel(new GridLayout(1, 0, 14, 0));
         g.setOpaque(false);
-        g.add(Strada("Hai un file dell'exchange", "Scarica il CSV dal sito dell'exchange e caricalo qui.\nLa guida dice quale file serve per ognuno.", c.importa, "Carica CSV", "Upload", true));
+        g.add(Strada("Hai un file dell'exchange", "Scarica il CSV dal sito dell'exchange e caricalo qui.\nLa guida dice quale file serve per ognuno.", c.importa, "Carica un file", "Upload", true));
         if (c.exchangeApi.isVisible()) g.add(Strada("Vuoi collegare l'exchange", "Con una chiave di sola lettura il programma scarica i movimenti da solo.\nFunziona con Binance, OKX e Bitget.", c.exchangeApi, "Exchange API", "Chiave", false));
         g.add(Strada("Hai un wallet tuo", "Basta l'indirizzo pubblico.\nIl programma legge i movimenti dalla blockchain.", c.portafogli, "Gestione portafogli", "Wallet", false));
         g.add(Strada("Vuoi scriverne uno a mano", "Serve per quello che nessun file riporta, per esempio un acquisto da un privato.", c.nuovo, "Nuovo movimento", "Nuovo", false));

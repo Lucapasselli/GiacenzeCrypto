@@ -1110,7 +1110,7 @@ public class Principale_Opzioni_ModificheManuali_Ripristino {
         if (!r.saltate().isEmpty()) {
             esito.append("\n\nSaltate:\n").append(String.join("\n", r.saltate()));
         }
-        esito.append("\n\nControlla il risultato e premi Salva in Transazioni Crypto, oppure Annulla per scartarlo.");
+        esito.append("\n\nControlla il risultato e premi Salva in Transazioni, oppure Annulla per scartarlo.");
         if (r.saltate().isEmpty()) {
             Messaggi.SuccessMessage("Ripristino modifiche manuali", "Ripristino eseguito", esito.toString(), owner);
         } else {

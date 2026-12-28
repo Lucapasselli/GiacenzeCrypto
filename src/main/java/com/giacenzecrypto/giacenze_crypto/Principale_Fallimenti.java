@@ -469,6 +469,8 @@ public final class Principale_Fallimenti {
             if (!Cat.equals("DC") && !Cat.equals("DF")) continue;
             if (v[3] != null && v[3].trim().equalsIgnoreCase(P.Exchange)) continue;
             if (!v[18].isBlank() || !v[20].isBlank() || "AU".equalsIgnoreCase(v[22])) continue;
+            //I token mandati a caso non sono un rimborso
+            if (Funzioni.isSCAM(v[11])) continue;
             //Le righe di un'altra procedura (per esempio il deposito FIAT di una tranche) non sono arrivi
             if (GruppoOperazione.Chiave(v).startsWith(FallimentiPiattaforme.PREFISSO_CHIAVE)) continue;
             if (FunzioniDate.ConvertiDatainLong(v[1]) < Dal) continue;
@@ -655,7 +657,7 @@ public final class Principale_Fallimenti {
                 }
                 if (FunzioniDate.ConvertiDataIDinLong(d[0].split("_")[0]) <= Istante + 1000) {
                     T.Errore = "Il rimborso dev'essere registrato prima del deposito di " + r.Moneta
-                            + " (" + d[1] + "), che ne è l'arrivo.";
+                            + " (" + FunzioniDate.DataItaliana(d[1]) + "), che ne è l'arrivo.";
                     return T;
                 }
             }

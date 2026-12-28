@@ -270,7 +270,7 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         guida.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.PRESTITI, "sezione-prestiti"));
         JPanel t = Bordo(12, 0);
         t.add(titoli, BorderLayout.CENTER);
-        t.add(Fila(6, Piatto(classificazione, "Classifica un movimento", "Apre Classificazione Depositi/Prelievi, dove un deposito diventa un prestito e un prelievo una restituzione"),
+        t.add(Fila(6, Piatto(classificazione, "Classifica un movimento", "Apre Depositi e prelievi, dove un deposito diventa un prestito e un prelievo una restituzione"),
                 Piatto(guida, "Guida", "Apre il manuale dei prestiti alla sezione di questa scheda")), BorderLayout.EAST);
         return t;
     }
@@ -340,8 +340,8 @@ public final class GUI_Prestiti_Pannello extends JPanel {
     /** Chi non ha prestiti trova come si fa a farli comparire. */
     private JPanel SenzaPrestiti() {
         JButton vai = SezioniUI.Bottone("Vai alla classificazione", "Classifica", null);
-        Primario(vai, "Vai alla classificazione", "Classifica", "Apre Classificazione Depositi/Prelievi");
-        vai.setPreferredSize(new Dimension(230, 38));
+        Primario(vai, "Vai alla classificazione", "Classifica", "Apre Depositi e prelievi");
+        vai.setPreferredSize(Largo(vai, 230, 38));
         vai.addActionListener(e -> azioni.Classificazione());
         String[][] casi = {{"Con AAVE versione 3", "Il programma lo riconosce da solo quando importi il wallet."}, {"Con un exchange", "Si classifica il deposito dei fondi, poi le restituzioni."},
             {"Con una garanzia", "Il prelievo si classifica come Collaterale, e resta fra le tue giacenze."}};
@@ -565,8 +565,10 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         Colonna(chiusure, C_COSTO, "Costo di carico", 106, 118, null);
         Colonna(chiusure, C_PLUS, "Plusvalenza", minima ? 82 : 90, 108, null);
         Colonna(chiusure, C_STATO, "Stato", minima ? 120 : 138, 160, null);
-        if (stretta) Nascondi(chiusure, C_TIPO, C_CAPITALE);
-        if (media) Nascondi(chiusure, C_CORRISPETTIVO, C_COSTO);
+        if (w > 0 && w < 1350) Nascondi(chiusure, C_TIPO);
+        if (stretta) Nascondi(chiusure, C_CAPITALE);
+        if (w > 0 && w < 1155) Nascondi(chiusure, C_COSTO);
+        if (media) Nascondi(chiusure, C_CORRISPETTIVO);
         if (minima) Nascondi(chiusure, C_NOME);
         AdattaScorrimento(chiusure, scorriChiusure, ALTEZZA_INTESTAZIONE);
 
@@ -581,7 +583,7 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         AdattaScorrimento(garanzie, scorriGaranzie, ALTEZZA_INTESTAZIONE);
 
         Colonna(storia, S_DATA, "Data", minima ? 82 : 86, 95, null);
-        Colonna(storia, S_COSA, "Che cosa succede", minima ? 100 : 138, 190, null);
+        Colonna(storia, S_COSA, "Che cosa succede", minima ? 100 : media ? 118 : 138, 190, null);
         Colonna(storia, S_ESCE, "Esce", 90, 125, null);
         Colonna(storia, S_CAPITALE, "Capitale chiuso", minima ? 92 : 108, 128, null);
         Colonna(storia, S_VALORE, "Al prestito valeva", 120, 130, null);
@@ -986,7 +988,7 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         Dato(dati, p.riga.Origine() == Origine.RINNOVO ? "Valore ereditato" : "Valevano all'arrivo", Euro(p.riga.Valore()), null);
         Dato(dati, "Classificato", p.Automatico() ? "Dal programma" : "A mano", null);
         Primario(dettaglio, "Dettaglio del movimento", "Dettagli", "Apre il movimento con cui è nato il prestito");
-        Secondario(vedi, "Vedi i movimenti", "Occhio", "Apre Transazioni Crypto con i movimenti dal giorno del prestito " + (p.riga.Aperto() ? "a oggi" : "a quello in cui si è chiuso") + ". Azzera tutti riporta com'era");
+        Secondario(vedi, "Vedi i movimenti", "Occhio", "Apre Transazioni con i movimenti dal giorno del prestito " + (p.riga.Aperto() ? "a oggi" : "a quello in cui si è chiuso") + ". Azzera tutti riporta com'era");
         Metti(dentroScelto, 8, List.of(Pillola(Principale_PrestitiVista.Stato(p)), Titolo(Qta(p.riga.Qta(), moneta)),
                 Piccola(p.nome + (p.riga.Origine() == Origine.RINNOVO ? ", nato da un rinnovo il " : ", ricevuti il ") + Giorno(p.riga.Data())), parte, dati, dettaglio, vedi));
         if (p.riga.Aperto()) {
@@ -1038,7 +1040,7 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         else Secondario(correggi, testo, "Modifica", "L'ha riconosciuta il programma: si cambia annullando la classificazione della transazione, con il tasto destro sulla riga");
         correggi.setEnabled(c.correggibile);
         Secondario(dettaglio, "Dettaglio", "Dettagli", "Apre il movimento");
-        Secondario(vedi, "Movimenti", "Occhio", "Apre Transazioni Crypto con i movimenti di quel giorno su " + c.nome + ". Azzera tutti riporta com'era");
+        Secondario(vedi, "Movimenti", "Occhio", "Apre Transazioni con i movimenti di quel giorno su " + c.nome + ". Azzera tutti riporta com'era");
         JPanel due = new JPanel(new GridLayout(1, 2, 8, 0));
         due.setOpaque(false);
         due.add(dettaglio);
@@ -1059,8 +1061,8 @@ public final class GUI_Prestiti_Pannello extends JPanel {
             Niente("Con i filtri scelti non resta nessuna garanzia.");
             return;
         }
-        Primario(vedi, "Vedi i movimenti", "Occhio", "Apre Transazioni Crypto con i soli movimenti di questa garanzia. Azzera tutti riporta com'era");
-        Secondario(classifica, "Classifica un movimento", "Classifica", "Apre Classificazione Depositi/Prelievi, dove il deposito della garanzia che torna diventa uno sblocco");
+        Primario(vedi, "Vedi i movimenti", "Occhio", "Apre Transazioni con i soli movimenti di questa garanzia. Azzera tutti riporta com'era");
+        Secondario(classifica, "Classifica un movimento", "Classifica", "Apre Depositi e prelievi, dove il deposito della garanzia che torna diventa uno sblocco");
         Metti(dentroScelto, 8, List.of(Pillola(Principale_PrestitiVista.Stato(g)), Titolo(Qta(g.Resta(), g.moneta)), Piccola("ancora a garanzia su " + g.nome), vedi, classifica));
         garanzia.Mostra(Fatti(g));
     }

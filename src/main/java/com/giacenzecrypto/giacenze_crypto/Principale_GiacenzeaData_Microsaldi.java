@@ -131,9 +131,13 @@ public final class Principale_GiacenzeaData_Microsaldi {
         while (true) {
             String v = AppDialog.showTextInputDialog(owner, "Microsaldi", "Soglia in euro",
                     spiegazione + "\n\nValore massimo in euro (vuoto = non usare):",
-                    "Euro", valore == null ? "" : valore.toPlainString());
+                    "Euro", valore == null ? "" : valore.toPlainString().replace('.', ','));
             if (v == null) {
                 return null;
+            }
+            v = NumeroDubbio.Chiarisci(v, false, owner);
+            if (v == null) {
+                continue;
             }
             try {
                 valore = SogliaDaTesto(v);

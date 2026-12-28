@@ -93,7 +93,7 @@ public final class Principale_TrasferimentiSenzaCollegamento {
         StringBuilder testo = new StringBuilder("Classificazione annullata su <b>" + fatti + "</b> movimenti. Ora sono nella sezione "
                 + "<i>Depositi/Prelievi</i>, da dove si possono abbinare di nuovo.");
         if (fatti > 0) {
-            testo.append("<br><br>Premi <b>Salva</b> nella sezione 'Transazioni Crypto' per rendere permanenti le modifiche.");
+            testo.append("<br><br>Premi <b>Salva</b> nella sezione 'Transazioni' per rendere permanenti le modifiche.");
         }
         if (!esito.problemi.isEmpty()) {
             testo.append("<br><br>").append(esito.testoProblemi());

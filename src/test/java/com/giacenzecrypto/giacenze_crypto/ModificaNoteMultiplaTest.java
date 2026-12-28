@@ -21,6 +21,7 @@ public class ModificaNoteMultiplaTest {
     @BeforeEach
     void svuotaMappa() {
         MappaCryptoWallet.clear();
+        MovimentiStorico.AzzeraBuffer();
     }
 
     /** Inserisce in mappa un movimento con la sola nota valorizzata: il resto non serve a queste funzioni. */
@@ -30,6 +31,22 @@ public class ModificaNoteMultiplaTest {
         v[0] = ID;
         v[21] = Nota;
         MappaCryptoWallet.put(ID, v);
+    }
+
+    /** Una nota cambiata entra nello storico, che ha un buffer statico: non deve restare alle altre classi. */
+    @org.junit.jupiter.api.AfterEach
+    public void azzeraLoStorico() {
+        MovimentiStorico.AzzeraBuffer();
+    }
+
+    @Test
+    public void laNotaCambiataLasciaUnaVersione() {
+        movimentoConNota("A", "vecchia");
+
+        Funzioni.ApplicaNotaAiMovimenti(List.of("A"), "nuova", false);
+
+        assertEquals(1, MovimentiStorico.VociInAttesa());
+        assertFalse(MappaCryptoWallet.get("A")[MovimentiStorico.CAMPO_LIGNAGGIO].isBlank());
     }
 
     @Test

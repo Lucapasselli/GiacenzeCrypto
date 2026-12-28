@@ -68,7 +68,7 @@ public final class LayoutColonneMovimenti {
 
     /**
      * Indici di model sempre visibili (scelta di prodotto: set ridotto). Checkbox bloccata nel dialogo. Le monete (8 e 11) no: finché
-     * la loro colonna non c'è, la quantità (10 e 13) si disegna con la moneta accanto ({@link Principale_Transazioni_Maschera}).
+     * la loro colonna non c'è, la quantità (10 e 13) si disegna con la moneta sotto ({@link Principale_Transazioni_Maschera}).
      */
     static final List<Integer> COLONNE_FISSE = List.of(1, 5, 10, 13);
 
@@ -235,7 +235,7 @@ public final class LayoutColonneMovimenti {
 
     /**
      * Il layout salvato della tabella dei movimenti, {@code null} per il predefinito. Un layout salvato prima della scheda nuova vale solo
-     * se l'utente aveva scelto le colonne: perde le due monete, che ora stanno accanto alla quantità, prende <i>Da sistemare</i> in fondo
+     * se l'utente aveva scelto le colonne: perde le due monete, che ora stanno sotto la quantità, prende <i>Da sistemare</i> in fondo
      * e non tiene le larghezze, pensate per un'altra tabella.
      *
      * @param nuovo il valore di {@link #OPZIONE}

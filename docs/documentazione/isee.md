@@ -123,7 +123,7 @@ sistemarlo:
 | **Manca il codice dell'operatore** | nel prospetto compare *END* | *Completa i dati del rapporto*, o il periodo FIAT del gruppo |
 | **Manca l'identificativo del rapporto** | nel prospetto compare il nome del gruppo o della carta | *Completa i dati del rapporto* |
 | **Codice dell'operatore troppo lungo** | non sta nei 15 caratteri dopo la *E* | *Completa i dati del rapporto* |
-| **Manca un movimento** | una giacenza o un saldo in valuta negativi contano zero | i movimenti si correggono in *Transazioni Crypto* |
+| **Manca un movimento** | una giacenza o un saldo in valuta negativi contano zero | i movimenti si correggono in *Transazioni* |
 | **Valuta senza cambio** | il saldo in quella valuta non è contato | il cambio non c'è a quella data |
 | **Saldo della carta da controllare** | il saldo ricostruito può non essere quello vero | *Completa i dati del rapporto*, vedi [la carta](#carta-prepagata) |
 | **Il rapporto è chiuso ma ha un saldo** | il valore resta su questo rapporto | la data di chiusura o i movimenti |
@@ -146,8 +146,8 @@ Nel prospetto PDF e nell'Excel gli avvisi di questi rapporti restano, come nei p
 stesso gruppo sono un rapporto solo, e un trasferimento fra loro non cambia nulla. Un gruppo senza movimenti nell'anno e
 senza saldo al 31/12 non compare.
 
-**L'operatore viene dai periodi FIAT del gruppo.** Lo Stato estero e l'identificativo fiscale scritti sui periodi FIAT
-del gruppo (*Opzioni*, gruppi wallet, periodi di detenzione) danno il codice operatore. Per gli exchange preconfigurati
+**L'operatore viene dai periodi FIAT del gruppo.** Sono i periodi della *Liquidità* in *Opzioni – Gruppi wallet*. Lo
+Stato estero e l'identificativo fiscale scritti lì danno il codice operatore. Per gli exchange preconfigurati
 il programma ha già i dati: Coinbase ha *E675475* (Coinbase Europe Ltd, Irlanda) fino al 19/06/2025 e *ELU36476644*
 (Coinbase Luxembourg S.A.) dal 20/06/2025. Un gruppo senza periodi FIAT, come un [wallet in autocustodia](#autocustodia), ha *END*.
 
@@ -165,7 +165,7 @@ valgono quei dati. Per gli exchange preconfigurati molte date di inizio sono que
 dell'apertura del conto. Il periodo di Kraken, per esempio, comincia il 25/06/2025, ma il rapporto Kraken del 2024
 dell'esempio ha lo stesso operatore *E711781*.
 
-**Il conto corrente.** Se il periodo FIAT del gruppo ha *È conto corrente estero = SI*, la liquidità in valuta va in un
+**Il conto corrente.** Se nel periodo FIAT del gruppo è spuntato *È un vero conto corrente bancario*, la liquidità in valuta va in un
 rapporto **01** a parte, con la sua giacenza media annua, e le cripto restano nel rapporto 99. Con *NO* la liquidità si
 somma alle cripto nel rapporto 99. La giacenza media del 01 è la somma dei saldi di fine giornata dei giorni del
 rapporto divisa per 365. Un esempio: 300 euro dal 01/02/2024 al 31/12/2024 sono 335 giorni, 335 × 300 = 100.500,
@@ -196,8 +196,9 @@ Per questo il tab le dà un rapporto **99 a parte**, che compare nell'elenco con
 rapporti del gruppo di Crypto.com. Il Fiat Wallet resta dov'era, nella liquidità del suo gruppo: una ricarica della carta
 esce dal Fiat Wallet ed entra nella carta, quindi lo stesso denaro non conta due volte.
 
-**Il saldo al 31/12** è la somma delle righe della carta caricate nel tab *Crypto.com*, sotto-scheda *Carta*: ricariche e
-rimborsi in più, spese, prelievi e commissioni in meno, fino alla fine del 31/12. Un esempio: ricarica di 200 euro il
+**Il saldo al 31/12** è la somma delle righe della carta caricate nella pagina [*Carta Crypto.com*](carta-fiat-wallet-cryptocom.html#carta): ricariche e
+rimborsi in più, spese, prelievi e commissioni in meno, fino alla fine del 31/12. Se in quella pagina hai scritto una
+[giacenza iniziale](carta-fiat-wallet-cryptocom.html#giacenza-iniziale) conta anche quella, così le due pagine danno lo stesso saldo. Un esempio: ricarica di 200 euro il
 01/03/2024, spesa di 50 euro il 10/03/2024, spesa di 180 euro e ricarica di 100 euro il 01/07/2024, saldo al 31/12/2024
 200 − 50 − 180 + 100 = 70 euro.
 
@@ -357,7 +358,8 @@ Le azioni:
 - **Prezzo per i tratti**: chiede un prezzo unitario in euro e lo scrive per ogni giorno dei tratti selezionati.
 - **Prezzo per i giorni**: lo stesso, per i soli giorni selezionati nella tabella in basso.
 
-Il prezzo si scrive con la virgola o con il punto: *0,05*, *0.05* e *1.234,56* sono tutti accettati.
+Il prezzo si scrive con la virgola o con il punto: *0,05* e *0.05* sono lo stesso numero. Se scrivi *1.234*, che si può
+leggere in due modi, il programma chiede se intendi 1,234 o 1234.
 
 Alla chiusura della finestra il tab ricalcola il valore al 31/12 e la media, senza scaricare nulla. Nell'esempio, dopo
 *Vale zero* su *ZZDEMO*, il Ledger è a posto e il pulsante dei prezzi mancanti non c'è più:
@@ -438,7 +440,7 @@ riscritti su quel rapporto.
 | Quantità e prezzi di fine anno | i movimenti e la fotografia del quadro W/RW, vedi [Valori di inizio e fine anno](opzioni-calcolo-rw.html#valori-di-inizio-e-fine-anno) |
 | Prezzo al 31/12 che manca | il tab ISEE, con [Scrivi il prezzo al 31/12](#prezzo-fine-anno) |
 | Prezzi di un giorno che mancano | la finestra dei [prezzi mancanti](#prezzi-mancanti) o le altre schede dei prezzi personalizzati |
-| Righe della carta Crypto.com | il tab *Crypto.com*, sotto-scheda *Carta*, oppure *Carica CSV*, voce *Crypto.com - Carta CSV* |
+| Righe e giacenza iniziale della carta Crypto.com | la pagina [*Carta Crypto.com*](carta-fiat-wallet-cryptocom.html), oppure per le righe *Carica un file*, voce *Carta dell'app* di Crypto.com |
 | Saldo al 31/12 della carta scritto a mano | il tab ISEE, con *Modifica i dati del rapporto* sulla riga della carta |
 
 ## Domande frequenti {#domande}

@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * carta, spesa o bancomat) e l'evento fiscale è avvenuto a monte, quindi <b>non</b> è nei movimenti e le sue spese <b>non</b>
  * entrano nel «Cashout e spese» della Dashboard. Le altre carte (Binance, ether.fi, MiniPay, OKX e quelle classificate a mano)
  * spendono cripto: le righe vengono dai movimenti {@code SPESA CON CARTA}, già nel registro.</li>
- * <li><b>Il CSV Crypto.com si legge come lo legge la scheda <i>Crypto.com - Carta</i></b> ({@link CDC_FiatECardWallet#LeggiRigheCarta},
+ * <li><b>Il CSV Crypto.com si legge come lo legge la pagina <i>Carta Crypto.com</i></b> ({@link CDC_FiatECardWallet#LeggiRigheCarta},
  * {@link CDC_FiatECardWallet#ColonnaEuro}): un parser nuovo farebbe divergere i totali. Una riga senza colonna in euro non si
  * scarta in silenzio, si conta ({@link Esito#righeSenzaEuro}) come fa la scheda.</li>
  * <li><b>Si classifica prima per descrizione, poi per segno</b>: un {@code Refund reversal} è negativo ma è un rimborso annullato,
@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  * <li><b>Le ricariche si abbinano solo dalla carta al Fiat Wallet</b>, per giorno e importo esatto, ciascun {@code Top Up Card}
  * una volta sola. L'inverso segnalerebbe come orfane le ricariche della vecchia carta. Il Fiat Wallet caricato può non coprire
  * tutto il periodo: l'assenza di un abbinamento è un fatto, non una diagnosi.</li>
- * <li>Gli orari del CSV Crypto.com sono UTC e si usano com'è, come fa la scheda <i>Crypto.com - Carta</i>.</li>
+ * <li>Gli orari del CSV Crypto.com sono UTC e si usano com'è, come fa la pagina <i>Carta Crypto.com</i>.</li>
  * </ul>
  * Solo logica: nessun Swing, quello che serve arriva dai parametri. Il pannello è {@link GUI_Carte}.
  */
@@ -48,6 +48,8 @@ final class Principale_Carte {
 
     static final String DETTAGLIO_RICARICA_ABBINATA = "Top Up Card del Fiat Wallet";
     static final String DETTAGLIO_RICARICA_NON_ABBINATA = "Nessun Top Up Card corrispondente nel Fiat Wallet caricato";
+    /** Una ricarica di prima della prima riga del Fiat Wallet, o senza nessun file: non si può dire se manca (B34). */
+    static final String DETTAGLIO_RICARICA_FUORI_DAL_FILE = "Il file del Fiat Wallet non arriva a quel giorno";
 
     private static final Pattern ATM_COMMISSIONE = Pattern.compile("^atm\\s+fee.*");
     private static final Pattern ATM = Pattern.compile("^atm(\\s.*)?$");
@@ -83,8 +85,13 @@ final class Principale_Carte {
      *        entrano (ricarica, rimborso). Un rimborso annullato è negativo
      * @param dettaglio il testo in più (note del movimento, abbinamento della ricarica), vuoto se non c'è
      * @param idMovimento l'ID del movimento nel registro, {@code null} per le righe del CSV Crypto.com
+     * @param senzaPrezzo il movimento non ha un valore in euro: l'importo è zero e la riga è fuori dai totali (B33). Uno zero confermato è un prezzo
      */
-    record Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento) {
+    record Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento, boolean senzaPrezzo) {
+
+        Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento) {
+            this(carta, data, tipo, descrizione, importo, dettaglio, idMovimento, false);
+        }
 
         /** @return il giorno, o {@code null} se la data non si legge */
         LocalDate Giorno() {
@@ -108,7 +115,7 @@ final class Principale_Carte {
         }
 
         Voce ConDettaglio(String nuovo) {
-            return new Voce(carta, data, tipo, descrizione, importo, nuovo, idMovimento);
+            return new Voce(carta, data, tipo, descrizione, importo, nuovo, idMovimento, senzaPrezzo);
         }
     }
 
@@ -163,6 +170,11 @@ final class Principale_Carte {
         return importo.signum() < 0 ? Tipo.SPESA : Tipo.ALTRO;
     }
 
+    /** Una riga della carta Crypto.com che ha un importo in euro. */
+    static Voce VoceCryptoCom(String data, String descrizione, BigDecimal importo) {
+        return new Voce(CARTA_CRYPTOCOM, data, ClassificaRigaCryptoCom(descrizione, importo), descrizione, importo, "", null);
+    }
+
     /**
      * Le righe della carta Crypto.com.
      *
@@ -186,8 +198,7 @@ final class Principale_Carte {
                     senzaEuro++;
                     continue;
                 }
-                String descrizione = s[1].trim();
-                voci.add(new Voce(CARTA_CRYPTOCOM, s[0].trim(), ClassificaRigaCryptoCom(descrizione, importo), descrizione, importo, "", null));
+                voci.add(VoceCryptoCom(s[0].trim(), s[1].trim(), importo));
             }
         }
         voci.sort(Comparator.comparing(Voce::data));
@@ -196,7 +207,8 @@ final class Principale_Carte {
 
     /**
      * Dice per ogni ricarica della carta Crypto.com se c'è il {@code Top Up Card} corrispondente nel Fiat Wallet caricato: stesso
-     * giorno e stesso importo, ciascun {@code Top Up Card} usato una volta sola. Solo in questo verso (vedi la descrizione della classe).
+     * giorno e stesso importo, ciascun {@code Top Up Card} usato una volta sola. Solo in questo verso (vedi la descrizione della classe). Di quelle fuori
+     * dai giorni che il file del Fiat Wallet copre non si può dire niente: un file che comincia dopo le farebbe sembrare tutte mancanti.
      *
      * @param voci le righe della carta Crypto.com
      * @param righeFiatWallet le righe come le rende {@link CDC_FiatECardWallet#LeggiRigheFiatWallet}
@@ -204,9 +216,15 @@ final class Principale_Carte {
      */
     static List<Voce> AbbinaRicariche(List<Voce> voci, Map<String, String> righeFiatWallet) {
         Map<String, Integer> disponibili = new HashMap<>();
+        String primo = null, ultimo = null;
         if (righeFiatWallet != null) {
             for (String riga : righeFiatWallet.values()) {
                 String[] s = riga.split(",");
+                if (s[0].trim().length() >= 10) {
+                    String giorno = s[0].trim().substring(0, 10);
+                    if (primo == null || giorno.compareTo(primo) < 0) primo = giorno;
+                    if (ultimo == null || giorno.compareTo(ultimo) > 0) ultimo = giorno;
+                }
                 if (s.length < CDC_FiatECardWallet.CAMPI_RIGA_FIATWALLET || !"viban_card_top_up".equalsIgnoreCase(s[9].trim())) continue;
                 try {
                     disponibili.merge(Chiave(s[0], new BigDecimal(s[3].trim()).abs()), 1, Integer::sum);
@@ -227,13 +245,16 @@ final class Principale_Carte {
                 disponibili.put(chiave, n - 1);
                 risultato.add(v.ConDettaglio(DETTAGLIO_RICARICA_ABBINATA));
             } else {
-                risultato.add(v.ConDettaglio(DETTAGLIO_RICARICA_NON_ABBINATA));
+                String giorno = v.data().length() < 10 ? "" : v.data().substring(0, 10);
+                boolean coperto = primo != null && giorno.compareTo(primo) >= 0 && giorno.compareTo(ultimo) <= 0;
+                risultato.add(v.ConDettaglio(coperto ? DETTAGLIO_RICARICA_NON_ABBINATA : DETTAGLIO_RICARICA_FUORI_DAL_FILE));
             }
         }
         return risultato;
     }
 
-    private static String Chiave(String data, BigDecimal importo) {
+    /** Giorno e importo: la ricarica della carta e quella del Fiat Wallet si riconoscono così ({@link ContoCryptoCom#Ricariche}). */
+    static String Chiave(String data, BigDecimal importo) {
         String giorno = data == null || data.length() < 10 ? "" : data.substring(0, 10);
         return giorno + "|" + importo.stripTrailingZeros().toPlainString();
     }
@@ -271,7 +292,8 @@ final class Principale_Carte {
             boolean rimborso = !Spesa(v);
             BigDecimal valore = NumeroOZero(v[15]).abs();
             voci.add(new Voce(nome, v[1] == null ? "" : v[1].trim(), rimborso ? Tipo.RIMBORSO : Tipo.SPESA,
-                    v[7] == null ? "" : v[7].trim(), rimborso ? valore : valore.negate(), PulisciNote(v.length > 21 ? v[21] : ""), v[0]));
+                    v[7] == null ? "" : v[7].trim(), rimborso ? valore : valore.negate(), PulisciNote(v.length > 21 ? v[21] : ""), v[0],
+                    valore.signum() == 0 && (v.length <= 32 || v[32] == null || !v[32].trim().equalsIgnoreCase("SI"))));
         }
         voci.sort(Comparator.comparing(Voce::data));
         return voci;
@@ -568,24 +590,5 @@ final class Principale_Carte {
         TreeMap<String, Totali> r = new TreeMap<>();
         for (Map.Entry<String, List<Voce>> e : gruppi.entrySet()) r.put(e.getKey(), Somma(e.getValue()));
         return r;
-    }
-
-    /**
-     * Un testo per chi legge, sulle ricariche della carta Crypto.com senza controparte nel Fiat Wallet caricato.
-     *
-     * @return {@code null} se non ce ne sono
-     */
-    static String AvvisoRicaricheNonAbbinate(Collection<Voce> voci) {
-        int n = 0;
-        BigDecimal somma = BigDecimal.ZERO;
-        for (Voce v : voci) {
-            if (v.tipo() == Tipo.RICARICA && DETTAGLIO_RICARICA_NON_ABBINATA.equals(v.dettaglio())) {
-                n++;
-                somma = somma.add(v.importo());
-            }
-        }
-        if (n == 0) return null;
-        return n + (n == 1 ? " ricarica" : " ricariche") + " della carta Crypto.com per " + Principale_Dashboard.Euro(somma)
-                + " senza un Top Up Card corrispondente nel Fiat Wallet caricato (stesso giorno e stesso importo).";
     }
 }

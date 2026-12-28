@@ -112,13 +112,13 @@ public final class Principale_LifoMancante {
                 .append("il costo di carico: la parte mancante entra nel calcolo con costo di carico zero.<br><br>")
                 .append("<b>Le cause possibili sono:</b><br>")
                 .append("&nbsp;• <b>Movimenti in entrata mai importati</b> (acquisti, earn, depositi): la giacenza va sotto ")
-                .append("zero e la funzione <b>'Verifica Saldi Negativi'</b> la mostra.<br>");
+                .append("zero e la funzione <b>'Saldi negativi'</b> la mostra.<br>");
         if (CausaNC) {
             t.append("&nbsp;• <b>Depositi non classificati</b> (").append(NumNonClassificati)
                     .append(" movimenti non classificati, fra depositi e prelievi): con l'opzione ")
                     .append("<i>\"I Movimenti di deposito e prelievo non classificati non vengono considerati nel calcolo ")
                     .append("delle plusvalenze fino alla loro classificazione\"</i> attiva non caricano la pila del LiFo, ")
-                    .append("ma contano nella giacenza, quindi in 'Verifica Saldi Negativi' non compaiono.<br>");
+                    .append("ma contano nella giacenza, quindi in 'Saldi negativi' non compaiono.<br>");
         }
         if (PerGruppo) {
             t.append("&nbsp;• <b>Trasferimenti tra gruppi wallet</b>: il deposito prende il costo dalla pila del gruppo di ")
@@ -129,7 +129,7 @@ public final class Principale_LifoMancante {
             t.append("<br><b>Trasferimenti senza il prelievo collegato: ").append(E.TrasferimentiSenzaPrelievo.size())
                     .append("</b><br>")
                     .append("Depositi classificati come trasferimento fra wallet senza nessun prelievo collegato: non ")
-                    .append("caricano la pila del LiFo ma contano nella giacenza, quindi in 'Verifica Saldi Negativi' non ")
+                    .append("caricano la pila del LiFo ma contano nella giacenza, quindi in 'Saldi negativi' non ")
                     .append("compaiono. Vanno riclassificati: apri il movimento con <i>Modifica movimento</i>, che annulla ")
                     .append("la classificazione, e classificalo di nuovo.<br>")
                     .append(Elenco(E.TrasferimentiSenzaPrelievo));
@@ -160,7 +160,7 @@ public final class Principale_LifoMancante {
                 .action(AppDialog.DialogAction.builder("movimenti", "Mostra i movimenti")
                         .role(AppDialog.ActionRole.PRIMARY)
                         .build())
-                .action(AppDialog.DialogAction.builder("saldi", "Verifica Saldi Negativi")
+                .action(AppDialog.DialogAction.builder("saldi", "Saldi negativi")
                         .role(AppDialog.ActionRole.PRIMARY)
                         .build());
         if (CausaNC) {

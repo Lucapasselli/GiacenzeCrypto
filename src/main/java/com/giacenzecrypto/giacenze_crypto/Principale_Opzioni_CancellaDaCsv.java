@@ -18,7 +18,7 @@ import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * Cancellazione di movimenti scelti da un file CSV ({@code Opzioni - Varie}): il file dice <b>quali</b> movimenti, la
+ * Cancellazione di movimenti scelti da un file CSV ({@link GUI_Pulizie_Pannello}): il file dice <b>quali</b> movimenti, la
  * cancellazione vera la fa {@code Principale.Funzione_EliminaMovimenti}, l'unica strada che c'è (gruppi collegati,
  * commissioni orfane, storico, ricalcolo, provvisoria fino a Salva).
  *

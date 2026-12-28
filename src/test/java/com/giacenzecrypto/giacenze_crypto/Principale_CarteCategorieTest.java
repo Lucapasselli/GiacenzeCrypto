@@ -69,6 +69,9 @@ class Principale_CarteCategorieTest {
         assertEquals("Pizzeria Da Gino", Principale_CarteCategorie.EsercenteDaNote(
                 "Carta ether.fi: Pizzeria Da Gino, 06/03/2024, addebito 12,50 USD | Carta ether.fi: valore salvato 11,00 EUR"));
         assertEquals("", Principale_CarteCategorie.EsercenteDaNote("Carta ether.fi: valore salvato 11,00 EUR"));
+        //MiniPay scrive il contatore fra parentesi quando un movimento copre più pagamenti (B35)
+        assertEquals("Forno Uno", Principale_CarteCategorie.EsercenteDaNote("Carta MiniPay (1/2): Forno Uno, Paese Inventato (IT), MCC 5462 | Carta MiniPay (2/2): Bar Due, MCC 5812"));
+        assertEquals("", Principale_CarteCategorie.EsercenteDaNote("Carta MiniPay aggiunta a mano: niente"));
         Principale_Carte.Voce senza = cripto("ID2", "", "-5");
         assertEquals("", Principale_CarteCategorie.Esercente(senza));
         assertEquals("movimento:ID2", Principale_CarteCategorie.Chiave(senza), "senza esercente si classifica il movimento");

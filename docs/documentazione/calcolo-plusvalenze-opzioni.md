@@ -12,6 +12,7 @@ title: Calcolo delle plusvalenze e opzioni
 - [Metodo di valutazione: LIFO](#metodo-di-valutazione-lifo)
 - [Esempi di calcolo con metodo LIFO](#esempi-di-calcolo-con-metodo-lifo)
 - [Plusvalenze globali o per gruppo wallet](#plusvalenze-globali-o-per-gruppo-wallet)
+- [La pagina Opzioni di calcolo](#le-opzioni-di-calcolo)
 - [Derivati: come vengono calcolati](#derivati)
 - [Situazione ante Legge di bilancio 2023](#situazione-ante-legge-di-bilancio-2023)
 - [La scheda Plusvalenze (T/RT)](#funzione-rt--analisi-pl)
@@ -117,14 +118,32 @@ Opinioni a favore:
 [Filippo Angeloni](https://youtu.be/pDRzvLjlgB0?si=MR5GU2aWmftNWXUK).
 
 Proprio per questo il programma lascia scegliere all'utente **cosa** considerare EMT e **da quando**. Le
-impostazioni si trovano in **Opzioni – E-Money Token**.
-
-![Tabella delle opzioni E-Money Token](immagini/calcolo-plusvalenze-opzioni/01.png)
-
-Sopra, un esempio di configurazione in cui si ritiene che solo USDC, e solo a partire dalla data in cui
-ha acquisito la licenza (1° luglio 2024), sia da considerarsi EMT.
+impostazioni si trovano in **Opzioni – E-Money Token (EMT)**.
 
 > **NB** — di default la tabella è **vuota**: va quindi compilata autonomamente.
+
+### La pagina E-Money Token {#e-money-token}
+
+![La pagina E-Money Token](immagini/calcolo-plusvalenze-opzioni/01.png)
+
+A sinistra ci sono i token in tabella, con quanti movimenti li contengono e quanti sono gli scambi con una cripto. Sotto
+compaiono le **stablecoin dei tuoi movimenti che non sono in tabella**, che il programma tratta come le altre cripto. Con un
+clic su un token la parte destra mostra i suoi dati.
+
+- **E-Money dal**: dal giorno scritto uno scambio fra quel token e una cripto genera plusvalenza. Nell'immagine USDC vale dal
+  1° luglio 2024, la data in cui ha acquisito la licenza.
+- **Maiuscole esatte**: di norma è spenta e un token vale comunque sia scritto (*EURe* ed *EURE* sono lo stesso). Accesa, vale
+  solo se è scritto nello stesso modo.
+- **Con i tuoi movimenti**: come cambia la plusvalenza di ogni anno con e senza quel token. Per un token che non è in tabella
+  lo dice prima di aggiungerlo.
+- **Dichiarazioni presentate**: se il token era in tabella, e da quando, nelle dichiarazioni che hai segnato come presentate.
+
+Un token si aggiunge con **Aggiungi un token**, scrivendone il nome, oppure con **Aggiungi alla tabella** se è fra quelli che
+mancano. Un token scritto a mano vale da sempre, finché non cambi la data. I pulsanti di **Aggiungi più token insieme** usano
+gli elenchi del programma: i token MiCA, anche quelli dubbi come USDT, o tutte le stablecoin. Valgono dal 1° gennaio 2023, e i
+token già in tabella tengono la loro data. Gli elenchi possono non essere completi.
+
+Dopo ogni modifica una striscia in alto dice com'era e com'è la plusvalenza, e **Rimetti com'era** torna alla tabella di prima.
 
 ### NFT delle posizioni di liquidità {#nft-posizioni-liquidita}
 
@@ -138,8 +157,8 @@ versamento dà quindi due risultati diversi:
 - ETH verso l'NFT di una posizione di Uniswap versione 3: crypto ↔ NFT, **rilevante**
 
 Di default il programma segue la regola dei tipi e tratta come rilevante ogni scambio fra l'NFT di una
-posizione e una cripto-attività. In **Opzioni – Calcolo Plusvalenze** la casella **NFT delle posizioni di
-liquidità** (non attiva di default) tratta invece l'NFT di una posizione come una crypto "generica",
+posizione e una cripto-attività. In **Opzioni – Opzioni di calcolo** la voce **NFT delle posizioni di
+liquidità come cripto** (spenta di norma) tratta invece l'NFT di una posizione come una crypto "generica",
 **solo negli scambi**. Le posizioni con l'NFT si allineano così a quelle con il token:
 
 - crypto ↔ NFT della posizione: **non rilevante**, il costo di carico della cripto versata passa alla posizione
@@ -147,7 +166,7 @@ liquidità** (non attiva di default) tratta invece l'NFT di una posizione come u
 - E-Money ↔ NFT della posizione: **rilevante**
 - FIAT ↔ NFT della posizione: **rilevante**
 
-Restano valide le altre opzioni sugli scambi. Con *Scambi cripto-cripto* attiva anche questi scambi sono
+Restano valide le altre opzioni sugli scambi. Con *Ogni scambio fra cripto genera plusvalenza* accesa anche questi scambi sono
 rilevanti, e prima del 2023 lo sono se gli scambi di quegli anni sono considerati rilevanti. Un NFT che non è una
 posizione (un'opera, una collezione) resta un NFT: lo scambio fra l'NFT di una posizione e un NFT qualunque, oggi
 non rilevante, con l'opzione attiva diventa rilevante.
@@ -170,7 +189,7 @@ per primi. La regola vale per le transazioni importate o classificate dalla vers
 il programma le scrive. Le righe già in archivio restano nell'ordine che avevano, così i calcoli degli anni passati non
 cambiano. Così la stablecoin che esce porta con sé il costo con cui era entrata, e non quello delle cripto versate
 insieme. Sono E-Money i token indicati in **Opzioni – E-Money Token**, dalla loro data. Sono stablecoin quelle dell'elenco
-usato dal pulsante dei token standard della stessa scheda (USDC, EURC, USDT, DAI e le altre), anche se non sono indicate
+usato dai pulsanti *Aggiungi più token insieme* della stessa pagina (USDC, EURC, USDT, DAI e le altre), anche se non sono indicate
 come E-Money.
 
 Esempio, con l'opzione attiva e USDC indicato come E-Money:
@@ -255,24 +274,28 @@ diverso al momento della percezione. Alcune precisazioni:
     [interpello 338/2021](https://www.agenziaentrate.gov.it/portale/documents/20143/0/Risposta_338_12.05.2021.pdf/37afcc06-0ed0-9e4d-f05d-6be6f2df8adc),
     che però riguardava il cashback in euro: non è detto si possa applicare anche alle cripto-attività.
 
-Viste le molteplici possibilità, in **Opzioni – Opzioni Rewards** è possibile indicare cosa considerare
-o meno provento da detenzione in base alle proprie valutazioni.
+Viste le molteplici possibilità, in **Opzioni – Rewards** è possibile indicare cosa considerare
+o meno provento da detenzione in base alle proprie valutazioni. Ogni tipo di premio ha due scelte:
 
-![Tabella delle opzioni Rewards](immagini/calcolo-plusvalenze-opzioni/02.png)
+- **Conta subito** (di norma): il valore del premio è plusvalenza quando arriva, e diventa il suo costo di carico
+- **A costo zero**: non conta quando arriva, e conta tutto quando lo vendi
 
-Nella tabella qui sopra, ad esempio, si è scelto che airdrop e cashback non sono da considerarsi proventi
-da detenzione e verranno quindi caricati a costo di carico zero.
+Il **cashback** ne ha una terza, **Come euro**: non conta quando arriva e il suo costo di carico è il valore di quel giorno,
+cioè l'ipotesi dello sconto. Si può far valere da un anno in poi: prima di quell'anno vale la scelta che c'era.
+
+![La pagina Rewards](immagini/calcolo-plusvalenze-opzioni/02.png)
+
+Nell'immagine, ad esempio, si è scelto che airdrop e cashback non sono da considerarsi proventi
+da detenzione e verranno quindi caricati a costo di carico zero. Accanto a ogni tipo c'è quanti premi hai ricevuto e quanto
+valevano. A destra il programma mostra che cosa succede all'ultimo che hai ricevuto con ogni scelta, e come cambierebbe la
+plusvalenza dei tuoi anni.
 
 Il programma riconosce la tipologia dalla descrizione del movimento, cercando nell'ordine *cashback*,
-*staking*, *airdrop*, *earn* e *reward*. Dalla versione 1.0.67 la tabella ha anche la casella
-**Interessi**, spuntata di default: vale per le reward la cui descrizione contiene «interessi» o
+*staking*, *airdrop*, *earn* e *reward* (*Altri premi*). Dalla versione 1.0.67 c'è anche la voce
+**Interessi**, che di norma conta subito: vale per le reward la cui descrizione contiene «interessi» o
 «interest» e nessuna delle parole precedenti, per esempio gli interessi degli aToken di AAVE che il
-programma crea da solo (vedi [Prestiti in cripto](prestiti.html#interessi-atoken)). Con la casella
-spuntata quelle reward sono proventi, come prima. Senza spunta entrano a costo di carico zero. Una
+programma crea da solo (vedi [Prestiti in cripto](prestiti.html#interessi-atoken)). Una
 reward la cui descrizione non contiene nessuna di queste parole è sempre un provento.
-
-> **NB** — per il cashback non è attualmente prevista l'opzione di caricarlo a prezzo di mercato senza
-> che questo produca plusvalenza.
 
 ## Valore degli scambi {#valore-degli-scambi}
 
@@ -316,8 +339,8 @@ CoinGecko, da CoinGecko e dagli exchange. Molti token minori non sono in nessuna
 DefiLlama li quota con un'affidabilità troppo bassa perché il programma accetti il prezzo: restano senza
 prezzo anche se sulla blockchain hanno una pool con monete vere.
 
-L'opzione **Prezzi dei token DeFi anche dalle pool DEX** (*Opzioni*, opzioni di calcolo, spenta di
-default) aggiunge un'ultima fonte. Quando tutte le altre non hanno il prezzo, il programma legge
+L'opzione **Prezzi anche dalle pool DEX** (*Opzioni – Opzioni di calcolo*, spenta di
+norma) aggiunge un'ultima fonte. Quando tutte le altre non hanno il prezzo, il programma legge
 direttamente dalla blockchain le pool del token sui DEX principali della rete, allo stato dell'ultimo
 blocco prima dell'istante cercato:
 
@@ -352,16 +375,16 @@ Alcune cose da sapere:
   non batte mai il prezzo di un'altra fonte.
 - un token già segnato come senza prezzo a un certo istante resta tale anche con l'opzione accesa. Per
   fargli cercare di nuovo il prezzo si cancellano quei segni: per i movimenti con la voce *Ricalcola
-  Prezzi* del menu dei movimenti, per qualunque istante di un periodo (per esempio il 31/12 dei valori di
-  fine anno) con *Opzioni – Pulizie – Pulizia PrezziKO*. Il pulsante *Riscarica tutti i prezzi dalle
-  fonti* della maschera dei prezzi legge invece le pool anche per un token già segnato.
+  Prezzi* del menu dei movimenti, per una moneta in qualunque data (per esempio il 31/12 dei valori di
+  fine anno) con *Opzioni – Pulizie*, [Prezzi non trovati](pulizie-backup.html#da-sistemare). Il pulsante *Cerca ancora* della
+  [finestra del prezzo](dettaglio-movimento.html#prezzo) legge invece le pool anche per un token già segnato.
 - con l'opzione attiva i valori di fine anno del quadro W/RW e le giacenze a data possono cambiare per i
   token che oggi non hanno prezzo. L'opzione compare fra le opzioni della dichiarazione archiviata solo
   negli anni in cui le pool hanno dato almeno un prezzo.
-- il pulsante **Riscarica tutti i prezzi dalle fonti** della maschera dei prezzi legge le pool sempre,
-  anche con l'opzione spenta. Da spenta, il prezzo si vede nella tabella con fonte *pooldex*, ed entra
-  nei calcoli solo se lo si applica al movimento.
-- il pulsante **Pool e liquidità** della stessa maschera mostra tutte le pool trovate per i token del
+- il pulsante **Cerca ancora** della finestra del prezzo legge le pool sempre, anche con l'opzione spenta.
+  Da spenta, il prezzo si vede nella tabella con fonte *Pool dei DEX*, ed entra nei calcoli solo se lo si
+  sceglie per il movimento.
+- il pulsante **Pool e liquidità** della stessa finestra mostra tutte le pool trovate per i token del
   movimento, con DEX, tipo, prezzo, liquidità ed esito, e quale pool darebbe il prezzo. Non salva nulla.
   Con un doppio clic su una riga si apre la pool nell'explorer della rete.
 - se un nodo pubblico non risponde il token non viene segnato come senza prezzo: si riprova la volta
@@ -470,7 +493,7 @@ Il programma divide le plusvalenze mostrate nella tabella dei movimenti in tre g
 | Dal 01/01/2026, plusvalenza che nasce da un token di moneta elettronica in euro | 26% |
 | Dal 01/01/2026, tutte le altre | 33% |
 
-Per aprire il dettaglio si preme **Dividi per aliquota**, sotto la tabella della scheda *Transazioni Crypto*, accanto ai totali. Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
+Per aprire il dettaglio si preme **Dividi per aliquota**, sotto la tabella della scheda *Transazioni*, accanto ai totali. Il dialogo riguarda le righe mostrate in quel momento, quindi segue il periodo e tutti i filtri scelti, anche il campo di ricerca e i
 filtri di colonna, e in testa dice quali sono. Anche i totali sotto la tabella seguono le stesse righe. In alto quattro schede con i totali (plusvalenza netta, guadagni, perdite e imposta indicativa) e una tabella con una riga per aliquota
 (26% e 33%, senza divisione per anno). La tabella mostra il numero di movimenti, la somma delle **vendite**, dei **costi di carico**, della
 **plusvalenza**, la parte in **guadagno** e quella in **perdita**, e l'**imposta**. Il totale non è una riga ma la somma sotto il titolo delle
@@ -540,13 +563,15 @@ Il LIFO si applica come se tutto fosse avvenuto sullo stesso wallet: la plusvale
 Il programma prevede anche la possibilità di applicare il LIFO **per gruppo di wallet**. Servono due
 operazioni.
 
-Abilitare in **Opzioni – Opzioni di calcolo** la relativa spunta:
+Accendere in **Opzioni – Opzioni di calcolo** la voce **Costo di carico separato per gruppo wallet**:
 
 ![Opzione di calcolo per gruppo wallet](immagini/calcolo-plusvalenze-opzioni/03.png)
 
-In **Opzioni – Gruppi Wallet Crypto** spostare i vari wallet nel gruppo desiderato:
+In **Opzioni – Gruppi wallet** scegliere il wallet e premere **Sposta in un altro gruppo**. Prima di confermare la finestra
+dice come cambierebbero le plusvalenze e il W/RW (vedi [Spostare un
+wallet](opzioni-calcolo-rw.html#spostare-un-wallet)):
 
-![Gestione dei gruppi wallet](immagini/calcolo-plusvalenze-opzioni/04.png)
+![Spostare un wallet in un altro gruppo](immagini/calcolo-plusvalenze-opzioni/04.png)
 
 Supponendo di mettere Binance nel **Gruppo 1** e Crypto.com nel **Gruppo 2**, l'esempio precedente
 diventa:
@@ -574,6 +599,32 @@ trasferito su quello di destinazione (un po' come succede con gli scambi non ril
 Il 01/03 viene caricato 1 BTC sul Gruppo 1 con costo di carico pari all'acquisto del 01/01, ovvero
 10.000 €: la posizione viene chiusa sul Gruppo 2 e aperta sul Gruppo 1, esattamente come avviene per gli
 scambi non rilevanti. Il 01/04 si realizza quindi una plusvalenza di **20.000 €**.
+
+## La pagina Opzioni di calcolo {#le-opzioni-di-calcolo}
+
+Le scelte su come si calcolano le plusvalenze sono in **Opzioni – Opzioni di calcolo**, divise in quattro sezioni: *Scambi e
+movimenti*, *Anni fino al 2022*, *Prezzi* e *Velocità*. Una scelta vale subito e per tutti gli anni.
+
+![La pagina Opzioni di calcolo](immagini/calcolo-plusvalenze-opzioni/13.png)
+
+L'interruttore a sinistra accende e spegne un'opzione. Un clic sul nome la mostra a destra senza cambiarla, con:
+
+- **che cosa succede** con l'opzione spenta e accesa, e per molte un esempio con i numeri
+- **Con i tuoi movimenti**: come cambierebbe la plusvalenza di ogni anno del tuo archivio, prima di scegliere. Il programma
+  rifà davvero i calcoli con l'altra scelta e poi rimette tutto com'era. Su un archivio molto grande ci vuole qualche secondo, e
+  la prova parte solo premendo **Calcola la differenza**
+- **Dove si vede**, per le opzioni che non cambiano le plusvalenze: nel quadro T/RT, nel W/RW o nei prezzi scaricati da adesso in poi
+- **Dichiarazioni presentate**: con quale scelta erano state preparate le dichiarazioni che hai segnato come presentate, se in
+  archivio è scritto. I loro numeri non cambiano
+
+Dopo una scelta una striscia in alto dice com'era e com'è la plusvalenza, e **Rimetti com'era** torna indietro. Con **Cambiate da
+te** restano in elenco solo le opzioni diverse da quelle di norma, e la ricerca trova anche i nomi che le opzioni avevano prima.
+
+Se un'opzione presentata ha un asterisco, la dichiarazione è di una versione fino alla 1.0.67.02: per due opzioni (i trasferimenti
+nel W/RW e l'anno del cashback come euro) quelle versioni potevano scrivere in archivio una scelta diversa da quella usata nel
+calcolo.
+
+Le pagine **Rewards**, **Calcolo W/RW** ed **E-Money Token** di *Opzioni* funzionano nello stesso modo.
 
 ## Derivati: come vengono calcolati {#derivati}
 
@@ -938,7 +989,7 @@ soglia generavano comunque plusvalenza, che semplicemente non concorreva alla fo
 imponibile.
 
 > **NB** — se si hanno movimentazioni antecedenti al 2023 è necessario verificare la relativa opzione in
-> **Opzioni – Opzioni di calcolo**.
+> **Opzioni – Opzioni di calcolo**, nella sezione *Anni fino al 2022*.
 
 ![Opzione sugli scambi ante 2023](immagini/calcolo-plusvalenze-opzioni/05.png)
 
@@ -952,17 +1003,17 @@ passaggio non chiaro, ovvero *"questo superamento* (della soglia dei 51K) *fa di
 rilevante tutti gli altri scambi effettuati in tutti i wallet del contribuente nell'anno fiscale di
 riferimento"*. Dalle ricerche svolte sembrerebbe invece che diventino rilevanti i guadagni derivanti da
 questi scambi, non gli scambi stessi. Chi ritiene che gli scambi cripto-cripto non vadano considerati
-rilevanti neanche ante Legge di bilancio può quindi togliere la spunta.
+rilevanti neanche ante Legge di bilancio può quindi spegnerla.
 
 ### La soglia dei 51.645,69 euro nel quadro RT {#soglia-51645}
 
 Fino al 2022 le plusvalenze da cessione a pronti e da prelievo di cripto concorrevano al reddito solo se
 la giacenza complessiva superava 51.645,69 euro per almeno **sette giorni lavorativi continui** nel periodo
 d'imposta (art. 67, comma 1-ter, TUIR, richiamato dalla circolare 30/E). Il programma può verificarlo per ogni
-anno fino al 2022 nel quadro T/RT, con la casella *Fino al 31-12-2022 verifica la soglia dei 51.645,69 euro*
-di **Opzioni – Opzioni di calcolo** (attiva di default).
+anno fino al 2022 nel quadro T/RT, con la voce *Verifica della soglia dei 51.645,69 euro*
+di **Opzioni – Opzioni di calcolo** (accesa di norma).
 
-![Opzioni di calcolo con la casella della soglia](immagini/calcolo-plusvalenze-opzioni/08.png)
+![Le opzioni sugli anni fino al 2022](immagini/calcolo-plusvalenze-opzioni/08.png)
 
 Come viene calcolata la giacenza:
 
@@ -975,8 +1026,8 @@ Come viene calcolata la giacenza:
 - **Cosa conta**: cripto, stablecoin, NFT e dollari. Non contano l'euro, le altre valute e i token
   marcati SCAM. Un saldo negativo (movimento mancante) vale zero.
 - **Conto derivati**: il margine e il saldo sul sotto-wallet *Derivati* di un exchange contano nella soglia, perché la
-  circolare 30/E parla di giacenza di tutti i wallet. È la lettura prudenziale e la casella *Fino al 31-12-2022 nella verifica della soglia conta
-  anche la giacenza sul conto derivati*, in *Opzioni di Calcolo*, è spuntata di default. Se la togli quel conto resta fuori dalla soglia.
+  circolare 30/E parla di giacenza di tutti i wallet. È la lettura prudenziale, e la voce *La soglia conta anche il conto derivati*,
+  in *Opzioni di calcolo*, è accesa di norma. Se la spegni quel conto resta fuori dalla soglia.
   La scelta è tua: la circolare non dice nulla sul conto di un derivato.
 - **Valore al 1° gennaio**: ogni token è valorizzato per tutto l'anno al prezzo delle 00:00 del 1° gennaio, mai
   al prezzo del giorno, anche se quel giorno non lo avevi in portafoglio. I dollari sono convertiti col cambio
@@ -1041,7 +1092,7 @@ la giacenza di ogni giorno lavorativo e evidenzia i sette giorni che hanno fatto
 
 La soglia agisce solo sulla riga mostrata e stampata. Il LIFO e i costi di carico non cambiano, quindi gli
 anni successivi partono dagli stessi costi di prima. Il programma non riporta le minusvalenze da un anno
-all'altro. Dopo aver cambiato la casella va premuto di nuovo *Calcola* (compare l'avviso rosso). Gli scambi
+all'altro. Dopo aver cambiato l'opzione va premuto di nuovo *Calcola* (compare l'avviso rosso). Gli scambi
 cripto-cripto restano regolati dall'opzione descritta sopra, indipendente dalla soglia.
 
 ### Staking e altre rendite passive {#staking-e-altre-rendite-passive}
@@ -1062,8 +1113,8 @@ interpretazione il programma prevede la seguente opzione, sempre in **Opzioni �
 
 ![Opzione sulle rendite passive ante 2023](immagini/calcolo-plusvalenze-opzioni/06.png)
 
-Se l'opzione non viene attivata, il programma applica anche agli anni precedenti le impostazioni valide
-dal 2023, seguendo quindi le regole impostate in **Opzioni – Opzioni Rewards**.
+Se l'opzione resta spenta, il programma applica anche agli anni precedenti le impostazioni valide
+dal 2023, seguendo quindi le regole impostate in **Opzioni – Rewards**.
 
 ## La scheda Plusvalenze (T/RT) {#funzione-rt--analisi-pl}
 
@@ -1111,9 +1162,9 @@ prezzo di fine anno e il pulsante per la correzione che gli serve:
 - **Scrivi il prezzo al 31/12** apre la scelta del prezzo del token. Con un prezzo già presente il pulsante
   si chiama *Modifica il prezzo al 31/12*. Vanno corretti i token con la segnalazione *Senza prezzo*, non quelli che valgono
   davvero zero.
-- **Correggi la giacenza** porta a *Giacenze a Data*, dove è possibile creare un movimento correttivo.
+- **Correggi la giacenza** porta a *Giacenze a data*, dove è possibile creare un movimento correttivo.
 
-**Giacenze a data** apre invece la funzione *Giacenze a Data* sul token, a fine anno.
+**Giacenze a data** apre invece la funzione *Giacenze a data* sul token, a fine anno.
 
 **Le altre viste.** I pulsanti sopra la tabella cambiano il dettaglio dell'anno scelto:
 

@@ -47,7 +47,7 @@ Il dialogo dei costi netti permette di:
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Analisi Crypto – Giacenze a Data**, sotto la tabella dei token, accanto a *Mostra Giacenze a Zero* e a
+Nella scheda **Analisi – Giacenze a data**, sotto la tabella dei token, accanto a *Mostra Giacenze a Zero* e a
 *Nascondi Token Scam*, c'è il pulsante **Costi netti**. Il manuale dell'intera scheda è **[Giacenze a data](giacenze-a-data.html)**,
 raggiungibile anche dal pulsante *Guida* della scheda stessa.
 

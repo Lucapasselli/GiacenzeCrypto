@@ -41,7 +41,6 @@ class CampiSegretiTest {
     void leCaselleDelleCredenzialiSonoCampiPassword() throws IOException {
         Assumptions.assumeTrue(Files.isDirectory(SORGENTI), "sorgenti non disponibili");
         List<String> inChiaro = new ArrayList<>();
-        int trovate = 0;
         try (Stream<Path> forms = Files.list(SORGENTI)) {
             for (Path form : forms.filter(p -> p.toString().endsWith(".form")).toList()) {
                 Matcher m = COMPONENTE.matcher(Files.readString(form, StandardCharsets.UTF_8));
@@ -49,14 +48,19 @@ class CampiSegretiTest {
                     String classe = m.group(1);
                     String nome = m.group(2);
                     if (!NOME_CREDENZIALE.matcher(nome).find()) continue;
-                    if (classe.equals("javax.swing.JPasswordField")) trovate++;
-                    else if (classe.equals("javax.swing.JTextField")) inChiaro.add(form.getFileName() + ": " + nome);
+                    if (classe.equals("javax.swing.JTextField")) inChiaro.add(form.getFileName() + ": " + nome);
                 }
             }
         }
         assertTrue(inChiaro.isEmpty(), "Caselle di credenziali in chiaro: " + inChiaro);
-        //3 in Exchange API, 8 nelle Opzioni: se il conto scende il pattern non trova più i nomi
-        assertTrue(trovate >= 11, "trovate solo " + trovate + " caselle di credenziali");
+        //oggi nei .form non ce n'è nessuna: si controlla che il pattern le riconoscerebbe ancora
+        Matcher m = COMPONENTE.matcher("<Component class=\"javax.swing.JTextField\" name=\"Opzioni_ApiKey_Nuova\">");
+        assertTrue(m.find() && NOME_CREDENZIALE.matcher(m.group(2)).find());
+        //quelle a codice: le chiavi delle reti e quelle degli exchange
+        for (String classePagina : new String[] {"GUI_Reti_Pannello", "GUI_ExchangeAPI"}) {
+            String codice = Files.readString(SORGENTI.resolve(classePagina + ".java"), StandardCharsets.UTF_8);
+            assertTrue(codice.contains("new JPasswordField(") && codice.contains("CampiSegreti.AggiungiOcchio("), classePagina);
+        }
     }
 
     @Test

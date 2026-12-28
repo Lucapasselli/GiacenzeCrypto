@@ -279,6 +279,7 @@ public class GUI_RiportiGuida extends JDialog {
     }
 
     private void Conferma() {
+        for (JTextField c : Importi) if (c != null && NumeroDubbio.Chiarisci(c, true, this) == NumeroDubbio.Esito.ANNULLATO) return;
         List<Principale_RiportiGuida.Risposta> out = new ArrayList<>();
         for (int i = 0; i < domande.size(); i++) {
             Principale_RiportiGuida.Domanda d = domande.get(i);
@@ -291,7 +292,7 @@ public class GUI_RiportiGuida extends JDialog {
                 BigDecimal r = Leggi(testo);
                 if (r == null) {
                     Messaggi.WarningMessage("Riporti", "L'importo di " + SpiegazioniRighi.Nome(d.tipo().rigo, d.anno()) + " non è valido.",
-                            "Scrivi un importo uguale o maggiore di zero, per esempio 1.234,56.\n" + Vuoto() + ".", this);
+                            "Scrivi un importo uguale o maggiore di zero, per esempio 1234,56.\n" + Vuoto() + ".", this);
                     return;
                 }
                 out.add(new Principale_RiportiGuida.Risposta(d, null, r));
@@ -302,7 +303,7 @@ public class GUI_RiportiGuida extends JDialog {
                     continue;
                 }
                 BigDecimal r = Leggi(testo);
-                String errore = r == null ? "L'importo chiesto a rimborso non è valido. Scrivilo per esempio così: 1.234,56." : Principale_RiportiGuida.ControllaRimborso(d.tipo(), d.credito(), r);
+                String errore = r == null ? "L'importo chiesto a rimborso non è valido. Scrivilo per esempio così: 1234,56." : Principale_RiportiGuida.ControllaRimborso(d.tipo(), d.credito(), r);
                 if (errore != null) {
                     Messaggi.WarningMessage("Riporti", errore, this);
                     return;

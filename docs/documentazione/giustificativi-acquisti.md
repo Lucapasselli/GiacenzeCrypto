@@ -90,7 +90,7 @@ Esempio completo. Hai versato sull'exchange cinque bonifici nel 2024 e hai l'est
 4. Scrivi la descrizione, per esempio *Estratto conto banca 2024*, e il periodo che il documento copre, per esempio dal
    01/01/2024 al 31/12/2024. Le date si scrivono nella forma gg/mm/aaaa.
 5. Conferma. Le cinque righe passano a *Coperto* e nella colonna *Documento* compare *Estratto conto banca 2024*.
-6. Premi *Salva* nell'avviso *Collegamenti da salvare* che compare in alto. È lo stesso *Salva* della scheda *Transazioni Crypto*:
+6. Premi *Salva* nell'avviso *Collegamenti da salvare* che compare in alto. È lo stesso *Salva* della scheda *Transazioni*:
    finché non salvi, il collegamento è provvisorio come ogni modifica ai movimenti.
 
 Il file viene copiato nell'archivio del programma, compresso. Se carichi lo stesso file una seconda volta il programma lo
@@ -162,10 +162,10 @@ Cose da sapere:
 ## Scollegare, correggere, salvare {#scollegare}
 
 - *Scollega*, sotto il documento, lo toglie dagli acquisti selezionati. Il documento resta archiviato e i movimenti non cambiano.
-  Per eliminarlo del tutto usa *Gestione Documentale*.
+  Per eliminarlo del tutto usa *Gestione documentale*.
 - *Apri* lo apre col programma predefinito del sistema.
-- I collegamenti sono modifiche ai movimenti come le altre: *Annulla* in *Transazioni Crypto* li fa tornare indietro.
-  In quel caso il file resta comunque archiviato, come documento senza movimenti, e si elimina da *Gestione Documentale*.
+- I collegamenti sono modifiche ai movimenti come le altre: *Annulla* in *Transazioni* li fa tornare indietro.
+  In quel caso il file resta comunque archiviato, come documento senza movimenti, e si elimina da *Gestione documentale*.
 - Il collegamento sta su ogni riga scelta, mai sui movimenti collegati ad essa. Annullare la classificazione di un movimento non
   toglie un giustificativo che hai collegato a mano.
 

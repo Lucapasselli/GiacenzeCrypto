@@ -246,7 +246,7 @@ public class Principale_DocumentiFonte {
                 : "Nessun movimento nasce da " + (Ids.size() == 1 ? "questo documento" : "questi documenti") + ", ma "
                 + collegati + (collegati == 1 ? " movimento ne è collegato e perderà" : " movimenti ne sono collegati e perderanno")
                 + " il collegamento, restando per il resto come sono. Fino a <b>Salva</b> nella sezione "
-                + "\"Transazioni Crypto\" si torna indietro con il suo <b>Annulla</b>, che ripristina anche "
+                + "\"Transazioni\" si torna indietro con il suo <b>Annulla</b>, che ripristina anche "
                 + (Ids.size() == 1 ? "il documento." : "i documenti.");
         AppDialog.DialogResult result = AppDialog.builder(owner)
                 .windowTitle("Conferma eliminazione")
@@ -374,7 +374,7 @@ public class Principale_DocumentiFonte {
                 .details("Il documento e i movimenti spariranno subito dalla tabella e dai calcoli : "
                         + "plusvalenze, giacenze e quadri RW/RT verranno ricalcolati senza di loro.<br><br>"
                         + "La cancellazione resta però provvisoria : diventa definitiva solo quando premi "
-                        + "<b>Salva</b> nella sezione \"Transazioni Crypto\". Fino a quel momento puoi "
+                        + "<b>Salva</b> nella sezione \"Transazioni\". Fino a quel momento puoi "
                         + "tornare indietro con il pulsante <b>Annulla</b> della stessa sezione, che "
                         + "ripristina anche il documento.")
                 .action(AppDialog.DialogAction.builder("cancel", "Annulla")

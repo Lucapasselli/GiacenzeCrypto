@@ -118,7 +118,7 @@ public final class SegnalazioniClient {
      * @param gz byte del {@code .gz} (documento di testo unico gi&agrave; redatto e compresso)
      * @param modalita {@code "bundle"} o {@code "log-completo"} per un vero invio di log,
      *        {@code "errore-import-grande"} quando questo metodo è usato per una segnalazione di
-     *        errore import troppo grande per il JSON diretto (vedi {@link Importazioni_Resoconto})
+     *        errore import troppo grande per il JSON diretto (vedi {@link GUI_ResocontoImport})
      *        — solo informativo lato server, finisce nei metadati, ma qui sceglie anche il testo
      *        del messaggio in caso di errore "troppo-grande"
      * @param d contesto dell'import se l'invio parte dal resoconto di importazione, altrimenti {@code null}

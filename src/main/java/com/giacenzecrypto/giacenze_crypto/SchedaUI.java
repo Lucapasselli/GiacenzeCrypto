@@ -100,6 +100,56 @@ final class SchedaUI {
         }
     }
 
+    /**
+     * Una quantità con il nome della sua moneta sotto, più piccolo e di un altro colore: sulla stessa riga e dello stesso colore si
+     * confondevano. Sono due {@link JLabel}, quindi i caratteri che Noto Sans non ha si vedono come nelle altre celle.
+     */
+    static final class CellaQuantita extends JPanel {
+        private static final long serialVersionUID = 1L;
+        /** Le due righe si avvicinano di due pixel: fra una lettera e l'altra resta comunque lo spazio del carattere. */
+        private static final int LATO = 8, FRA = -2;
+        final JLabel numero = Testuale(new JLabel("", SwingConstants.RIGHT));
+        final JLabel moneta = Testuale(new JLabel("", SwingConstants.RIGHT));
+
+        CellaQuantita() {
+            super(null);
+            add(numero);
+            add(moneta);
+        }
+
+        private static Font Piccolo(Font f) {
+            return f.deriveFont(Font.PLAIN, Math.max(10f, f.getSize2D() - 1.5f));
+        }
+
+        /** L'altezza di una riga che mostra queste celle, secondo il carattere della tabella. */
+        static int Altezza(JTable t) {
+            return t.getFontMetrics(t.getFont()).getHeight() + FRA + t.getFontMetrics(Piccolo(t.getFont())).getHeight() + 7;
+        }
+
+        void Di(String quantita, String nome, Font f, Color coloreNumero, Color coloreNome) {
+            numero.setText(quantita);
+            numero.setFont(FontApplicazione.PerTesto(f, quantita));
+            numero.setForeground(coloreNumero);
+            moneta.setText(nome);
+            moneta.setFont(FontApplicazione.PerTesto(Piccolo(f), nome));
+            moneta.setForeground(coloreNome);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension a = numero.getPreferredSize(), b = moneta.getPreferredSize();
+            return new Dimension(Math.max(a.width, b.width) + 2 * LATO, a.height + FRA + b.height);
+        }
+
+        @Override
+        public void doLayout() {
+            Dimension a = numero.getPreferredSize(), b = moneta.getPreferredSize();
+            int spazio = Math.max(0, getWidth() - 2 * LATO), y = Math.max(0, (getHeight() - a.height - FRA - b.height) / 2), larga = Math.min(b.width, spazio);
+            numero.setBounds(LATO, y, spazio, a.height);
+            moneta.setBounds(LATO + spazio - larga, y + a.height + FRA, larga, b.height);
+        }
+    }
+
     /** Segue la larghezza dello scorrimento: quando compare la barra verticale le schede si stringono invece di finirci sotto. */
     static class Colonna extends JPanel implements Scrollable {
         private static final long serialVersionUID = 1L;
@@ -167,6 +217,18 @@ final class SchedaUI {
     static void IconaPrimario(JButton b, String icona) {
         Icon bianca = Icone.Colorata(icona, Color.WHITE);
         if (bianca != null) b.setIcon(bianca);
+    }
+
+    /** Quanto è largo un pulsante perché il suo testo si legga per intero. */
+    static int LargoTesto(javax.swing.AbstractButton b) {
+        if (b.getText() == null) return 0;
+        java.awt.Insets i = b.getInsets();
+        return b.getFontMetrics(b.getFont()).stringWidth(b.getText()) + (b.getIcon() == null ? 0 : b.getIcon().getIconWidth() + b.getIconTextGap()) + i.left + i.right;
+    }
+
+    /** Le misure di un pulsante che non riempie la riga: {@code largo}, o di più se i caratteri scelti dall'utente lo chiedono. */
+    static Dimension Largo(JButton b, int largo, int alto) {
+        return new Dimension(Math.max(largo, LargoTesto(b) + 14), alto);
     }
 
     /** Un pulsante {@link #Primario} quando non è la prima cosa da fare, o uno che non lo è mai: normale e a tutta larghezza. */
@@ -368,12 +430,12 @@ final class SchedaUI {
         s.setOpaque(false);
         s.getViewport().setOpaque(false);
         s.getVerticalScrollBar().setUnitIncrement(24);
-        LarghezzaDestra(s, LARGHEZZA_SCHEDA);
+        LarghezzaDestra(s, LarghezzaScheda(LARGHEZZA_SCHEDA, 0.06));
         //su un portatile piccolo l'elenco ha bisogno di spazio più della scheda
         pannello.addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                int serve = pannello.getWidth() < 1250 ? LARGHEZZA_STRETTA : LARGHEZZA_SCHEDA;
+                int serve = pannello.getWidth() < 1450 ? LarghezzaScheda(LARGHEZZA_STRETTA, 0.03) : LarghezzaScheda(LARGHEZZA_SCHEDA, 0.06);
                 if (s.getPreferredSize().width != serve) {
                     LarghezzaDestra(s, serve);
                     SwingUtilities.invokeLater(pannello::revalidate);
@@ -384,6 +446,13 @@ final class SchedaUI {
     }
 
     private static final int LARGHEZZA_SCHEDA = 402, LARGHEZZA_STRETTA = 358;
+
+    /** Con i caratteri più grandi del normale la scheda si allarga un po', o i pulsanti non ci stanno più. */
+    private static int LarghezzaScheda(int normale, double perPunto) {
+        Font f = UIManager.getFont("defaultFont");
+        int oltre = f == null ? 0 : Math.max(0, f.getSize() - Principale_AspettoVista.NORMALI);
+        return (int) Math.round(normale * (1 + perPunto * oltre));
+    }
 
     private static void LarghezzaDestra(JScrollPane s, int larghezza) {
         s.setPreferredSize(new Dimension(larghezza, 100));
@@ -818,8 +887,12 @@ final class SchedaUI {
     }
 
     /** Righe alte quanto serve al carattere scelto, senza linee verticali. */
+    static int AltezzaRiga(JTable t) {
+        return Math.max(26, t.getFontMetrics(t.getFont()).getHeight() + 8);
+    }
+
     static void PreparaElenco(JTable t, int altezzaIntestazione) {
-        t.setRowHeight(Math.max(26, t.getFontMetrics(t.getFont()).getHeight() + 8));
+        t.setRowHeight(AltezzaRiga(t));
         t.setShowVerticalLines(false);
         t.setIntercellSpacing(new Dimension(0, 1));
         t.getTableHeader().setPreferredSize(new Dimension(t.getColumnModel().getTotalColumnWidth(), altezzaIntestazione));

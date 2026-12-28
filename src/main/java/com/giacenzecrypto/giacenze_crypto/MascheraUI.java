@@ -68,7 +68,8 @@ final class MascheraUI {
             Font f = c.getFont();
             c.setFont(c instanceof javax.swing.JButton ? f.deriveFont(Font.BOLD, Math.max(13f, f.getSize2D())) : f.deriveFont(f.getSize2D() + inPiu));
         }
-        if (c instanceof javax.swing.JComboBox<?>) return;
+        //il selettore di data passa il suo carattere al campo e al calendario: scendendo ancora crescerebbero due volte
+        if (c instanceof javax.swing.JComboBox<?> || c instanceof com.toedter.calendar.JDateChooser) return;
         if (c instanceof java.awt.Container k) for (java.awt.Component figlio : k.getComponents()) Ingrandisci(figlio, inPiu);
     }
 

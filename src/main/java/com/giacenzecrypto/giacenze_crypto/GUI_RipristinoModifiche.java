@@ -142,7 +142,7 @@ public class GUI_RipristinoModifiche extends JDialog {
         testo.append("Scegli quali modifiche riapplicare: quelle spuntate vengono eseguite, le altre restano com'erano. "
                 + "Conflitti e movimenti non ritrovati non si possono applicare.<br><br>");
         testo.append(Riepilogo.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>"));
-        testo.append("<br>Le modifiche restano in memoria finché non premi Salva in Transazioni Crypto, con Annulla "
+        testo.append("<br>Le modifiche restano in memoria finché non premi Salva in Transazioni, con Annulla "
                 + "vengono scartate, storico compreso. I documenti di supporto collegati dalle classificazioni "
                 + "(Dual Investment, Subscription...) non si ripristinano.</body></html>");
         JLabel Intestazione = new JLabel(testo.toString());

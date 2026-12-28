@@ -167,10 +167,10 @@ class ProvaConfigurazioneImportTest {
     @Test
     void ilResocontoDellImportazioneNominaITipiSconosciuti() {
         Importazioni.AzzeraContatori();
-        assertEquals("", Importazioni.TestoTipiConfigSconosciuti());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.TIPI_SCONOSCIUTI));
         Importazioni.TipiConfigSconosciuti.add("mappaCausali: Interest -> reward");
-        assertTrue(Importazioni.TestoTipiConfigSconosciuti().contains("Interest -&gt; reward"));
+        assertTrue(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.TIPI_SCONOSCIUTI).testo().contains("Interest -> reward"));
         Importazioni.AzzeraContatori();
-        assertEquals("", Importazioni.TestoTipiConfigSconosciuti());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.TIPI_SCONOSCIUTI));
     }
 }

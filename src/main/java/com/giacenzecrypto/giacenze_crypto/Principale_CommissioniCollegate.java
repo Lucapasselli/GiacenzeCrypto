@@ -72,6 +72,18 @@ public final class Principale_CommissioniCollegate {
      * movimenti sintetici spariscono quando la classificazione viene annullata.
      */
     static Esito AbbinaArchivio() {
+        return Abbina(true, null);
+    }
+
+    /**
+     * Quello che farebbe {@link #AbbinaArchivio()}, senza collegare niente.
+     * @param DaCollegare riceve le commissioni che si possono collegare
+     */
+    static Esito Prova(List<String[]> DaCollegare) {
+        return Abbina(false, DaCollegare);
+    }
+
+    private static Esito Abbina(boolean Scrivi, List<String[]> DaCollegare) {
         Esito E = new Esito();
 
         //Una sola passata per gli indici dei candidati
@@ -117,7 +129,8 @@ public final class Principale_CommissioniCollegate {
             }
             List<String[]> C = new ArrayList<>();
             C.add(Fee);
-            CommissioniCollegate.Collega(Principali, C);
+            if (Scrivi) CommissioniCollegate.Collega(Principali, C);
+            if (DaCollegare != null) DaCollegare.add(Fee);
             E.Collegate++;
         }
         return E;
@@ -139,50 +152,6 @@ public final class Principale_CommissioniCollegate {
         } catch (Exception ex) {
             return 0;
         }
-    }
-
-    /**
-     * Chiede conferma, esegue {@link #AbbinaArchivio()} e ne mostra l'esito.
-     * @param owner finestra su cui centrare i dialoghi
-     * @return {@code true} se almeno una commissione è stata collegata (il chiamante deve accendere Salva)
-     */
-    public static boolean AbbinaArchivioConConferma(Window owner) {
-        AppDialog.DialogResult result = AppDialog.builder(owner)
-                .windowTitle("Commissioni collegate")
-                .bodyTitle("Collegare le commissioni dell'archivio ai loro movimenti?")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("Le commissioni importate prima di questa funzione non sanno a quale movimento appartengono.")
-                .details("Una commissione viene collegata quando:<br>"
-                        + " - ha lo stesso hash o id d'ordine di uno o più movimenti dello stesso wallet (il gas di "
-                        + "una transazione va a tutti i movimenti della transazione), oppure<br>"
-                        + " - nello stesso secondo e sullo stesso wallet c'è un solo movimento.<br>"
-                        + "Se nello stesso secondo ci sono più movimenti la commissione viene lasciata com'è: "
-                        + "si può collegare a mano dal menu contestuale.<br><br>"
-                        + "Il collegamento è solo informativo e non cambia nessun calcolo. Le commissioni già "
-                        + "collegate non vengono toccate, quindi l'operazione si può ripetere.")
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("abbina", "Collega le commissioni")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .showDialog();
-        if (result == null || !result.isAction("abbina")) return false;
-
-        Esito E = AbbinaArchivio();
-        LoggerGC.logInfo("Commissioni collegate: " + E.Collegate + " collegate, " + E.GiaCollegate
-                + " già collegate, " + E.Ambigue + " ambigue, " + E.SenzaMovimento + " senza movimento");
-        String Dettaglio = "Commissioni collegate ora: <b>" + E.Collegate + "</b><br>"
-                + "Già collegate in precedenza: " + E.GiaCollegate + "<br>"
-                + "Lasciate com'erano perché nello stesso secondo ci sono più movimenti: " + E.Ambigue + "<br>"
-                + "Senza nessun movimento a cui collegarle: " + E.SenzaMovimento;
-        if (E.Collegate > 0) {
-            Dettaglio += "<br><br>Premi <b>Salva</b> nella sezione 'Transazioni Crypto' per rendere permanente il collegamento.";
-        }
-        Messaggi.SuccessMessage("Commissioni collegate", Dettaglio, owner);
-        return E.Collegate > 0;
     }
 
     // =================================================================================================

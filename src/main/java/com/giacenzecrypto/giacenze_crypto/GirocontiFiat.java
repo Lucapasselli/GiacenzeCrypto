@@ -36,27 +36,12 @@ import org.json.JSONObject;
 public class GirocontiFiat {
 
     /**
-     * Coppie abbinate dall'importazione in corso, mostrate da {@link Importazioni_Resoconto}.
+     * Coppie abbinate dall'importazione in corso, mostrate da {@link GUI_ResocontoImport}.
      * Azzerato da {@link Importazioni#AzzeraContatori()}, incrementato da {@link ImportazioneGenerica}.
      * Serve perché un reimport che abbina giroconti gia' in archivio mostra "0 importate" e altrimenti
      * sembrerebbe non aver fatto nulla.
      */
     public static int AbbinatiImportazione = 0;
-
-    /**
-     * Paragrafo HTML per il riquadro del resoconto, o stringa vuota se l'importazione non ha abbinato
-     * nessun giroconto.
-     */
-    public static String TestoResoconto() {
-        if (AbbinatiImportazione <= 0) {
-            return "";
-        }
-        return "<b><center>GIROCONTI FIAT ABBINATI : " + AbbinatiImportazione + "</b><br><br>"
-                + "<center>Depositi e prelievi in valuta fra due wallet di tua proprietà (ad esempio gli euro"
-                + " spostati da Coinbase a Coinbase Pro) sono stati riconosciuti e classificati come"
-                + " trasferimento tra wallet: non sono versamenti dalla banca né prelievi verso la banca.<br>"
-                + "<center>Il conteggio comprende anche i movimenti che erano già in archivio.";
-    }
 
     /** Regola letta dalla chiave {@code girocontoFiat} di una configurazione di importazione. */
     public static class Regola {

@@ -1084,245 +1084,6 @@ public class Funzioni {
             }
         }
     }
-   
-
-
-
-
-
-
-        
-        
-
-        
-
-
-/**
- * Permette di modificare il prezzo di una transazione usando AppDialog al posto di JOptionPane.
- *
- * <p>Il flusso è composto da queste fasi:</p>
- * <ol>
- *   <li>Se la data del movimento è disponibile, chiede se il prezzo verrà inserito in euro o in dollari.</li>
- *   <li>Recupera e mostra un prezzo automatico di supporto calcolato dal programma.</li>
- *   <li>Chiede il nuovo prezzo, valida che sia numerico e lo converte eventualmente in euro.</li>
- *   <li>Se il valore finale è 0.00, richiede una conferma esplicita prima di salvare.</li>
- * </ol>
- *
- * <p>In caso di annullamento o chiusura di uno dei dialog, il metodo restituisce {@code false}.</p>
- *
- * @param c componente parent del dialog
- * @param ID identificativo del movimento da modificare
- * @return {@code true} se il prezzo viene modificato, {@code false} se l'operazione viene annullata
- *         o se non si arriva a un valore valido
- */
-public static boolean GUIModificaPrezzo(Component c, String ID) {
-
-    // Recupero la transazione da modificare.
-    String[] trans = Principale.MappaCryptoWallet.get(ID);
-
-    // Prezzo attualmente memorizzato sul movimento.
-    String prezzo = trans[15];
-
-    // Data del movimento, usata sia per la UI sia per eventuali conversioni USD -> EUR.
-    long dataPrezzo = FunzioniDate.ConvertiDatainLongMinuto(trans[1]);
-
-    // =========================
-    // PARTE 1: valuta di input
-    // =========================
-    String monRiferimento = "EURO";
-
-    if (dataPrezzo != 0) {
-        AppDialog.DialogResult valutaResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                .windowTitle("Moneta di riferimento")
-                .bodyTitle("Valuta del prezzo")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("Indica se vuoi inserire il prezzo in EURO o in DOLLARI.")
-                .details("""
-                        Se scegli dollari, il prezzo verrà poi convertito in euro
-                        usando il tasso di cambio della giornata di Banca d'Italia.
-                        """)
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("euro", "EURO")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("dollari", "DOLLARI")
-                        .role(AppDialog.ActionRole.NEUTRAL)
-                        .build())
-                .showDialog();
-
-        if (valutaResult == null) {
-            return false;
-        }
-
-        String actionId = valutaResult.getActionId();
-        if (actionId == null || "cancel".equals(actionId)) {
-            return false;
-        }
-
-        if ("dollari".equals(actionId)) {
-            monRiferimento = "DOLLARI";
-
-            // Se il prezzo è già valorizzato, lo converto in dollari solo per
-            // mostrarlo in modo coerente nel campo di input.
-            if (prezzo != null) {
-                String giorno = FunzioniDate.ConvertiDatadaLong(dataPrezzo);
-                String val1Dollaro = Prezzi.CambioUSDEUR("1", giorno);
-
-                prezzo = new BigDecimal(prezzo)
-                        .divide(new BigDecimal(val1Dollaro), 2, RoundingMode.HALF_UP)
-                        .toPlainString();
-            }
-        }
-    }
-
-    // ==============================================
-    // PARTE 2: recupero del prezzo automatico
-    // ==============================================
-    c.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-    String prezzoAuto = Prezzi.DammiPrezzoDaTransazione(trans, 2);
-    if (prezzoAuto == null) {
-        prezzoAuto = "0.00";
-    }
-    c.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-
-    String messaggioInput = "Indica il prezzo in " + monRiferimento + " relativo alla transazione del " + trans[1] + ".";
-    String dettagliInput = """
-            Movimentazione: %s
-
-            Il prezzo recuperato in automatico dal programma è pari a €%s.
-
-            NB: il prezzo recuperato automaticamente potrebbe non coincidere con quello del CSV memorizzato nel programma.
-            """.formatted(trans[6], prezzoAuto);
-
-    // ======================================================
-    // PARTE 3: input, validazione e conferma valore zero
-    // ======================================================
-    while (true) {
-        AppDialog.DialogResult inputResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                .windowTitle("Modifica prezzo")
-                .bodyTitle("Prezzo della transazione")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message(messaggioInput)
-                .details(dettagliInput)
-                .inputField("Prezzo attuale in Euro : "+prezzo,prezzo)
-                .inputColumns(18)
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("confirm", "Conferma")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .showDialog();
-
-        if (inputResult == null) {
-            return false;
-        }
-
-        String actionId = inputResult.getActionId();
-        if (actionId == null || "cancel".equals(actionId)) {
-            return false;
-        }
-
-        String prezz = inputResult.getInputValue();
-        if (prezz == null) {
-            return false;
-        }
-
-        // Uniformo il formato decimale.
-        prezz = prezz.replace(",", ".").trim();
-
-        // Se il valore non è numerico, mostro l'errore e ripropongo il dialog.
-        if (!Principale.Funzioni_isNumeric(prezz, false)) {
-            AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                    .windowTitle("Valore non valido")
-                    .showTitleInBody(false)
-                    .theme()
-                    .type(AppDialog.DialogType.WARNING)
-                    .message("Attenzione, " + prezz + " non è un numero valido.")
-                    .primaryAction("ok", "OK")
-                    .showDialog();
-            continue;
-        }
-
-        // Se l'utente ha inserito il valore in dollari, lo converto in euro.
-        if (!"EURO".equals(monRiferimento)) {
-            String giorno = FunzioniDate.ConvertiDatadaLong(dataPrezzo);
-            prezz = Prezzi.CambioUSDEUR(prezz, giorno);
-        }
-
-        // Normalizzo il prezzo finale a due decimali.
-        prezz = new BigDecimal(prezz)
-                .setScale(2, RoundingMode.HALF_UP).abs()
-                .toPlainString();
-
-        // Se il prezzo finale è zero, richiedo conferma esplicita.
-        if ("0.00".equals(prezz)) {
-            AppDialog.DialogResult zeroResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                    .windowTitle("Conferma prezzo")
-                    .bodyTitle("Prezzo a zero")
-                    .showTitleInBody(true)
-                    .theme()
-                    .type(AppDialog.DialogType.WARNING)
-                    .message("Attenzione: il prezzo del movimento è valorizzato a 0.00.")
-                    .details("Confermi questo valore? Il movimento verrà considerato come valorizzato a zero.")
-                    .action(AppDialog.DialogAction.builder("no", "No")
-                            .role(AppDialog.ActionRole.SECONDARY)
-                            .build())
-                    .action(AppDialog.DialogAction.builder("yes", "Sì")
-                            .role(AppDialog.ActionRole.DANGER)
-                            .build())
-                    .showDialog();
-
-            if (zeroResult == null) {
-                AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                        .windowTitle("Operazione annullata")
-                        .showTitleInBody(false)
-                        .theme()
-                        .type(AppDialog.DialogType.INFO)
-                        .message("Operazione annullata.")
-                        .primaryAction("ok", "OK")
-                        .showDialog();
-                return false;
-            }
-
-            String zeroActionId = zeroResult.getActionId();
-            if (zeroActionId == null || "no".equals(zeroActionId)) {
-                AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                        .windowTitle("Operazione annullata")
-                        .showTitleInBody(false)
-                        .theme()
-                        .type(AppDialog.DialogType.INFO)
-                        .message("Operazione annullata.")
-                        .primaryAction("ok", "OK")
-                        .showDialog();
-                return false;
-            }
-
-            if ("yes".equals(zeroActionId)) {
-                //Una modifica a mano va nello storico, prima di scrivere sulla riga
-                MovimentiStorico.AccodaPrimaDiModificare(trans, MovimentiStorico.OP_PREZZO);
-                trans[15] = prezz;
-                trans[32] = "SI";
-                return true;
-            }
-
-            return false;
-        }
-
-        // Caso normale: salvo il prezzo e marco il movimento come modificato.
-        //Una modifica a mano va nello storico, prima di scrivere sulla riga
-        MovimentiStorico.AccodaPrimaDiModificare(trans, MovimentiStorico.OP_PREZZO);
-        trans[15] = prezz;
-        trans[32] = "SI";
-        return true;
-    }
-}
 
         
         
@@ -1453,6 +1214,10 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
             NB: il prezzo recuperato automaticamente potrebbe non coincidere con quello del CSV memorizzato nel programma.
             """.formatted(MU.Moneta, ME.Moneta, prezzoAuto);
 
+    //Punto e virgola separano i decimali, e 1.710 si chiede (bug B40)
+    boolean InDollari = !"EURO".equals(monRiferimento);
+    String Proposto = Prezzo != null && isNumeric(Prezzo, false) ? FormatoNumeri.PerCampo(new BigDecimal(Prezzo)) : "";
+
     // Ripeto il dialog finché l'utente inserisce un numero valido oppure annulla.
     while (true) {
         AppDialog.DialogResult inputResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
@@ -1463,7 +1228,7 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
                 .type(AppDialog.DialogType.INFO)
                 .message(messaggioInput)
                 .details(dettagliInput)
-                .inputField("Prezzo attuale in Euro : "+Prezzo,Prezzo)
+                .inputField("Prezzo in " + (InDollari ? "dollari" : "euro"), Proposto)
                 .inputColumns(18)
                 .action(AppDialog.DialogAction.builder("cancel", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY)
@@ -1487,24 +1252,28 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
             return null;
         }
 
-        // Uniformo il separatore decimale.
-        prezz = prezz.replace(",", ".").trim();
-
-        // Se il valore non è numerico, mostro l'errore e ripropongo l'input.
-        if (!Principale.Funzioni_isNumeric(prezz, false)) {
+        // Se il valore non è un importo, mostro l'errore e ripropongo l'input.
+        prezz = NumeroDubbio.Chiarisci(prezz, true, c);
+        if (prezz == null) {
+            continue;
+        }
+        BigDecimal Letto = FormatoNumeri.LeggiNonNegativo(prezz);
+        if (Letto == null) {
             AppDialog.builder(SwingUtilities.getWindowAncestor(c))
                     .windowTitle("Valore non valido")
                     .showTitleInBody(false)
                     .theme()
                     .type(AppDialog.DialogType.WARNING)
-                    .message("Attenzione, " + prezz + " non è un numero valido.")
+                    .message("Non è un importo: " + prezz)
+                    .details("Scrivilo per esempio così: 1234,56")
                     .primaryAction("ok", "OK")
                     .showDialog();
             continue;
         }
 
+        prezz = Letto.toPlainString();
         // Se il prezzo è stato inserito in dollari, lo converto in euro.
-        if (!"EURO".equals(monRiferimento)) {
+        if (InDollari) {
             String giorno = FunzioniDate.ConvertiDatadaLong(DataPrezzo);
             prezz = Prezzi.CambioUSDEUR(prezz, giorno);
         }
@@ -1679,216 +1448,16 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
             if (trans == null) continue;
             String risultato = ComponiNota(trans[21], nuovaNota, accoda);
             if (!risultato.equals(trans[21])) {
+                //una modifica a mano va nello storico, prima di scrivere sulla riga
+                MovimentiStorico.AccodaPrimaDiModificare(trans, MovimentiStorico.OP_NOTE);
                 trans[21] = risultato;
                 modificati++;
             }
         }
         return modificati;
     }
-        
-    /**
- * Mostra una sequenza di dialog per ottenere un prezzo da associare a un movimento,
- * utilizzando AppDialog al posto di JOptionPane.
- *
- * <p>Il flusso è composto da tre fasi:</p>
- * <ol>
- *   <li>Se la data del prezzo è disponibile, chiede se l'importo verrà inserito in euro o in dollari.</li>
- *   <li>Se sono disponibili nome moneta e quantità diversa da 1, chiede se il prezzo inserito
- *       sarà totale oppure unitario.</li>
- *   <li>Chiede l'importo, valida che sia numerico e restituisce sempre il prezzo finale in euro.
- *       Se il prezzo è unitario, calcola il totale moltiplicando per la quantità.</li>
- * </ol>
- *
- * <p>Se l'utente annulla in uno qualsiasi dei passaggi, il metodo restituisce {@code null}.</p>
- *
- * @param c componente parent del dialog
- * @param NomeMon nome della moneta/token, può essere null
- * @param DataPrezzo data del prezzo in formato long; se vale 0 non viene chiesta la valuta di riferimento
- * @param Qta quantità del token, può essere null
- * @param Prezzo prezzo iniziale da proporre nel campo input; se null viene usato "0"
- * @return il prezzo finale in euro come stringa, oppure {@code null} se l'operazione viene annullata
- */
-public static String GUIDammiPrezzo(Component c, String NomeMon, long DataPrezzo, String Qta, String Prezzo) {
 
-    // Se il prezzo iniziale non è valorizzato, propongo 0 come default.
-    if (Prezzo == null) {
-        Prezzo = "0";
-    }
-
-    // =========================
-    // PARTE 1: valuta di input
-    // =========================
-    String monRiferimento = "EURO";
-
-    if (DataPrezzo != 0) {
-        AppDialog.DialogResult valutaResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                .windowTitle("Moneta di riferimento")
-                .bodyTitle("Valuta del prezzo")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("Indica se vuoi inserire il prezzo in EURO o in DOLLARI.")
-                .details("""
-                        Se scegli dollari, il prezzo verrà poi convertito in euro
-                        usando il tasso di cambio della giornata di Banca d'Italia.
-                        """)
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("euro", "EURO")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("dollari", "DOLLARI")
-                        .role(AppDialog.ActionRole.NEUTRAL)
-                        .build())
-                .showDialog();
-
-        if (valutaResult == null) {
-            return null;
-        }
-
-        String actionId = valutaResult.getActionId();
-        if (actionId == null || "cancel".equals(actionId)) {
-            return null;
-        }
-
-        if ("dollari".equals(actionId)) {
-            monRiferimento = "DOLLARI";
-
-            // Converto il prezzo iniziale da euro a dollari solo per mostrarlo
-            // in modo coerente nel campo di input successivo.
-            String giorno = FunzioniDate.ConvertiDatadaLong(DataPrezzo);
-            String val1Dollaro = Prezzi.CambioUSDEUR("1", giorno);
-
-            Prezzo = new BigDecimal(Prezzo)
-                    .divide(new BigDecimal(val1Dollaro), 2, RoundingMode.HALF_UP)
-                    .toPlainString();
-        }
-    }
-
-    // ====================================
-    // PARTE 2: prezzo totale o unitario
-    // ====================================
-    boolean prezzoUnitario = false;
-
-    if (NomeMon != null && Qta != null && !Qta.equals("1")) {
-        AppDialog.DialogResult tipoPrezzoResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                .windowTitle("Prezzo unitario o totale")
-                .bodyTitle("Modalità di inserimento")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message("Per il token " + NomeMon + " vuoi indicare il prezzo totale o quello unitario?")
-                .details("Se scegli il prezzo unitario, il totale verrà poi calcolato automaticamente dal programma.")
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("totale", "TOTALE")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("unitario", "UNITARIO")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .showDialog();
-
-        if (tipoPrezzoResult == null) {
-            return null;
-        }
-
-        String actionId = tipoPrezzoResult.getActionId();
-        if (actionId == null || "cancel".equals(actionId)) {
-            return null;
-        }
-
-        if ("unitario".equals(actionId)) {
-            prezzoUnitario = true;
-        }
-    }
-
-    // ==========================
-    // PARTE 3: inserimento input
-    // ==========================
-    String messaggioInput;
-    String dettagliInput = null;
-
-    if (NomeMon != null && Qta != null) {
-        if (prezzoUnitario) {
-            messaggioInput = "Indica il prezzo unitario in " + monRiferimento + " relativo al token " + NomeMon + ".";
-            dettagliInput = "Il prezzo totale verrà poi calcolato automaticamente dal programma.";
-        } else {
-            messaggioInput = "Indica il prezzo in " + monRiferimento + " relativo a " + Qta + " " + NomeMon + ".";
-        }
-    } else {
-        messaggioInput = "Indica il prezzo in " + monRiferimento + ".";
-    }
-
-    // Ripeto il dialog finché l'utente inserisce un numero valido oppure annulla.
-    while (true) {
-        AppDialog.DialogResult inputResult = AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                .windowTitle("Inserimento prezzo")
-                .bodyTitle("Valore del movimento")
-                .showTitleInBody(true)
-                .theme()
-                .type(AppDialog.DialogType.INFO)
-                .message(messaggioInput)
-                .details(dettagliInput)
-                .inputField("Prezzo totale attuale in Euro : "+Prezzo,"")
-                .inputColumns(18)
-                .action(AppDialog.DialogAction.builder("cancel", "Annulla")
-                        .role(AppDialog.ActionRole.SECONDARY)
-                        .build())
-                .action(AppDialog.DialogAction.builder("confirm", "Conferma")
-                        .role(AppDialog.ActionRole.PRIMARY)
-                        .build())
-                .showDialog();
-
-        if (inputResult == null) {
-            return null;
-        }
-
-        String actionId = inputResult.getActionId();
-        if (actionId == null || "cancel".equals(actionId)) {
-            return null;
-        }
-
-        String prezz = inputResult.getInputValue();
-        if (prezz == null) {
-            return null;
-        }
-
-        // Uniformo i decimali sostituendo la virgola con il punto.
-        prezz = prezz.replace(",", ".").trim();
-
-        // Se non è un numero valido, mostro un messaggio e ripeto il dialog.
-        if (!Principale.Funzioni_isNumeric(prezz, false)) {
-            AppDialog.builder(SwingUtilities.getWindowAncestor(c))
-                    .windowTitle("Valore non valido")
-                    .showTitleInBody(false)
-                    .theme()
-                    .type(AppDialog.DialogType.WARNING)
-                    .message("Attenzione, " + prezz + " non è un numero valido.")
-                    .primaryAction("ok", "OK")
-                    .showDialog();
-            continue;
-        }
-
-        // Se l'importo è stato inserito in dollari, lo converto in euro.
-        if (!"EURO".equals(monRiferimento)) {
-            String giorno = FunzioniDate.ConvertiDatadaLong(DataPrezzo);
-            prezz = Prezzi.CambioUSDEUR(prezz, giorno);
-        }
-
-        // Se il prezzo era unitario, lo trasformo in totale moltiplicando per la quantità.
-        if (prezzoUnitario) {
-            prezz = new BigDecimal(prezz)
-                    .multiply(new BigDecimal(Qta))
-                    .setScale(2, RoundingMode.HALF_UP).abs()
-                    .toPlainString();
-        }
-
-        return prezz;
-    }
-}    
+    
         
         
          
@@ -3241,28 +2810,6 @@ public static boolean isApiKeyValidaMoralis(String apiKey) {
 
     
 
-    /**
-     * Verifica la validità di una API key coingecko effettuando una richiesta all'endpoint {@code /ping}.
-     * @param ApiKey API key da validare
-     * @return {@code true} se la risposta contiene il campo {@code gecko_says}, {@code false} altrimenti (inclusi gli errori di rete o parsing)
-     */
-    public static boolean isApiKeyValidaCoingecko(String ApiKey) {
-        OkHttpClient client = HTTP_CLIENT;
-        Request request = new Request.Builder().url("https://api.coingecko.com/api/v3/ping").get().addHeader("accept", "application/json").addHeader("x-cg-demo-api-key", ApiKey).build();
-        try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                return false; // Errore di connessione o chiave non valida
-            }
-            String responseBody = response.body().string();
-            //System.out.println(responseBody);
-            // Parsing JSON con Gson
-            JsonObject json = JsonParser.parseString(responseBody).getAsJsonObject();
-            return json.has("gecko_says");
-        } catch (Exception e) {
-            System.out.println("Trans_Solana.isApiKeyValidaCoingecko " + e.getMessage());
-            return false;
-        }
-    }
 
     /**
      * Controlla i file di una cartella di configurazione locale rispetto alla corrispondente cartella
@@ -3479,12 +3026,25 @@ public static boolean isApiKeyValidaMoralis(String apiKey) {
     }
 
     /**
-     * Esito di {@link #AggiornamentoNormativaDaRepository()}.
+     * Esito di {@link #AggiornamentoNormativaDaRepository}.
      * @param aggiornati path relativi dei file scaricati perché mancanti o con sha diverso da quello remoto
      * @param cancellati path relativi dei file locali rimossi perché non più presenti nell'albero remoto
      * @param riuscito {@code false} se l'albero remoto non è stato raggiungibile (nessun file toccato)
+     * @param falliti path relativi dei file che non si sono potuti scaricare o scrivere: gli altri ci sono
+     * @param interrotto {@code true} se l'utente ha fermato lo scarico a metà
      */
-    public record RisultatoNormativa(List<String> aggiornati, List<String> cancellati, boolean riuscito) {}
+    public record RisultatoNormativa(List<String> aggiornati, List<String> cancellati, boolean riuscito, List<String> falliti, boolean interrotto) {
+        static RisultatoNormativa nonRiuscito() {
+            return new RisultatoNormativa(List.of(), List.of(), false, List.of(), false);
+        }
+    }
+
+    /** Scarica un file se manca o se è cambiato. */
+    @FunctionalInterface
+    interface AllineaFile {
+        /** @return {@code true} se il file è stato scaricato */
+        boolean Allinea(String pathRelativo, String sha) throws Exception;
+    }
 
     /**
      * Allinea {@link VarStatiche#getCartella_Normativa()} al contenuto di {@code Normativa/} nel
@@ -3502,12 +3062,12 @@ public static boolean isApiKeyValidaMoralis(String apiKey) {
      *     va sempre cancellato ({@link #cancellaOrfaniNormativa}). Ma solo quando l'albero remoto non è
      *     vuoto: un errore di rete o una risposta troncata non deve svuotare l'archivio.</li>
      * </ul>
+     * @param avanzamento riceve quanti file sono fatti e quanti sono in tutto, la prima volta con zero
+     * @param ferma {@code true} quando l'utente vuole fermarsi: quello già scaricato resta
      * @return il riepilogo dell'operazione
      */
-    public static RisultatoNormativa AggiornamentoNormativaDaRepository() {
+    static RisultatoNormativa AggiornamentoNormativaDaRepository(java.util.function.BiConsumer<Integer, Integer> avanzamento, java.util.function.BooleanSupplier ferma) {
         String cartellaLocale = VarStatiche.getCartella_Normativa();
-        List<String> aggiornati = new ArrayList<>();
-        List<String> cancellati = new ArrayList<>();
 
         String apiUrl = "https://api.github.com/repos/" + REPO_GITHUB + "/git/trees/"
                 + BRANCH_GITHUB + ":Normativa?recursive=1";
@@ -3523,12 +3083,12 @@ public static boolean isApiKeyValidaMoralis(String apiKey) {
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 System.out.println("AggiornamentoNormativa: risposta API GitHub non valida, codice " + response.code());
-                return new RisultatoNormativa(aggiornati, cancellati, false);
+                return RisultatoNormativa.nonRiuscito();
             }
             JsonObject albero = JsonParser.parseString(response.body().string()).getAsJsonObject();
             if (albero.has("truncated") && albero.get("truncated").getAsBoolean()) {
                 System.out.println("AggiornamentoNormativa: albero GitHub troncato, aggiornamento annullato");
-                return new RisultatoNormativa(aggiornati, cancellati, false);
+                return RisultatoNormativa.nonRiuscito();
             }
             for (JsonElement el : albero.getAsJsonArray("tree")) {
                 JsonObject nodo = el.getAsJsonObject();
@@ -3538,30 +3098,38 @@ public static boolean isApiKeyValidaMoralis(String apiKey) {
         } catch (Exception e) {
             System.out.println("AggiornamentoNormativa: errore nella lettura dell'albero GitHub - " + e.getMessage());
             LoggerGC.ScriviErrore(e);
-            return new RisultatoNormativa(aggiornati, cancellati, false);
+            return RisultatoNormativa.nonRiuscito();
         }
 
         if (remoti.isEmpty()) {
             System.out.println("AggiornamentoNormativa: albero remoto vuoto, aggiornamento annullato");
-            return new RisultatoNormativa(aggiornati, cancellati, false);
+            return RisultatoNormativa.nonRiuscito();
         }
 
-        for (Map.Entry<String, String> e : remoti.entrySet()) {
-            String pathRelativo = e.getKey();
+        return AllineaNormativa(cartellaLocale, remoti, (path, sha) -> allineaFileConfig(client, "Normativa", cartellaLocale, path, sha, urlRawGitHubNormativa(path), false), avanzamento, ferma);
+    }
+
+    /**
+     * Porta la cartella locale com'è quella remota, un file per volta. Uno che non riesce non ferma gli altri, ma va detto (B64): prima finiva solo nel log e l'aggiornamento risultava riuscito.
+     * <p>{@code fonti.csv} viene per ultimo, è il solo con l'iniziale minuscola: fermandosi a metà resta l'elenco di prima.
+     */
+    static RisultatoNormativa AllineaNormativa(String cartellaLocale, Map<String, String> remoti, AllineaFile file, java.util.function.BiConsumer<Integer, Integer> avanzamento,
+            java.util.function.BooleanSupplier ferma) {
+        List<String> aggiornati = new ArrayList<>(), falliti = new ArrayList<>();
+        int fatti = 0;
+        avanzamento.accept(0, remoti.size());
+        for (Map.Entry<String, String> e : new TreeMap<>(remoti).entrySet()) {
+            if (ferma.getAsBoolean()) return new RisultatoNormativa(aggiornati, List.of(), true, falliti, true);
             try {
-                if (allineaFileConfig(client, "Normativa", cartellaLocale, pathRelativo, e.getValue(),
-                        urlRawGitHubNormativa(pathRelativo), false)) {
-                    aggiornati.add(pathRelativo);
-                }
+                if (file.Allinea(e.getKey(), e.getValue())) aggiornati.add(e.getKey());
             } catch (Exception ex) {
-                System.out.println("AggiornamentoNormativa: errore su " + pathRelativo + " - " + ex.getMessage());
+                System.out.println("AggiornamentoNormativa: errore su " + e.getKey() + " - " + ex.getMessage());
                 LoggerGC.ScriviErrore(ex);
+                falliti.add(e.getKey());
             }
+            avanzamento.accept(++fatti, remoti.size());
         }
-
-        cancellati.addAll(cancellaOrfaniNormativa(cartellaLocale, remoti.keySet()));
-
-        return new RisultatoNormativa(aggiornati, cancellati, true);
+        return new RisultatoNormativa(aggiornati, cancellaOrfaniNormativa(cartellaLocale, remoti.keySet()), true, falliti, false);
     }
 
     /** @return l'URL raw del file sotto Normativa/, con ogni segmento del path codificato singolarmente. */
@@ -3579,7 +3147,7 @@ public static boolean isApiKeyValidaMoralis(String apiKey) {
      * A differenza di {@link #cancellaConfigOrfani}: nessun vincolo {@code "centralizzato"} (l'intera
      * cartella è uno specchio del repository, non un mix di file centralizzati e dell'utente) e ricorre
      * nelle sottocartelle ({@code Normativa/} è annidata su più livelli, {@code config/} no).
-     * Da chiamare solo con un elenco remoto non vuoto - lo garantisce già {@link #AggiornamentoNormativaDaRepository()}.
+     * Da chiamare solo con un elenco remoto non vuoto - lo garantisce già {@link #AggiornamentoNormativaDaRepository}.
      * <p>Non {@code private}: la logica di cancellazione degli orfani è testata direttamente, senza rete
      * (vedi {@code FunzioniNormativaTest}), sul modello dei package-private raggiunti dai test del progetto.
      * @return i path relativi dei file cancellati

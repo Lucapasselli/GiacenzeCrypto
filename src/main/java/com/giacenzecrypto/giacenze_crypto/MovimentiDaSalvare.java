@@ -31,6 +31,10 @@ final class MovimentiDaSalvare {
             return nuovi.isEmpty() && modificati.isEmpty() && eliminati == 0;
         }
 
+        int Quante() {
+            return nuovi.size() + modificati.size() + eliminati;
+        }
+
         /** Quelli che si possono mostrare. */
         Set<String> DaVedere() {
             Set<String> s = new LinkedHashSet<>(nuovi);
@@ -85,6 +89,26 @@ final class MovimentiDaSalvare {
             else nuovi.add(v[0]);
         }
         return new Differenze(nuovi, modificati, prima.size() - ritrovati.size());
+    }
+
+    /**
+     * Che cosa cambierebbe tornando ad altri movimenti, per esempio quelli di un backup: nell'ordine quelli che ci sono solo adesso, quelli che ci sono solo là e
+     * quelli diversi. Un movimento che ha cambiato data conta come due.
+     */
+    static int[] Rispetto(Collection<String[]> adesso, Collection<String[]> altri) {
+        Map<String, Long> la = new HashMap<>(altri.size() * 2);
+        for (String[] v : altri) la.put(Chiave(v[0]), Impronta(v));
+        int solo = 0, diversi = 0, trovati = 0;
+        for (String[] v : adesso) {
+            Long impronta = la.get(Chiave(v[0]));
+            if (impronta == null) {
+                solo++;
+                continue;
+            }
+            trovati++;
+            if (impronta != Impronta(v)) diversi++;
+        }
+        return new int[] {solo, la.size() - trovati, diversi};
     }
 
     /**

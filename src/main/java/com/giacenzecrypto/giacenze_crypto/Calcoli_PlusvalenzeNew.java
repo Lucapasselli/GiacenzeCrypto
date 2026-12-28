@@ -683,6 +683,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             EpocaUltimaPassata = Epoca;
             UltimaPassata_Elaborati = Elaborati;
             UltimaPassata_Completa = (Ripartenza == null);
+            if (Ripartenza == null) DurataUltimaCompleta = System.currentTimeMillis() - Avvio;
+            Passate++;
             AndataABuonFine = true;
 
             //Reddito dei derivati secondo il LIFO dei contratti (decisione dell'utente): passo finale, sulle sole righe di token
@@ -702,6 +704,159 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             if (!AndataABuonFine) InvalidaStatoIncrementale();
             //Il registro dei token credito legge il costo di carico del blocco ([17]) appena riscritto
             FallimentiPiattaforme.Invalida();
+        }
+    }
+
+    /** Quanti ricalcoli hanno cambiato qualcosa: chi tiene da parte un risultato lo butta quando questo numero cambia. */
+    private static volatile long Passate = 0;
+    /** Millisecondi dell'ultima passata completa, zero se non ce n'è ancora stata una. */
+    static volatile long DurataUltimaCompleta = 0;
+
+    static long Passate() {
+        return Passate;
+    }
+
+    /**
+     * Rifà i calcoli con altre opzioni, legge quello che serve e rimette tutto com'era: due passate complete. Le opzioni non si scrivono da nessuna
+     * parte ({@link DatabaseH2#ConOpzioni}). <b>Va chiamato dall'EDT</b>, dal punto di vista dell'utente in un colpo solo: durante la prova i
+     * movimenti in memoria hanno i numeri della prova, e nessuno deve poterli mostrare o salvare. Alla fine le righe si confrontano con quelle di
+     * prima, e se una non torna si rimette la sua copia.
+     *
+     * @param opzioni opzioni personali e valori da provare
+     * @param emoney  la tabella degli E-Money token da provare (token → data), {@code null} per lasciare quella vera
+     * @param leggi   che cosa leggere dai movimenti ricalcolati
+     */
+    static synchronized <T> T Prova(Map<String, String> opzioni, Map<String, String> emoney, java.util.function.Supplier<T> leggi) {
+        return Prova(opzioni, emoney, Map.of(), leggi);
+    }
+
+    /** Come sopra, provando anche altri gruppi per qualche wallet ({@link DatabaseH2#ConGruppi}). */
+    static synchronized <T> T Prova(Map<String, String> opzioni, Map<String, String> emoney, Map<String, String> gruppi, java.util.function.Supplier<T> leggi) {
+        Map<String, String> EmoneyVera = new TreeMap<>(Principale.Mappa_EMoney);
+        return EPoiComePrima("Prova delle opzioni", () -> {
+            if (emoney != null) {
+                Principale.Mappa_EMoney.clear();
+                Principale.Mappa_EMoney.putAll(emoney);
+            }
+            return DatabaseH2.ConOpzioni(opzioni, () -> DatabaseH2.ConGruppi(gruppi, () -> {
+                AggiornaPlusvalenze();
+                return leggi.get();
+            }));
+        }, () -> {
+            if (emoney != null) {
+                Principale.Mappa_EMoney.clear();
+                Principale.Mappa_EMoney.putAll(EmoneyVera);
+            }
+        });
+    }
+
+    /**
+     * Come sarebbero i calcoli se un movimento avesse altri valori in qualche campo, per esempio un altro prezzo: niente resta scritto. Come {@link #Prova(Map, Map,
+     * java.util.function.Supplier)}, <b>solo sull'EDT</b>. Il ricalcolo riparte dal movimento, quindi dura al massimo quanto due passate intere.
+     *
+     * @param campi posizione del campo nella riga e valore da provare
+     * @param leggi che cosa leggere dai movimenti ricalcolati
+     */
+    static synchronized <T> T ProvaMovimento(String id, Map<Integer, String> campi, java.util.function.Supplier<T> leggi) {
+        String[] v = MappaCryptoWallet.get(id);
+        Map<Integer, String> Veri = new TreeMap<>();
+        for (int c : campi.keySet()) Veri.put(c, v[c]);
+        return EPoiComePrima("Prova di un movimento", () -> {
+            campi.forEach((c, valore) -> v[c] = valore);
+            AggiornaPlusvalenze();
+            return leggi.get();
+        }, () -> Veri.forEach((c, valore) -> v[c] = valore));
+    }
+
+    /**
+     * Come sarebbe l'archivio senza questi movimenti: li toglie davvero ({@link Funzioni#RimuoviMovimenti}, che annulla anche le classificazioni di cui facevano
+     * parte), ricalcola, legge e rimette tutto. Niente resta scritto, nemmeno nello storico delle modifiche in attesa del Salva. <b>Solo sull'EDT</b>, come le altre prove.
+     *
+     * @param ids gli ID dei movimenti da togliere
+     * @param leggi riceve le righe di prima, ognuna con la sua copia di com'era: la riga stessa, se è rimasta, è già quella di dopo
+     */
+    static synchronized <T> T ProvaEliminazione(java.util.Collection<String> ids, java.util.function.Function<Map<String[], String[]>, T> leggi) {
+        return ProvaArchivio(() -> Funzioni.RimuoviMovimenti(ids), leggi);
+    }
+
+    /**
+     * Come sarebbe l'archivio con queste righe in più: le mette, ricalcola, legge e le toglie. Come {@link #ProvaEliminazione}, <b>solo sull'EDT</b>.
+     *
+     * @param righe già complete, con un ID che non c'è
+     */
+    static synchronized <T> T ProvaAggiunta(java.util.Collection<String[]> righe, java.util.function.Function<Map<String[], String[]>, T> leggi) {
+        return ProvaArchivio(() -> righe.forEach(v -> MappaCryptoWallet.put(v[0], v)), leggi);
+    }
+
+    private static <T> T ProvaArchivio(Runnable modifica, java.util.function.Function<Map<String[], String[]>, T> leggi) {
+        AggiornaPlusvalenze();
+        long PassatePrima = Passate;
+        Map<String, String[]> Righe = new java.util.LinkedHashMap<>(MappaCryptoWallet);
+        Map<String[], String[]> Copie = new java.util.IdentityHashMap<>();
+        for (String[] v : Righe.values()) Copie.put(v, v.clone());
+        Runnable Storico = MovimentiStorico.CustodisciBuffer();
+        try {
+            modifica.run();
+            //il registro delle piattaforme fallite nasce dalle righe
+            FallimentiPiattaforme.Invalida();
+            AggiornaPlusvalenze();
+            return leggi.apply(Copie);
+        } finally {
+            //le righe sono le stesse di prima, non delle copie: chi ne tiene una continua a vederla
+            Copie.forEach((v, com) -> System.arraycopy(com, 0, v, 0, v.length));
+            MappaCryptoWallet.keySet().removeIf(k -> !Righe.containsKey(k));
+            Righe.forEach((k, v) -> {
+                if (MappaCryptoWallet.get(k) != v) MappaCryptoWallet.put(k, v);
+            });
+            Storico.run();
+            FallimentiPiattaforme.Invalida();
+            AggiornaPlusvalenze();
+            int Diverse = 0;
+            for (Map.Entry<String[], String[]> e : Copie.entrySet()) {
+                String[] v = e.getKey(), com = e.getValue();
+                //come in EPoiComePrima: due uscite che dipendono dalle passate di prima
+                v[31] = com[31];
+                v[38] = com[38];
+                if (java.util.Arrays.equals(v, com)) continue;
+                Diverse++;
+                System.arraycopy(com, 0, v, 0, v.length);
+            }
+            if (Diverse > 0) {
+                LoggerGC.ScriviErrore("Prova sull'archivio: " + Diverse + " movimenti rimessi dalla copia");
+                InvalidaStatoIncrementale();
+            }
+            Passate = PassatePrima;
+        }
+    }
+
+    /** Esegue una prova che cambia i movimenti calcolati, poi rimette opzioni e righe com'erano, anche se la prova si interrompe. */
+    private static <T> T EPoiComePrima(String cosa, java.util.function.Supplier<T> prova, Runnable rimetti) {
+        AggiornaPlusvalenze();
+        long PassatePrima = Passate;
+        Map<String, String[]> Prima = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, String[]> e : MappaCryptoWallet.entrySet()) Prima.put(e.getKey(), e.getValue().clone());
+        try {
+            return prova.get();
+        } finally {
+            rimetti.run();
+            AggiornaPlusvalenze();
+            int Diverse = 0;
+            for (Map.Entry<String, String[]> e : Prima.entrySet()) {
+                String[] v = MappaCryptoWallet.get(e.getKey());
+                if (v == null) continue;
+                //Uscite che dipendono dalle passate di prima: con i costi per gruppo il motore le scrive sui trasferimenti, senza non le toglie.
+                //Fuori dall'impronta, quindi rimetterle non lascia indietro nessun ricalcolo
+                v[31] = e.getValue()[31];
+                v[38] = e.getValue()[38];
+                if (java.util.Arrays.equals(v, e.getValue())) continue;
+                Diverse++;
+                System.arraycopy(e.getValue(), 0, v, 0, Math.min(v.length, e.getValue().length));
+            }
+            if (Diverse > 0) {
+                LoggerGC.ScriviErrore(cosa + ": " + Diverse + " movimenti rimessi dalla copia");
+                InvalidaStatoIncrementale();
+            }
+            Passate = PassatePrima;
         }
     }
 
@@ -1579,6 +1734,11 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             h = Mescola(h, DettagliLifoCompleti ? "1" : "0");
             //Wallet -> gruppo: cambiare un gruppo ridistribuisce le pile LIFO di tutto lo storico
             for (Map.Entry<String, String> e : DatabaseH2.Mappa_Wallet_Gruppo.entrySet()) {
+                h = Mescola(h, e.getKey());
+                h = Mescola(h, e.getValue());
+            }
+            //i gruppi provati prima di spostare un wallet (DatabaseH2.ConGruppi)
+            for (Map.Entry<String, String> e : new TreeMap<>(DatabaseH2.GruppiInProva()).entrySet()) {
                 h = Mescola(h, e.getKey());
                 h = Mescola(h, e.getValue());
             }

@@ -8,9 +8,8 @@ import java.util.Date;
 import com.toedter.calendar.JDateChooser;
 
 /**
- * Piccoli aiuti condivisi dai dialoghi di modifica riga del quadro W/RW
- * ({@link GUI_ModificaExchange}, {@link GUI_ModificaPeriodoExchange},
- * {@link GUI_ModificaPeriodoDetenzione}) : conversione data ISO {@code <->} {@link JDateChooser} e
+ * Piccoli aiuti condivisi dai dialoghi con una data del quadro W/RW e dell'ISEE
+ * ({@link GUI_PeriodoGruppo}, {@link GUI_DividiPeriodo}, {@link GUI_ModificaRapportoISEE}) : conversione data ISO {@code <->} {@link JDateChooser} e
  * adattamento del chooser al tema (vedi la nota su {@code JDateChooser} in {@code CLAUDE.md} :
  * l'editor si riscrive il foreground a {@code Color.BLACK} a ogni {@code setDate}, quindi sui chooser
  * fissi di finestra si schiarisce lo <i>sfondo</i> e si lascia il testo nero).

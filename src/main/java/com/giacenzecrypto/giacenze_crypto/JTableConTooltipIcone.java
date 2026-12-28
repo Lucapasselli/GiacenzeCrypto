@@ -122,16 +122,15 @@ public class JTableConTooltipIcone extends JTable {
                             //solo se l'opzione è attiva: lo segnaliamo qui, alla fonte, e non solo nel messaggio
                             //"MOVIMENTO IN INGRESSO MANCANTE" che ne subisce l'effetto altrove (v. case 19).
                             String nota = opzioneNCAttiva ? """
-    ⚠ Con l'opzione <i>"I Movimenti di deposito e prelievo non classificati non vengono considerati nel
-    calcolo delle plusvalenze fino alla loro classificazione"</i> attiva (Opzioni → Opzioni di Calcolo
-    Plusvalenze), questo movimento è <b>escluso</b> da ogni calcolo finché non viene classificato.<br><br>
+    ⚠ Con l'opzione <i>"Lascia fuori i movimenti non classificati"</i> accesa
+    (Opzioni → Opzioni di calcolo), questo movimento è <b>escluso</b> da ogni calcolo finché non viene classificato.<br><br>
 """ : "";
                             yield """
 <html>
     <b>MOVIMENTO NON CLASSIFICATO</b><br><br>
     %s\
     Per sistemarlo:<br>
-    &nbsp;• Usa la funzione <i><b>'Classificazione Depositi/Prelievi'</b></i><br>
+    &nbsp;• Usa la funzione <i><b>'Depositi e prelievi'</b></i><br>
     &nbsp;• Oppure clicca col tasto destro e seleziona <i><b>'Classifica Movimento'</b></i>
 </html>
 """.formatted(nota);
@@ -142,7 +141,7 @@ public class JTableConTooltipIcone extends JTable {
     Per sistemarla:<br>
     &nbsp;• Premi su <i><b>'Scrivi il prezzo'</b></i> nella scheda del movimento.<br>
     &nbsp;• Oppure clicca col tasto destro e seleziona <i><b>'Modifica Prezzo'</b></i><br>
-    &nbsp;• Oppure classifica il movimento come Scam dalla funzione <i><b>'Classificazione Depositi/Prelievi'</b></i>
+    &nbsp;• Oppure classifica il movimento come Scam dalla funzione <i><b>'Depositi e prelievi'</b></i>
 </html>
 """;
                         case 19 -> {
@@ -157,13 +156,12 @@ public class JTableConTooltipIcone extends JTable {
     <b>MOVIMENTO IN INGRESSO MANCANTE</b><br><br>
     Mancano acquisti per <b>%s %s</b> corrispondenti ad un valore di <b>€ %s</b><br><br>
     Nella cronologia di %s risultano depositi/prelievi <b>non classificati</b>:<br>
-    con l'opzione <i>"I Movimenti di deposito e prelievo non classificati non vengono considerati nel
-    calcolo delle plusvalenze fino alla loro classificazione"</i> attiva, il loro valore non entra nel
+    con l'opzione <i>"Lascia fuori i movimenti non classificati"</i> accesa, il loro valore non entra nel
     calcolo finché non vengono classificati.<br><br>
     Per sistemarlo:<br>
-    &nbsp;• Classifica quei movimenti con <i><b>'Classificazione Depositi/Prelievi'</b></i>, oppure<br>
-    &nbsp;• Disattiva l'opzione in <i><b>Opzioni → Opzioni di Calcolo Plusvalenze</b></i>, se vuoi che contribuiscano comunque.<br><br>
-    Se il problema persiste anche dopo, usa <i><b>'Verifica Saldi Negativi'</b></i> nella tab <i><b>'Analisi Crypto'</b></i>.
+    &nbsp;• Classifica quei movimenti con <i><b>'Depositi e prelievi'</b></i>, oppure<br>
+    &nbsp;• Spegni l'opzione in <i><b>Opzioni → Opzioni di calcolo</b></i>, se vuoi che contribuiscano comunque.<br><br>
+    Se il problema persiste anche dopo, usa <i><b>'Saldi negativi'</b></i> nella tab <i><b>'Analisi'</b></i>.
 </html>
 """, QtaMancanteLiFo, MonetaU, ValRimanenze, MonetaU);
                             } else {
@@ -172,7 +170,7 @@ public class JTableConTooltipIcone extends JTable {
     <b>MOVIMENTO IN INGRESSO MANCANTE</b><br><br>
     Mancano acquisti per <b>%s %s</b> corrispondenti ad un valore di <b>€ %s</b><br><br>
     Per sistemarlo:<br>
-    &nbsp;• Utilizzare l'apposita funzione <i><b>'Verifica Saldi Negativi'</b></i> presente nella tab <i><b>'Analisi Crypto'</b></i>.<br>
+    &nbsp;• Utilizzare l'apposita funzione <i><b>'Saldi negativi'</b></i> presente nella tab <i><b>'Analisi'</b></i>.<br>
 </html>
 """, QtaMancanteLiFo, MonetaU, ValRimanenze);
                             }

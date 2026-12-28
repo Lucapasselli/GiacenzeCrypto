@@ -358,7 +358,7 @@ final class TokenTruffa {
                     .append(m.regola().descrizione);
             if (m.regola() == Regola.R1) sb.append(" ").append(m.dettaglio());
         }
-        sb.append("<br>Si toglie da \"Analisi Crypto\", \"Gestione Token Scam\", \"Rimuovi da SCAM\".");
+        sb.append("<br>Si toglie da \"Analisi\", \"Token scam\", \"Rimuovi da SCAM\".");
         return sb.toString();
     }
 

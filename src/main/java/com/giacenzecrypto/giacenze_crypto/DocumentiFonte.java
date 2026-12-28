@@ -76,7 +76,7 @@ public class DocumentiFonte {
     /**
      * Descrizione leggibile dell'ultima importazione avviata ({@code "Crypto.com App CSV"},
      * {@code "OKX CSV (formato storico)"}, il nome del file di configurazione per i CSV generici,
-     * …) e nome del file da cui proveniva. Serve a {@link Importazioni_Resoconto} per il pulsante
+     * …) e nome del file da cui proveniva. Serve a {@link GUI_ResocontoImport} per il pulsante
      * "Invia segnalazione": dai soli righi d'errore non si capirebbe a quale import si riferiscono.
      * Volutamente <b>non</b> riazzerati in un {@code finally} (a differenza di
      * {@link Importazioni#DocumentoFonteCorrente}): il resoconto viene aperto subito dopo
@@ -686,6 +686,16 @@ public class DocumentiFonte {
             System.out.println("DocumentiFonte.Elenco : " + e.getMessage());
         }
         return elenco;
+    }
+
+    /** @return il documento con lo stesso contenuto del file, {@code null} se non è mai stato importato (o la sua cancellazione è in attesa del Salva) */
+    static Documento GiaConservato(File file) {
+        try {
+            int id = CercaPerImpronta(ImprontaFile(file));
+            return id <= 0 || BufferCancellazioni.contains(id) ? null : Leggi(id);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     /** @return il file compresso conservato, {@code null} se il documento non esiste più o il file è sparito */

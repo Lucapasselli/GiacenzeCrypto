@@ -164,6 +164,19 @@ final class GUI_CommissioniManuali extends JPanel {
         r.moneta.requestFocusInWindow();
     }
 
+    /** Chiede i valori in euro e le quantità in valuta che si possono leggere in due modi. @return {@code false} se l'utente rinuncia */
+    boolean ChiarisciValori() {
+        for (Riga r : elenco) {
+            if (!"FIAT".equalsIgnoreCase(String.valueOf(r.tipo.getSelectedItem()))) continue;
+            NumeroDubbio.Esito e = NumeroDubbio.Chiarisci(r.quantita, false, this);
+            if (e == NumeroDubbio.Esito.ANNULLATO) return false;
+            //il valore calcolato era della quantità di prima: tornando vuoto si ricalcola salvando
+            if (e == NumeroDubbio.Esito.CAMBIATO) r.Invalida();
+        }
+        for (Riga r : elenco) if (!r.calcolato && NumeroDubbio.Chiarisci(r.valore, true, this) == NumeroDubbio.Esito.ANNULLATO) return false;
+        return true;
+    }
+
     /** Le righe compilate, ripulite: separatore decimale e spazi. Chi le usa deve prima chiamare {@link #Problema()}. */
     List<RigaCommissione> Righe() {
         List<RigaCommissione> ris = new ArrayList<>();

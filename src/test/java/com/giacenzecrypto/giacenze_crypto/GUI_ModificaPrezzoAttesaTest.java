@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@link GUI_ModificaPrezzo#MostraDopoAttesa}: la finestra di attesa si chiude <b>prima</b> che compaia quella dei prezzi, e chi la apre
+ * {@link GUI_ModificaPrezzo#Chiedi}: la finestra di attesa si chiude <b>prima</b> che compaia quella dei prezzi, e chi la apre
  * riprende solo quando l'utente ha finito. Fino al 23/12/2026 «Attendi scaricamento dei prezzi» restava aperta sotto, o davanti, a quella
  * dei prezzi. Vuole il display virtuale, come {@link DownloadEseguiBloccanteTest}.
  */
@@ -25,6 +25,14 @@ class GUI_ModificaPrezzoAttesaTest {
         Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Ambiente headless");
         String wayland = System.getenv("WAYLAND_DISPLAY");
         Assumptions.assumeTrue(wayland == null || wayland.isBlank() || Boolean.getBoolean("gui.desktop"), "Desktop Wayland: va lanciata sul display virtuale");
+    }
+
+    private static Principale_PrezzoVista.Domanda domanda() {
+        Moneta m = new Moneta();
+        m.Moneta = "ETH";
+        m.Qta = "1";
+        m.Tipo = "Crypto";
+        return Principale_PrezzoVista.DiMonete(Principale_PrezzoVista.Uso.MONETA, m, null, new Prezzi.InfoPrezzo(null, "", 0, java.math.BigDecimal.ZERO, null, "ETH"), 1741602000000L, "", "Per la prova.");
     }
 
     private static Window visibile(Class<? extends Window> tipo) {
@@ -39,10 +47,10 @@ class GUI_ModificaPrezzoAttesaTest {
         }
     }
 
-    private static CountDownLatch apri(Download attesa, java.util.function.Supplier<GUI_ModificaPrezzo> prepara) {
+    private static CountDownLatch apri(Download attesa, java.util.function.Supplier<Principale_PrezzoVista.Domanda> leggi) {
         CountDownLatch tornato = new CountDownLatch(1);
         SwingUtilities.invokeLater(() -> {
-            GUI_ModificaPrezzo.MostraDopoAttesa(attesa, prepara, null, "la prova", null);
+            assertNull(GUI_ModificaPrezzo.Chiedi(attesa, leggi, null, "la prova"), "chiudere la finestra è una rinuncia");
             tornato.countDown();
         });
         return tornato;
@@ -54,7 +62,7 @@ class GUI_ModificaPrezzoAttesaTest {
         CountDownLatch pronti = new CountDownLatch(1);
         CountDownLatch tornato = apri(attesa, () -> {
             try { pronti.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { return null; }
-            return new GUI_ModificaPrezzo();
+            return domanda();
         });
         attendi(attesa::isShowing, "mentre si leggono i prezzi l'attesa è aperta");
         assertNull(visibile(GUI_ModificaPrezzo.class));
@@ -73,7 +81,7 @@ class GUI_ModificaPrezzoAttesaTest {
         CountDownLatch pronti = new CountDownLatch(1), finito = new CountDownLatch(1);
         CountDownLatch tornato = apri(attesa, () -> {
             try { pronti.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { return null; }
-            GUI_ModificaPrezzo t = new GUI_ModificaPrezzo();
+            Principale_PrezzoVista.Domanda t = domanda();
             finito.countDown();
             return t;
         });

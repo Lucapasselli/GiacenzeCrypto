@@ -164,7 +164,7 @@ public class GUI_ISEE_Pannello extends JPanel {
         JButton guida = SezioniUI.Bottone("Guida", "Libro", null), calcola = SezioniUI.Bottone("Calcola", "Calcolatrice", null);
         guida.addActionListener(e -> DocumentiAiuto.Apri(DocumentiAiuto.ISEE));
         Primario(calcola, "Calcola", "Calcolatrice", "Scarica i prezzi di fine anno che mancano e calcola i rapporti della DSU scelta");
-        calcola.setPreferredSize(new Dimension(118, 34));
+        calcola.setPreferredSize(Largo(calcola, 118, 34));
         //la giacenza media si rifà se c'era: chi ricalcola vuole gli stessi numeri con i dati di adesso
         calcola.addActionListener(e -> Ricalcola(ConMedia()));
         JPanel t = Bordo(12, 0);

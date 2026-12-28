@@ -159,7 +159,78 @@ class Principale_PoolLiquiditaTest {
         assertEquals(0, new BigDecimal("4500").compareTo(p.ValoreTenuti), "1 ETH a 2.500 più 2.000 USDC");
         assertEquals(0, new BigDecimal("4200").compareTo(p.ValoreRitiratiFine));
         assertEquals(0, new BigDecimal("-300").compareTo(p.PoolControTenere()));
-        assertEquals(0, new BigDecimal("-150").compareTo(p.RispettoAlTenere()), "0,06 ETH di commissioni a 2.500");
+        assertEquals(0, new BigDecimal("-155").compareTo(p.RispettoAlTenere()), "0,06 ETH di commissioni a 2.500, meno 5 euro di costi di rete");
+        assertEquals(0, new BigDecimal("4345").compareTo(p.ValoreConLaPool()), "4.200 + 150 - 5");
+    }
+
+    /** B30: una riga senza prezzo conterebbe zero, e il versamento mancante sembrerebbe un guadagno. */
+    @Test
+    void conUnaRigaSenzaPrezzoIlRisultatoNonSiDice_maIlConfrontoSi() throws Exception {
+        List<String[]> l = PosizioneNFT();
+        l.get(0)[15] = "0.00";
+        l.get(0)[32] = "NO";
+        Principale_PoolLiquidita.Quadro q = Calcola(l);
+        Principale_PoolLiquidita.Posizione p = q.Posizioni().get(0);
+        assertTrue(p.ValoriMancanti);
+        assertNull(p.Risultato(), "prima diceva 2.345 invece di 345");
+        Principale_PoolLiquidita.Valuta(p, (m, ist) -> null, System.currentTimeMillis());
+        assertEquals(0, new BigDecimal("-155").compareTo(p.RispettoAlTenere()), "il confronto usa le quantità, e i prezzi della chiusura ci sono");
+        assertEquals(List.of(Principale_PoolLiquidita.Genere.SENZA_PREZZO), q.Problemi().stream().map(Principale_PoolLiquidita.Problema::Genere).toList());
+        assertEquals(l.get(0)[0], q.Problemi().get(0).Id());
+        assertTrue(p == q.Problemi().get(0).Posizione());
+        //un prezzo zero confermato dall'utente è un prezzo
+        l.get(0)[32] = "SI";
+        assertEquals(0, new BigDecimal("2345").compareTo(Calcola(l).Posizioni().get(0).Risultato()));
+    }
+
+    /** B31: il valore del token entrava nel versato o nel ritirato, le monete no, e il confronto sbagliava di tutto l'importo. */
+    @Test
+    void seIlTokenEntraOEsceDaSoloIlConfrontoColTenereNonSiFa() throws Exception {
+        List<String[]> l = new ArrayList<>();
+        l.add(Scambio("20230101100000", "0xf1", "1", "CRO", "Crypto", "-100", "CRO", "Cronos", LP, "Crypto", "10", LP_ADDR, "Test LPs", "100.00"));
+        String[] u = Riga("20230301100000", "0xf2", "1", "PC");
+        u[8] = LP; u[9] = "Crypto"; u[10] = "-10"; u[26] = LP_ADDR; u[25] = "Test LPs"; u[15] = "120.00";
+        l.add(u);
+        Principale_PoolLiquidita.Quadro q = Calcola(l);
+        Principale_PoolLiquidita.Posizione p = q.Posizioni().get(0);
+        Principale_PoolLiquidita.Valuta(p, (m, ist) -> new BigDecimal(m.Qta), System.currentTimeMillis());
+        assertEquals(0, new BigDecimal("20").compareTo(p.Risultato()));
+        assertTrue(p.SenzaContropartita);
+        assertNull(p.RispettoAlTenere(), "prima diceva -100");
+        assertNull(p.ValoreConLaPool());
+        assertEquals(Principale_PoolLiquidita.Genere.USCITA_DA_CLASSIFICARE, q.Problemi().get(0).Genere());
+        //un premio nel token della pool non è un versamento: il confronto resta
+        l.remove(1);
+        String[] r = Riga("20230201100000", "0xf3", "1", "RW");
+        r[5] = "STAKING REWARD"; r[11] = LP; r[12] = "Crypto"; r[13] = "1"; r[28] = LP_ADDR; r[27] = "Test LPs"; r[15] = "11.00";
+        l.add(r);
+        l.add(Scambio("20230401100000", "0xf4", "1", LP, "Crypto", "-11", LP_ADDR, "Test LPs", "CRO", "Crypto", "125", "CRO", "Cronos", "125.00"));
+        p = Calcola(l).Posizioni().get(0);
+        Principale_PoolLiquidita.Valuta(p, (m, ist) -> null, System.currentTimeMillis());
+        assertFalse(p.SenzaContropartita);
+        assertEquals(0, new BigDecimal("25").compareTo(p.RispettoAlTenere()));
+    }
+
+    /** B32: con un solo ritiro la differenza fra i due guadagni e il confronto sono lo stesso numero (l'esempio dato all'utente il 26/12/2026). */
+    @Test
+    void ilConfrontoColTenereToglieICostiDiRete_comeIlRisultato() throws Exception {
+        List<String[]> l = new ArrayList<>();
+        l.add(Scambio("20250101100000", "0xa1", "1", "ETH", "Crypto", "-1", "ETH", "Ether", NFT, "NFT", "0.5", "0x2222222222222222222222222222222222222222", NOME_NFT, "2000.00"));
+        l.add(Scambio("20250101100000", "0xa1", "2", "USDC", "Crypto", "-2000", "0x55", "USD Coin", NFT, "NFT", "0.5", "0x2222222222222222222222222222222222222222", NOME_NFT, "2000.00"));
+        l.add(Gas("20250101100000", "0xa1", "25.00"));
+        l.add(Scambio("20250601120000", "0xb2", "1", NFT, "NFT", "-0.5", "0x2222222222222222222222222222222222222222", NOME_NFT, "ETH", "Crypto", "0.9", "ETH", "Ether", "2250.00"));
+        l.add(Scambio("20250601120000", "0xb2", "2", NFT, "NFT", "-0.5", "0x2222222222222222222222222222222222222222", NOME_NFT, "USDC", "Crypto", "2230", "0x55", "USD Coin", "2230.00"));
+        String[] f = Riga("20250601120000", "0xb2", "3", "DC");
+        f[5] = PosizioniLiquidita.CAMPO5_REWARD; f[11] = "USDC"; f[12] = "Crypto"; f[13] = "40"; f[28] = "0x55"; f[15] = "40.00"; f[18] = PosizioniLiquidita.CAMPO18_REWARD;
+        l.add(f);
+        l.add(Gas("20250601120000", "0xb2", "15.00"));
+        Principale_PoolLiquidita.Posizione p = Calcola(l).Posizioni().get(0);
+        Principale_PoolLiquidita.Valuta(p, (m, ist) -> null, System.currentTimeMillis());
+        assertEquals(0, new BigDecimal("480").compareTo(p.Risultato()));
+        BigDecimal tenendo = p.ValoreTenuti.subtract(p.Versato);
+        assertEquals(0, new BigDecimal("500").compareTo(tenendo));
+        assertEquals(0, new BigDecimal("-20").compareTo(p.RispettoAlTenere()), "prima diceva +20");
+        assertEquals(0, p.Risultato().subtract(tenendo).compareTo(p.RispettoAlTenere()));
     }
 
     @Test

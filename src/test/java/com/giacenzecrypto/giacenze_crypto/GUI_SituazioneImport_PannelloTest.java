@@ -410,7 +410,7 @@ class GUI_SituazioneImport_PannelloTest {
         treWallet();
         apri();
         p.Mostra(calcola());
-        pulsante(p, "Carica un CSV").doClick();
+        pulsante(p, "Carica i suoi file").doClick();
         p.ScegliWallet(A1 + " (ARB)");
         pulsante(p, "Scarica dalla blockchain").doClick();
         assertEquals(List.of("csv Coinbase", "portafogli " + A1 + " (ARB)"), aperti);
@@ -433,9 +433,9 @@ class GUI_SituazioneImport_PannelloTest {
         p.MostraDocumenti(true);
         assertEquals(List.of("coinbase.csv"), colonna(p.Documenti(), 0));
         assertEquals(List.of("2"), colonna(p.Documenti(), 5));
-        pulsante(p, "Gestione Documentale").doClick();
+        pulsante(p, "Gestione documentale").doClick();
         assertEquals(List.of("documentale"), aperti);
         p.ScegliWallet("MoonPay");
-        assertNull(pulsante(p, "Gestione Documentale"), "senza documenti si torna al calendario");
+        assertNull(pulsante(p, "Gestione documentale"), "senza documenti si torna al calendario");
     }
 }

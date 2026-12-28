@@ -538,15 +538,14 @@ public class GUI_ModificaRapportoISEE extends javax.swing.JDialog {
                 valido = false;
             }
             ImpostaNota(Nota_Saldo, valido ? "Vuoto = il saldo dalle righe della carta: " + saldoCalcolato
-                    : "Scrivi un importo in euro non negativo, per esempio 1.234,56", !valido);
+                    : "Scrivi un importo in euro non negativo, per esempio 1234,56", !valido);
         }
         Anteprima_Ident.setText(AnteprimaIdentificativo(nomeGruppo, ident));
         Anteprima_Operatore.setText(AnteprimaOperatore(operatore, operatorePeriodo, carta));
     }
 
     /**
-     * Un importo scritto dall'utente, con la virgola o il punto per i decimali e il punto per le migliaia
-     * ({@code 1.234,56}, {@code 1234.56}). {@code null} se vuoto.
+     * Un importo scritto dall'utente, con la virgola o il punto per i decimali ({@code 1234,56}, {@code 1234.56}, {@code 1.234,56}). {@code null} se vuoto.
      *
      * @throws NumberFormatException se non è un numero
      */
@@ -753,6 +752,7 @@ public class GUI_ModificaRapportoISEE extends javax.swing.JDialog {
             return;
         }
         if (Campo_ValoreAnno != null) {
+            if (NumeroDubbio.Chiarisci(Campo_ValoreAnno, true, this) == NumeroDubbio.Esito.ANNULLATO) return;
             try {
                 valoreAnno = LeggiImporto(Campo_ValoreAnno.getText());
             } catch (NumberFormatException e) {

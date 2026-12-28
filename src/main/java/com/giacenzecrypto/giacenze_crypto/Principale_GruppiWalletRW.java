@@ -39,7 +39,7 @@ import java.util.Set;
  * {@link #validaPeriodi(List)} è strutturale <i>più</i> semantica sulle <b>sovrapposizioni</b>
  * (errore bloccante : le finestre di detenzione dello stesso rigo non possono accavallarsi) ; i
  * <b>buchi</b> sono ammessi (conto chiuso e poi riaperto) e vengono solo segnalati da
- * {@link #avvisiPeriodi(List)}, senza bloccare il salvataggio.</p>
+ * {@link Principale_GruppiVista#Avvisi(List)}, senza bloccare il salvataggio.</p>
  */
 public class Principale_GruppiWalletRW {
 
@@ -164,86 +164,7 @@ public class Principale_GruppiWalletRW {
         return String.CASE_INSENSITIVE_ORDER.compare(a == null ? "" : a, b == null ? "" : b);
     };
 
-    /**
-     * Etichetta leggibile di un gruppo wallet per titoli e label : {@code "Wallet 101 — Coinbase"}
-     * quando l'alias è diverso dal nome del gruppo, altrimenti il solo nome del gruppo.
-     */
-    public static String etichettaGruppo(String gruppo) {
-        if (gruppo == null || gruppo.isBlank()) {
-            return "";
-        }
-        String[] a = DatabaseH2.Pers_GruppoAlias_Leggi(gruppo);
-        String alias = a != null && a[1] != null ? a[1].trim() : "";
-        return alias.isEmpty() || alias.equalsIgnoreCase(gruppo.trim()) ? gruppo : gruppo + " — " + alias;
-    }
-
-    /**
-     * Testo di sintesi dei dati fiscali di un gruppo, per la colonna della tabella "Gruppi Wallet" :
-     * Stato estero e identificativo del periodo FIAT valido <i>oggi</i>. Non lancia mai : su dati
-     * incoerenti torna una dicitura neutra.
-     */
-    public static String descriviRiferimento(String gruppo) {
-        if (gruppo == null || gruppo.isBlank()) {
-            return "";
-        }
-        String[] p = periodoFiatAllaData(gruppo, null);
-        if (p == null) {
-            return "— non impostato";
-        }
-        String stato = trim(p[COL_STATO_ESTERO]);
-        String ident = trim(p[COL_IDENT_FISCALE]);
-        if (stato.isEmpty() && ident.isEmpty()) {
-            return "periodo FIAT senza dati fiscali";
-        }
-        return "stato " + (stato.isEmpty() ? "?" : StatiEsteri.etichetta(stato))
-                + (ident.isEmpty() ? "" : " · " + ident);
-    }
-
-    /** Stato estero del gruppo secondo il periodo FIAT valido <i>oggi</i>. {@code ""} se non impostato. */
-    public static String statoEsteroEffettivo(String gruppo) {
-        return statoEsteroEffettivo(gruppo, null);
-    }
-
-    /**
-     * Stato estero del gruppo a una certa data, letto dal periodo <b>FIAT</b> che la copre.
-     * {@code data == null} = oggi. {@code ""} se nessun periodo copre la data o non lo valorizza.
-     */
-    public static String statoEsteroEffettivo(String gruppo, LocalDate data) {
-        String[] p = periodoFiatAllaData(gruppo, data);
-        return p == null ? "" : trim(p[COL_STATO_ESTERO]);
-    }
-
-    /** Identificativo fiscale / P.IVA del gruppo secondo il periodo FIAT valido <i>oggi</i>. */
-    public static String identificativoFiscaleEffettivo(String gruppo) {
-        return identificativoFiscaleEffettivo(gruppo, null);
-    }
-
-    /** Identificativo fiscale del gruppo a una certa data ({@code null} = oggi), dal periodo FIAT che la copre. */
-    public static String identificativoFiscaleEffettivo(String gruppo, LocalDate data) {
-        String[] p = periodoFiatAllaData(gruppo, data);
-        return p == null ? "" : trim(p[COL_IDENT_FISCALE]);
-    }
-
     
-
-    /**
-     * Il periodo <b>FIAT</b> del gruppo che copre {@code data} ({@code null} = oggi), secondo le
-     * finestre <i>effettive</i> di {@link #finestreEffettive(List, String)}. {@code null} se il gruppo
-     * non ha periodi FIAT o nessuno copre la data — che è il caso normale, non un errore : un gruppo
-     * senza righi FIAT semplicemente non ha Stato estero.
-     */
-    public static String[] periodoFiatAllaData(String gruppo, LocalDate data) {
-        if (gruppo == null || gruppo.isBlank()) {
-            return null;
-        }
-        LocalDate d = data == null ? LocalDate.now() : data;
-        for (Finestra f : finestreEffettive(caricaPeriodi(gruppo), TIPO_FIAT)) {
-            if (f.copre(d)) {
-                return f.riga;
-            }
-        }
-        return null;
-    }
 
     // --- periodi di detenzione -------------------------------------------
 
@@ -377,7 +298,7 @@ public class Principale_GruppiWalletRW {
      * </ul>
      * I controlli semantici girano solo se quelli strutturali non hanno prodotto errori. I
      * <b>buchi</b> fra periodi e i periodi senza date in eccesso non sono errori (vedi
-     * {@link #avvisiPeriodi(List)}).
+     * {@link Principale_GruppiVista#Avvisi(List)}).
      *
      * @param righe righe in forma GUI ({@link #COLONNE_PERIODO} colonne)
      * @return elenco errori ({@code isEmpty()} = valido)
@@ -465,45 +386,6 @@ public class Principale_GruppiWalletRW {
         return errori;
     }
 
-    /**
-     * Buchi di copertura fra le finestre effettive di periodi consecutivi dello stesso tipo : sono
-     * <b>ammessi</b> (un conto può essere chiuso e poi riaperto) e vanno solo segnalati all'utente,
-     * <b>senza</b> bloccare il salvataggio. Se per un tipo esiste una finestra aperta da entrambi i
-     * lati che fa da copertura, non si segnala nulla.
-     *
-     * <p>Da quando l'inizio mancante si deduce dalla fine del periodo precedente
-     * ({@link #finestreEffettive}), la coppia "una riga chiusa al giorno prima + una riga senza date"
-     * non produce più nessun buco : è esattamente la configurazione che nasce da un cambio di Stato
-     * estero, e adesso è contigua per costruzione.</p>
-     *
-     * @param righe righe in forma GUI ({@link #COLONNE_PERIODO} colonne)
-     * @return elenco avvisi ({@code isEmpty()} = nessun buco)
-     */
-    public static List<String> avvisiPeriodi(List<String[]> righe) {
-        List<String> avvisi = new ArrayList<>();
-        if (righe == null) {
-            return avvisi;
-        }
-        for (String tipo : new String[] {TIPO_CRYPTO, TIPO_FIAT}) {
-            List<Finestra> finestre = finestreEffettive(righe, tipo);
-            if (finestre.isEmpty()) {
-                continue;
-            }
-            int aperti = 0;
-            for (Finestra f : finestre) {
-                if (f.inizio == null && f.fine == null) {
-                    aperti++;
-                }
-            }
-            if (aperti > 1) {
-                avvisi.add("Più di un periodo " + tipo + " senza date : per la generazione dei "
-                        + "righi conterà solo quello con progressivo più basso, dai una finestra agli altri.");
-            }
-            avvisi.addAll(buchiPeriodi(tipo, finestre));
-        }
-        return avvisi;
-    }
-
     /** Coppie di periodi dello stesso tipo con finestre <b>effettive</b> che si intersecano. */
     private static List<String> sovrapposizioniPeriodi(List<String[]> righe) {
         List<String> errori = new ArrayList<>();
@@ -528,7 +410,7 @@ public class Principale_GruppiWalletRW {
      * {@code true} se due finestre effettive si intersecano. Una finestra aperta da <b>entrambi</b> i
      * lati (nessuna data propria e nessuna fine precedente da cui dedurre l'inizio) è un fallback e non
      * entra mai in conflitto : più periodi così dello stesso tipo sono solo un avviso
-     * ({@link #avvisiPeriodi(List)}), non un errore — è la forma che ha un gruppo appena creato, prima
+     * ({@link Principale_GruppiVista#Avvisi(List)}), non un errore — è la forma che ha un gruppo appena creato, prima
      * che l'utente dia una finestra a qualcosa.
      */
     static boolean finestreSovrapposte(Finestra a, Finestra b) {
@@ -540,32 +422,6 @@ public class Principale_GruppiWalletRW {
         LocalDate i2 = b.inizio == null ? LocalDate.MIN : b.inizio;
         LocalDate f2 = b.fine == null ? LocalDate.MAX : b.fine;
         return !i1.isAfter(f2) && !i2.isAfter(f1);
-    }
-
-    /** Buchi fra le finestre effettive (già ordinate per inizio). Vuoto se una finestra è aperta da entrambi i lati. */
-    static List<String> buchiPeriodi(String etichetta, List<Finestra> finestre) {
-        List<String> avvisi = new ArrayList<>();
-        List<LocalDate[]> range = new ArrayList<>();
-        for (Finestra f : finestre) {
-            if (f.inizio == null && f.fine == null) {
-                return avvisi; // fallback interamente aperto : copre ogni buco
-            }
-            range.add(new LocalDate[] {
-                f.inizio == null ? LocalDate.MIN : f.inizio,
-                f.fine == null ? LocalDate.MAX : f.fine
-            });
-        }
-        range.sort(Comparator.comparing(x -> x[0]));
-        for (int k = 1; k < range.size(); k++) {
-            LocalDate finePrec = range.get(k - 1)[1];
-            LocalDate inizioSucc = range.get(k)[0];
-            if (!finePrec.equals(LocalDate.MAX) && !inizioSucc.equals(LocalDate.MIN)
-                    && finePrec.plusDays(1).isBefore(inizioSucc)) {
-                avvisi.add("Periodo " + etichetta + " scoperto fra " + finePrec.plusDays(1) + " e "
-                        + inizioSucc.minusDays(1) + " (conto chiuso e poi riaperto? verificare le date).");
-            }
-        }
-        return avvisi;
     }
 
     /** {@code yyyy-MM-dd} → {@code LocalDate}, oppure {@code null} se vuoto o non valido (senza sollevare). */
@@ -592,6 +448,7 @@ public class Principale_GruppiWalletRW {
         if (!errori.isEmpty()) {
             return errori;
         }
+        SegnaPredefinitiTolti(gruppo, righe);
         DatabaseH2.Pers_GruppoPeriodoRW_CancellaGruppo(gruppo);
         if (righe != null) {
             for (String[] r : righe) {
@@ -718,36 +575,6 @@ public class Principale_GruppiWalletRW {
             return BOLLO_STATO_MISTI;
         }
         return visto_si ? BOLLO_STATO_TUTTI_SI : BOLLO_STATO_TUTTI_NO;
-    }
-
-    /** {@code true} quando i periodi del gruppo non concordano sul bollo (il toggle per-gruppo va bloccato). */
-    public static boolean periodiBolloIncoerenti(String gruppo) {
-        return BOLLO_STATO_MISTI.equals(statoBolloPeriodi(gruppo));
-    }
-
-    /**
-     * Testo (HTML) per il tooltip del toggle "Bollo Pagato dall'Intermediario" quando è disabilitato :
-     * elenco dei periodi con lo stato del bollo di ciascuno.
-     */
-    public static String descriviBolloPeriodi(String gruppo) {
-        StringBuilder sb = new StringBuilder("<html>Bollo gestito per periodo (solo righi CRYPTO), valori non uniformi :<br>");
-        for (String[] r : caricaPeriodi(gruppo)) {
-            String tipo = trim(r[COL_TIPO]);
-            if (!TIPO_CRYPTO.equals(tipo)) {
-                continue;
-            }
-            String prog = trim(r[COL_PROGRESSIVO]);
-            String di = trim(r[COL_DATA_INIZIO]);
-            String df = trim(r[COL_DATA_FINE]);
-            String periodo = di.isEmpty() && df.isEmpty() ? "(date da dedurre)"
-                    : (di.isEmpty() ? "..." : di) + " - " + (df.isEmpty() ? "in corso" : df);
-            String bollo = BOLLO_SI.equals(normalizzaBollo(r.length > COL_BOLLO ? r[COL_BOLLO] : null))
-                    ? "paga bollo" : "non paga bollo";
-            sb.append("&nbsp;&nbsp;").append(tipo).append(' ').append(prog)
-                    .append(" (").append(periodo).append(") : ").append(bollo).append("<br>");
-        }
-        sb.append("Modifica dal pulsante \"Periodi di detenzione...\".</html>");
-        return sb.toString();
     }
 
     /**
@@ -927,31 +754,9 @@ public class Principale_GruppiWalletRW {
      * @return {@code true} se ha scritto almeno un'associazione (il chiamante può ricalcolare)
      */
     public static boolean autoAssociaGruppiPreconfigurati(Collection<String> nomiSorgente) {
-        return !associaGruppiPreconfigurati(nomiSorgente, false).isEmpty();
-    }
-
-    /**
-     * Variante <b>forzata</b> dell'auto-associazione, per il pulsante "Raggruppa exchange noti…" :
-     * rivaluta ogni nome anche se già nel marcatore {@value #OPZIONE_AUTOGRUPPO_FATTI}, ma mantiene
-     * la guardia sulle scelte dell'utente (un wallet in un gruppo diverso da
-     * {@link #GRUPPO_NON_CLASSIFICATI} non viene toccato). Aggiorna comunque il marcatore, così la
-     * successiva passata automatica resta coerente.
-     *
-     * @return gli spostamenti eseguiti, come {@code [wallet, gruppo]} ({@code isEmpty()} = nulla da fare)
-     */
-    public static List<String[]> raggruppaWalletExchangeNoti(Collection<String> nomiSorgente) {
-        return associaGruppiPreconfigurati(nomiSorgente, true);
-    }
-
-    /**
-     * Cuore condiviso dell'auto-associazione. Con {@code forza == false} salta i nomi già nel
-     * marcatore; con {@code forza == true} li rivaluta comunque. In entrambi i casi non tocca un
-     * wallet che l'utente ha assegnato a un gruppo suo.
-     */
-    private static List<String[]> associaGruppiPreconfigurati(Collection<String> nomiSorgente, boolean forza) {
-        List<String[]> spostati = new ArrayList<>();
+        boolean associato = false;
         if (nomiSorgente == null || nomiSorgente.isEmpty()) {
-            return spostati;
+            return false;
         }
         Set<String> fatti = leggiMarcatoreFatti();
         boolean marcatoreCambiato = false;
@@ -968,23 +773,20 @@ public class Principale_GruppiWalletRW {
             if (gruppo.isEmpty()) {
                 continue; // exchange senza gruppo preconfigurato
             }
-            boolean giaValutato = !fatti.add(n);
-            if (giaValutato && !forza) {
-                continue; // nome già valutato in passato (e non stiamo forzando)
+            if (!fatti.add(n)) {
+                continue; // nome già valutato in passato
             }
-            if (!giaValutato) {
-                marcatoreCambiato = true;
-            }
+            marcatoreCambiato = true;
             String attuale = DatabaseH2.Pers_GruppoWallet_Leggi(n, false);
             if (attuale == null || attuale.equals(GRUPPO_NON_CLASSIFICATI)) {
                 DatabaseH2.Pers_GruppoWallet_Scrivi(n, gruppo);
-                spostati.add(new String[] {n, gruppo});
+                associato = true;
             }
         }
         if (marcatoreCambiato) {
             DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE_AUTOGRUPPO_FATTI, String.join("\n", fatti));
         }
-        return spostati;
+        return associato;
     }
 
     // --- helper ---------------------------------------------------------
@@ -1055,163 +857,7 @@ public class Principale_GruppiWalletRW {
         return s == null ? "" : s.trim();
     }
 
-    /** {@code "yyyyMMddHHmmss"} (prefisso dell'ID movimento) → {@code "yyyy-MM-dd HH:mm"}. Input non conforme restituito com'è. */
-    static String formattaTimestampId(String pref) {
-        if (pref == null || pref.length() < 12 || !pref.chars().limit(12).allMatch(Character::isDigit)) {
-            return pref == null ? "" : pref;
-        }
-        return pref.substring(0, 4) + "-" + pref.substring(4, 6) + "-" + pref.substring(6, 8)
-                + " " + pref.substring(8, 10) + ":" + pref.substring(10, 12);
-    }
-
-    /**
-     * Righe per la tabella "Exchange / wallet del gruppo" : una per ogni wallet ({@code v[3]})
-     * associato al gruppo. {@code [wallet, nMovimenti, primoMovimento, ultimoMovimento]}.
-     * Le date sono ricavate dal prefisso {@code yyyyMMddHHmmss} dell'ID movimento (ordine
-     * lessicografico = cronologico, come {@code DocumentiFonte.Riepiloghi}).
-     */
-    public static List<String[]> infoWalletDelGruppo(String gruppo) {
-        List<String[]> out = new ArrayList<>();
-        if (gruppo == null || gruppo.isBlank()) {
-            return out;
-        }
-        List<String> wallets = DatabaseH2.Pers_GruppoWallet_WalletDelGruppo(gruppo);
-        if (wallets.isEmpty()) {
-            return out;
-        }
-        Set<String> set = new HashSet<>(wallets);
-        Map<String, int[]> conteggio = new HashMap<>();
-        Map<String, String[]> estremi = new HashMap<>();
-        for (String[] v : Principale.MappaCryptoWallet.values()) {
-            if (v == null || v.length < 4 || v[3] == null) {
-                continue;
-            }
-            String w = v[3].trim();
-            if (!set.contains(w)) {
-                continue;
-            }
-            conteggio.computeIfAbsent(w, k -> new int[1])[0]++;
-            String id = v[0] == null ? "" : v[0];
-            String pref = id.length() >= 14 ? id.substring(0, 14) : id;
-            String[] e = estremi.get(w);
-            if (e == null) {
-                estremi.put(w, new String[] {pref, pref});
-            } else {
-                if (pref.compareTo(e[0]) < 0) {
-                    e[0] = pref;
-                }
-                if (pref.compareTo(e[1]) > 0) {
-                    e[1] = pref;
-                }
-            }
-        }
-        for (String w : wallets) {
-            int[] c = conteggio.get(w);
-            String[] e = estremi.get(w);
-            out.add(new String[] {
-                w,
-                c == null ? "0" : String.valueOf(c[0]),
-                e == null ? "" : formattaTimestampId(e[0]),
-                e == null ? "" : formattaTimestampId(e[1])
-            });
-        }
-        return out;
-    }
-
-    /**
-     * Righe chiave/valore per la tabella "Dati fiscali del gruppo" : alias, Stato estero e
-     * identificativo fiscale <i>correnti</i> (dal periodo FIAT valido oggi), stato del bollo.
-     */
-    public static List<String[]> datiFiscaliGruppo(String gruppo) {
-        List<String[]> out = new ArrayList<>();
-        if (gruppo == null || gruppo.isBlank()) {
-            return out;
-        }
-        String[] alias = DatabaseH2.Pers_GruppoAlias_Leggi(gruppo);
-        out.add(new String[] {"Alias", alias != null ? sv(alias[1]) : ""});
-
-        String[] p = periodoFiatAllaData(gruppo, null);
-        if (p == null) {
-            out.add(new String[] {"Periodo FIAT corrente", "— nessuno (il gruppo non ha Stato estero)"});
-        } else {
-            out.add(new String[] {"Periodo FIAT corrente", descriviFinestra(p)});
-            String stato = campo(p, COL_STATO_ESTERO);
-            out.add(new String[] {"Stato estero (corrente)",
-                stato.isEmpty() ? "—" : StatiEsteri.etichetta(stato)});
-            out.add(new String[] {"Identificativo fiscale (corrente)", nzVuoto(campo(p, COL_IDENT_FISCALE))});
-            out.add(new String[] {"Fonte", nzVuoto(campo(p, COL_FONTE_FISCALE))});
-        }
-
-        String stato = statoBolloPeriodi(gruppo);
-        String bollo;
-        if (BOLLO_STATO_MISTI.equals(stato)) {
-            bollo = "gestito per periodo (valori non uniformi)";
-        } else if (BOLLO_STATO_TUTTI_SI.equals(stato)) {
-            bollo = "SI (tutti i periodi CRYPTO)";
-        } else if (BOLLO_STATO_TUTTI_NO.equals(stato)) {
-            bollo = "NO (tutti i periodi CRYPTO)";
-        } else {
-            bollo = BOLLO_SI.equals(bolloDefaultGruppo(gruppo)) ? "SI" : "NO";
-        }
-        out.add(new String[] {"Bollo pagato dall'intermediario", bollo});
-        return out;
-    }
-
-    /** {@code "dal 2025-06-20"} / {@code "fino al 2025-06-19"} / {@code "dal ... al ..."} / {@code "sempre"}. */
-    private static String descriviFinestra(String[] r) {
-        String di = campo(r, COL_DATA_INIZIO);
-        String df = campo(r, COL_DATA_FINE);
-        if (di.isEmpty() && df.isEmpty()) {
-            return "n. " + campo(r, COL_PROGRESSIVO) + " (senza date)";
-        }
-        if (di.isEmpty()) {
-            return "n. " + campo(r, COL_PROGRESSIVO) + " (fino al " + df + ")";
-        }
-        if (df.isEmpty()) {
-            return "n. " + campo(r, COL_PROGRESSIVO) + " (dal " + di + ")";
-        }
-        return "n. " + campo(r, COL_PROGRESSIVO) + " (dal " + di + " al " + df + ")";
-    }
-
-    private static String nzVuoto(String s) {
-        return s == null || s.isBlank() ? "—" : s.trim();
-    }
-
-    /**
-     * Righe per la tabella "Periodi di detenzione" (sottoinsieme leggibile delle colonne di
-     * {@link #caricaPeriodi}) : {@code [tipo, progr, dataInizio, dataFine, calcoloIniziale,
-     * calcoloFinale, statoEstero, identFiscale, bollo, origine]}. I valori iniziale/finale a
-     * mano non ci sono più : restano nel DB ma non si mostrano (vedi {@link #COL_VAL_INIZIALE}).
-     */
-    public static List<String[]> periodiPerVista(String gruppo) {
-        List<String[]> out = new ArrayList<>();
-        for (String[] r : caricaPeriodi(gruppo)) {
-            String tipo = sv(r[COL_TIPO]);
-            boolean fiat = TIPO_FIAT.equals(tipo);
-            String stato = campo(r, COL_STATO_ESTERO);
-            out.add(new String[] {
-                tipo, sv(r[COL_PROGRESSIVO]), sv(r[COL_DATA_INIZIO]), sv(r[COL_DATA_FINE]),
-                etichettaModalita(r[COL_MOD_INIZIALE], MODALITA_INIZIALE),
-                etichettaModalita(r[COL_MOD_FINALE], MODALITA_FINALE),
-                fiat ? (stato.isEmpty() ? "" : StatiEsteri.etichetta(stato)) : "n/d",
-                fiat ? campo(r, COL_IDENT_FISCALE) : "n/d",
-                fiat ? "n/d" : (r.length > COL_BOLLO ? sv(r[COL_BOLLO]) : ""),
-                descrizioneOrigineRiga(r.length > COL_ORIGINE ? r[COL_ORIGINE] : null,
-                        r.length > COL_CHIAVE_DEFAULT ? r[COL_CHIAVE_DEFAULT] : null)
-            });
-        }
-        return out;
-    }
-
     // --- provenienza (Origine / ChiaveDefault) -----------------------------
-
-    /** {@code "Predefinito"} / {@code "Modificato"} (ex predefinito, ora personalizzato) / {@code "Manuale"}. */
-    public static String descrizioneOrigineRiga(String origine, String chiaveDefault) {
-        if (ORIGINE_SISTEMA.equals(origine)) {
-            return "Predefinito";
-        }
-        return chiaveDefault != null && !chiaveDefault.isBlank() ? "Modificato" : "Manuale";
-    }
 
     /** {@code true} se il nome gruppo è il gruppo preconfigurato di un exchange noto (da {@code RW_Predefiniti.json}). */
     public static boolean gruppoEPredefinito(String gruppo) {
@@ -1227,26 +873,55 @@ public class Principale_GruppiWalletRW {
         return false;
     }
 
-    /** Provenienza del gruppo per la colonna "Origine" della tabella "Gruppi Wallet". */
-    public static String descrizioneOrigineGruppo(String gruppo) {
-        if (!gruppoEPredefinito(gruppo)) {
-            return "Manuale";
+    // --- semina e reconcile dei dati predefiniti (RW_Predefiniti.json) ----
+
+    /** Opzione ({@code personale.mv.db}) : i periodi predefiniti eliminati dall'utente, uno per riga ({@code gruppo|chiave}). */
+    static final String OPZIONE_PREDEFINITI_TOLTI = "RW_PREDEFINITI_TOLTI";
+
+    private static String chiaveTolto(String gruppo, String chiave) {
+        return trim(gruppo) + "|" + trim(chiave);
+    }
+
+    /** I periodi predefiniti che l'utente ha eliminato : la semina non li rimette (B38). */
+    static Set<String> PredefinitiTolti() {
+        Set<String> s = new java.util.TreeSet<>();
+        String v = DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_PREDEFINITI_TOLTI);
+        if (v != null) {
+            for (String r : v.split("\n")) {
+                if (!r.isBlank()) {
+                    s.add(r.trim());
+                }
+            }
         }
-        String[] a = DatabaseH2.Pers_GruppoAlias_Leggi(gruppo);
-        return ORIGINE_UTENTE.equals(a.length > 3 ? a[3] : null) ? "Predefinito (mod.)" : "Predefinito";
+        return s;
     }
 
     /**
-     * Voce da mettere in una combo di scelta gruppo : {@code "Wallet 101 ( Binance — predefinito )"}.
-     * Il marcatore sta <b>dentro</b> le parentesi apposta : chi legge la selezione fa
-     * {@code split("\\(")[0]} e deve continuare a ottenere il solo nome del gruppo.
+     * Ricorda quali periodi predefiniti spariscono con questo salvataggio, e dimentica quelli che tornano. Senza, un gruppo svuotato
+     * dall'utente sembrerebbe mai seminato, e al primo {@code RW_Predefiniti.json} diverso i periodi tornerebbero da soli.
      */
-    public static String etichettaComboGruppo(String gruppo, String alias) {
-        String a = alias == null ? "" : alias;
-        return gruppo + " ( " + a + (gruppoEPredefinito(gruppo) ? " — predefinito" : "") + " )";
+    private static void SegnaPredefinitiTolti(String gruppo, List<String[]> nuove) {
+        Set<String> tolti = PredefinitiTolti(), prima = new java.util.TreeSet<>(tolti);
+        for (String[] r : caricaPeriodi(gruppo)) {
+            if (!campo(r, COL_CHIAVE_DEFAULT).isEmpty()) {
+                tolti.add(chiaveTolto(gruppo, r[COL_CHIAVE_DEFAULT]));
+            }
+        }
+        if (nuove != null) {
+            for (String[] r : nuove) {
+                tolti.remove(chiaveTolto(gruppo, campo(r, COL_CHIAVE_DEFAULT)));
+            }
+        }
+        if (!tolti.equals(prima)) {
+            DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE_PREDEFINITI_TOLTI, String.join("\n", tolti));
+        }
     }
 
-    // --- semina e reconcile dei dati predefiniti (RW_Predefiniti.json) ----
+    /** Dà un nome al gruppo. La riga diventa dell'utente, o il prossimo {@code RW_Predefiniti.json} le rimetterebbe il nome dell'exchange (B37). */
+    static void Rinomina(String gruppo, String alias) {
+        String[] a = DatabaseH2.Pers_GruppoAlias_Leggi(gruppo);
+        DatabaseH2.Pers_GruppoAlias_Scrivi(gruppo, alias, "S".equals(a[2]), ORIGINE_UTENTE);
+    }
 
     /** Opzione ({@code personale.mv.db}) : hash del JSON dei predefiniti dell'ultimo reconcile riuscito. */
     public static final String OPZIONE_HASH_PREDEFINITI = "RW_PREDEFINITI_HASH";
@@ -1308,7 +983,10 @@ public class Principale_GruppiWalletRW {
         //        [10]modI [11]modF [12]bollo [13]origine [14]chiaveDefault [15]stato [16]ident
         //        [17]noteFisc [18]fonteFisc [19]identISEE [20]eContoCorrente
         boolean vuoto = esistenti.isEmpty();
-        boolean gestita = vuoto || esistenti.stream().anyMatch(r -> ORIGINE_SISTEMA.equals(cd(r, 13)));
+        // un gruppo svuotato dall'utente non è un gruppo mai seminato : lì non arriva più niente da solo
+        Set<String> tolti = PredefinitiTolti();
+        boolean svuotato = vuoto && tolti.stream().anyMatch(t -> t.startsWith(trim(g.gruppo) + "|"));
+        boolean gestita = vuoto && !svuotato || esistenti.stream().anyMatch(r -> ORIGINE_SISTEMA.equals(cd(r, 13)));
         Map<String, String[]> perChiave = new HashMap<>();
         Map<String, Set<Integer>> progPerTipo = new HashMap<>();
         for (String[] r : esistenti) {
@@ -1323,7 +1001,7 @@ public class Principale_GruppiWalletRW {
             String[] r = perChiave.get(pd.chiave);
             Set<Integer> usati = progPerTipo.computeIfAbsent(pd.tipo, k -> new HashSet<>());
             if (r == null) {
-                if (!gestita) {
+                if (!gestita || tolti.contains(chiaveTolto(g.gruppo, pd.chiave))) {
                     continue;
                 }
                 int prog = vuoto ? pd.progressivo : prossimoLibero(usati);

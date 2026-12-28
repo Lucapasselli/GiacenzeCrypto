@@ -192,6 +192,21 @@ final class Principale_TransazioniVista {
         return Principale_PrestitiVista.Qta(conSegno ? q : q.abs(), Moneta(moneta));
     }
 
+    /** Una gamba in due pezzi, per la cella con la moneta sotto la quantità. {@code valore} è {@code null} se il numero non si può accorciare. */
+    record Quanto(String numero, String moneta, BigDecimal valore) {
+    }
+
+    /** Come {@link #Gamba} con il segno, ma l'euro si chiama EUR come le altre monete: il simbolo accanto al numero non serve. */
+    static Quanto InDuePezzi(String[] v, boolean esce) {
+        String moneta = v[esce ? 8 : 11], qta = v[esce ? 10 : 13];
+        if (moneta == null || moneta.isBlank() || qta == null || qta.isBlank()) return null;
+        String quota = PosizioniLiquidita.TestoQuantita(v, esce), nome = Moneta(moneta);
+        BigDecimal q = NumeroDi(qta);
+        if (quota != null || q == null) return new Quanto(quota != null ? quota : qta, nome, null);
+        if (nome.equalsIgnoreCase("EUR")) return new Quanto(SezioniUI.Euro(q), nome, null);
+        return new Quanto(Principale_RW_Vista.Quantita(q), nome, q);
+    }
+
     /** Gli euro di una quantità: sotto un euro bastano quattro cifre significative, i centesimi direbbero zero. */
     static String Unitario(BigDecimal euro, BigDecimal qta) {
         if (euro == null || qta == null || qta.signum() == 0 || euro.signum() == 0) return "-";

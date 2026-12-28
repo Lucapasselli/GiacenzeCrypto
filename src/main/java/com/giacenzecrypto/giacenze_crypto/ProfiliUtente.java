@@ -34,7 +34,7 @@ import org.json.JSONObject;
  * stato dell'applicazione è quasi tutto statico e un cambio a caldo rischierebbe di portare dati di un contribuente nei
  * calcoli di un altro.
  *
- * <p>Logica senza Swing: il dialogo è {@code GUI_Profili}. Il <b>nome</b> di un profilo può essere quello di una persona:
+ * <p>Logica senza Swing: la pagina è {@link GUI_Profili_Pannello}. Il <b>nome</b> di un profilo può essere quello di una persona:
  * non va mai nel log (che si invia con <i>Invia log</i>), solo l'id.
  */
 final class ProfiliUtente {
@@ -729,7 +729,7 @@ final class ProfiliUtente {
 
     /** Aspetto e finestre (database principale). */
     static final List<String> PRINCIPALE_ASPETTO = List.of(
-            "Tema", "Finestra_Larghezza", "Finestra_Altezza", "Finestra_Massimizzata",
+            Principale_AspettoVista.OPZIONE_TEMA, Principale_AspettoVista.OPZIONE_CARATTERI, "Finestra_Larghezza", "Finestra_Altezza", "Finestra_Massimizzata",
             GUI_DashboardMovimenti.OPZIONE_LARGHEZZA, GUI_DashboardMovimenti.OPZIONE_ALTEZZA);
 
     /**
@@ -743,7 +743,7 @@ final class ProfiliUtente {
             LayoutColonneMovimenti.OPZIONE_GIACENZE_DETTAGLIO, LayoutColonneMovimenti.OPZIONE_DEPOSITI_PRELIEVI,
             Principale_Transazioni_Maschera.OPZIONE_POSIZIONE, Principale_Transazioni_Maschera.OPZIONE_NASCOSTA,
             Principale_Transazioni_Maschera.OPZIONE_LARGHEZZA, Principale_Transazioni_Maschera.OPZIONE_ALTEZZA,
-            Principale_DashboardLayout.OPZIONE_RIQUADRI, Principale_DashboardLayout.OPZIONE_GRAFICI,
+            Principale_DashboardLayout.OPZIONE_RIQUADRI, Principale_DashboardLayout.OPZIONE_GRAFICI, Principale.CORNICE_OPZIONE_STRETTO,
             Aggiornamenti.OPZIONE_CANALE, Aggiornamenti.OPZIONE_CONTROLLA_ALL_AVVIO, NovitaVersione.OPZIONE_ULTIMA_VERSIONE);
 
     /**

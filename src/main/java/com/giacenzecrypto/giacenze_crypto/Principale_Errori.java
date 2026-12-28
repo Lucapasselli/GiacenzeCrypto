@@ -124,7 +124,7 @@ public final class Principale_Errori {
                 "Restituzioni di un prestito che non trovano un prestito aperto da chiudere, e liquidazioni senza il debito estinto "
                 + "indicato.<br>Il loro corrispettivo è il valore di mercato del movimento e non il valore dei fondi ricevuti con il prestito.<br>"
                 + "Una restituzione pagata in euro senza il debito estinto non ha corrispettivo, ma non chiude nessun prestito, che resta aperto.<br>"
-                + "La correzione apre la sezione Prestiti di Analisi Crypto."));
+                + "La correzione apre la sezione Prestiti di Analisi."));
         tutte.add(new Voce(ID_SENZA_PREZZO, "Transazioni senza prezzo", c.senzaPrezzo(),
                 "Valore in euro mancante",
                 "Movimenti per cui non è stato trovato il controvalore in euro. Senza prezzo il valore della transazione manca e i calcoli "

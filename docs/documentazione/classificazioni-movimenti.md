@@ -37,8 +37,8 @@ dei movimenti.
 
 ## Panoramica delle opzioni {#panoramica-delle-opzioni}
 
-La classificazione dei depositi e dei prelievi si trova nella sezione **Analisi Crypto –
-Classificazione Depositi/Prelievi**. A sinistra c'è l'elenco dei movimenti, a destra i dati e le azioni
+La classificazione dei depositi e dei prelievi si trova nella sezione **Analisi –
+Depositi e prelievi**. A sinistra c'è l'elenco dei movimenti, a destra i dati e le azioni
 del movimento selezionato:
 
 ![Elenco dei movimenti da classificare e scheda del movimento selezionato](immagini/classificazioni-movimenti/01.png)
@@ -88,7 +88,8 @@ clic il suo dettaglio.
   escluderlo dai calcoli e dai prospetti. Funziona anche su più righe selezionate insieme. La stessa
   marcatura, con le stesse regole, è anche nel menu del tasto destro sulle tabelle dei movimenti
   (*Altre modifiche – Identifica il token come SCAM*): agisce sui depositi e prelievi cripto selezionati e
-  non considera gli altri movimenti.
+  non considera gli altri movimenti. I token segnati si ritrovano in *Analisi – Token scam*, dove il segno si può
+  togliere (vedi il manuale [Token scam](token-scam.html)).
 - **Duplica** — crea una copia del movimento selezionato, utile quando una sola riga importata rappresenta
   in realtà due operazioni.
 
@@ -102,7 +103,8 @@ prelievi sono, il valore totale e il loro elenco, e il pulsante li classifica tu
   [token di debito di AAVE](#token-di-debito-aave). Vale anche per i movimenti nascosti dal selettore
   Tutti / Depositi / Prelievi. Se hai selezionato più righe chiede se limitarsi a quelle.
 - **Cerca SCAM** — verifica tramite GoPlusLabs i token che ne hanno i requisiti (solo depositi e prelievi
-  non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli risultati sospetti.
+  non classificati, non valorizzati, con indirizzo e rete noti) e propone quelli risultati sospetti. In
+  [Token scam](token-scam.html#forse-scam) gli stessi token hanno il loro elenco, con quello che si vede dal nome.
 - **Guida** — apre questa documentazione.
 
 ## La finestra di classificazione {#finestra-di-classificazione}
@@ -150,7 +152,7 @@ specifico il tipo di movimento da assegnare.
 ![Tipi di movimento in ingresso](immagini/classificazioni-movimenti/03.png)
 
 Questo serve perché, a seconda del tipo di movimento scelto, si potrebbe generare o meno una plusvalenza
-immediata. Le opzioni personalizzabili a riguardo si trovano nella sezione **Opzioni – Opzioni Rewards**.
+immediata. Le opzioni personalizzabili a riguardo si trovano nella sezione **Opzioni – Rewards**.
 
 ### Opzione 2 – DEPOSITO CON COSTO DI CARICO A ZERO {#opzione-2--deposito-con-costo-di-carico-a-zero}
 
@@ -184,7 +186,7 @@ differenze di quantità vengono convertite in commissioni.
 Una volta associati si avranno un prelievo e un deposito di 0,99 USDT e un movimento classificato come
 commissione di 0,01 USDT.
 
-A seconda dell'opzione scelta in **Opzioni – Opzioni di Calcolo**, il trasferimento risulterà totalmente
+A seconda dell'opzione scelta in **Opzioni – Opzioni di calcolo**, il trasferimento risulterà totalmente
 irrilevante ai fini del calcolo della plusvalenza, oppure servirà a spostare il costo di carico dal
 movimento di prelievo a quello di deposito.
 
@@ -230,7 +232,7 @@ del movimento di deposito.
 
 Lo scambio segue le stesse regole di ogni altro scambio:
 - se **non è fiscalmente rilevante**, il costo di carico passa dal token di origine a quello di destinazione. È il
-  caso di un token che cambia contratto, quando i due token sono dello stesso tipo e le *Opzioni di Calcolo* non
+  caso di un token che cambia contratto, quando i due token sono dello stesso tipo e le *Opzioni di calcolo* non
   rendono rilevante lo scambio.
 - se **è rilevante**, per esempio quando si riceve un E-Money token, il programma calcola la plusvalenza o la
   minusvalenza e il token ricevuto prende come costo di carico il valore dello scambio.
@@ -434,7 +436,7 @@ dove si vedono come differenza di quantità.
 Esempio: supply di 2.000 USDC, arrivano 2.000,10 aArbUSDCn. I 0,10 in più sono interessi maturati
 sugli aArbUSDCn già depositati: il programma crea la reward di 0,10 aArbUSDCn e lo scambio diventa
 2.000 USDC contro 2.000 aArbUSDCn. Con un valore dello scambio di 1.800 € la reward vale
-1.800 × 0,10 / 2.000 = 0,09 €. La reward segue la casella *Interessi* di *Opzioni – Opzioni Rewards*:
+1.800 × 0,10 / 2.000 = 0,09 €. La reward segue la scelta *Interessi* di *Opzioni – Rewards*:
 spuntata, come è di default, è un provento, senza spunta entra a costo di carico zero.
 
 Non si toccano le transazioni di AAVE versione 2 (lì gli interessi non compaiono nei movimenti), quelle con
@@ -464,8 +466,8 @@ commissioni arrivano come prelievi e depositi da classificare.
 
 Il programma le classifica da solo leggendo dalla blockchain gli eventi di ogni transazione (nodi pubblici,
 senza chiavi), quando si importa il wallet e con **Assegnazione Automatica** per i movimenti importati prima:
-- **raccolta delle commissioni**: i depositi diventano *REWARD POOL DI LIQUIDITA'*. Seguono la casella
-  *Reward* di *Opzioni – Opzioni Rewards*
+- **raccolta delle commissioni**: i depositi diventano *REWARD POOL DI LIQUIDITA'*. Seguono la scelta
+  *Altri premi* di *Opzioni – Rewards*
 - **ritiro**: i token ricevuti diventano uno scambio dell'NFT contro i token, *RITIRO DA POSIZIONE DI
   LIQUIDITA'*. Le commissioni raccolte nella stessa transazione si separano e diventano una reward
 - **aggiunta** a una posizione aperta: i token versati diventano uno scambio contro l'NFT, *VERSAMENTO IN
@@ -542,7 +544,7 @@ Esempio: posizione aperta con 62 €, la pila dell'NFT ha 1 quota, 62 €. Si ag
 0,7419 quote, tutte le 0,4839 dell'aggiunta (30 €) e 0,2581 dell'apertura (16 €), in tutto 46 €. Restano 0,7419 quote,
 46 €. Alla chiusura escono l'NFT e i 46 € rimasti. In totale 92 €, quanto si era versato.
 
-Di default ogni scambio fra l'NFT di una posizione e una cripto-attività è rilevante, perché l'NFT è un tipo diverso. Con la casella *NFT delle posizioni di liquidità* in **Opzioni – Calcolo Plusvalenze** l'NFT conta come una crypto "generica" negli scambi: versare o ritirare cripto non è rilevante e il costo passa, versare o ritirare E-Money token resta rilevante. Spiegazione ed esempio nel manuale [Calcolo delle plusvalenze](calcolo-plusvalenze-opzioni.html#nft-posizioni-liquidita).
+Di default ogni scambio fra l'NFT di una posizione e una cripto-attività è rilevante, perché l'NFT è un tipo diverso. Con l'opzione *NFT delle posizioni di liquidità come cripto* in **Opzioni – Opzioni di calcolo** l'NFT conta come una crypto "generica" negli scambi: versare o ritirare cripto non è rilevante e il costo passa, versare o ritirare E-Money token resta rilevante. Spiegazione ed esempio nel manuale [Calcolo delle plusvalenze](calcolo-plusvalenze-opzioni.html#nft-posizioni-liquidita).
 
 ### Il valore della posizione a una data {#valore-posizione}
 
@@ -704,8 +706,8 @@ interessi maturati e i prestiti da chiudere. Come il programma abbina la restitu
 - se si restituisce un'altra moneta (per esempio USDC preso e BTC restituito), nella finestra si indicano la moneta
   del prestito e il debito estinto (per esempio 5250 USDC): la restituzione chiude quel debito, al valore dei fondi
   ricevuti per il capitale. Esempio completo in [Prestiti in cripto](prestiti.html#restituzione)
-- una restituzione che non chiude prestiti e non paga interessi ha come corrispettivo il valore di mercato e compare nel
-  pulsante *Errori*, alla voce *Restituzioni e liquidazioni senza prestito*, che porta alla sezione *Prestiti*
+- una restituzione che non chiude prestiti e non paga interessi ha come corrispettivo il valore di mercato e compare fra
+  gli *Errori da correggere*, alla voce *Restituzioni e liquidazioni senza prestito*, che porta alla sezione *Prestiti*
 
 Esempio completo. Si ricevono in prestito 500 USDC che valgono 460 €. Dopo qualche mese se ne restituiscono 505
 (5 di interessi, che si scrivono nella finestra o restano come parte oltre il capitale, con lo stesso
@@ -776,9 +778,12 @@ indietro rispetto alla blockchain finché il token non si muove.
 
 ## La sezione Pool di liquidità {#sezione-pool-liquidita}
 
-La scheda *Analisi Crypto – Pool di liquidità* raccoglie le posizioni nelle pool ricavate dai movimenti, aperte e chiuse,
-con quanto è entrato, quanto è uscito e com'è andata. È solo informativa: non scrive movimenti e non cambia nessun calcolo
-(plusvalenze, quadri, dichiarazioni).
+La scheda *Analisi – Pool di liquidità* raccoglie le posizioni nelle pool ricavate dai movimenti, aperte e chiuse,
+con quanto è entrato, quanto è uscito e com'è andata. È solo informativa: non cambia nessun calcolo (plusvalenze, quadri,
+dichiarazioni). I pulsanti che portano a classificare un movimento o a scriverne il prezzo aprono le finestre di sempre, e quelle il
+movimento lo cambiano.
+
+![Le posizioni aperte](immagini/classificazioni-movimenti/pool-01.png)
 
 Le famiglie sono tre:
 
@@ -804,39 +809,111 @@ Per i token LP la posizione si considera chiusa quando ne resta meno di un milio
 resti degli arrotondamenti). Rientrare dopo la chiusura apre una posizione nuova. Per le pool interne la posizione si chiude
 con il ritiro che porta via tutta la liquidità, con la stessa regola dello scambio della pool.
 
-### Le colonne {#pool-colonne}
+### Com'è fatta la scheda {#pool-schede}
 
-La tabella delle posizioni mostra nove colonne: *Famiglia*, *Pool*, *Periodo* (dal primo versamento alla chiusura, o «aperta»),
-*Versato*, *Ritirato* (con le commissioni raccolte), *Valore attuale*, *Risultato*, *Rispetto al tenere* e *Plusvalenze fiscali*.
-Token, rete, wallet, commissioni, costi di rete, *Se tenuti fermi* e *Pool contro tenere fermi* sono nel dettaglio sotto la
-tabella, per la riga selezionata. Le voci qui sotto valgono per la tabella e per il dettaglio.
+I quattro riquadri in alto scelgono che cosa si vede sotto.
 
-- *Versato* e *Ritirato*: il valore dei token versati quando sono entrati e dei token ritirati quando sono usciti, come li ha
-  prezzati il programma nei movimenti.
-- *Commissioni*: le commissioni raccolte dalle posizioni NFT (*REWARD POOL DI LIQUIDITA'*), al valore di quando sono arrivate.
+- **Posizioni aperte** e **Posizioni chiuse**: l'elenco, dalla più recente. Le chiuse si filtrano per anno di chiusura. Tutte e due per wallet, per
+  tipo e con la ricerca, che guarda pool, token, wallet e rete. Con il tasto destro sull'intestazione di una colonna si sceglie fra i suoi
+  valori, e sotto il titolo c'è la somma delle righe che si vedono.
+- **Da controllare**: i movimenti che impediscono di dire com'è andata una posizione. Vedi [sotto](#pool-controllare).
+- **Token riconosciuti**: i token LP e le quote di vault. Vedi [sotto](#pool-token).
+
+Sotto l'elenco c'è **la storia** della posizione scelta, un'operazione per riga: i movimenti di una stessa transazione sono una riga sola. *Tutte in
+elenco* mostra le operazioni di tutte le posizioni che si vedono. Con un doppio clic si apre il movimento, con il tasto destro il suo menu.
+
+A destra c'è la posizione scelta. *Vedi i movimenti* li apre in *Transazioni*, *Apri nel browser* apre la pagina del token sull'explorer della rete.
+
+![Una posizione chiusa, in una pool in cui si è entrati tre volte](immagini/classificazioni-movimenti/pool-02.png)
+
+### Com'è andata {#pool-colonne}
+
+Il conto si legge dall'alto in basso, e l'ultima riga è la somma delle altre.
+
+- **Hai versato**: il valore delle monete quando sono entrate, come le ha prezzate il programma nei movimenti.
+- **Hai ritirato**: il valore delle monete quando sono uscite.
+- **Commissioni incassate**: le commissioni raccolte dalle posizioni NFT (*REWARD POOL DI LIQUIDITA'*), al valore di quando sono arrivate.
   Si attribuiscono alla posizione della stessa transazione, o all'unica posizione aperta sulla stessa pool dello stesso
-  wallet. Se le posizioni possibili sono più di una la riga finisce fra i problemi, mai attribuita a caso. Nei token LP le
-  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira. Per le posizioni di Orca su Solana
+  wallet. Se le posizioni possibili sono più di una il movimento finisce fra le cose da controllare, mai attribuito a caso. Nei token LP le
+  commissioni non arrivano a parte: sono già dentro il valore del token quando si ritira. Per Orca su Solana
   vedi [Le commissioni di Orca](#pool-commissioni-orca).
-- *Costi di rete*: le commissioni pagate alla rete nelle transazioni della posizione.
-- *Valore attuale*: per una posizione aperta, il valore di oggi del token della posizione (per gli NFT lo stesso calcolo di
+- **Vale oggi**: per una posizione aperta, il valore di oggi del token della posizione (per gli NFT lo stesso calcolo di
   [Il valore della posizione a una data](#valore-posizione), per gli LP il prezzo del token). Per una pool interna è una
   stima: le monete versate e non ancora ritirate, senza gli scambi che la pool ha fatto nel frattempo.
-- *Risultato*: ritirato più commissioni (più il valore attuale se è aperta), meno versato e costi di rete.
-- *Se tenuti fermi*, *Pool contro tenere fermi*, *Rispetto al tenere*: il confronto con il tenere fermi i token versati, spiegato
-  sotto.
-- *Plusvalenze fiscali*: la somma delle plusvalenze che il calcolo ha scritto sulle righe della posizione. È un dato a parte e
-  non si somma al risultato: dipende dal costo di carico dei token e dalle opzioni (ad esempio *NFT delle posizioni di
-  liquidità*). Uno scambio fra due token di pool (un LP versato in un vault) conta nella posizione da cui si esce.
+- **Costi di rete**: le commissioni pagate alla rete nelle transazioni della posizione.
+- **Risultato**: la somma. Accanto ci sono la percentuale del versato e per quanto la posizione è stata aperta.
 
-I valori che chiedono un prezzo si calcolano in sottofondo dopo che la tabella è comparsa: la riga sotto i filtri dice a che
-punto è. Un valore senza prezzo è *n.d.*, mai zero.
+Se un movimento della posizione non ha un prezzo il risultato è *n.d.* e non entra nei totali: contandolo zero, un versamento senza prezzo
+sembrerebbe un guadagno.
+
+**Le altre volte in questa pool** compare quando ci si è entrati più volte: ogni volta con il suo risultato, e il totale.
+
+**Per il fisco** mostra le plusvalenze che il calcolo ha scritto sui movimenti della posizione, per anno se sono più di uno. È un dato a parte e
+non si somma al risultato: parte dal costo di carico delle monete e dipende dalle opzioni (ad esempio *NFT delle posizioni di
+liquidità come cripto*). Uno scambio fra due token di pool (un LP versato in un vault) conta nella posizione da cui si esce.
+
+I valori che chiedono un prezzo si calcolano in sottofondo dopo che l'elenco è comparso.
 
 Le posizioni **aperte** si valutano ai prezzi di adesso, scaricati in sottofondo da Binance e DefiLlama e tenuti in memoria per
 dieci minuti, senza mai salvarli fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso. Se anche una
-sola moneta di una posizione non ha un prezzo di adesso, tutta la posizione usa l'ultimo prezzo salvato e il dettaglio lo dice,
+sola moneta di una posizione non ha un prezzo di adesso, tutta la posizione usa l'ultimo prezzo salvato e la scheda lo dice,
 così in una posizione non si mescolano due insiemi di prezzi. Senza connessione si usa sempre l'ultimo prezzo salvato. Le
-posizioni chiuse si valutano alla chiusura, come prima.
+posizioni chiuse si valutano alla chiusura.
+
+### Se avessi tenuto ferme le monete {#pool-confronto}
+
+La scheda mette a confronto la pool con le stesse monete lasciate nel wallet, tutto ai prezzi dello stesso giorno: la chiusura, o oggi se la
+posizione è aperta. Una frase dice quanto la pool ha reso in più o in meno. È la colonna *Contro il tenere* dell'elenco.
+
+- **Con la pool**: le monete ritirate, il valore di oggi se la posizione è aperta e le commissioni raccolte, meno i costi di rete.
+- **Tenendo ferme le monete versate**: quanto varrebbero le monete versate.
+
+I costi di rete si tolgono perché chi tiene ferme le monete non li paga. Fino alla versione 1.0.67 il confronto non li toglieva, e poteva dire il
+contrario del risultato.
+
+Non è la perdita impermanente in senso stretto: dentro ci sono i rendimenti dei vault e le commissioni, e conta anche l'uscita con monete
+diverse da quelle versate.
+
+Se il token della pool è entrato o uscito da solo, senza le monete, il confronto non si può fare: di quella parte non si sa quali monete si
+sarebbero tenute. Alla chiusura i prezzi delle monete ricevute sono già nei movimenti del ritiro, quindi di solito non serve cercarne altri.
+
+Esempio. Si versano 1 ETH e 2.000 USDC, che valgono 2.000 € e 2.000 €, in tutto 4.000 €. Si ritirano 0,8 ETH (2.000 €, cioè
+ETH a 2.500 €) e 2.200 USDC (2.200 €), in tutto 4.200 €. Le commissioni raccolte sono 0,06 ETH, 150 €, e i costi di rete 5 €.
+
+- *Risultato* = 4.200 + 150 − 4.000 − 5 = 345 €.
+- *Con la pool* = 4.200 + 0,06 × 2.500 − 5 = 4.345 €.
+- *Tenendo ferme le monete versate* = 1 × 2.500 + 2.000 = 4.500 €, cioè un guadagno di 500 €.
+- La pool ha reso 4.500 − 4.345 = 155 € in meno. È anche la differenza fra i due guadagni, 500 − 345.
+
+I due modi di contare danno lo stesso numero quando si ritira tutto in una volta. Con ritiri e raccolte in giorni diversi possono scostarsi un po',
+perché il risultato usa il prezzo di ogni giorno e il confronto quello della chiusura.
+
+### Che cosa c'è da controllare {#pool-controllare}
+
+Ogni riga dice che cosa non torna, che effetto ha e ha il pulsante per sistemarla o per guardare il movimento.
+
+![Le cose da controllare](immagini/classificazioni-movimenti/pool-03.png)
+
+- **Prelievo o deposito da classificare**: il token della pool esce senza che sia indicato dove va, oppure l'importazione non ha riconosciuto un
+  ritiro, una raccolta o un versamento di una posizione NFT aperta. *Classifica il movimento* apre la sua classificazione (vedi
+  [Posizioni di liquidità di Uniswap versione 3](#posizioni-uniswap-v3)).
+- **Riga senza prezzo**: il risultato della posizione non si può dire. *Scrivi il prezzo che manca* apre la scelta del prezzo. Il prezzo resta nel
+  movimento, quindi può cambiare anche le plusvalenze.
+- **Token entrato da solo**: non c'è il movimento con le monete versate. Conta come versato quanto valeva quel giorno.
+- **Ritirato più di quanto versato**, **Ritiro senza versamenti**: manca una parte della storia, un'importazione o un movimento.
+- **Commissioni senza posizione**, **Operazione non riconosciuta**: restano fuori dal risultato delle pool. Le plusvalenze non cambiano.
+
+### I token riconosciuti {#pool-token}
+
+L'elenco dice per ogni token se la scheda lo tratta come token di una pool, e chi lo dice: una regola sul nome, o tu.
+
+![Segnare un token di una pool](immagini/classificazioni-movimenti/pool-04.png)
+
+Con il token scelto, a destra si vede **prima di scegliere** quale posizione comparirebbe o sparirebbe. Poi si indica *È di una pool* o *Non lo è*. *Decide
+il programma* torna alle regole. **Segna un altro token** mostra gli altri token dei movimenti, fra cui trovarne uno che le regole non riconoscono.
+
+La scelta vale per indirizzo del token, o per simbolo se non ne ha, e vince sempre sulle regole. Vale solo per questa scheda: le plusvalenze non cambiano.
+Le posizioni NFT e le pool interne non passano da qui, il programma le riconosce da solo.
 
 ### Le commissioni di Orca {#pool-commissioni-orca}
 
@@ -845,14 +922,14 @@ wallet vede solo il totale: i movimenti importati hanno una quantità sola per t
 transazione, con le quantità esatte (serve la chiave Helius e la rete).
 
 - **Importazioni da adesso in poi**: le commissioni diventano movimenti a parte, come per le posizioni EVM (campo 5 *REWARD POOL
-  DI LIQUIDITA'*, campo 18 *DAI - Reward da Piattaforma Defi*, che segue la casella *Reward*). Il capitale resta sullo scambio
+  DI LIQUIDITA'*, campo 18 *DAI - Reward da Piattaforma Defi*, che segue la scelta *Altri premi*). Il capitale resta sullo scambio
   dell'NFT con quantità e valore ridotti delle commissioni, e l'NFT si divide fra le gambe in proporzione ai valori nuovi. Una
   raccolta senza ritiro trasforma il deposito che porta esattamente quelle commissioni. Tutto o niente per transazione: senza
   chiave o rete, con una riga già classificata, con una gamba che resterebbe a zero o in un anno con una dichiarazione presentata
   le righe restano come l'importazione le ha scritte.
-- **Movimenti già in archivio**: non si toccano. La scheda legge le commissioni dalla blockchain e le sposta a video da *Ritirato* a
-  *Commissioni*, valutate al prezzo della transazione. *Risultato* e *Rispetto al tenere* non cambiano, cambia come si dividono
-  e *Pool contro tenere fermi*. Il dettaglio dice quanto è stato letto, o quali transazioni non si sono potute leggere. Le
+- **Movimenti già in archivio**: non si toccano. La scheda legge le commissioni dalla blockchain e le sposta a video da *Hai ritirato* a
+  *Commissioni incassate*, valutate al prezzo della transazione. Risultato e confronto non cambiano, cambia solo come si divide
+  il conto. La scheda dice quanto è stato letto, o quali transazioni non si sono potute leggere. Le
   transazioni che hanno già le commissioni in movimenti a parte non si leggono: le due cose non si sommano mai.
 - Le ricompense di Orca (`collect_reward`) non sono separate: restano dentro il capitale.
 
@@ -875,48 +952,5 @@ conti della posizione, e la chiusura lo restituisce. Sulla blockchain si vede us
   sottowallet e il rimborso torna nello scambio come prima, così apertura e chiusura restano coerenti.
 - I movimenti già in archivio non si toccano.
 - Il resoconto dell'importazione di una transazione dice quanti movimenti spostano l'affitto.
-
-### Il confronto col tenere fermi i token {#pool-confronto}
-
-Il confronto valuta tutto alla stessa data: la chiusura, o oggi se la posizione è aperta.
-
-- *Se tenuti fermi*: il valore a quella data dei token versati, come se fossero rimasti nel wallet.
-- *Pool contro tenere fermi*: il valore a quella data dei token ritirati (più il valore attuale se la posizione è aperta), meno
-  *Se tenuti fermi*. Dice quanto la pool ha reso rispetto al tenere, senza le commissioni raccolte a parte. È positivo se la pool
-  ha reso più dei token fermi. Non è la perdita impermanente in senso stretto: dentro ci sono i rendimenti dei vault e le
-  commissioni già nel token LP, e conta anche l'uscita con token diversi da quelli versati.
-- *Rispetto al tenere*: *Pool contro tenere fermi* più le commissioni raccolte a parte, valutate alla stessa data.
-
-Alla chiusura i prezzi dei token ricevuti sono già nelle righe del ritiro, quindi di solito non serve cercarne altri.
-
-Esempio. Si versano 1 ETH e 2.000 USDC, che valgono 2.000 € e 2.000 €: *Versato* 4.000 €. Si ritirano 0,8 ETH (2.000 €, cioè
-ETH a 2.500 €) e 2.200 USDC (2.200 €): *Ritirato* 4.200 €. Le commissioni raccolte sono 0,06 ETH, 150 €, e le commissioni di
-rete 5 €.
-
-- *Risultato* = 4.200 + 150 − 4.000 − 5 = 345 €.
-- *Se tenuti fermi* = 1 × 2.500 + 2.000 = 4.500 €.
-- *Pool contro tenere fermi* = 4.200 − 4.500 = −300 €.
-- *Rispetto al tenere* = −300 + 0,06 × 2.500 = −300 + 150 = −150 €.
-
-La posizione ha guadagnato 345 € rispetto a quanto versato, ma tenere fermi ETH e USDC avrebbe reso 150 € in più.
-
-### Le schede {#pool-schede}
-
-- **Posizioni**: una riga per posizione, con i filtri per famiglia, stato e gruppo wallet, il campo *Cerca* (cerca il testo in tutte le colonne che si vedono) e il filtro per colonna col tasto destro sull'intestazione. Il pulsante *Info* mostra o nasconde la spiegazione che sta in cima alla scheda. Selezionando una posizione, sotto
-  compaiono le sue operazioni (apertura, versamenti, ritiri, chiusura, commissioni). Le righe di una stessa transazione sono
-  un'operazione sola: l'apertura di una posizione con due token è una riga.
-- **Tutte le operazioni**: le operazioni delle posizioni mostrate, in ordine di data.
-- **Token di pool**: i token LP e vault che le regole riconoscono, con la regola che li riconosce. *Non è una pool* toglie un
-  token riconosciuto per sbaglio, *È una pool* aggiunge un token che le regole non riconoscono, *Segna un altro token* lo
-  sceglie fra i token dei movimenti, *Togli la scelta* lo riporta alle regole. La scelta a mano vale per indirizzo del token
-  (o per simbolo se non ne ha) e vince sempre sulle regole. Le posizioni NFT e le pool interne non passano da qui.
-- **Problemi**: depositi o prelievi da classificare sulla pool di una posizione NFT aperta (un ritiro o un versamento che
-  l'importazione non ha riconosciuto, da classificare come spiegato in
-  [Posizioni di liquidità di Uniswap versione 3](#posizioni-uniswap-v3)), commissioni della pool che non si sanno attribuire,
-  token della pool che entrano o escono senza contropartita, token che escono più di quanto sono entrati (manca una parte
-  della storia), operazioni di una pool interna con una moneta sola.
-
-Il riquadro in basso spiega la riga selezionata: per una posizione i token versati, ritirati e incassati, poi i passi del
-risultato, del confronto col tenere e la parte fiscale. Con il tasto destro su una riga si apre il menu dei movimenti.
 
 [Torna all'indice della documentazione](./)

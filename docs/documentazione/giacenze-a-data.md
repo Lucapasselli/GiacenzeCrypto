@@ -41,7 +41,7 @@ Serve soprattutto a tre cose:
 3. **conoscere la situazione patrimoniale** a una data, per esempio a fine anno.
 
 La scheda non modifica nulla da sola. Le modifiche, come la correzione di una quantità, si fanno sempre con una funzione
-esplicita e vanno poi salvate dalla scheda *Transazioni Crypto*.
+esplicita e vanno poi salvate dalla scheda *Transazioni*.
 
 > Gli screenshot di questo manuale usano **dati inventati**: tre wallet di fantasia (*Alfa Exchange*, *Beta Exchange*,
 > *Wallet Hardware*), quantità e importi di fantasia, prezzi di mercato veri alle date indicate. Il token *ZZDEMO* è
@@ -49,7 +49,7 @@ esplicita e vanno poi salvate dalla scheda *Transazioni Crypto*.
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Analisi Crypto – Giacenze a Data**. Il pulsante **Guida**, in alto a destra, apre
+Nella scheda **Analisi – Giacenze a data**. Il pulsante **Guida**, in alto a destra, apre
 questo manuale.
 
 ![La scheda Giacenze a data con la tabella dei token e il dettaglio dei movimenti del BTC](immagini/giacenze-a-data/01.png)
@@ -177,15 +177,17 @@ il valore è zero e il plus/minus latente resta vuoto. Con la riga selezionata s
 
 **Modifica Valore** apre l'elenco dei prezzi che il programma conosce per quel token vicino alla data.
 
-![La finestra Modifica Valore con il prezzo attuale e i prezzi disponibili più vicini](immagini/giacenze-a-data/13.png)
+![La finestra del prezzo di una moneta a una data](immagini/giacenze-a-data/13.png)
 
 Si può:
 
-- scegliere uno dei prezzi disponibili e premere *Applica prezzo selezionato*,
-- inserire un **prezzo personalizzato** con *Prezzo Personalizzato*,
-- ricaricare i prezzi con *Riscarica tutti i prezzi dalle fonti*,
+- scegliere uno dei prezzi trovati e premere *Usa questo prezzo*,
+- scrivere il prezzo di una moneta o di tutta la quantità, in euro o in dollari,
+- cercare in tutte le fonti con *Cerca ancora*,
 - vedere con *Pool e liquidità* le [pool DEX](calcolo-plusvalenze-opzioni.html#prezzi-pool-dex) trovate per un token DeFi,
   senza cambiare nessun prezzo.
+
+La finestra è la stessa del prezzo di un movimento, spiegata in [Dettaglio, prezzo e versioni](dettaglio-movimento.html#prezzo).
 
 Il prezzo scelto o inserito vale per quel token a quella data e sostituisce quello di prima.
 
@@ -226,7 +228,7 @@ Nell'esempio, la seconda riga è lo scambio di 0,02 BTC con ETH: il costo di que
 opzioni di default, passa all'ETH ricevuto senza generare plusvalenza, mentre la quantità residua scende a 0,08. Le due righe del *TRASFERIMENTO TRA WALLET* non hanno costo: il BTC
 cambia wallet, ma la quantità totale scende solo di 0,0001 BTC, che è la commissione di rete trattenuta (da 0,13 a 0,1299).
 
-Con il tasto destro su una riga si apre il **menu dei movimenti**, lo stesso della tabella *Transazioni Crypto*: dettagli e
+Con il tasto destro su una riga si apre il **menu dei movimenti**, lo stesso della tabella *Transazioni*: dettagli e
 LiFo del movimento, modifica, eliminazione, classificazione, modifica del prezzo, esportazione in Excel e altre funzioni.
 
 ![Il menu del tasto destro sul dettaglio](immagini/giacenze-a-data/12.png)
@@ -298,7 +300,7 @@ Il movimento nasce nello stesso istante di quello selezionato. Se il token ha gi
 avverte che conviene correggere i movimenti in ordine cronologico. I token andati sotto zero si trovano tutti insieme in
 [Verifica saldi negativi](verifica-saldi-negativi.html).
 
-Il nuovo movimento va **salvato** dalla scheda *Transazioni Crypto*, come ogni altra modifica. La funzione non è
+Il nuovo movimento va **salvato** dalla scheda *Transazioni*, come ogni altra modifica. La funzione non è
 disponibile per gli NFT né con la selezione *Tutti*.
 
 Con un wallet DeFi su una rete leggibile, la finestra mostra anche la giacenza letta dalla blockchain e propone quella come
@@ -355,8 +357,8 @@ compaia, per uno senza indirizzo vale per i movimenti presenti nel wallet selezi
 ![La conferma per marcare un token come SCAM](immagini/giacenze-a-data/17.png)
 
 Un token SCAM compare con i due asterischi in coda al nome e viene nascosto dall'interruttore *Nascondi Token Scam*. Sulla stessa riga il
-pulsante diventa **Rimuovi da SCAM** e annulla il segno. L'elenco dei token segnati si gestisce da *Analisi Crypto – Gestione
-Token Scam*.
+pulsante diventa **Rimuovi da SCAM** e annulla il segno. L'elenco dei token segnati è in *Analisi – Token
+scam*, dove si possono anche eliminare i loro movimenti (vedi il manuale [Token scam](token-scam.html)).
 
 ## Confronto con blockchain ed exchange {#confronto}
 
@@ -369,7 +371,7 @@ quella vera.
   Si confronta il solo sotto-wallet *Wallet*, cioè l'indirizzo sulla blockchain: monete messe in una farm o in garanzia
   hanno lasciato l'indirizzo e non fanno parte del confronto.
   Un conto *ether.fi Cash* non si confronta: i suoi fondi stanno nel collaterale del protocollo e non all'indirizzo.
-  Su **BSC** le quantità alle date passate si leggono con la ApiKey NodeReal (*Opzioni - ApiKey*), la stessa che serve
+  Su **BSC** le quantità alle date passate si leggono con la ApiKey NodeReal ([*Opzioni – Reti e chiavi*](reti-e-chiavi.html#chiavi)), la stessa che serve
   per importare BSC. L'unico nodo pubblico gratuito che dava lo storico di BSC è quello di Blast API, un servizio che ha
   chiuso e risponde ancora per poco: quando smette, senza la chiave le quantità passate di BSC restano *n.d.*.
 - **Qta OKX**: scegliendo il wallet di OKX con sotto-wallet *Tutti*, il confronto usa i saldi riportati dalle operazioni già
@@ -377,7 +379,7 @@ quella vera.
 - **Qta Binance**: lo stesso per Binance, ma **solo per la data di oggi**, perché Binance non fornisce lo storico dei saldi.
 - **Qta Blockchain su Solana**: scegliendo un singolo wallet Solana con sotto-wallet *Wallet* (o *Tutti*, se il wallet non ne
   ha altri), il programma legge da Helius il saldo di SOL e dei token e lo mette accanto a *Qta*. Serve la ApiKey Helius
-  (*Opzioni - ApiKey*), la stessa dell'importazione, e vale **solo per la data di oggi**, perché Solana non conserva uno
+  ([*Opzioni – Reti e chiavi*](reti-e-chiavi.html#chiavi)), la stessa dell'importazione, e vale **solo per la data di oggi**, perché Solana non conserva uno
   storico dei saldi. Il SOL comprende anche quello incartato (wSOL). Ogni conto token trattiene circa 0,00203928 SOL di
   affitto che non fanno parte del saldo del wallet. Se il programma ha più SOL del saldo vero e la differenza è proprio
   l'affitto di alcuni conti, la cella porta in coda *(+ la differenza, affitto conti token)* e non si colora. Ogni altra

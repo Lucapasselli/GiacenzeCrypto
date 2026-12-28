@@ -1,447 +1,638 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package com.giacenzecrypto.giacenze_crypto;
 
-import static com.giacenzecrypto.giacenze_crypto.Principale.TabellaCryptodaAggiornare;
+import static com.giacenzecrypto.giacenze_crypto.OpzioniUI.*;
+import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
+
+import com.giacenzecrypto.giacenze_crypto.Principale_DettaglioVista.Elenco;
+import com.giacenzecrypto.giacenze_crypto.Principale_DettaglioVista.Giacenza;
+import com.giacenzecrypto.giacenze_crypto.Principale_DettaglioVista.Livello;
+import com.giacenzecrypto.giacenze_crypto.Principale_SituazioneImport.Fatto;
+import com.giacenzecrypto.giacenze_crypto.Principale_TransazioniVista.Conto;
+import com.giacenzecrypto.giacenze_crypto.Principale_TransazioniVista.Lotto;
+import com.giacenzecrypto.giacenze_crypto.Principale_TransazioniVista.Riga;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Point;
-import java.awt.Toolkit;
+import java.awt.Rectangle;
+import java.awt.Window;
+import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.text.SimpleAttributeSet;
-import javax.swing.text.StyleConstants;
-import javax.swing.text.StyledDocument;
-import java.awt.datatransfer.Clipboard;
-import java.awt.datatransfer.StringSelection;
+import javax.swing.JToggleButton;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableModel;
 
 /**
+ * Il dettaglio di un movimento: quanto esce, entra e vale, come nasce la plusvalenza, quanto ce n'era prima e dopo, da dove viene, e tutti i suoi dati. Con
+ * <i>Precedente</i> e <i>Successivo</i> si scorre l'elenco da cui lo si è aperto. I testi sono in {@link Principale_TransazioniVista} e {@link Principale_DettaglioVista}.
+ * Costruita a codice, senza {@code .form}.
  *
- * @author luca.passelli
+ * <p>Ogni finestra ha il <b>suo</b> movimento e il suo elenco: se ne possono aprire due insieme (dal LiFo si va al dettaglio di un lotto), e quando li condividevano
+ * i pulsanti della prima lavoravano sul movimento della seconda (bug B41).
  */
-public class GUI_DettaglioTransazione extends javax.swing.JDialog {
-//private static final long serialVersionUID = 8L;
+public class GUI_DettaglioTransazione extends JDialog {
+
+    private static final long serialVersionUID = 1L;
+
+    private final transient Elenco elenco;
+    private final boolean solaLettura;
+    final Pannello pannello;
 
     /**
-     * Creates new form Importazioni_Resoconto
-     * @param IDTransazione
+     * @param solaLettura il dettaglio è aperto da una finestra di sola consultazione, o sopra un dialogo modale: modificare da qui cambierebbe i movimenti che quella
+     *        finestra sta usando, e lei resterebbe con i dati di prima
      */
-    
-     private static final Map<Integer,String> mappa_ID=new TreeMap<>(); 
-     private static int Riferimento=0;
-     
-     private String IDdt=null;//ID del contesto attuale
+    static void Apri(Elenco elenco, Component c, boolean solaLettura) {
+        Window w = c instanceof Window f ? f : c == null ? null : SwingUtilities.getWindowAncestor(c);
+        new GUI_DettaglioTransazione(w != null && w.isShowing() ? w : null, elenco, solaLettura, false, null).setVisible(true);
+    }
 
-     /** Cresce a ogni compilazione: un calcolo delle giacenze arrivato dopo un cambio di movimento si scarta. */
-     private int GenerazioneGiacenze=0;
-     /** Giacenze dell'archivio dell'ultimo movimento mostrato, {@code null} finche' non sono pronte. */
-     private java.util.List<Principale_GiacenzeaData.GiacenzeMoneta> UltimeMonete=null;
-     /** Saldi sulla blockchain dell'ultimo movimento mostrato (anche "in lettura"), {@code null} se non ne ha. */
-     private GiacenzeBlockchain.SaldiMovimento UltimiSaldi=null;
+    private GUI_DettaglioTransazione(Window owner, Elenco elenco, boolean solaLettura, boolean tuttiIDati, Rectangle posto) {
+        super(owner, "Dettaglio del movimento", ModalityType.APPLICATION_MODAL);
+        this.elenco = elenco;
+        this.solaLettura = solaLettura;
+        pannello = new Pannello(elenco, solaLettura, new Azioni() {
+            @Override
+            public void Modifica(String id) {
+                ModificaMovimento(id);
+            }
 
+            @Override
+            public void Prezzo(String id) {
+                if (GUI_ModificaPrezzo.PerMovimento(id, GUI_DettaglioTransazione.this)) DopoUnaModifica();
+            }
+
+            @Override
+            public void Versioni(String id) {
+                if (GUI_StoricoMovimento.Mostra(id, GUI_DettaglioTransazione.this, solaLettura)) DopoUnaModifica();
+            }
+
+            @Override
+            public void LiFo(String id) {
+                //il ricalcolo per avere le pile intere su un archivio grande si fa attendere
+                setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                GUI_LiFoTransazione t = new GUI_LiFoTransazione(id);
+                t.setLocationRelativeTo(GUI_DettaglioTransazione.this);
+                setCursor(Cursor.getDefaultCursor());
+                t.setVisible(true);
+            }
+
+            @Override
+            public void Blockchain(String id) {
+                if (!Funzioni_WalletDeFi.ApriExplorer(id)) Messaggi.WarningMessage("Blockchain", "Per questa transazione non c'è una pagina da aprire.", GUI_DettaglioTransazione.this);
+            }
+
+            @Override
+            public void Menu(JTable t, MouseEvent evento, String id) {
+                Principale.ApriMenuMovimenti(t, evento, id, solaLettura ? Funzioni.ProfiloMenuMovimenti.DETTAGLIO_SOLA_LETTURA : Funzioni.ProfiloMenuMovimenti.DETTAGLIO_MOVIMENTO,
+                        GUI_DettaglioTransazione.this::Rileggi);
+            }
+        });
+        if (tuttiIDati) pannello.viste[1].doClick(0);
+        ImportUI.Prepara(this, pannello, 1320, 900, owner, this::dispose);
+        if (posto != null) setBounds(posto);
+        SwingUtilities.invokeLater(pannello.successivo::requestFocusInWindow);
+    }
+
+    @Override
+    public void dispose() {
+        pannello.Chiudi();
+        super.dispose();
+    }
+
+    /** Dopo una voce del menu che ha cambiato i movimenti: rilegge quello mostrato, o chiude se non c'è più. */
+    private void Rileggi() {
+        if (Principale.MappaCryptoWallet.get(elenco.Adesso()) == null) dispose();
+        else pannello.Mostra();
+    }
+
+    /** Il prezzo o la quantità cambiati vanno nei costi e nelle plusvalenze prima di rileggere, altrimenti si vedrebbero quelli dell'ultimo ricalcolo. */
+    private void DopoUnaModifica() {
+        AggiornaTuttoSeModificato();
+        Rileggi();
+    }
+
+    /**
+     * Se un movimento è stato modificato ({@link Principale#TabellaCryptodaAggiornare}) esegue subito l'aggiornamento completo della finestra principale, lo stesso che
+     * partirebbe al suo ritorno in primo piano, e abbassa il segnale così che quel ritorno non lo ripeta. Rispetta l'opzione del ricalcolo manuale delle plusvalenze,
+     * perché passa da {@code Funzioni_AggiornaTutto()}.
+     */
+    private static void AggiornaTuttoSeModificato() {
+        if (!Principale.TabellaCryptodaAggiornare) return;
+        for (java.awt.Frame f : java.awt.Frame.getFrames()) {
+            if (f instanceof Principale P && f.isDisplayable()) {
+                Principale.TabellaCryptodaAggiornare = false;
+                P.Funzioni_AggiornaTutto();
+                return;
+            }
+        }
+    }
+
+    /**
+     * Apre la maschera del movimento al posto del dettaglio, e poi lo riapre sul risultato, che può avere un ID nuovo. Se il movimento fa parte di un gruppo collegato e
+     * non è lui stesso generato, prima chiede conferma e riporta il gruppo alla situazione iniziale ({@link GUI_ClassificazioneMovimento#RiportaTransazioniASituazioneIniziale}).
+     */
+    private void ModificaMovimento(String id) {
+        String[] riga = Principale.MappaCryptoWallet.get(id);
+        if (solaLettura || riga == null) return;
+        String[] coinvolti = (riga[0] + "," + riga[20]).split(",");
+        if (coinvolti.length > 1 && !riga[22].equalsIgnoreCase("AU")) {
+            if (!Messaggi.Personalizzati_SINO_ModificaMovimento(this)) return;
+            id = GUI_ClassificazioneMovimento.RiportaTransazioniASituazioneIniziale(coinvolti, id);
+            //il ripristino ha già cambiato l'archivio (movimenti automatici tolti, ID ripristinati), anche se la modifica che segue venisse annullata
+            Principale.TabellaCryptodaAggiornare = true;
+            elenco.Cambia(id);
+        }
+        Rectangle posto = getBounds();
+        boolean tutti = pannello.viste[1].isSelected();
+        Window owner = getOwner();
+        dispose();
+        GUI_ModificaMovimento m = new GUI_ModificaMovimento();
+        m.CompilaCampidaID(id);
+        m.setLocation(posto.x, posto.y);
+        m.setVisible(true);
+        if (!m.IDNuovo.isEmpty()) elenco.Cambia(m.IDNuovo);
+        AggiornaTuttoSeModificato();
+        if (Principale.MappaCryptoWallet.get(elenco.Adesso()) != null) new GUI_DettaglioTransazione(owner, elenco, false, tutti, posto).setVisible(true);
+    }
+
+    /** Quello che la finestra sa fare e il suo contenuto no. */
+    interface Azioni {
+        void Modifica(String id);
+
+        void Prezzo(String id);
+
+        void Versioni(String id);
+
+        void LiFo(String id);
+
+        void Blockchain(String id);
+
+        /** Il menu dei movimenti. {@code t} ha tutte le righe dello stesso movimento. */
+        void Menu(JTable t, MouseEvent evento, String id);
+    }
+
+    /** Il contenuto della finestra, senza la finestra: i test lo costruiscono senza schermo. */
+    static final class Pannello extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final int LOTTI = 3, OPERAZIONE = 6;
+
+        private final transient Elenco elenco;
+        private final transient Azioni azioni;
+        private final boolean solaLettura;
+        private final JLabel titolo = Testuale(Grande(" ", 6f)), sotto = Testuale(MascheraUI.EtichettaPiccola(" ")), posto = MascheraUI.EtichettaPiccola(" ");
+        private final Pastiglia manca = new Pastiglia();
+        final JButton precedente, successivo;
+        final JButton modifica = SezioniUI.Bottone("Modifica", "Modifica", null), prezzo = SezioniUI.Bottone("Prezzo", "Prezzo", null), versioni = SezioniUI.Bottone("Versioni", "Libro", null),
+                lifo = SezioniUI.Bottone("LiFo", "Stack", null), blockchain = SezioniUI.Bottone("Blockchain", "Catena", null), altre = SezioniUI.Bottone("Altre azioni", "FrecciaGiu", null);
+        final JToggleButton[] viste = {new JToggleButton("In breve", true), new JToggleButton("Tutti i dati")};
+        private final JPanel riquadri = new JPanel(new GridLayout(1, 0, 10, 0)), breve = new JPanel(new Pila(10)), lato = new JPanel(new Pila(10));
+        private final JPanel conto = Bordo(0, 0), giacenze = Bordo(0, 0), azioniDi = Bordo(0, 0), operazione = Bordo(0, 0), provenienza = Bordo(0, 0);
+        private final CardLayout pagine = new CardLayout();
+        private final JPanel centro = new JPanel(pagine);
+        private final DefaultTableModel modello = new DefaultTableModel(new String[] {"Campo", "Valore"}, 0) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int riga, int colonna) {
+                return false;
+            }
+        };
+        final JTable tutti = TabellaCampi.Crea(modello, null);
+        private final JScrollPane scorriBreve, scorriTutti = new JScrollPane(tutti);
+
+        /** Cresce a ogni movimento mostrato: un calcolo arrivato dopo si scarta. */
+        private int generazione;
+        private transient List<Principale_GiacenzeaData.GiacenzeMoneta> monete;
+        private transient GiacenzeBlockchain.SaldiMovimento saldi;
+        private transient String[] informativi;
+        /** Per i test: chi calcola le giacenze, di norma fuori dal thread della grafica. */
+        transient Consumer<Runnable> sfondo;
+
+        Pannello(Elenco elenco, boolean solaLettura, Azioni azioni) {
+            super(new BorderLayout(0, 12));
+            this.elenco = elenco;
+            this.azioni = azioni;
+            this.solaLettura = solaLettura;
+            setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
+            precedente = ImportUI.Pulsante("Precedente", "FrecciaSu", false, 34, () -> Vai(-1));
+            successivo = ImportUI.Pulsante("Successivo", "FrecciaGiu", false, 34, () -> Vai(1));
+
+            JPanel testata = Bordo(12, 0), nome = Bordo(0, 2), sopra = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            sopra.setOpaque(false);
+            sopra.add(titolo);
+            sopra.add(javax.swing.Box.createHorizontalStrut(12));
+            sopra.add(manca);
+            nome.add(sopra, BorderLayout.NORTH);
+            nome.add(sotto, BorderLayout.CENTER);
+            testata.add(nome, BorderLayout.CENTER);
+            testata.add(Fila(8, posto, precedente, successivo, ImportUI.DiTestata("Guida", "Libro", "Apre il manuale", () -> DocumentiAiuto.Apri(DocumentiAiuto.DETTAGLIO_MOVIMENTO))), BorderLayout.EAST);
+            riquadri.setOpaque(false);
+            JPanel selettore = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            selettore.setOpaque(false);
+            selettore.add(Selettore(viste, i -> Vista()));
+            add(MascheraUI.Colonna(12, testata, riquadri, selettore), BorderLayout.NORTH);
+
+            breve.setOpaque(false);
+            breve.add(conto);
+            breve.add(giacenze);
+            Colonna c = new Colonna();
+            c.add(breve, BorderLayout.NORTH);
+            scorriBreve = new JScrollPane(c, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            scorriBreve.setBorder(BorderFactory.createEmptyBorder());
+            scorriBreve.setOpaque(false);
+            scorriBreve.getViewport().setOpaque(false);
+            scorriBreve.getVerticalScrollBar().setUnitIncrement(24);
+            tutti.getColumnModel().getColumn(0).setPreferredWidth(300);
+            tutti.getColumnModel().getColumn(0).setMaxWidth(360);
+            tutti.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseReleased(MouseEvent e) {
+                    azioni.Menu(tutti, e, elenco.Adesso());
+                }
+            });
+            scorriTutti.setColumnHeaderView(tutti.getTableHeader());
+            scorriTutti.getViewport().setBackground(MascheraUI.ColoreScheda());
+            scorriTutti.getVerticalScrollBar().setUnitIncrement(24);
+            centro.setOpaque(false);
+            centro.add(scorriBreve, "breve");
+            centro.add(scorriTutti, "tutti");
+            JScrollPane destra = ColonnaDestra(lato, Riquadro(azioniDi, 12), operazione, provenienza);
+            destra.setPreferredSize(new Dimension(360, 100));
+            JPanel mezzo = Bordo(14, 0);
+            mezzo.add(centro, BorderLayout.CENTER);
+            mezzo.add(destra, BorderLayout.EAST);
+            add(mezzo, BorderLayout.CENTER);
+
+            modifica.addActionListener(e -> azioni.Modifica(elenco.Adesso()));
+            prezzo.addActionListener(e -> azioni.Prezzo(elenco.Adesso()));
+            versioni.addActionListener(e -> azioni.Versioni(elenco.Adesso()));
+            lifo.addActionListener(e -> azioni.LiFo(elenco.Adesso()));
+            blockchain.addActionListener(e -> azioni.Blockchain(elenco.Adesso()));
+            //lo stesso evento del tasto destro su una riga dei dati: il menu si apre dove sta il puntatore, cioè sul pulsante
+            altre.addActionListener(e -> azioni.Menu(tutti, new MouseEvent(tutti, MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), 0, 4, 4, 1, true, MouseEvent.BUTTON3), elenco.Adesso()));
+            ImportUI.Pronto(this);
+            ImportUI.MisuraVoci(32, viste);
+            Mostra();
+        }
+
+        private void Vai(int passo) {
+            if (elenco.Vai(passo) != null) Mostra();
+        }
+
+        /** Un calcolo che arriva dopo la chiusura non trova più nessuno. */
+        void Chiudi() {
+            generazione++;
+        }
+
+        private void Vista() {
+            boolean dati = viste[1].isSelected();
+            if (dati) RiempiDati();
+            pagine.show(centro, dati ? "tutti" : "breve");
+        }
+
+        private void RiempiDati() {
+            String[] v = Principale.MappaCryptoWallet.get(elenco.Adesso());
+            modello.setRowCount(0);
+            if (v != null) for (String[] r : Principale_DettaglioVista.TuttiIDati(v, informativi)) modello.addRow(r);
+            TabellaCampi.Altezze(tutti);
+        }
+
+        /** Rilegge il movimento: anche dopo una modifica. */
+        void Mostra() {
+            String id = elenco.Adesso();
+            String[] v = Principale.MappaCryptoWallet.get(id);
+            if (v == null) return;
+            int giro = ++generazione;
+            monete = null;
+            informativi = null;
+            String daSistemare = Principale_TransazioniVista.DaSistemare(v);
+            titolo.setText(Principale_TransazioniVista.Tipo(v[5]));
+            sotto.setText(Principale_DettaglioVista.NomeWallet(v[3]) + ", " + FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v)));
+            sotto.setToolTipText(Suggerimento(v[3] + (v[4].isBlank() ? "" : ", " + v[4])));
+            manca.Di(daSistemare, SezioniUI.Colore.ARANCIO.Da());
+            manca.setVisible(!daSistemare.isEmpty());
+            posto.setText(elenco.Posto());
+            precedente.setEnabled(elenco.Ce(-1));
+            successivo.setEnabled(elenco.Ce(1));
+            Riquadri(v, daSistemare);
+            MostraConto(v);
+            MostraAzioni(v, daSistemare);
+            MostraOperazione(v);
+            MostraProvenienza(v);
+            //nella tabella c'è sempre almeno una riga: il menu dei movimenti si apre da lì
+            RiempiDati();
+            Metti(giacenze, 0, Pronti(List.of(MascheraUI.Scheda("Quanto ne avevi, prima e dopo", Spento("Calcolo in corso."), null))));
+            revalidate();
+            repaint();
+            SwingUtilities.invokeLater(() -> {
+                scorriBreve.getViewport().setViewPosition(new Point());
+                scorriTutti.getViewport().setViewPosition(new Point());
+            });
+            Giacenze(id, giro);
+        }
+
+        private static List<JComponent> Pronti(List<JComponent> l) {
+            for (JComponent c : l) ImportUI.Pronto(c);
+            return l;
+        }
+
+        // -------------------------------------------------------------------------------------------- in alto
+
+        private void Riquadri(String[] v, String daSistemare) {
+            List<JComponent> l = new ArrayList<>();
+            BigDecimal valore = Principale_TransazioniVista.NumeroDi(v[15]), plus = Principale_TransazioniVista.NumeroDi(v[19]), derivati = Derivati.Risultato(v);
+            boolean senza = daSistemare.equals(Principale_TransazioniVista.SENZA_PREZZO);
+            for (boolean esce : new boolean[] {true, false}) {
+                int m = esce ? 8 : 11;
+                if (v[m].isBlank()) continue;
+                String una = senza ? "Senza prezzo" : "FIAT".equalsIgnoreCase(v[m + 1]) ? "Valuta" : "1 " + Principale_TransazioniVista.Moneta(v[m]) + " = " + Principale_TransazioniVista.Unitario(valore, Principale_TransazioniVista.NumeroDi(v[m + 2]));
+                l.add(GUI_ModificaPrezzo.Pannello.Riquadro3(esce ? "Esce" : "Entra", Principale_TransazioniVista.Gamba(v, esce, false), una, esce ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde()));
+            }
+            String fonte = Principale_PrezzoVista.NomeFonte(new Prezzi.InfoPrezzo(v[40]).Fonte);
+            l.add(GUI_ModificaPrezzo.Pannello.Riquadro3("Valore", senza ? "Manca" : Principale_TransazioniVista.Euro(valore), senza ? "Nessuna fonte lo conosce" : fonte.isEmpty() ? " " : fonte.equals("Scritto a mano") ? fonte : "Prezzo da " + fonte, null));
+            BigDecimal r = derivati != null ? derivati : plus;
+            int segno = r == null ? 0 : r.signum();
+            Conto k = Principale_TransazioniVista.Conto(v);
+            l.add(GUI_ModificaPrezzo.Pannello.Riquadro3(derivati != null ? "Reddito da derivati" : segno < 0 ? "Minusvalenza" : "Plusvalenza", segno == 0 ? "Nessuna" : Principale_TransazioniVista.Euro(r),
+                    k.fatti().isEmpty() ? " " : k.fatti().get(0).titolo(), segno == 0 ? null : segno < 0 ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde()));
+            riquadri.removeAll();
+            for (JComponent c : Pronti(l)) riquadri.add(c);
+        }
+
+        // -------------------------------------------------------------------------------------------- il conto
+
+        private static JComponent Voce(String nome, String valore, int segno, boolean totale) {
+            JPanel x = Bordo(8, 0);
+            JLabel q = totale ? Grande(valore, 1f) : new JLabel(valore);
+            if (segno != 0) q.setForeground(segno < 0 ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde());
+            x.add(totale ? Grande(nome, 0f) : new JLabel(nome), BorderLayout.CENTER);
+            x.add(q, BorderLayout.EAST);
+            return x;
+        }
+
+        private void MostraConto(String[] v) {
+            Conto k = Principale_TransazioniVista.Conto(v);
+            List<JComponent> l = new ArrayList<>();
+            for (Riga r : k.righe()) l.add(Voce(r.nome(), r.valore(), r.segno(), r.totale()));
+            for (Fatto f : k.fatti()) l.add(Principale_Transazioni_Maschera.FattoDi(f));
+            if (informativi != null) for (int i = 0; i < 2; i++) {
+                BigDecimal c = Principale_TransazioniVista.NumeroDi(informativi[i]);
+                if (c != null) l.add(Voce("Costo di carico che " + (i == 0 ? "esce" : "entra") + ", solo informativo", Principale_TransazioniVista.Euro(c), 0, false));
+            }
+            List<Lotto> lotti = k.lotti() ? Principale_TransazioniVista.Lotti(v) : List.of();
+            if (!lotti.isEmpty()) {
+                List<String[]> righe = new ArrayList<>();
+                for (Lotto x : lotti.subList(0, Math.min(LOTTI, lotti.size()))) righe.add(new String[] {x.data().isEmpty() ? "non trovato" : Principale_PrestitiVista.Giorno(x.data()), x.quantita(), x.costo()});
+                righe.add(0, new String[] {lotti.size() == 1 ? "Il lotto usato" : "I lotti usati, dal più recente", "Quantità", "Costo"});
+                l.add(Tabellina(righe, -1));
+                int altri = lotti.size() - righe.size() + 1;
+                JPanel sotto = Bordo(8, 0);
+                sotto.add(MascheraUI.EtichettaPiccola(altri > 0 ? "e altri " + Principale_TransazioniVista.Numero(altri) : " "), BorderLayout.CENTER);
+                sotto.add(SezioniUI.Leggero("Dettaglio LiFo", "Stack", "Apre la finestra con tutti i lotti, quelli usati e quelli rimasti", () -> azioni.LiFo(elenco.Adesso())), BorderLayout.EAST);
+                l.add(sotto);
+            }
+            Metti(conto, 0, Pronti(List.of(MascheraUI.Scheda(k.titolo(), MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), null))));
+        }
+
+        // -------------------------------------------------------------------------------------------- a destra
+
+        private static JPanel InDue(JComponent a, JComponent b) {
+            JPanel g = new JPanel(new GridLayout(1, 2, 8, 0));
+            g.setOpaque(false);
+            g.add(a);
+            g.add(b);
+            return g;
+        }
+
+        private void MostraAzioni(String[] v, String daSistemare) {
+            boolean catena = v[24] != null && !v[24].isBlank() && Funzioni.TrovaReteDaIMovimento(v) != null, senza = daSistemare.equals(Principale_TransazioniVista.SENZA_PREZZO);
+            boolean storico = MovimentiStorico.EsisteStorico(MovimentiStorico.LignaggioDi(v[0]));
+            Secondario(versioni, "Versioni", "Libro", storico ? "Com'era prima di ogni modifica fatta a mano" : "Non ha mai avuto modifiche a mano");
+            versioni.setEnabled(storico);
+            Secondario(lifo, "LiFo", "Stack", "I lotti usati e quelli rimasti");
+            Secondario(blockchain, "Blockchain", "Catena", "Apre la transazione nel sito che mostra la blockchain");
+            Secondario(altre, "Altre azioni", "FrecciaGiu", "Le voci del menu dei movimenti");
+            List<JComponent> l = new ArrayList<>();
+            if (!solaLettura) {
+                //prima quello che serve a questo movimento
+                Primario(senza ? prezzo : modifica, senza ? "Scrivi il prezzo" : "Modifica il movimento", senza ? "Prezzo" : "Modifica", senza ? "Cerca il prezzo o ne scrive uno a mano" : "Apre la maschera del movimento");
+                Secondario(senza ? modifica : prezzo, senza ? "Modifica" : "Prezzo", senza ? "Modifica" : "Prezzo", senza ? "Apre la maschera del movimento" : "Cerca il prezzo o ne scrive uno a mano");
+                l.add(senza ? prezzo : modifica);
+                l.add(InDue(senza ? modifica : prezzo, versioni));
+                l.add(InDue(catena ? blockchain : lifo, altre));
+            } else {
+                l.add(Spento("Da qui il movimento si può solo guardare."));
+                l.add(InDue(versioni, catena ? blockchain : lifo));
+                l.add(altre);
+            }
+            for (JButton b : new JButton[] {modifica, prezzo, versioni, lifo, blockchain, altre}) {
+                b.setFont(javax.swing.UIManager.getFont("Button.font").deriveFont(java.awt.Font.BOLD, 13f));
+                b.setPreferredSize(new Dimension(10, 36));
+                b.setMinimumSize(new Dimension(10, 36));
+            }
+            for (JComponent c : l) if (c instanceof javax.swing.JTextArea) ImportUI.Pronto(c);
+            Metti(azioniDi, 8, l);
+        }
+
+        private JComponent Dove(String[] v) {
+            JLabel l = Testuale(MascheraUI.EtichettaPiccola(" "));
+            l.setText(Principale_DettaglioVista.NomeWallet(v[3]) + ", " + FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v)));
+            l.setMinimumSize(new Dimension(20, l.getPreferredSize().height));
+            return l;
+        }
+
+        private void MostraOperazione(String[] v) {
+            List<String[]> altri = Principale_TransazioniVista.StessaOperazione(v, OperazioniCalcolate.Calcola(Principale.MappaCryptoWallet));
+            operazione.setVisible(!altri.isEmpty());
+            if (altri.isEmpty()) return;
+            List<JComponent> l = new ArrayList<>();
+            for (String[] x : altri.subList(0, Math.min(OPERAZIONE, altri.size()))) {
+                JButton b = SezioniUI.Bottone("", "FrecceContrapposte", null);
+                b.putClientProperty("html.disable", Boolean.TRUE);
+                b.setText(Principale_TransazioniVista.Titolo(x));
+                b.setToolTipText(Suggerimento("Va a questo movimento: " + b.getText()));
+                b.setHorizontalAlignment(SwingConstants.LEFT);
+                b.setPreferredSize(new Dimension(10, 34));
+                b.setMinimumSize(new Dimension(10, 34));
+                String id = x[0];
+                b.addActionListener(e -> SwingUtilities.invokeLater(() -> {
+                    elenco.VaiA(id);
+                    Mostra();
+                }));
+                l.add(ImportUI.InColonna(2, b, Dove(x)));
+            }
+            int resto = altri.size() - l.size();
+            if (resto > 0) l.add(MascheraUI.EtichettaPiccola("e altri " + Principale_TransazioniVista.Numero(resto) + " movimenti"));
+            Metti(operazione, 0, Pronti(List.of(MascheraUI.Scheda("Stessa operazione", ImportUI.InColonna(8, l.toArray(JComponent[]::new)), null))));
+        }
+
+        private void MostraProvenienza(String[] v) {
+            List<JComponent> l = new ArrayList<>();
+            for (Fatto f : Principale_TransazioniVista.Provenienza(v, id -> DatabaseH2.connectionPersonale == null ? null : DocumentiFonte.Leggi(id))) l.add(Principale_Transazioni_Maschera.FattoDi(f));
+            Metti(provenienza, 0, Pronti(List.of(MascheraUI.Scheda("Da dove viene", MascheraUI.Colonna(9, l.toArray(JComponent[]::new)), null))));
+        }
+
+        // -------------------------------------------------------------------------------------------- prima e dopo
 
         /**
-         * Popola la tabella di dettaglio del dialogo con tutti i campi rilevanti del movimento
-         * identificato da {@code IDTransazione} (data, wallet, rete, causale, monete di
-         * uscita/entrata con relativo valore unitario calcolato o preso dalla fonte prezzo salvata,
-         * costo di carico, plusvalenza, dati on-chain, note, movimenti correlati, ecc.), mostrando
-         * solo le righe i cui campi non sono vuoti. Abilita il pulsante "DeFi" solo se il movimento
-         * ha un hash di transazione e una rete riconosciuta.
-         * @param IDTransazione ID del movimento di cui mostrare il dettaglio
+         * Le giacenze si calcolano in sottofondo, così le frecce restano immediate, e i saldi della blockchain si leggono a parte: la rete può metterci qualche secondo.
+         * Se nel frattempo si è passati a un altro movimento il risultato si scarta.
          */
-        public void TransazioniCrypto_CompilaTextPaneDatiMovimento(String IDTransazione) {
-            IDdt=IDTransazione;
-            SerializzaIDMovimenti(IDTransazione);
-            this.setTitle("Dettaglio Movimento");
-            
-            
-
-            //Cancello Contenuto Tabella Dettagli
-            DefaultTableModel ModelloTabellaCrypto = (DefaultTableModel) Tabella.getModel();
-            Tabelle.Funzioni_PulisciTabella(ModelloTabellaCrypto);
-            Tabelle.CopiaPulitadaTAG(Tabella);
-
-        
-        //come prima cosa mi occupo del pulsante defi, deve essere attivo se abbiamo movimenti in defi e disattivo in caso contrario 
-        //per controllare verifico di avere il transaction hash e il nome della rete quindi
-
-        String Transazione[]=Principale.MappaCryptoWallet.get(IDTransazione);
-
-        String Titolo="<html>"+FunzioniDate.DataItaliana(Funzioni.getOradaID(Transazione[0]))+"<br>"+Transazione[5]+"</html>";
-        TextPane_Titolo.setText(Titolo);
-        //Accenstro il testo
-        SimpleAttributeSet center = new SimpleAttributeSet();
-        StyleConstants.setAlignment(center, StyleConstants.ALIGN_CENTER);
-        StyledDocument doc = TextPane_Titolo.getStyledDocument();
-        doc.setParagraphAttributes(0, doc.getLength(), center, false);
-
-        String ReteDefi=Funzioni.TrovaReteDaID(IDTransazione);
-
-        String THash=Transazione[24];
-
-            if(!THash.isEmpty()&&ReteDefi!=null){
-                Bottone_DeFi.setEnabled(true);
-            }else{
-                Bottone_DeFi.setEnabled(false);
+        private void Giacenze(String id, int giro) {
+            saldi = GiacenzeBlockchain.InLettura(id);
+            Consumer<Runnable> prova = sfondo;
+            if (prova != null) {
+                Principale_GiacenzeaData.DettaglioGiacenze d = Principale_GiacenzeaData.CalcolaDettaglio(id);
+                prova.accept(() -> Arrivate(d, giro));
+                return;
             }
-
-        //Il pulsante dello storico si accende solo se di questo movimento esiste davvero una versione
-        //precedente: lo storico si popola solo quando l'utente modifica un movimento a mano.
-        //MovimentiStorico.EsisteStorico, non "il movimento ha un lignaggio" né il solo DB: il lignaggio
-        //viene timbrato prima della conferma di una modifica che l'utente può ancora annullare (e
-        //resterebbe senza righe), e una modifica appena fatta può non essere ancora salvata su disco.
-        Bottone_Storico.setEnabled(MovimentiStorico.EsisteStorico(MovimentiStorico.LignaggioDi(IDTransazione)));
-        
-        String Valore;
-        String Val[];
-        
-        //Parte per la verifica dei prezzi dalle fonti e il recupero dei prezzi unitari precisi
-            BigDecimal PrzTotaleNonArrotondato = null;
-            if (!Transazione[40].isBlank()) {
-                String VSplit[] = Transazione[40].split("\\|");
-                //Il simbolo nudo: nel campo 40 puo' essere seguito dal nome, "BIT (BitDAO)"
-                String MonRif = Prezzi.InfoPrezzo.SeparaNome(VSplit[0])[0];
-                String PrzUnitarioMonRif = VSplit[2];
-
-                if (!Transazione[8].isBlank() && Transazione[8].equalsIgnoreCase(MonRif)) {
-                    PrzTotaleNonArrotondato = new BigDecimal(PrzUnitarioMonRif).multiply(new BigDecimal(Transazione[10]));
+            if (saldi != null) new SwingWorker<GiacenzeBlockchain.SaldiMovimento, Void>() {
+                @Override
+                protected GiacenzeBlockchain.SaldiMovimento doInBackground() {
+                    return GiacenzeBlockchain.LeggiAttornoAlMovimento(id, null);
                 }
-                if (!Transazione[11].isBlank() && Transazione[11].equalsIgnoreCase(MonRif)) {
-                    PrzTotaleNonArrotondato = new BigDecimal(PrzUnitarioMonRif).multiply(new BigDecimal(Transazione[13]));
+
+                @Override
+                protected void done() {
+                    if (giro != generazione) return;
+                    try {
+                        saldi = get();
+                        for (String a : saldi == null ? List.<String>of() : saldi.avvisi()) LoggerGC.logInfo("Dettaglio movimento, blockchain: " + a);
+                    } catch (Exception ex) {
+                        LoggerGC.ScriviErrore(ex);
+                        saldi = saldi == null ? null : saldi.NonLetti();
+                    }
+                    if (monete != null) MostraGiacenze();
                 }
-            }
-        
-        Valore=Transazione[1];
-        if (!Valore.isBlank()){
-            Valore="<html><b>"+FunzioniDate.DataItaliana(Funzioni.getOradaID(Transazione[0]))+"</html>";
-            Val=new String[]{"Data e Ora ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-        
-        Valore=Transazione[3];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Exchange/Wallet ",Valore+" ("+Transazione[4]+")"};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-        
-        Valore=Funzioni.TrovaReteDaID(Transazione[0]);
-        if (Valore!=null&&!Valore.isBlank()){
-            Val=new String[]{"Rete ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-            Valore = Transazione[5];
-            if (!Valore.isBlank()) {
-                if (Transazione[20].isBlank()) {
-                    Val = new String[]{"Causale Movimento ", "<html><b>" + Valore + "</b> (" + Transazione[6] + ")</html>"};
-                } else {
-                    String Wallets[] = GUI_DettaglioTransazione.WalletDelTrasferimento(Transazione);
-                    String WalletPrelievo = Wallets[0];
-                    String WalletDeposito = Wallets[1];
-                    //Un movimento collegato che non è un trasferimento (annullo di una spesa con carta) non ha wallet di partenza e arrivo
-                    if (WalletPrelievo.isBlank() && WalletDeposito.isBlank()) {
-                        Val = new String[]{"Causale Movimento ", "<html><b>" + Valore + "</b> (" + Transazione[6] + ")</html>"};
-                    } else {
-                    Val = new String[]{"Causale Movimento ", "<html><b>" + Valore + "</b> (" + Transazione[6] + ")<br>"
-                            +"Trasferimento da <b>"+ WalletPrelievo+"</b> a <b>"+WalletDeposito+"</html>"};
+            }.execute();
+            new SwingWorker<Principale_GiacenzeaData.DettaglioGiacenze, Void>() {
+                @Override
+                protected Principale_GiacenzeaData.DettaglioGiacenze doInBackground() {
+                    return Principale_GiacenzeaData.CalcolaDettaglio(id);
+                }
+
+                @Override
+                protected void done() {
+                    if (giro != generazione) return;
+                    try {
+                        Arrivate(get(), giro);
+                    } catch (Exception ex) {
+                        LoggerGC.ScriviErrore(ex);
+                        Metti(giacenze, 0, Pronti(List.of(MascheraUI.Scheda("Quanto ne avevi, prima e dopo", Spento("Il calcolo non è riuscito. Il motivo è nel file di log."), null))));
                     }
                 }
-                ModelloTabellaCrypto.addRow(Val);
-            }
-        
-        Valore=Transazione[31];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Data e Ora fine trasferimento",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-       /* Valore=Transazione[20];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Movimenti Correlati ","<html>"+Valore.replaceAll(",", "<br>")+"</html>"};
-            ModelloTabellaCrypto.addRow(Val);
-        }*/
-        Valore=Transazione[18];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Dett. ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
+            }.execute();
         }
-        
-        Valore=Transazione[7];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Causale Originale ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-        
-        Valore=Transazione[8];
-        if (!Valore.isBlank()){
-            String Testo="<html><p style=\"color:"+Tabelle.Rosso+";\"><b>"+Transazione[10]+ " " + Transazione[8].split("\\(")[0];
-            if (!Transazione[25].isBlank()&&!Transazione[8].equalsIgnoreCase(Transazione[25])){
-                Testo=Testo+" </b></p>("+Transazione[25]+")";
+
+        private void Arrivate(Principale_GiacenzeaData.DettaglioGiacenze d, int giro) {
+            String[] v = Principale.MappaCryptoWallet.get(elenco.Adesso());
+            if (giro != generazione || v == null) return;
+            monete = d.Monete;
+            if (d.CostoInformativo[0] != null || d.CostoInformativo[1] != null) {
+                informativi = d.CostoInformativo;
+                MostraConto(v);
+                RiempiDati();
             }
-            Testo=Testo+"</html>";
-            Val=new String[]{"Uscita: ",Testo};
-            
-            ModelloTabellaCrypto.addRow(Val);
-            //Adesso Aggiungo anche il Valore Unitario in euro della moneta in ingresso e quella in uscita
-            if (!Transazione[15].isBlank()){
-                BigDecimal ValUnitario=new BigDecimal(0);
-                if (new BigDecimal(Transazione[10]).compareTo(BigDecimal.ZERO)!=0)
-                {
-                    ValUnitario=new BigDecimal(Transazione[15]).divide(new BigDecimal(Transazione[10]),10, RoundingMode.HALF_UP).stripTrailingZeros().abs();
+            MostraGiacenze();
+        }
+
+        private void MostraGiacenze() {
+            String[] v = Principale.MappaCryptoWallet.get(elenco.Adesso());
+            if (v == null) return;
+            List<JComponent> l = new ArrayList<>();
+            for (Giacenza g : Principale_DettaglioVista.PrimaEDopo(v, monete, saldi)) l.add(Scheda(g));
+            Metti(giacenze, 10, Pronti(l));
+            giacenze.revalidate();
+            giacenze.repaint();
+        }
+
+        /** Su una blockchain le quantità hanno fino a diciotto decimali: in tabella bastano quelli che ci stanno. */
+        private static String Breve(String quantita) {
+            if (quantita.length() <= 10 || !quantita.contains(",")) return quantita;
+            BigDecimal b = new BigDecimal(quantita.replace(".", "").replace(',', '.'));
+            int interi = quantita.indexOf(','), decimali = Math.max(2, 9 - interi);
+            return b.abs().compareTo(BigDecimal.ONE) < 0 ? Principale_PrestitiVista.QtaBreve(b, "") : Principale_RW_Vista.Quantita(b.setScale(decimali, RoundingMode.DOWN));
+        }
+
+        private static JComponent Scheda(Giacenza g) {
+            JPanel t = new JPanel(new GridBagLayout());
+            t.setOpaque(false);
+            List<String[]> righe = new ArrayList<>();
+            righe.add(g.fiat() ? new String[] {"", "Prima", "Dopo", "Valore dopo"} : new String[] {"", "Prima", "Dopo", "Valore dopo", "Costo prima", "Costo dopo", "Costo di 1"});
+            for (Livello x : g.righe()) righe.add(new String[] {x.nome(), Breve(x.prima()), Breve(x.dopo()), x.valore(), x.costoPrima(), x.costoDopo(), x.una()});
+            GridBagConstraints b = new GridBagConstraints();
+            b.fill = GridBagConstraints.HORIZONTAL;
+            int colonne = righe.get(0).length;
+            for (int r = 0; r < righe.size(); r++) for (int c = 0; c < colonne; c++) {
+                String s = righe.get(r)[c];
+                JLabel k = Testuale(r == 0 ? MascheraUI.EtichettaPiccola(" ") : c == 2 ? Grande(" ", 0f) : new JLabel(" "));
+                k.setText(s);
+                Livello x = r == 0 ? null : g.righe().get(r - 1);
+                //il numero intero, se in tabella è accorciato
+                k.setToolTipText(Suggerimento(x != null && c == 1 ? x.prima() : x != null && c == 2 ? x.dopo() : s));
+                if (x != null && x.catena() && c > 0) {
+                    Color colore = x.uguale() == null ? MascheraUI.ColoreSecondario() : x.uguale() ? Principale_GiacenzeaData_Maschera.Verde() : Principale_GiacenzeaData_Maschera.Rosso();
+                    k.setForeground(colore);
                 }
-                Valore="<html>€ "+ValUnitario.toPlainString()+"</html>";
-                Val=new String[]{"Valore Unitario "+Transazione[8]+" (Calcolato)",Valore};
-                if (PrzTotaleNonArrotondato!=null) {
-                        ValUnitario = PrzTotaleNonArrotondato.divide(new BigDecimal(Transazione[10]), 20, RoundingMode.HALF_UP).stripTrailingZeros().abs();
-                        Valore = "<html>€ " + ValUnitario.toPlainString() + "</html>";
-                        Val = new String[]{"Valore Unitario " + Transazione[8], Valore};
-                    }
-                ModelloTabellaCrypto.addRow(Val);
+                k.setHorizontalAlignment(c == 0 ? SwingConstants.LEFT : SwingConstants.RIGHT);
+                k.setPreferredSize(new Dimension(c == 0 ? 170 : 80, k.getPreferredSize().height + 5));
+                k.setMinimumSize(new Dimension(40, k.getPreferredSize().height));
+                b.gridx = c;
+                b.gridy = r;
+                b.weightx = c == 0 ? 1.7 : 1;
+                b.insets = new Insets(0, c == 0 ? 0 : 6, 0, 0);
+                t.add(k, b);
             }
-        }
-        Valore=Transazione[9];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Uscita: Tipologia",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-      /*  Valore=Transazione[25];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Uscita: Nome Completo",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } */
-        
-        Valore=Transazione[26];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Uscita: Address Token",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-        
-        Valore=Transazione[16];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Uscita: Costo Carico","€ "+Valore};
-            ModelloTabellaCrypto.addRow(Val);
-            Valore=CostoUnitario(Transazione[16],Transazione[10]);
-            if (Valore!=null){
-                Val=new String[]{"Uscita: Costo Carico Unitario","€ "+Valore};
-                ModelloTabellaCrypto.addRow(Val);
-            }
-        }
-        //Il motore non ha scritto un costo (giroconto nello stesso gruppo, movimento interno, non
-        //classificato): se ne mostra uno solo informativo, calcolato in background con le giacenze
-        int PosizioneInformativo[]={-1,-1};
-        String IDTS[]=Transazione[0].split("_");
-        boolean MovimentoInterno=IDTS.length>4&&IDTS[4].equalsIgnoreCase("TI");
-        if (Transazione[16].isBlank()&&!Transazione[8].isBlank()&&!Transazione[9].isBlank()
-                &&!Transazione[9].equalsIgnoreCase("FIAT")){
-            PosizioneInformativo[0]=ModelloTabellaCrypto.getRowCount();
-            ModelloTabellaCrypto.addRow(new String[]{"Uscita: Costo Carico","calcolo in corso..."});
-        }
-        
-        Valore=Transazione[11];
-        if (!Valore.isBlank()){            
-            String Testo="<html><p style=\"color:"+Tabelle.Verde+";\"><b>"+Transazione[13]+ " " + Transazione[11].split("\\(")[0];
-            if (!Transazione[27].isBlank()&&!Transazione[27].equalsIgnoreCase(Transazione[11])){
-                Testo=Testo+" </b></p>("+Transazione[27]+")";
-            }
-            Testo=Testo+"</html>";
-            Val=new String[]{"Entrata: ",Testo};
-            ModelloTabellaCrypto.addRow(Val);
-            
-            if (!Transazione[15].isBlank()) {
-                if (new BigDecimal(Transazione[13]).compareTo(BigDecimal.ZERO) != 0) {
-                BigDecimal ValUnitario;
-                Val=null;
-                if (new BigDecimal(Transazione[15]).compareTo(BigDecimal.ZERO) != 0) {
-                    ValUnitario = new BigDecimal(Transazione[15]).divide(new BigDecimal(Transazione[13]), 10, RoundingMode.HALF_UP).stripTrailingZeros().abs();
-                    Valore = "<html>€ " + ValUnitario.toPlainString() + "</html>";
-                    Val = new String[]{"Valore Unitario " + Transazione[11] + " (Calcolato)", Valore};
-
-                }
-                if (PrzTotaleNonArrotondato != null) {
-                    ValUnitario = PrzTotaleNonArrotondato.divide(new BigDecimal(Transazione[13]), 20, RoundingMode.HALF_UP).stripTrailingZeros().abs();
-                    Valore = "<html>€ " + ValUnitario.toPlainString() + "</html>";
-                    Val = new String[]{"Valore Unitario " + Transazione[11], Valore};
-                }
-                if(Val!=null)ModelloTabellaCrypto.addRow(Val);
-                }
-            }
-        }
-        Valore=Transazione[12];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Entrata: Tipologia",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-       /* Valore=Transazione[27];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Entrata: Nome Completo",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } */
-        
-        Valore=Transazione[28];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Entrata: Address Token",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-        
-        Valore=Transazione[17];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Entrata: Costo Carico","€ "+Valore};
-            ModelloTabellaCrypto.addRow(Val);
-            Valore=CostoUnitario(Transazione[17],Transazione[13]);
-            if (Valore!=null){
-                Val=new String[]{"Entrata: Costo Carico Unitario","€ "+Valore};
-                ModelloTabellaCrypto.addRow(Val);
-            }
-        }
-        if (Transazione[17].isBlank()&&!Transazione[11].isBlank()&&!Transazione[12].isBlank()
-                &&!Transazione[12].equalsIgnoreCase("FIAT")
-                &&(MovimentoInterno||Transazione[18].contains("DTW"))){
-            PosizioneInformativo[1]=ModelloTabellaCrypto.getRowCount();
-            ModelloTabellaCrypto.addRow(new String[]{"Entrata: Costo Carico","calcolo in corso..."});
-        }
-        
-        Valore=Transazione[15];
-        if (!Valore.isBlank()){
-            Valore="<html>€ "+Valore+"</html>";
-            Val=new String[]{"Valore transazione ",Valore};
-            ModelloTabellaCrypto.addRow(Val);      
-        }
-        Valore=Transazione[14];
-        if (!Valore.isBlank()){
-            Valore="<html>"+Valore+"</html>";
-            Val=new String[]{"Valore transazione da CSV",Valore};
-            ModelloTabellaCrypto.addRow(Val);      
-        }
-        
-        //Restituzione o liquidazione di un prestito (Prestiti): il corrispettivo e' il valore del prestito, non quello della transazione
-        if (Prestiti.IsChiusura(Transazione)) {
-            if (Prestiti.CorrispettivoDiverso(Transazione)) {
-                ModelloTabellaCrypto.addRow(new String[]{"Corrispettivo fiscale", "<html><b>€ " + Prestiti.CorrispettivoFiscale(Transazione) + "</b></html>"});
-            }
-            for (String Riga : Prestiti.Spiegazione(IDTransazione)) {
-                ModelloTabellaCrypto.addRow(new String[]{"Prestito", "<html>" + Riga + "</html>"});
-            }
-        }
-        Valore=Transazione[19];
-        if (!Valore.isBlank()){
-            Valore="<html><b>€ "+Valore+"</html>";
-            Val=new String[]{"Plusvalenza ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
+            JComponent dentro = g.nota().isEmpty() ? t : MascheraUI.Colonna(6, t, Spento(g.nota()));
+            return MascheraUI.Scheda("Quanto " + g.moneta() + " avevi, prima e dopo", dentro, null);
         }
 
-        //Giacenze prima e dopo il movimento: una passata sulla mappa fino a questo movimento, qualche
-        //decina di millisecondi su un archivio da centomila movimenti. Si calcola in background e si
-        //mostra nei due riquadri sotto la tabella (uscita rossa, entrata verde), così le frecce restano
-        //immediate. Il pannello torna subito in attesa: non deve restare il risultato del movimento di prima
-        MostraGiacenzeMessaggio("Giacenze prima e dopo il movimento: calcolo in corso...");
-        CaricaGiacenzeInBackground(IDTransazione, PosizioneInformativo);
-        
+        // -------------------------------------------------------------------------------------------- per i test e le prove
 
-        
-        Valore=Transazione[29];
-        if (!Valore.isBlank()){
-            Val=new String[]{"BC: Timestamp",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-        
-        Valore=Transazione[23];
-        if (!Valore.isBlank()){
-            Val=new String[]{"BC: Numero Blocco",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }        
-
-        Valore=Transazione[24];
-        if (!Valore.isBlank()){
-            Val=new String[]{"BC: Hash Transazione",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-
-        Valore=Transazione[30];
-        if (!Valore.isBlank()){
-            Val=new String[]{"BC: Address Controparte",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-        
-        Valore=Transazione[36];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Address di Provenienza",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-        
-        Valore=Transazione[37];
-        if (!Valore.isBlank()){
-            Val=new String[]{"Address di Destinazione",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        } 
-
-
-        Valore=Transazione[21];
-        if (!Valore.isBlank()){
-            Valore=("<html>"+Valore+"</html>");
-            Val=new String[]{"Note ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
+        JPanel Breve() {
+            return breve;
         }
 
-        //Conguaglio dei derivati (DerivatiLifo): calcolato a ogni ricalcolo, non e' una nota scritta nel movimento
-        Valore=DerivatiLifo.TestoConguaglio(Transazione);
-        if (!Valore.isBlank()){
-            Val=new String[]{"Conguaglio derivati ","<html>"+Valore.replace("&","&amp;").replace("<","&lt;")+"</html>"};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-        
-        //Operazione (OperazioniCalcolate): tutti gli altri movimenti dell'operazione, con quello che sono, al posto
-        //dell'elenco degli ID nudi di [20] ("Movimenti Correlati"); poi le commissioni collegate al movimento
-        for (String[] Riga : OperazioniCalcolate.RigheDettaglio(IDTransazione)) {
-            ModelloTabellaCrypto.addRow(Riga);
-        }
-        Valore=Transazione[0];
-        if (!Valore.isBlank()){
-            Val=new String[]{"ID ",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-        
-                Valore=Transazione[40];
-        if (!Valore.isBlank()){
-            String VSplit[]=Valore.split("\\|",-1);        
-            Val=new String[]{"Info Prezzo : Fonte ",VSplit[3]};
-            ModelloTabellaCrypto.addRow(Val);
-            if (Funzioni.isNumeric(VSplit[1], false)){
-                Val=new String[]{"Info Prezzo : Orario Fonte ",FunzioniDate.ConvertiDatadaLongAlSecondo(Long.parseLong(VSplit[1]))};
-                ModelloTabellaCrypto.addRow(Val); 
-            }                    
-            if (VSplit[0]!=null&&!VSplit[0].isBlank()){
-                Val=new String[]{"Info Prezzo : Moneta di riferimento transazione",VSplit[0]};
-                ModelloTabellaCrypto.addRow(Val);
-            }
-            if (VSplit[2]!=null&&!VSplit[2].isBlank()){
-                Val=new String[]{"Info Prezzo : Prezzo unitario ","€ "+VSplit[2]};
-                ModelloTabellaCrypto.addRow(Val);
-            }
+        JPanel Lato() {
+            return lato;
         }
 
-        //Documento da cui il movimento è stato importato. Mostra sempre il nome originale, mai quello del
-        //file conservato (che è compresso): il ".gz" è un dettaglio di come lo si archivia, non di cosa sia
-        Valore=DocumentiFonte.Descrizione(Transazione[41]);
-        if (!Valore.isBlank()){
-            Val=new String[]{"Documento di origine",Valore};
-            ModelloTabellaCrypto.addRow(Val);
-        }
-        //Documenti di supporto: spiegano o classificano il movimento senza averlo creato (Dual Investment, Subscription...)
-        for (String Collegato : DocumentiFonte.DescrizioniSupporti(Transazione[41])){
-            ModelloTabellaCrypto.addRow(new String[]{"Documento collegato",Collegato});
+        JPanel Riquadri() {
+            return riquadri;
         }
 
-        Tabelle.ColoraTabellaSemplice(Tabella);
-        Tabelle.updateRowHeights(Tabella);
+        String Titolo() {
+            return titolo.getText();
+        }
 
+        String Posto() {
+            return posto.getText();
+        }
     }
-    
+
     /**
      * Costo di carico per unità della quantità mossa: il costo scritto dal motore delle plusvalenze
      * ({@code v[16]} per l'uscita, {@code v[17]} per l'entrata) diviso la quantità della stessa gamba.
@@ -459,675 +650,6 @@ public class GUI_DettaglioTransazione extends javax.swing.JDialog {
             return null;
         }
     }
-
-    /**
-     * Calcola in background le giacenze prima/dopo il movimento
-     * ({@link Principale_GiacenzeaData#CalcolaDettaglio(String)}), le mostra nei riquadri sotto la tabella
-     * e mette i costi di carico informativi al posto delle righe di attesa della tabella. Le righe si
-     * sostituiscono dall'ultima alla prima, così le posizioni di quelle più in alto restano valide. Se nel
-     * frattempo è stato mostrato un altro movimento il risultato si scarta.
-     * @param PosizioneInformativo righe di attesa del costo informativo di uscita e di entrata, -1 se assenti
-     */
-    private void CaricaGiacenzeInBackground(String IDTransazione, int PosizioneInformativo[]) {
-        int Generazione = ++GenerazioneGiacenze;
-        String Transazione[] = Principale.MappaCryptoWallet.get(IDTransazione);
-        UltimeMonete = null;
-        //Wallet DeFi con blocco: le due righe della blockchain compaiono subito "in lettura" e si riempiono dopo
-        UltimiSaldi = GiacenzeBlockchain.InLettura(IDTransazione);
-        if (UltimiSaldi != null) {
-            CaricaSaldiBlockchainInBackground(IDTransazione, Generazione);
-        }
-        new SwingWorker<Principale_GiacenzeaData.DettaglioGiacenze, Void>() {
-            @Override
-            protected Principale_GiacenzeaData.DettaglioGiacenze doInBackground() {
-                return Principale_GiacenzeaData.CalcolaDettaglio(IDTransazione);
-            }
-
-            @Override
-            protected void done() {
-                if (Generazione != GenerazioneGiacenze) {
-                    return;
-                }
-                String Informativo[] = {null, null};
-                try {
-                    Principale_GiacenzeaData.DettaglioGiacenze D = get();
-                    UltimeMonete = D.Monete;
-                    MostraGiacenze(Principale_GiacenzeaData.TabelleDettaglio(IDTransazione, D.Monete, UltimiSaldi));
-                    Informativo = D.CostoInformativo;
-                } catch (Exception ex) {
-                    LoggerGC.ScriviErrore(ex);
-                    MostraGiacenzeMessaggio("Giacenze prima e dopo il movimento: calcolo non riuscito");
-                }
-                DefaultTableModel Modello = (DefaultTableModel) Tabella.getModel();
-                String Lati[] = {"Uscita", "Entrata"};
-                String Qta[] = {Transazione[10], Transazione[13]};
-                for (int l = 1; l >= 0; l--) {
-                    if (PosizioneInformativo[l] < 0 || PosizioneInformativo[l] >= Modello.getRowCount()) {
-                        continue;
-                    }
-                    java.util.List<String[]> RigheCosto = new java.util.ArrayList<>();
-                    if (Informativo[l] != null) {
-                        RigheCosto.add(new String[]{Lati[l] + ": Costo Carico",
-                            "<html>€ " + Informativo[l] + " <i>(solo informativo)</i></html>"});
-                        String Unitario = CostoUnitario(Informativo[l], Qta[l]);
-                        if (Unitario != null) {
-                            RigheCosto.add(new String[]{Lati[l] + ": Costo Carico Unitario",
-                                "<html>€ " + Unitario + " <i>(solo informativo)</i></html>"});
-                        }
-                    }
-                    SostituisciRiga(Modello, PosizioneInformativo[l], RigheCosto);
-                }
-                Tabelle.updateRowHeights(Tabella);
-            }
-        }.execute();
-    }
-
-    /**
-     * Legge dai nodi pubblici i saldi delle monete del movimento a fine del blocco precedente e del blocco del
-     * movimento ({@link GiacenzeBlockchain#LeggiAttornoAlMovimento}) e ridisegna i riquadri. La rete puo' metterci
-     * qualche secondo: le giacenze dell'archivio si mostrano prima, con le righe della blockchain "in lettura".
-     */
-    private void CaricaSaldiBlockchainInBackground(String IDTransazione, int Generazione) {
-        new SwingWorker<GiacenzeBlockchain.SaldiMovimento, Void>() {
-            @Override
-            protected GiacenzeBlockchain.SaldiMovimento doInBackground() {
-                return GiacenzeBlockchain.LeggiAttornoAlMovimento(IDTransazione, null);
-            }
-
-            @Override
-            protected void done() {
-                if (Generazione != GenerazioneGiacenze) {
-                    return;
-                }
-                try {
-                    GiacenzeBlockchain.SaldiMovimento S = get();
-                    for (String a : S == null ? java.util.List.<String>of() : S.avvisi()) {
-                        LoggerGC.logInfo("Dettaglio movimento, blockchain: " + a);
-                    }
-                    UltimiSaldi = S;
-                } catch (Exception ex) {
-                    LoggerGC.ScriviErrore(ex);
-                    UltimiSaldi = UltimiSaldi == null ? null : UltimiSaldi.NonLetti();
-                }
-                if (UltimeMonete != null) {
-                    MostraGiacenze(Principale_GiacenzeaData.TabelleDettaglio(IDTransazione, UltimeMonete, UltimiSaldi));
-                }
-            }
-        }.execute();
-    }
-
-    /** Rosso e verde dei riquadri: pieni e scuri, con testo bianco leggibile sia nel tema chiaro sia nello scuro. */
-    private static final java.awt.Color COLORE_USCITA = new java.awt.Color(0xC0392B);
-    private static final java.awt.Color COLORE_ENTRATA = new java.awt.Color(0x287D4C);
-    private static final java.awt.Color COLORE_ENTRAMBE = new java.awt.Color(0x546E7A);
-
-    /** Sostituisce il contenuto del pannello delle giacenze con una sola riga di testo (attesa, errore). */
-    private void MostraGiacenzeMessaggio(String Testo) {
-        javax.swing.JLabel Etichetta = new javax.swing.JLabel(Testo, javax.swing.SwingConstants.CENTER);
-        Pannello_Giacenze.removeAll();
-        Pannello_Giacenze.add(Etichetta, java.awt.BorderLayout.CENTER);
-        Pannello_Giacenze.setVisible(true);
-        Pannello_Giacenze.revalidate();
-        Pannello_Giacenze.repaint();
-    }
-
-    /**
-     * Mostra le giacenze di ogni moneta del movimento in un riquadro affiancato agli altri, uscita a
-     * sinistra e entrata a destra. Senza nessuna moneta il pannello sparisce e la tabella si riprende lo spazio.
-     */
-    private void MostraGiacenze(java.util.List<Principale_GiacenzeaData.TabellaGiacenzeMoneta> Tabelle) {
-        Pannello_Giacenze.removeAll();
-        if (Tabelle.isEmpty()) {
-            Pannello_Giacenze.setVisible(false);
-        } else {
-            javax.swing.JPanel Riquadri = new javax.swing.JPanel(new java.awt.GridLayout(1, Tabelle.size(), 8, 0));
-            for (Principale_GiacenzeaData.TabellaGiacenzeMoneta T : Tabelle) {
-                Riquadri.add(CreaRiquadroGiacenze(T));
-            }
-            Pannello_Giacenze.add(Riquadri, java.awt.BorderLayout.CENTER);
-            Pannello_Giacenze.setVisible(true);
-        }
-        Pannello_Giacenze.revalidate();
-        Pannello_Giacenze.repaint();
-    }
-
-    /**
-     * Un riquadro: barra del titolo colorata (rossa per la moneta in uscita, verde per quella in entrata,
-     * grigia se la stessa moneta è su tutti e due i lati), tabella con le giacenze prima e dopo e, se serve,
-     * l'avvertenza sul costo di carico. Si può selezionare e copiare con Ctrl+C come la tabella principale.
-     */
-    private javax.swing.JComponent CreaRiquadroGiacenze(Principale_GiacenzeaData.TabellaGiacenzeMoneta T) {
-        java.awt.Color Colore = T.Uscita && T.Entrata ? COLORE_ENTRAMBE : T.Uscita ? COLORE_USCITA : COLORE_ENTRATA;
-        String Lato = T.Uscita && T.Entrata ? "USCITA e ENTRATA" : T.Uscita ? "USCITA" : "ENTRATA";
-
-        javax.swing.JPanel Titolo = new javax.swing.JPanel(new java.awt.BorderLayout(12, 0));
-        Titolo.setBackground(Colore);
-        Titolo.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        javax.swing.JLabel Nome = new javax.swing.JLabel(Lato + ": " + T.Moneta);
-        Nome.setForeground(java.awt.Color.WHITE);
-        Nome.setFont(Nome.getFont().deriveFont(java.awt.Font.BOLD));
-        javax.swing.JLabel Prezzo = new javax.swing.JLabel("prezzo unitario nel movimento: " + T.Prezzo);
-        Prezzo.setToolTipText("prezzo unitario nel movimento: " + T.Prezzo);
-        Prezzo.setForeground(java.awt.Color.WHITE);
-        //Al centro e non a ovest: un nome lungo (gli LP portano l'indirizzo) si tronca invece di coprire il prezzo
-        Nome.setToolTipText(Lato + ": " + T.Moneta);
-        Titolo.add(Nome, java.awt.BorderLayout.CENTER);
-        Titolo.add(Prezzo, java.awt.BorderLayout.EAST);
-
-        DefaultTableModel Modello = new DefaultTableModel(T.Intestazioni, 0) {
-            @Override
-            public boolean isCellEditable(int riga, int colonna) {
-                return false;
-            }
-        };
-        for (String[] Riga : T.Righe) {
-            Modello.addRow(Riga);
-        }
-        JTable Piccola = new JTable(Modello);
-        Piccola.putClientProperty("Confronto", T.Confronto);
-        Piccola.setCellSelectionEnabled(true);
-        Piccola.setRowHeight(22);
-        Piccola.setShowGrid(false);
-        Piccola.setIntercellSpacing(new java.awt.Dimension(0, 0));
-        Piccola.getTableHeader().setReorderingAllowed(false);
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Piccola);
-        Piccola.setDefaultRenderer(Object.class, new RendererGiacenze());
-        javax.swing.table.TableColumnModel Colonne = Piccola.getColumnModel();
-        //Il livello (nome del wallet) è la colonna che si taglia per prima: le si lascia più spazio
-        Colonne.getColumn(0).setMinWidth(110);
-        Colonne.getColumn(0).setPreferredWidth(150);
-        Colonne.getColumn(1).setMinWidth(52);
-        Colonne.getColumn(1).setPreferredWidth(52);
-        Colonne.getColumn(1).setMaxWidth(60);
-        for (int c = 2; c < Colonne.getColumnCount(); c++) {
-            Colonne.getColumn(c).setMinWidth(70);
-            Colonne.getColumn(c).setPreferredWidth(c == 2 ? 70 : c == 5 ? 92 : 85);
-        }
-        javax.swing.JScrollPane Scorri = new javax.swing.JScrollPane(Piccola);
-        Scorri.setBorder(null);
-
-        javax.swing.JPanel Riquadro = new javax.swing.JPanel(new java.awt.BorderLayout());
-        //I riquadri si dividono la larghezza del dialogo: senza questo il piu' largo (nome lungo di un LP, prezzo con
-        //molte cifre) imponeva la sua larghezza a tutti e il secondo usciva dal dialogo insieme alla freccia "avanti"
-        Riquadro.setPreferredSize(new java.awt.Dimension(100, 100));
-        Riquadro.setMinimumSize(new java.awt.Dimension(100, 100));
-        Riquadro.setBorder(javax.swing.BorderFactory.createLineBorder(Colore, 2));
-        Riquadro.add(Titolo, java.awt.BorderLayout.NORTH);
-        Riquadro.add(Scorri, java.awt.BorderLayout.CENTER);
-        if (!T.Nota.isBlank()) {
-            javax.swing.JLabel Nota = new javax.swing.JLabel("<html><i>" + T.Nota + "</i></html>");
-            Nota.setToolTipText("<html>" + T.Nota + "</html>");
-            //Larga quanto il riquadro, al piu' due righe: la nota non deve allargare il riquadro (con due riquadri
-            //affiancati spingerebbe il secondo fuori dal dialogo). Il testo intero e' nel suggerimento
-            int Riga = Nota.getFontMetrics(Nota.getFont()).getHeight();
-            Nota.setPreferredSize(new java.awt.Dimension(10, 2 * Riga + 6));
-            Nota.setMinimumSize(new java.awt.Dimension(10, 2 * Riga + 6));
-            Nota.setBorder(javax.swing.BorderFactory.createEmptyBorder(3, 8, 3, 8));
-            Riquadro.add(Nota, java.awt.BorderLayout.SOUTH);
-        }
-        return Riquadro;
-    }
-
-    /**
-     * Celle delle tabelle delle giacenze: numeri allineati a destra, riga "dopo" in grassetto, e uno sfondo
-     * alternato a ogni livello (tutti i wallet, gruppo, wallet) come nella tabella principale, così le coppie prima/dopo si distinguono.
-     * Il nome del livello, se troncato, compare per intero nel suggerimento.
-     */
-    private static final class RendererGiacenze extends javax.swing.table.DefaultTableCellRenderer {
-
-        @Override
-        public Component getTableCellRendererComponent(JTable Tab, Object Valore, boolean Selezionata,
-                boolean Fuoco, int Riga, int Colonna) {
-            super.getTableCellRendererComponent(Tab, Valore, Selezionata, false, Riga, Colonna);
-            setHorizontalAlignment(Colonna >= 2 ? javax.swing.SwingConstants.RIGHT : javax.swing.SwingConstants.LEFT);
-            boolean Dopo = "dopo".equals(Tab.getValueAt(Riga, 1));
-            setFont(Tab.getFont().deriveFont(Dopo || Colonna == 0 ? java.awt.Font.BOLD : java.awt.Font.PLAIN));
-            setToolTipText(Valore == null || Valore.toString().isBlank() ? null : Valore.toString());
-            //Gli stessi colori della tabella principale, una fascia per ogni coppia prima/dopo
-            setBackground(Tab.isCellSelected(Riga, Colonna) ? Tabelle.SfondoSelezione(Riga)
-                    : Tabelle.SfondoRigaAlternata(Riga / 2));
-            //Righe della blockchain: quantita' verde se coincide con l'archivio del wallet allo stesso confine, rossa se no
-            //setForeground resta memorizzato nel renderer (unselectedForeground): va rimesso a ogni cella
-            if (!Tab.isCellSelected(Riga, Colonna)) setForeground(Tab.getForeground());
-            Object Confronto = Tab.getClientProperty("Confronto");
-            if (Colonna == 2 && !Tab.isCellSelected(Riga, Colonna) && Confronto instanceof java.util.List<?> L
-                    && Riga < L.size() && L.get(Riga) instanceof Boolean Uguale) {
-                setForeground(Uguale ? Tabelle.verdeScuro : Tabelle.rosso);
-            }
-            return this;
-        }
-    }
-
-    /** Toglie la riga di attesa in {@code Posizione} e ci inserisce al suo posto le righe date (anche nessuna). */
-    private static void SostituisciRiga(DefaultTableModel Modello, int Posizione, java.util.List<String[]> Righe) {
-        Modello.removeRow(Posizione);
-        int r = Posizione;
-        for (String[] Riga : Righe) {
-            Modello.insertRow(r++, Riga);
-        }
-    }
-
-    public GUI_DettaglioTransazione() {
-        setModalityType(ModalityType.APPLICATION_MODAL);
-        initComponents();
-        Tabelle.Tabelle_ApplicaHeaderBoldCentrato(Tabella);
-    }
-
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        ScrollTabella = new javax.swing.JScrollPane();
-        Tabella = new javax.swing.JTable();
-        Pannello_Giacenze = new javax.swing.JPanel();
-        Bottone_DeFi = new javax.swing.JButton();
-        Bottone_Storico = new javax.swing.JButton();
-        Bottone_MovPrecedente = new javax.swing.JButton();
-        Bottone_MovSuccessivo = new javax.swing.JButton();
-        TextPane_Titolo = new javax.swing.JTextPane();
-        Bottone_Modifica = new javax.swing.JButton();
-        Bottone_ModificaPrezzo = new javax.swing.JButton();
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-
-        Tabella.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Nome", "Valore"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        Tabella.setCellSelectionEnabled(true);
-        Tabella.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                TabellaMouseReleased(evt);
-            }
-        });
-        ScrollTabella.setViewportView(Tabella);
-        if (Tabella.getColumnModel().getColumnCount() > 0) {
-            Tabella.getColumnModel().getColumn(0).setMinWidth(200);
-            Tabella.getColumnModel().getColumn(0).setPreferredWidth(200);
-            Tabella.getColumnModel().getColumn(0).setMaxWidth(200);
-        }
-
-        Pannello_Giacenze.setLayout(new java.awt.BorderLayout());
-
-        Bottone_DeFi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Catena.png"))); // NOI18N
-        Bottone_DeFi.setText("Dettaglio DeFi");
-        Bottone_DeFi.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_DeFiActionPerformed(evt);
-            }
-        });
-
-        Bottone_Storico.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Libro.png"))); // NOI18N
-        Bottone_Storico.setText("Versioni precedenti");
-        Bottone_Storico.setEnabled(false);
-        Bottone_Storico.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_StoricoActionPerformed(evt);
-            }
-        });
-
-        Bottone_MovPrecedente.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/40_FrecciaSinistra.png"))); // NOI18N
-        Bottone_MovPrecedente.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_MovPrecedenteActionPerformed(evt);
-            }
-        });
-
-        Bottone_MovSuccessivo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/40_FrecciaDestra.png"))); // NOI18N
-        Bottone_MovSuccessivo.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_MovSuccessivoActionPerformed(evt);
-            }
-        });
-
-        TextPane_Titolo.setEditable(false);
-        TextPane_Titolo.setContentType("text/html"); // NOI18N
-        TextPane_Titolo.setFont(new java.awt.Font("Noto Sans", 1, 14)); // NOI18N
-
-        Bottone_Modifica.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Modifica.png"))); // NOI18N
-        Bottone_Modifica.setText("Modifica Movimento");
-        Bottone_Modifica.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ModificaActionPerformed(evt);
-            }
-        });
-
-        Bottone_ModificaPrezzo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Images/24_Prezzo.png"))); // NOI18N
-        Bottone_ModificaPrezzo.setText("Modifica Prezzo");
-        Bottone_ModificaPrezzo.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                Bottone_ModificaPrezzoActionPerformed(evt);
-            }
-        });
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(ScrollTabella)
-                    .addComponent(Pannello_Giacenze, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(Bottone_MovPrecedente)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(TextPane_Titolo)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_MovSuccessivo))
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(Bottone_Modifica, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_ModificaPrezzo, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_DeFi, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(Bottone_Storico, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 454, Short.MAX_VALUE)))
-                .addContainerGap())
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(TextPane_Titolo, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(Bottone_MovPrecedente)
-                        .addComponent(Bottone_MovSuccessivo)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(ScrollTabella, javax.swing.GroupLayout.DEFAULT_SIZE, 477, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(Pannello_Giacenze, javax.swing.GroupLayout.PREFERRED_SIZE, 290, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(8, 8, 8)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(Bottone_DeFi)
-                    .addComponent(Bottone_Storico)
-                    .addComponent(Bottone_Modifica)
-                    .addComponent(Bottone_ModificaPrezzo))
-                .addContainerGap())
-        );
-
-        pack();
-    }// </editor-fold>//GEN-END:initComponents
-
-    /**
-     * Svuota la mappa statica ID→ordine dei movimenti, in modo che venga ricostruita da capo dalla
-     * prossima chiamata a {@link #TransazioniCrypto_CompilaTextPaneDatiMovimento(String)} (usato
-     * quando si apre una nuova istanza del dialogo dopo che la mappa dei movimenti è cambiata).
-     */
-    public void AzzeraMap(){
-        mappa_ID.clear();
-    }
-    
-    private void SerializzaIDMovimenti(String IDTransazione){
-        int i=0;
-        //Metto in questa mappa tutti i movimenti ordinati per ID
-        //Poi salvo anche il numero del movimento visualizzato
-        if (mappa_ID.isEmpty())
-            for (String[] movimento: Principale.MappaCryptoWallet.values()){
-                mappa_ID.put(i, movimento[0]);
-                if (movimento[0].equals(IDTransazione))Riferimento=i;
-                i++;
-            }
-    }
-    
-    private void Bottone_MovSuccessivoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_MovSuccessivoActionPerformed
-        // TODO add your handling code here:
-        if (mappa_ID.get(Riferimento+1)!=null){
-            Riferimento=Riferimento+1;
-            String IDTransazione=mappa_ID.get(Riferimento);
-            TransazioniCrypto_CompilaTextPaneDatiMovimento(IDTransazione);
-        }
-    }//GEN-LAST:event_Bottone_MovSuccessivoActionPerformed
-
-    private void Bottone_MovPrecedenteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_MovPrecedenteActionPerformed
-        // TODO add your handling code here:
-        if (mappa_ID.get(Riferimento-1)!=null){
-            Riferimento=Riferimento-1;
-            String IDTransazione=mappa_ID.get(Riferimento);
-            TransazioniCrypto_CompilaTextPaneDatiMovimento(IDTransazione);
-        }
-    }//GEN-LAST:event_Bottone_MovPrecedenteActionPerformed
-
-    private void Bottone_DeFiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_DeFiActionPerformed
-        // TODO add your handling code here:
-        Funzioni_WalletDeFi.ApriExplorer(mappa_ID.get(Riferimento));
-    }//GEN-LAST:event_Bottone_DeFiActionPerformed
-
-    private void Bottone_StoricoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_Storico
-        GUI_StoricoMovimento.Mostra(mappa_ID.get(Riferimento), this);
-    }//GEN-LAST:event_Bottone_Storico
-
-    private void Bottone_ModificaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ModificaActionPerformed
-        // TODO add your handling code here:
-        Funzione_ModificaMovimento(mappa_ID.get(Riferimento),this);
-    }//GEN-LAST:event_Bottone_ModificaActionPerformed
-
-    private void TabellaMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TabellaMouseReleased
-        // TODO add your handling code here:
-        Funzioni_RichiamaPopUpdaTabella(Tabella,evt);
-    }//GEN-LAST:event_TabellaMouseReleased
-
-
-
-
-
-    
-    
-
-
-    private void Bottone_ModificaPrezzoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_Bottone_ModificaPrezzoActionPerformed
-        ApriModificaPrezzo(IDdt);
-    }//GEN-LAST:event_Bottone_ModificaPrezzoActionPerformed
-
-    /**
-     * Chiude il dettaglio, apre {@link GUI_ModificaPrezzo} sul movimento e, alla sua chiusura, riapre il
-     * dettaglio nella stessa posizione. Usato dal pulsante (la voce del menu contestuale è quella della finestra
-     * principale): prende l'ID mostrato ({@code IDdt}) e non {@code Principale.PopUp_IDTrans}, che dopo una
-     * navigazione con le frecce, o senza aver mai aperto il menu, può riferirsi a un altro movimento.
-     * @param IDtrans ID del movimento di cui modificare il prezzo
-     */
-    private void ApriModificaPrezzo(String IDtrans) {
-        if (SolaLettura || IDtrans == null || Principale.MappaCryptoWallet.get(IDtrans) == null) {
-            return;
-        }
-        Component c=this;
-        Download progress=new Download();
-        progress.MostraProgressAttesa("Scaricamento Prezzi", "Attendi scaricamento dei prezzi...");
-        progress.setLocationRelativeTo(this);
-        Point p = this.getLocation();
-        this.dispose();
-        Thread thread;
-        thread = new Thread() {
-            /** Apre in background il dialogo {@link GUI_ModificaPrezzo} per il movimento mostrato. */
-            public void run() {
-
-                //Il costruttore chiude la finestra di attesa appena le tabelle sono pronte
-                GUI_ModificaPrezzo t =new GUI_ModificaPrezzo(IDtrans, progress);
-                t.setLocationRelativeTo(c);
-                t.setVisible(true);
-                //Il dettaglio si riapre solo dopo la chiusura del dialogo (modale, setVisible è bloccante)
-                SwingUtilities.invokeLater(() -> {
-                    //Il prezzo cambiato va nei costi di carico e nelle plusvalenze prima di riaprire il dettaglio,
-                    //altrimenti il dettaglio mostrerebbe i valori dell'ultimo ricalcolo
-                    AggiornaTuttoSeModificato();
-                    GUI_DettaglioTransazione d =new GUI_DettaglioTransazione();
-                    d.AzzeraMap();
-                    d.TransazioniCrypto_CompilaTextPaneDatiMovimento(IDtrans);
-                    d.setLocation(p);
-                    d.setVisible(true);
-                });
-            }
-        };
-        thread.start();
-        progress.setVisible(true);
-    }
-
-    /**
-     * Se un movimento è stato modificato ({@link Principale#TabellaCryptodaAggiornare}) esegue subito
-     * l'aggiornamento completo della finestra principale, lo stesso che partirebbe al suo ritorno in primo
-     * piano, e abbassa il segnale così che quel ritorno non lo ripeta. Rispetta l'opzione del ricalcolo
-     * manuale delle plusvalenze, perché passa da {@code Funzioni_AggiornaTutto()}.
-     */
-    private static void AggiornaTuttoSeModificato() {
-        if (!TabellaCryptodaAggiornare) {
-            return;
-        }
-        for (java.awt.Frame f : java.awt.Frame.getFrames()) {
-            if (f instanceof Principale P && f.isDisplayable()) {
-                TabellaCryptodaAggiornare = false;
-                P.Funzioni_AggiornaTutto();
-                return;
-            }
-        }
-    }
-
-
-
-    
-    /**
-     * Il menu dei movimenti della finestra principale, sul movimento mostrato (ogni riga della tabella è un suo campo),
-     * nel profilo del dettaglio: consultazione più prezzo e note. Dopo una modifica il dettaglio si rilegge.
-     */
-    private void Funzioni_RichiamaPopUpdaTabella(JTable tabella, java.awt.event.MouseEvent evt) {
-        Principale.ApriMenuMovimenti(tabella, evt, IDdt, SolaLettura ? Funzioni.ProfiloMenuMovimenti.DETTAGLIO_SOLA_LETTURA
-                : Funzioni.ProfiloMenuMovimenti.DETTAGLIO_MOVIMENTO, this::RileggiDopoModifica);
-    }
-
-    /**
-     * Vero se il dettaglio è stato aperto da una finestra di sola consultazione (la classificazione, un LiFo aperto da un
-     * dialogo modale) o sopra un dialogo modale: modificare da qui cambierebbe i movimenti che quella finestra sta usando,
-     * e lei resterebbe con i dati di prima. Resta vero anche scorrendo con le frecce, che non creano un nuovo dettaglio.
-     */
-    private boolean SolaLettura = false;
-
-    /** Spegne i pulsanti che modificano e riduce il menu alla consultazione. Da chiamare prima di mostrare il dialogo. */
-    public void ImpostaSolaLettura() {
-        SolaLettura = true;
-        String motivo = "Non disponibile: il dettaglio è aperto da una finestra che non permette modifiche";
-        for (javax.swing.JButton b : new javax.swing.JButton[]{Bottone_Modifica, Bottone_ModificaPrezzo}) {
-            b.setEnabled(false);
-            b.setToolTipText(motivo);
-        }
-    }
-
-    /** Dopo una voce del menu che ha cambiato i movimenti: rilegge il movimento mostrato, o chiude se non c'è più. */
-    private void RileggiDopoModifica() {
-        if (IDdt == null || Principale.MappaCryptoWallet.get(IDdt) == null) {
-            dispose();
-            return;
-        }
-        TransazioniCrypto_CompilaTextPaneDatiMovimento(IDdt);
-    }
-    
-    
-    
-      /**
-       * Apre il dialogo {@link GUI_ModificaMovimento} per modificare il movimento indicato. Se il
-       * movimento fa parte di un gruppo di movimenti collegati (es. uno scambio, con commissione o
-       * reward generati automaticamente) e non è esso stesso un movimento automatico, chiede prima
-       * conferma all'utente e, in caso affermativo, riporta l'intero gruppo alla situazione
-       * originale (tramite {@link GUI_ClassificazioneMovimento#RiportaTransazioniASituazioneIniziale})
-       * prima di aprire il form di modifica. Al termine della modifica riapre automaticamente il
-       * dialogo di dettaglio sul movimento risultante (che può avere un nuovo ID se ne è stato
-       * generato uno).
-       * @param ID ID del movimento da modificare
-       * @param c componente da cui recuperare la finestra ancestor per i messaggi di conferma
-       */
-      public void Funzione_ModificaMovimento(String ID,Component c){
-            if (SolaLettura) return;
-            GUI_ModificaMovimento a = new GUI_ModificaMovimento();
-            String riga[]=Principale.MappaCryptoWallet.get(ID);
-
-          String PartiCoinvolte[] = (riga[0] + "," + riga[20]).split(",");
-          if (PartiCoinvolte.length > 1 && !riga[22].equalsIgnoreCase("AU")) 
-          {//devo permettere di modificare i movimenti automatici generati dagli scambi per poter cambiare eventualmente il prezzo
-              if (Messaggi.Personalizzati_SINO_ModificaMovimento(SwingUtilities.getWindowAncestor(c))) {
-
-                  ID = GUI_ClassificazioneMovimento.RiportaTransazioniASituazioneIniziale(PartiCoinvolte, ID);
-                  //Il ripristino ha già cambiato l'archivio (movimenti automatici tolti, ID ripristinati),
-                  //anche se la modifica che segue venisse annullata
-                  TabellaCryptodaAggiornare = true;
-
-                  //String id=mappa_ID.get(Riferimento);
-                  Point p = this.getLocation();
-                  this.dispose();
-                  a.CompilaCampidaID(ID);
-                  a.setLocation(p);
-                  a.setVisible(true);
-                  if (!a.IDNuovo.isEmpty()) {
-                      ID = a.IDNuovo;
-                  }
-
-                  //Quando finisco la modifica apro di nuovo la maschera con il movimento, già ricalcolato
-                  AggiornaTuttoSeModificato();
-                  GUI_DettaglioTransazione t = new GUI_DettaglioTransazione();
-                  t.AzzeraMap();
-                  t.TransazioniCrypto_CompilaTextPaneDatiMovimento(ID);
-                  t.setLocation(p);
-                  t.setVisible(true);
-              } else {
-                  Messaggi.WarningMessage("Operazione Annullata", "", SwingUtilities.getWindowAncestor(c));
-              }
-
-          } else {
-                //String id=mappa_ID.get(Riferimento);
-                Point p = this.getLocation();
-                this.dispose();
-                a.CompilaCampidaID(ID);
-                a.setLocation(p);               
-                a.setVisible(true);
-                if (!a.IDNuovo.isEmpty())ID=a.IDNuovo;
-                
-                //Quando finisco la modifica apro di nuovo la maschera con il movimento
-                
-               // CDC_Grafica.
-               String IDTr=ID;
-               SwingUtilities.invokeLater(() -> {
-            AggiornaTuttoSeModificato();
-            GUI_DettaglioTransazione t =new GUI_DettaglioTransazione();
-                t.AzzeraMap();
-                t.TransazioniCrypto_CompilaTextPaneDatiMovimento(IDTr);
-                t.setLocation(p);
-                t.setVisible(true);
-        });
-
-            }
-    }
-    
-    
-    
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton Bottone_DeFi;
-    private javax.swing.JButton Bottone_Modifica;
-    private javax.swing.JButton Bottone_ModificaPrezzo;
-    private javax.swing.JButton Bottone_MovPrecedente;
-    private javax.swing.JButton Bottone_MovSuccessivo;
-    private javax.swing.JButton Bottone_Storico;
-    private javax.swing.JPanel Pannello_Giacenze;
-    private javax.swing.JScrollPane ScrollTabella;
-    private javax.swing.JTable Tabella;
-    private javax.swing.JTextPane TextPane_Titolo;
-    // End of variables declaration//GEN-END:variables
 
     /**
      * I due estremi di un trasferimento PTW/DTW, per la riga "Trasferimento da ... a ..." dei dettagli.

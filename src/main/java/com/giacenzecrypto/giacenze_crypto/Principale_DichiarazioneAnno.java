@@ -711,7 +711,7 @@ public final class Principale_DichiarazioneAnno {
                         .append(", oggi segnato come presentato, resta nell'archivio ma non è più quello valido.");
             }
         }
-        sb.append("<br>Viene creato anche un backup dei dati di adesso, per ricostruire i valori dichiarati.")
+        sb.append("<br>Viene creato anche un backup dei dati di adesso, per ricostruire i valori dichiarati.").append(Principale_Dichiarazioni.NonNelBackup())
                 .append("<br>Il segno si può togliere, e la dichiarazione torna in preparazione.");
         AppDialog.DialogResult r = AppDialog.builder(owner).windowTitle("Dichiarazione presentata").bodyTitle("Hai presentato la dichiarazione del " + anno + "?")
                 .showTitleInBody(true).theme().type(avvisi.isEmpty() ? AppDialog.DialogType.INFO : AppDialog.DialogType.WARNING).message("")
@@ -730,7 +730,7 @@ public final class Principale_DichiarazioneAnno {
         File zip = Principale_Dichiarazioni.CreaBackup(owner);
         if (zip == null) {
             Messaggi.WarningMessage("Dichiarazione presentata", "La dichiarazione è segnata come presentata, ma il backup non è stato creato.",
-                    "Si può creare a mano da Opzioni - Backup / Ripristino.", owner);
+                    "Si può creare a mano da Opzioni - Backup e ripristino.", owner);
             return true;
         }
         try {

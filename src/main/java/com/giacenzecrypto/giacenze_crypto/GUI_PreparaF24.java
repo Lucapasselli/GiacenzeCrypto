@@ -205,7 +205,7 @@ public class GUI_PreparaF24 extends JDialog {
         if (a.comuneDomicilio().isEmpty() || a.provinciaDomicilio().isEmpty() || a.indirizzo().isEmpty()) mancano.add("domicilio fiscale");
         return mancano.isEmpty() ? "Nascita, sesso e domicilio fiscale dal profilo aperto."
                 : "Dal profilo aperto. Mancano e restano in bianco: " + String.join(", ", mancano)
-                + ". Si scrivono in Opzioni, Profili, Modifica.";
+                + ". Si scrivono in Opzioni, Profili, con Completa i dati.";
     }
 
     /** Legge il giorno del versamento e ricalcola i modelli: un giorno non valido o precedente a oggi non ne produce. */

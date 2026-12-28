@@ -555,7 +555,7 @@ class CommissioniOrcaTest {
         Principale_PoolLiquidita.CommissioniOrcaDaCatena(q, CommissioniOrca::DaFirma);
         assertEquals(0, q.Commissioni.signum());
         assertTrue(q.NotaCommissioniLette.contains("non si"), q.NotaCommissioniLette);
-        assertNotNull(Principale_PoolLiquidita.DettaglioPosizione(q));
+        assertTrue(Principale_PoolVista.NotaConto(q).contains("non si"), Principale_PoolVista.NotaConto(q));
     }
 
     @Test

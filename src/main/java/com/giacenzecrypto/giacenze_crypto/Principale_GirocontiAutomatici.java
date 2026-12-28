@@ -48,9 +48,6 @@ public final class Principale_GirocontiAutomatici {
     /** Gli abbinamenti fatti durante l'importazione corrente (testo per il resoconto), azzerati da {@link Importazioni#AzzeraContatori()}. */
     public static final List<String> Abbinati = java.util.Collections.synchronizedList(new ArrayList<>());
 
-    /** Righe dell'elenco mostrate nel resoconto: il resto è nel log. */
-    static final int NEL_RESOCONTO = 30;
-
     /** Sostituibile nei test: le tolleranze (finestra, differenza massima). {@code null} = niente abbinamento. */
     static java.util.function.Supplier<ParametriAbbinamento.Parametri> Parametri = ParametriAbbinamento::Carica;
 
@@ -285,28 +282,4 @@ public final class Principale_GirocontiAutomatici {
         return n.length() > 24 ? n.substring(0, 10) + "…" + n.substring(n.length() - 6) : n;
     }
 
-    /** Paragrafo HTML per il riquadro del resoconto, o stringa vuota se non è stato abbinato nulla. */
-    public static String TestoResoconto() {
-        List<String> elenco;
-        synchronized (Abbinati) {
-            elenco = new ArrayList<>(Abbinati);
-        }
-        if (elenco.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder("<b><center>TRASFERIMENTI FRA WALLET PROPRI CLASSIFICATI : ")
-                .append(elenco.size()).append("</b><br><br>")
-                .append("<center>Per queste coppie il prelievo e il deposito risultano la stessa transazione: stesso hash,")
-                .append(" oppure l'indirizzo dell'altro wallet scritto nel file dell'exchange.<br>")
-                .append("<center>Il programma le ha classificate come trasferimento fra wallet di proprietà.<br>")
-                .append("<center>Annullando la classificazione di uno dei due movimenti la coppia torna da classificare.<br><br>");
-        int n = 0;
-        for (String r : elenco) {
-            if (n == NEL_RESOCONTO) {
-                sb.append("<center>e altri ").append(elenco.size() - n).append(", l'elenco completo è nel log<br>");
-                break;
-            }
-            sb.append("<center>").append(r.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")).append("<br>");
-            n++;
-        }
-        return sb.toString();
-    }
 }

@@ -127,32 +127,6 @@ public final class PoolInterne {
     }
 
     /**
-     * Paragrafo HTML per il riquadro del resoconto, o stringa vuota se l'importazione non ha toccato nessuna pool.
-     */
-    public static String TestoResoconto() {
-        //Quelli in attesa, non solo quelli di questo file: con più file importati insieme la domanda arriva una volta sola
-        int proposti = InAttesa().size();
-        if (proposti <= 0 && NonRicostruitiImportazione <= 0) return "";
-        StringBuilder sb = new StringBuilder();
-        if (proposti > 0) {
-            sb.append("<b><center>SCAMBI DELLE POOL INTERNE DA CONFERMARE : ").append(proposti).append("</b><br><br>")
-                    .append("<center>Una pool interna dell'exchange (come il Liquid Swap di Binance) restituisce le due monete in")
-                    .append(" proporzioni diverse da quelle versate, perché nel frattempo ne scambia una parte.<br>")
-                    .append("<center>Il programma ha ricavato questo scambio per ogni ritiro, ma non lo ha registrato.<br>")
-                    .append("<center>Alla chiusura del resoconto ti chiede se registrarlo.<br>")
-                    .append("<center>Il conteggio comprende anche i ritiri che erano già in archivio.");
-        }
-        if (NonRicostruitiImportazione > 0) {
-            if (sb.length() > 0) sb.append("<br><br>");
-            sb.append("<b><center>RITIRI DALLE POOL NON RICOSTRUITI : ").append(NonRicostruitiImportazione).append("</b><br><br>")
-                    .append("<center>Per questi ritiri lo scambio della pool non si ricava dalle righe del file: un versamento o un")
-                    .append(" ritiro con una moneta sola, versamenti non ancora importati o quantità che non tornano con uno scambio.<br>")
-                    .append("<center>La differenza resta sul sotto-wallet della pool e compare fra le giacenze negative.");
-        }
-        return sb.toString();
-    }
-
-    /**
      * Ricostruisce, sull'intero archivio, gli scambi delle pool dei sotto-wallet indicati di {@code exchange} e mette quelli che
      * mancano in attesa della conferma dell'utente ({@link #InAttesa}).
      *

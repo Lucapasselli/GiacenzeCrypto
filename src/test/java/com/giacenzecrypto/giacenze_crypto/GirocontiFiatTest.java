@@ -277,9 +277,9 @@ class GirocontiFiatTest {
     @Test
     void ilResocontoMostraIGirocontiAbbinatiSoloSeCeNeSono() {
         Importazioni.AzzeraContatori();
-        assertEquals("", GirocontiFiat.TestoResoconto());
+        assertNull(Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.GIROCONTI));
         GirocontiFiat.AbbinatiImportazione = 16;
-        assertTrue(GirocontiFiat.TestoResoconto().contains("GIROCONTI FIAT ABBINATI : 16"));
+        assertEquals(16, Principale_ResocontoImportTest.DaiContatori(Principale_ResocontoImport.Cosa.GIROCONTI).quanti());
         //la prossima importazione riparte da zero
         Importazioni.AzzeraContatori();
         assertEquals(0, GirocontiFiat.AbbinatiImportazione);

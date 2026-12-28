@@ -72,9 +72,9 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
                 + "Configurazioni di importazione scritte da altri utenti per formati che il programma non legge da solo. "
                 + "Sono pubblicate solo dopo il controllo dell'autore del programma, che verifica che siano sicure e sensate "
                 + "ma non le puo' provare su ogni file reale. <b>Prima di importare, prova la configurazione sul tuo CSV</b> "
-                + "con il pulsante <i>Prova configurazione</i> e controlla i movimenti.<br><br>"
-                + "Le configurazioni scaricate compaiono nelle tendine della finestra Importazioni con il prefisso "
-                + "<i>Community:</i>, e si salvano nella cartella config/community.</body></html>");
+                + "dal menu <i>Configurazioni</i> e controlla i movimenti.<br><br>"
+                + "Le configurazioni scaricate compaiono nella finestra <i>Carica un file</i>, sotto la loro piattaforma, con il segno "
+                + "<i>Community</i>, e si salvano nella cartella config/community.</body></html>");
         Intestazione.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         Tabella.setAutoCreateRowSorter(true);
@@ -235,8 +235,8 @@ public class GUI_ConfigurazioniCommunity extends JDialog {
                 setCursor(Cursor.getDefaultCursor());
                 try {
                     Dialoghi.showMessageDialog(GUI_ConfigurazioniCommunity.this, String.join("\n", get())
-                            + "\n\nLe configurazioni scaricate sono nelle tendine della finestra Importazioni con il prefisso"
-                            + " \"Community:\".\nPrima di importare, provale sul tuo file con \"Prova configurazione\".",
+                            + "\n\nLe configurazioni scaricate sono nella finestra Carica un file, sotto la loro piattaforma, con il segno Community."
+                            + "\nPrima di importare, provale sul tuo file dal menu Configurazioni.",
                             getTitle(), JOptionPane.INFORMATION_MESSAGE);
                 } catch (Exception ex) {
                     LoggerGC.ScriviErrore(ex);

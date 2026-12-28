@@ -79,7 +79,7 @@ public class GUI_CancellaDaCsv extends JDialog {
                     : Esito.generati() + " movimenti trovati sono stati generati da una classificazione.")
                     .append(" Cancellandoli si annulla la classificazione da cui vengono.\n");
         }
-        sb.append("\nLa cancellazione resta in memoria finché non premi Salva in Transazioni Crypto, con Annulla viene scartata.");
+        sb.append("\nLa cancellazione resta in memoria finché non premi Salva in Transazioni, con Annulla viene scartata.");
         return sb.toString();
     }
 

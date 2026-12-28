@@ -123,11 +123,11 @@ Se il codice e l'anno di riferimento di un versamento non corrispondono a nessun
 
 **La sanzione e gli interessi del ravvedimento non vanno in quel campo**, perché hanno righi e codici loro (8945 e 1945). Nell'importo scrivi solo quello del rigo del tributo.
 
-Gli importi si scrivono all'italiana: `1.234,56`, `1234,56` e `1.234` sono milleduecentotrentaquattro. Il programma accetta anche `1234.56`. Un testo che si può leggere in due modi, come `1,234`, non viene accettato.
+Negli importi il punto e la virgola separano tutti e due i decimali: `1234,56` e `1234.56` sono lo stesso numero. Oltre i due decimali l'importo si arrotonda al centesimo. Se scrivi `1.234`, che si può leggere in due modi, alla conferma il programma chiede se intendi 1,23 o 1234.
 
 Ogni riga della scheda toglie dal dovuto i versamenti con il suo codice e il suo anno di riferimento, senza la maggiorazione. Gli acconti del bollo versati nell'anno si tolgono anche dal saldo del bollo di quell'anno, come fa RW8 colonna 4.
 
-La quietanza si apre dal pulsante accanto al versamento. È un file che si conserva tra i documenti, con tutto ciò che ne consegue: sta nei backup così com'è. *Elimina* toglie il versamento ma lascia la quietanza nei documenti, dove si può togliere dalla *Gestione Documentale*.
+La quietanza si apre dal pulsante accanto al versamento. È un file che si conserva tra i documenti, con tutto ciò che ne consegue: sta nei backup così com'è. *Elimina* toglie il versamento ma lascia la quietanza nei documenti, dove si può togliere dalla *Gestione documentale*.
 
 I versamenti e l'importo RT90 sono dati del profilo aperto e sono inclusi nei backup insieme ai movimenti.
 
@@ -172,7 +172,7 @@ Sul modulo si stampano solo i dati del contribuente e i righi della sezione *Era
 
 ### I dati del contribuente {#dati-contribuente}
 
-Codice fiscale, cognome e nome si propongono dal profilo aperto e si possono correggere nel dialogo senza salvarli. La data e il luogo di nascita, il sesso e il domicilio fiscale vengono dal profilo: si scrivono in *Opzioni*, *Profili*, *Modifica*. Quello che manca resta in bianco sul modulo, da scrivere a mano, e il dialogo dice cosa manca.
+Codice fiscale, cognome e nome si propongono dal profilo aperto e si possono correggere nel dialogo senza salvarli. La data e il luogo di nascita, il sesso e il domicilio fiscale vengono dal profilo: si scrivono in *Opzioni*, *Profili*, con *Completa i dati*. Quello che manca resta in bianco sul modulo, da scrivere a mano, e il dialogo dice cosa manca.
 
 Questi dati stanno nel registro dei profili, come il codice fiscale. Non entrano nei backup, non vanno nelle dichiarazioni archiviate e il programma non li scrive nel log né nei metadati del PDF.
 

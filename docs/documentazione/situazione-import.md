@@ -34,7 +34,7 @@ i fatti che servono per capirlo, e da sola non cambia nessun movimento.
 
 ## Dove si trova {#dove-si-trova}
 
-Nella scheda **Analisi Crypto – Situazione Import Crypto**. Il pulsante **Guida** in alto a destra apre questo manuale.
+Nella scheda **Analisi – Situazione import**. Il pulsante **Guida** in alto a destra apre questo manuale.
 
 ![La scheda con tredici wallet e Coinbase selezionato](immagini/situazione-import/01.png)
 
@@ -98,13 +98,13 @@ c'erano ancora in quel momento, prima quelle che valevano di più.
 **Da dove arrivano** conta i movimenti per ogni strada d'ingresso, quando sono più di una. *Generati dal programma* sono le righe che
 nascono da una classificazione, per esempio uno scambio differito.
 
-**Vedi i movimenti** apre *Transazioni Crypto* con tutti i movimenti di quel wallet. Il pulsante *Azzera tutti*, accanto ai filtri attivi, riporta tutto com'era,
-comprese le date in alto.
+**Vedi i movimenti** apre *Transazioni* con tutti i movimenti di quel wallet. Il pulsante *Azzera tutti*, accanto ai filtri attivi, riporta tutto com'era,
+compreso il periodo.
 
 ## Mese per mese e documenti {#mese-per-mese}
 
 Sotto l'elenco, **Mese per mese** mostra tutti gli anni del wallet, con il numero dei movimenti in ogni casella. Con un clic su un mese
-si aprono i suoi movimenti in *Transazioni Crypto*. Un clic sul totale a destra apre tutto l'anno.
+si aprono i suoi movimenti in *Transazioni*. Un clic sul totale a destra apre tutto l'anno.
 
 **Documenti** elenca i file e gli scarichi da cui sono arrivati i movimenti. *Dal* e *Al* sono le date del primo e dell'ultimo
 movimento di quel wallet nel documento, quindi dicono che periodo ha coperto davvero. Con un doppio clic il documento si apre.
@@ -117,10 +117,10 @@ Il pulsante grande cambia con il wallet e apre la finestra giusta, già posizion
 
 | Pulsante | Quando | Che cosa apre |
 |---|---|---|
-| **Scarica i nuovi movimenti** | L'exchange ha una chiave API | *Exchange API*, con l'exchange selezionato. Poi si preme *Aggiorna Selezionati*. |
+| **Scarica i nuovi movimenti** | L'exchange ha una chiave API | *Exchange API*, con l'exchange scelto. Poi si preme *Scarica i nuovi movimenti*. |
 | **Scarica dalla blockchain** | È un indirizzo di una rete | *Gestione Portafogli*, con il wallet selezionato. Poi si preme *Scarica*. |
 | **Aggiungi un movimento** | I movimenti sono scritti a mano | Un movimento nuovo, con il wallet già scritto. |
-| **Carica un CSV** | In tutti gli altri casi | *Carica CSV*, con l'exchange già scelto se il programma ha il suo formato. |
+| **Carica i suoi file** | In tutti gli altri casi | *Carica un file*, con l'exchange già scelto se il programma ha il suo formato. |
 
 I pulsanti in alto aprono le stesse finestre senza scegliere un wallet. Quali file scaricare da ogni exchange, e in che ordine
 importarli, è spiegato in [Particolarità degli import per exchange](particolarita-exchange.html).
@@ -172,5 +172,5 @@ Il saldo si ricava dai movimenti dell'archivio. Se non resta niente ma il wallet
 **Lo stesso indirizzo compare più volte.**
 C'è una riga per ogni rete, perché i movimenti di ogni rete si scaricano a parte.
 
-**Il numero dei movimenti è diverso da quello di Transazioni Crypto.**
-*Transazioni Crypto* mostra solo il periodo scritto in alto a destra e rispetta i filtri attivi. Questa scheda conta tutto l'archivio.
+**Il numero dei movimenti è diverso da quello di Transazioni.**
+*Transazioni* mostra solo il periodo scelto e rispetta i filtri attivi. Questa scheda conta tutto l'archivio.

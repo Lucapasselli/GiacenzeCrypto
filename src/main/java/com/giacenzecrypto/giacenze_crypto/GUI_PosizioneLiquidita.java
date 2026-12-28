@@ -199,6 +199,7 @@ public class GUI_PosizioneLiquidita extends JDialog {
         int i = Combo.getSelectedIndex();
         if (i < 0) return;
         if (!Ritiro) {
+            if (Campo.isEnabled() && NumeroDubbio.Chiarisci(Campo, true, this) == NumeroDubbio.Esito.ANNULLATO) return;
             String t = Campo.getText();
             BigDecimal Valore = t.isBlank() || !Campo.isEnabled() ? null : Numero(t);
             if (Valore == null && Campo.isEnabled() && !t.isBlank() || (Valore != null && Valore.signum() <= 0)) {

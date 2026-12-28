@@ -108,6 +108,7 @@ final class GUI_ImportiRigo extends JDialog {
     }
 
     private void Conferma() {
+        for (int i = 0; i < campi.size(); i++) if (NumeroDubbio.Chiarisci(testi.get(i), true, this) == NumeroDubbio.Esito.ANNULLATO) return;
         BigDecimal[] valori = new BigDecimal[campi.size()];
         for (int i = 0; i < valori.length; i++) {
             Campo c = campi.get(i);
@@ -116,8 +117,8 @@ final class GUI_ImportiRigo extends JDialog {
             BigDecimal v = c.risultato() ? FormatoNumeri.Leggi(scritto) : FormatoNumeri.LeggiNonNegativo(scritto);
             if (v == null) {
                 Messaggi.WarningMessage(getTitle(), "L'importo non è valido: " + c.nome() + ".",
-                        c.risultato() ? "Scrivi un importo, per esempio 1.234,56, negativo se è una perdita, oppure lascia il campo vuoto."
-                                : "Scrivi un importo uguale o maggiore di zero, per esempio 1.234, oppure lascia il campo vuoto per cancellarlo.", this);
+                        c.risultato() ? "Scrivi un importo, per esempio 1234,56, negativo se è una perdita, oppure lascia il campo vuoto."
+                                : "Scrivi un importo uguale o maggiore di zero, per esempio 1234, oppure lascia il campo vuoto per cancellarlo.", this);
                 return;
             }
             //un risultato rimasto com'era vale quello di partenza, con tutti i suoi decimali

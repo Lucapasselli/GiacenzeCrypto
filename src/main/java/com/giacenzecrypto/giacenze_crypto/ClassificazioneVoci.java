@@ -53,7 +53,7 @@ final class ClassificazioneVoci {
         // ---------------------------------------------------------------- depositi
         Aggiungi(GUI_ClassificazioneMovimento.CB_DC_REWARDS, "Reward", "airdrop, cashback, earn", "Reward",
                 "Registra il deposito come provento ricevuto.\nPuò essere una reward, una staking reward, un earn, un cashback o un airdrop.",
-                "A seconda del tipo e delle opzioni in Opzioni - Opzioni Rewards il deposito genera o no una plusvalenza immediata.",
+                "A seconda del tipo e delle opzioni in Opzioni - Rewards il deposito genera o no una plusvalenza immediata.",
                 "Alla conferma si sceglie il tipo di provento.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_DC_COSTO0, "Costo zero", "deposito generico", "PrezzoZero",
                 "Segna il deposito come ricevuto a costo di carico zero, come certi airdrop.\nNel campo Note si può scrivere il motivo.",
@@ -61,7 +61,7 @@ final class ClassificazioneVoci {
                 "");
         Aggiungi(GUI_ClassificazioneMovimento.CB_DC_TRASFERIMENTO, "Trasferimento", "da un tuo wallet", "FrecceContrapposte",
                 "Collega il deposito a un prelievo fatto da un altro tuo wallet.\nI due movimenti diventano un unico trasferimento.",
-                "Secondo le Opzioni di Calcolo il trasferimento è irrilevante oppure sposta il costo di carico da un wallet all'altro.\nUna differenza di quantità fra i due movimenti diventa una commissione.",
+                "Secondo le Opzioni di calcolo il trasferimento è irrilevante oppure sposta il costo di carico da un wallet all'altro.\nUna differenza di quantità fra i due movimenti diventa una commissione.",
                 "Il prelievo corrispondente, nella tabella qui sotto.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_DC_ACQUISTO, "Acquisto", "o donazione ricevuta", "Prezzo",
                 "Segna il deposito come cripto acquistate fuori dal programma, per esempio su un servizio esterno, oppure ricevute in donazione.",
@@ -103,7 +103,7 @@ final class ClassificazioneVoci {
                 "Alla conferma si sceglie fra furto, donazione e burn.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_PC_TRASFERIMENTO, "Trasferimento", "verso un tuo wallet", "FrecceContrapposte",
                 "Collega il prelievo a un deposito fatto su un altro tuo wallet.\nI due movimenti diventano un unico trasferimento.",
-                "Secondo le Opzioni di Calcolo il trasferimento è irrilevante oppure sposta il costo di carico da un wallet all'altro.\nUna differenza di quantità fra i due movimenti diventa una commissione.",
+                "Secondo le Opzioni di calcolo il trasferimento è irrilevante oppure sposta il costo di carico da un wallet all'altro.\nUna differenza di quantità fra i due movimenti diventa una commissione.",
                 "Il deposito corrispondente, nella tabella qui sotto.");
         Aggiungi(GUI_ClassificazioneMovimento.CB_PC_SCAMBIODIFF, "Scambio differito", "due movimenti distanti", "TraslaOrario",
                 "Collega il prelievo a un deposito di un'altra moneta, come uno scambio non simultaneo.\nUn caso tipico è un token che cambia contratto.",

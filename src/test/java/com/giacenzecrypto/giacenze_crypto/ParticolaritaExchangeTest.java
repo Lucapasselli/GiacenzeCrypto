@@ -66,7 +66,7 @@ public class ParticolaritaExchangeTest {
     @Test
     public void ogniEstrazioneDiUnFornitoreDocumentatoECitataNellaSuaSezione() throws Exception {
         //La sezione di un exchange spiega tutte le sue voci: un'estrazione nuova (un file accessorio, un formato
-        //diverso) va aggiunta anche alla guida, con il nome che compare nella seconda combo
+        //diverso) va aggiunta anche alla guida, con il nome che compare nella finestra Carica un file
         Map<String, String> sezioni = Sezioni(Files.readString(PAGINA.toPath(), StandardCharsets.UTF_8));
         List<String> mancanti = new ArrayList<>();
         for (Map.Entry<String, List<Importazioni_Gestione.VoceImport>> e
@@ -76,11 +76,8 @@ public class ParticolaritaExchangeTest {
                 continue;
             }
             for (Importazioni_Gestione.VoceImport voce : e.getValue()) {
-                //Una configurazione "testing" porta in coda all'estrazione un avviso, e una in prova la scritta
-                //"ALFA": la guida non li ripete voce per voce, li spiega una volta fra le regole generali
-                String estrazione = voce.estrazione.replace(" (In fase di test, utilizzo consapevole)", "")
-                        .replace(" (ATTENZIONE : in fase ALFA)", "");
-                if (Distribuita(voce) && !testo.contains(estrazione)) {
+                String estrazione = Principale_CaricaFile.DiVoce(voce).nome();
+                if (Distribuita(voce) && !testo.contains("**" + estrazione + "**")) {
                     mancanti.add(e.getKey() + " - " + estrazione);
                 }
             }

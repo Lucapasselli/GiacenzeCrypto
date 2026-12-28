@@ -291,7 +291,7 @@ public class GUI_RaccordoDocumentale extends JDialog {
         }
         sb.append(nuovi > 0
                 ? "Con Collega ai movimenti " + nuovi + (nuovi == 1 ? " movimento riceve" : " movimenti ricevono") + " il documento.\n"
-                + "I collegamenti diventano definitivi con Salva nella scheda Transazioni Crypto."
+                + "I collegamenti diventano definitivi con Salva nella scheda Transazioni."
                 : giaCollegati > 0 ? "Tutti i movimenti riconosciuti hanno già il documento."
                 : "Nessun movimento dell'archivio è stato riconosciuto: il file non viene archiviato.");
         esito.setText(sb.toString());
@@ -314,7 +314,7 @@ public class GUI_RaccordoDocumentale extends JDialog {
         esito.setText(movimenti == 0 ? "Nessun movimento è cambiato."
                 : movimenti + (movimenti == 1 ? " movimento ha" : " movimenti hanno") + " ricevuto il documento"
                 + (documentiNuovi > 0 ? ", " + documentiNuovi + (documentiNuovi == 1 ? " file archiviato" : " file archiviati") : "") + ".\n"
-                + "I collegamenti diventano definitivi con Salva nella scheda Transazioni Crypto.");
+                + "I collegamenti diventano definitivi con Salva nella scheda Transazioni.");
         Messaggi.SuccessMessage("Raccordo documentale", movimenti == 0 ? "Nessun movimento è cambiato."
                 : movimenti + (movimenti == 1 ? " movimento collegato." : " movimenti collegati."), this);
     }

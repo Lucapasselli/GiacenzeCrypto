@@ -60,6 +60,31 @@ public class DatabaseH2 {
     //dice quale file è danneggiato, il testo di H2 a volte non nomina il file (codice 50000)
     private static String fileInApertura;
     private static String ultimoFileInErrore;
+    /** I gruppi di {@link #ConGruppi}, solo per il thread che li prova. */
+    private static final ThreadLocal<Map<String, String>> GruppiInProva = new ThreadLocal<>();
+
+    /**
+     * Esegue {@code lavoro} come se questi wallet fossero in altri gruppi, senza scriverlo: come {@link #ConOpzioni}, vale solo nel thread che la chiama.
+     *
+     * @param gruppi wallet (campo {@code [3]}) e gruppo da provare
+     */
+    static <T> T ConGruppi(Map<String, String> gruppi, java.util.function.Supplier<T> lavoro) {
+        Map<String, String> prima = GruppiInProva.get();
+        GruppiInProva.set(gruppi);
+        try {
+            return lavoro.get();
+        } finally {
+            if (prima == null) GruppiInProva.remove();
+            else GruppiInProva.set(prima);
+        }
+    }
+
+    /** I gruppi in prova in questo thread, vuoto di norma. */
+    static Map<String, String> GruppiInProva() {
+        Map<String, String> m = GruppiInProva.get();
+        return m == null ? Map.of() : m;
+    }
+
     static Map<String, String> Mappa_Wallet_Gruppo = new TreeMap<>();//memorizzo anche qua l'associazione dei gruppi per rendere più veloce la ricerca
 
     /**
@@ -1306,6 +1331,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
 
             // Aggiorna la mappa in memoria
             Mappa_Wallet_Gruppo.put(Wallet, Gruppo);
+            CambiGruppi++;
 
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
@@ -1327,6 +1353,8 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
             //return null;
             throw new IllegalArgumentException("Wallet non può essere nullo o vuoto.");
         }
+        String inProva = GruppiInProva().get(Wallet);
+        if (inProva != null) return inProva;
         String Risultato = Mappa_Wallet_Gruppo.get(Wallet);
         if (Risultato == null) {
             try {
@@ -1368,6 +1396,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
             LoggerGC.ScriviErrore(ex);
         }
         Mappa_Wallet_Gruppo.remove(Wallet);
+        CambiGruppi++;
     }
 
     /** Nomi wallet ({@code v[3]}) associati al gruppo indicato, ordinati (case-insensitive). */
@@ -1489,6 +1518,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
             values.put("Origine", Origine);
         }
         U_ScriviRecord("GRUPPO_ALIAS", values, "Gruppo", connectionPersonale);
+        CambiGruppi++;
     }
 
     // ============================================================================
@@ -1499,6 +1529,17 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
 
     //Gli exchange noti e i loro gruppi wallet preconfigurati (Wallet 101...) non stanno piu' qui: vengono da
     //config/importmappe/RW_Predefiniti.json (vedi DatiPredefinitiRW e Principale_GruppiWalletRW.gruppoPreconfigurato).
+
+    /** Quante volte si sono scritti gruppi, bollo o periodi. */
+    private static volatile long CambiGruppi = 0;
+
+    /**
+     * Cresce a ogni scrittura di un gruppo, del suo bollo o dei suoi periodi, che da sole non rifanno le plusvalenze: chi tiene da parte un risultato del W/RW
+     * guarda anche questo, oltre a {@link Calcoli_PlusvalenzeNew#Passate()}.
+     */
+    static long CambiGruppi() {
+        return CambiGruppi;
+    }
 
     // ---- GRUPPO_PERIODO_RW ----
 
@@ -1636,6 +1677,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
             v.put("IdentificativoISEE", IdentificativoISEE);
         }
         U_ScriviRecord("GRUPPO_PERIODO_RW", v, "Gruppo_Tipo_Prog", connectionPersonale);
+        CambiGruppi++;
     }
 
     public static void Pers_GruppoPeriodoRW_Cancella(String Gruppo, String TipoRigo, int Progressivo) {
@@ -1643,6 +1685,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
                 "DELETE FROM GRUPPO_PERIODO_RW WHERE Gruppo_Tipo_Prog = ?")) {
             ps.setString(1, chiavePeriodoRW(Gruppo, TipoRigo, Progressivo));
             ps.executeUpdate();
+            CambiGruppi++;
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
         }
@@ -1654,6 +1697,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
                 "DELETE FROM GRUPPO_PERIODO_RW WHERE Gruppo = ?")) {
             ps.setString(1, Gruppo);
             ps.executeUpdate();
+            CambiGruppi++;
         } catch (SQLException ex) {
             LoggerGC.ScriviErrore(ex);
         }
@@ -2085,6 +2129,16 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         U_ScriviRecord("RINOMINATOKEN", values, "address_chain", connection);
     }
         
+    /** Dimentica la rinomina di un token: il suo nome torna quello dei movimenti. */
+    static void RinominaToken_Cancella(String address_chain) {
+        try (PreparedStatement p = connection.prepareStatement("DELETE FROM RINOMINATOKEN WHERE address_chain = ?")) {
+            p.setString(1, address_chain);
+            p.executeUpdate();
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
         /**
          * Legge il vecchio e nuovo nome registrati per un token rinominato (es. marcatura SCAM).
          *
@@ -2743,6 +2797,38 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
         CacheOpzioniPersonali.clear();
     }
 
+    /** I nomi di tutte le opzioni salvate in {@code personale.mv.db}. */
+    static java.util.List<String> Pers_Opzioni_Tutte() {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        try (Statement st = connectionPersonale.createStatement(); ResultSet rs = st.executeQuery("SELECT Opzione FROM OPZIONI")) {
+            while (rs.next()) l.add(rs.getString(1));
+        } catch (SQLException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+        return l;
+    }
+
+    /** Le opzioni di {@link #ConOpzioni}, solo per il thread che le prova. */
+    private static final ThreadLocal<Map<String, String>> OpzioniInProva = new ThreadLocal<>();
+
+    /**
+     * Esegue {@code lavoro} come se le opzioni personali avessero altri valori, senza scriverle: gli altri thread, il file e la cache restano con
+     * quelle vere, e se il programma si chiude a metà non resta niente di cambiato. Serve per far vedere l'effetto di una scelta prima di farla
+     * ({@link Calcoli_PlusvalenzeNew#Prova}, {@link Principale_ConfrontoRw}). Vale solo nel thread che la chiama.
+     */
+    static <T> T ConOpzioni(Map<String, String> opzioni, java.util.function.Supplier<T> lavoro) {
+        Map<String, String> prima = OpzioniInProva.get(), adesso = new HashMap<>();
+        if (prima != null) adesso.putAll(prima);
+        adesso.putAll(opzioni);
+        OpzioniInProva.set(adesso);
+        try {
+            return lavoro.get();
+        } finally {
+            if (prima == null) OpzioniInProva.remove();
+            else OpzioniInProva.set(prima);
+        }
+    }
+
     /**
      * Legge un'opzione personale (tabella {@code OPZIONI} di {@code connectionPersonale}), servendo
      * dalla cache in memoria {@link #CacheOpzioniPersonali} se già letta in questa sessione. Le
@@ -2753,6 +2839,8 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
      * @return il valore salvato, o {@code null} se l'opzione non è presente
      */
     public static String Pers_Opzioni_Leggi(String Opzione) {
+        Map<String, String> inProva = OpzioniInProva.get();
+        if (inProva != null && inProva.containsKey(Opzione)) return inProva.get(Opzione);
         String inCache = CacheOpzioniPersonali.get(Opzione);
         if (inCache != null) {
             return CACHE_OPZIONE_ASSENTE.equals(inCache) ? null : inCache;
@@ -3260,7 +3348,8 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
                 
                 
     /**
-     * Cancella un'opzione dalla tabella {@code OPZIONI} e invalida l'eventuale voce corrispondente
+     * Cancella un'opzione dalla tabella {@code OPZIONI} di {@code connectionPersonale} (il database principale ha una
+     * tabella con lo stesso nome, che non c'entra) e invalida l'eventuale voce corrispondente
      * nella cache delle opzioni personali {@link #CacheOpzioniPersonali}, così la prossima lettura
      * tramite {@link #Pers_Opzioni_Leggi(String)} reinterroga il database.
      *
@@ -3269,7 +3358,7 @@ public static boolean InserisciPrezzoPresonalizzato(long Timestamp, String Fonte
     public static void Pers_Opzioni_CancellaOpzione(String Opzione) {
         try {
             String checkIfExistsSQL = "DELETE FROM OPZIONI WHERE Opzione = ?";
-            try (PreparedStatement checkStatement = connection.prepareStatement(checkIfExistsSQL)) {
+            try (PreparedStatement checkStatement = connectionPersonale.prepareStatement(checkIfExistsSQL)) {
                 checkStatement.setString(1, Opzione);
                 checkStatement.executeUpdate();
             }

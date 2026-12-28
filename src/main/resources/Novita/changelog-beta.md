@@ -7,6 +7,8 @@ compare con lo stesso titolo. Questo file non è una pagina del sito.
 
 ## Versione 1.0.67.03
 
+*Pubblicata il 28 dicembre 2026*
+
 Questa versione finisce di rinnovare il programma: un menu a sinistra al posto delle linguette, e le pagine rimaste, comprese quelle di *Opzioni*, con lo stesso schema delle altre. Le regole di calcolo delle plusvalenze e dei quadri non cambiano. Alcune correzioni riguardano però opzioni che tornavano al valore di prima e importi letti male: conviene leggerle. È una versione di prova, meglio fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
 
 **Nuove implementazioni**
@@ -193,6 +195,8 @@ Chiavi, esportazioni e resto:
 
 ## Versione 1.0.67.02
 
+*Pubblicata il 25 dicembre 2026*
+
 Questa versione rinnova altre otto schede con lo stesso schema: in alto i riquadri, a sinistra l'elenco e a destra quello che hai selezionato, con i pulsanti che servono in quel momento. Il calcolo delle plusvalenze e dei quadri non cambia. È una versione di prova: conviene fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
 
 **Nuove implementazioni**
@@ -246,6 +250,8 @@ Questa versione rinnova altre otto schede con lo stesso schema: in alto i riquad
 - **Messaggi lunghi su uno schermo basso**: una finestra di messaggio con molto testo poteva avere i pulsanti fuori dallo schermo. Ora si accorcia la parte che scorre.
 
 ## Versione 1.0.67.01
+
+*Pubblicata il 24 dicembre 2026*
 
 Questa versione cambia il modo di preparare le dichiarazioni: si parte dalla nuova scheda *Le mie dichiarazioni*, che accompagna anno per anno fino al modello F24. Ci sono anche i riporti delle minusvalenze, le schede dei calcoli rifatte e le date in formato italiano in tutto il programma. È una versione di prova: conviene fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
 
@@ -333,6 +339,8 @@ Questa versione cambia il modo di preparare le dichiarazioni: si parte dalla nuo
 
 ## Versione 1.0.66.16
 
+*Pubblicata il 16 dicembre 2026*
+
 Questa versione aggiunge la scheda per collegare ai depositi e agli acquisti i documenti che ne provano la spesa. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
 **Nuove implementazioni**
@@ -340,6 +348,8 @@ Questa versione aggiunge la scheda per collegare ai depositi e agli acquisti i d
 - **Giustificativi di spesa degli acquisti**: la nuova scheda *Giustificativi acquisti* in *Dichiarazioni* elenca i depositi FIAT e gli acquisti diretti con carta o contanti, gli stessi del *Capitale investito* della Dashboard, e permette di collegare a ciascuno il documento che lo dimostra. Un documento si collega a più acquisti insieme, per esempio un estratto conto annuale per tutti i bonifici dell'anno. Per un deposito che non viene da una banca si scrive una nota *Non richiede giustificativo*. Ogni documento può avere una descrizione e il periodo che copre, e una riga con la data fuori dal periodo è segnalata. *Fascicolo dell'anno* scrive in una cartella l'elenco degli acquisti in Excel e i documenti collegati. Nell'archivio delle dichiarazioni i giustificativi hanno una casella a parte, spenta di default.
 
 ## Versione 1.0.66.15
+
+*Pubblicata il 16 dicembre 2026*
 
 Questa versione rifà la finestra di classificazione dei movimenti e la scheda *Giacenze a data*, classifica da sola i trasferimenti fra i tuoi wallet quando ne ha la prova, completa la scheda *Carte* e aggiunge i dati degli operatori al prospetto DSU. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
@@ -368,6 +378,8 @@ Questa versione rifà la finestra di classificazione dei movimenti e la scheda *
 - **Binance, commissione di chiusura del servizio UE dal file delle transazioni**: la riga *MiCA Winddown Fee Debit* non è più scartata come causale sconosciuta ed entra come commissione. La correzione arriva con la configurazione di importazione, quindi anche alle versioni già installate.
 
 ## Versione 1.0.66.14
+
+*Pubblicata il 14 dicembre 2026*
 
 Questa versione porta Solana molto più vicina alla blockchain (staking nativo, affitto dei conti e delle posizioni, confronto dei saldi), le commissioni delle posizioni di Orca, i token a saldo variabile come stETH, i prezzi di adesso per i valori informativi dell'anno in corso e il grafico a torta dei possedimenti nella Dashboard. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
@@ -410,6 +422,8 @@ Questa versione porta Solana molto più vicina alla blockchain (staking nativo, 
 - **Giacenze a data, conti ether.fi Cash**: la colonna *Qta Blockchain* non confronta più i conti ether.fi Cash, i cui fondi stanno nel collaterale del protocollo e che mostravano differenze inesistenti.
 
 ## Versione 1.0.66.13
+
+*Pubblicata il 12 dicembre 2026*
 
 Questa versione porta la nuova sezione delle pool di liquidità, molte reti in più importabili senza ApiKey dai nodi pubblici e le pool del Liquid Swap di Binance. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
@@ -467,6 +481,8 @@ Questa versione porta la nuova sezione delle pool di liquidità, molte reti in p
 
 ## Versione 1.0.66.12
 
+*Pubblicata il 10 dicembre 2026*
+
 Questa versione porta le posizioni di liquidità di Uniswap versione 3 classificate da sole, i profili per più contribuenti, la nuova maschera dei movimenti con le commissioni, il fido e la carta di Nexo e i prezzi dalle pool DEX. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
 **Nuove implementazioni**
@@ -517,6 +533,8 @@ Questa versione porta le posizioni di liquidità di Uniswap versione 3 classific
 
 ## Versione 1.0.66.11
 
+*Pubblicata il 5 dicembre 2026*
+
 Questa versione porta il giro completo dei prestiti in cripto, con la restituzione al valore del prestito e AAVE versione 3 classificato da solo, dà un nome a ogni NFT e aggiunge l'importazione di una transazione singola dalla blockchain. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
 **Nuove implementazioni**
@@ -552,6 +570,8 @@ Questa versione porta il giro completo dei prestiti in cripto, con la restituzio
 - **Stessa moneta con e senza spazio nel nome**: una moneta con uno spazio all'inizio del nome e la stessa scritta a mano senza spazio erano due monete diverse, con LiFo mancante e giacenze negative. Ora gli spazi ai bordi del nome si tolgono sempre, anche in archivio, e negli archivi che avevano entrambe le forme i calcoli degli anni passati possono cambiare.
 
 ## Versione 1.0.66.10
+
+*Pubblicata il 1° dicembre 2026*
 
 Questa versione apre il programma sulla Dashboard, con l'elenco dei movimenti dietro ogni scheda e la disposizione personalizzabile, ridisegna la gestione dei wallet e riunisce le schede di Crypto.com. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
@@ -597,6 +617,8 @@ Questa versione apre il programma sulla Dashboard, con l'elenco dei movimenti di
 
 ## Versione 1.0.66.09
 
+*Pubblicata il 29 novembre 2026*
+
 Questa versione aggiunge la scheda Carte, completa la Dashboard con il capitale investito e cambia i nomi di alcune colonne della tabella dei movimenti. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
 **Nuove implementazioni**
@@ -617,6 +639,8 @@ Questa versione aggiunge la scheda Carte, completa la Dashboard con il capitale 
 
 ## Versione 1.0.66.08
 
+*Pubblicata il 28 novembre 2026*
+
 Questa versione aggiunge la scheda Dashboard e il tema Blu, cambia la tipologia dei contratti derivati e corregge un avviso dopo l'importazione OKX. Per i derivati vale ancora quanto detto nella 1.0.66.07: sono in versione di prova e possono cambiare, anche nei valori calcolati.
 
 **Nuove implementazioni**
@@ -636,6 +660,8 @@ Questa versione aggiunge la scheda Dashboard e il tema Blu, cambia la tipologia 
 - **Recupero dei movimenti dai documenti: penale di liquidazione OKX**: dopo uno scaricamento OKX con liquidazioni il dialogo dei movimenti recuperabili proponeva come mancante la penale di liquidazione, anche se era già stata importata. Ora non compare più per questo caso.
 
 ## Versione 1.0.66.07
+
+*Pubblicata il 27 novembre 2026*
 
 Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri. La parte dei derivati è ancora in versione di prova e può cambiare con le prossime versioni, anche nei valori calcolati.
 
@@ -721,6 +747,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.66.06
 
+*Pubblicata il 14 novembre 2026*
+
 **Nuove implementazioni**
 
 - **Secondi nella data dei movimenti**: la colonna *Data e Ora* delle schede *Transazioni Crypto*, *Giacenze a data* e *Classificazione Depositi/Prelievi* e la finestra *Classificazione Movimento* mostrano ora anche i secondi, utili per l'ordine dei movimenti dentro lo stesso minuto. Il dato salvato non cambia. La colonna è un po' più larga.
@@ -751,6 +779,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.66.05
 
+*Pubblicata il 13 novembre 2026*
+
 **Nuove implementazioni**
 
 - **Plusvalenze divise per aliquota (26% e 33%)**: cliccando il riquadro della plusvalenza nella scheda *Transazioni Crypto* si apre un dialogo che divide le plusvalenze delle righe mostrate in tre gruppi: fino al 31/12/2025, dal 01/01/2026 se nascono da un token di moneta elettronica in euro, dal 01/01/2026 per tutto il resto. Per ogni gruppo e per anno mostra movimenti, vendite, costi di carico e plusvalenza, e il totale coincide con i riquadri della tabella. Segue il periodo, i filtri e il campo di ricerca della tabella. Il programma non calcola l'imposta.
@@ -767,6 +797,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.66.04
 
+*Pubblicata il 12 novembre 2026*
+
 **Nuove implementazioni**
 
 - **Quadro RT, verifica della soglia dei 51.645,69 euro per gli anni fino al 2022**: per ogni anno ante 2023 il programma controlla se la giacenza di tutti i wallet ha superato la soglia per almeno sette giorni lavorativi continui. Se non è superata, la tabella mostra comunque i valori calcolati, con la cella della plusvalenza in giallo e una nota («Plusvalenza non riportata in RT»), mentre nel quadro RT stampato costi, corrispettivi e plusvalenze sono a zero. L'archivio delle dichiarazioni e l'Excel con i dettagli riportano invece i valori calcolati, con la plusvalenza e la nota in giallo nell'archivio e i riferimenti normativi nell'Excel. Se qualche token non ha il prezzo del 1° gennaio, il nuovo pulsante *Prezzi del 1° gennaio* permette di assegnarlo, e *Dettaglio soglia* mostra la giacenza di ogni giorno lavorativo. Si disattiva con la casella in *Opzioni – Opzioni di calcolo*.
@@ -776,6 +808,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 - **Spese della carta MiniPay da CSV, pagamenti conclusi**: i pagamenti conclusi del file hanno lo stato *settled* e venivano scartati tutti, senza abbinare nessuna spesa. Ora sono riconosciuti, e un trasferimento della catena può raccogliere più pagamenti dello stesso giorno.
 
 ## Versione 1.0.66.03
+
+*Pubblicata l'11 novembre 2026*
 
 **Nuove implementazioni**
 
@@ -802,6 +836,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 - **Maschera del LiFo, trasferimenti segnati come rilevanti**: nella finestra del LiFo un trasferimento tra wallet propri già classificato veniva segnato come rilevante anche quando non lo era. Ora conta solo il deposito o prelievo non ancora classificato. Il calcolo delle plusvalenze non cambia.
 
 ## Versione 1.0.66.02
+
+*Pubblicata l'8 novembre 2026*
 
 **Nuove implementazioni**
 
@@ -837,6 +873,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.66.01
 
+*Pubblicata il 2 novembre 2026*
+
 **Nuove implementazioni**
 
 - **Microsaldi in giallo in Giacenze a data**: la nuova spunta *Evidenzia microsaldi* colora in giallo le quantità minime, di solito residui e non giacenze vere. Chiede le soglie in euro e in quantità, non colora i saldi confermati dalle API e non cambia nessun calcolo.
@@ -857,6 +895,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.65.18
 
+*Pubblicata il 1° novembre 2026*
+
 **Nuove implementazioni**
 
 - **Ethereum senza ApiKey Etherscan (in prova)**: se nelle opzioni non c'è nessuna chiave Etherscan, i wallet su Ethereum si scaricano ora dai nodi pubblici della rete, come già per Base, e non serve più creare un account. Chi ha già la chiave resta su Etherscan. Un token ricevuto senza fare nulla e mai spostato si recupera con la ricerca di token indicati.
@@ -873,11 +913,15 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.65.17
 
+*Pubblicata il 31 ottobre 2026*
+
 **Nuove implementazioni**
 
 - **Fallimenti delle piattaforme (in prova)**: in fondo alla scheda *Fallimenti piattaforme* c'è ora la casella *Tratta i rimborsi come scambi ordinari fra cripto-attività*, spenta di default. Di default ogni rimborso è un realizzo, con la sua plusvalenza o minusvalenza. Con la casella spuntata il rimborso segue le regole di ogni altro scambio fra cripto-attività: il credito di un BTC rimborsato in ETH non genera plusvalenza e passa il costo di carico all'ETH, quello di una stablecoin E-Money rimborsato in ETH realizza, secondo il tipo della moneta che era depositata alla data del rimborso e le opzioni sugli scambi. Vale anche per i rimborsi già registrati. Il blocco, la restituzione in natura, i rimborsi oltre il credito e la chiusura non cambiano. Negli anni in cui c'è un rimborso la scelta compare fra le opzioni stampate dei quadri RT e W/RW e nell'archivio delle dichiarazioni.
 
 ## Versione 1.0.65.16
+
+*Pubblicata il 31 ottobre 2026*
 
 **Nuove implementazioni**
 
@@ -886,6 +930,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 - **Giacenze a data, manuale e pulsante Guida**: la scheda ha ora il pulsante *Guida...*, sopra il dettaglio dei movimenti, che apre un manuale completo con screenshot su dati inventati. Spiega la tabella, il costo di carico, il dettaglio dei movimenti, il grafico, la lettura di un solo wallet, *Sistema Qta Residua*, i token SCAM e il confronto con blockchain ed exchange. Le colonne dei costi netti hanno un manuale a parte, richiamato dal primo.
 
 ## Versione 1.0.65.15
+
+*Pubblicata il 29 ottobre 2026*
 
 **Nuove implementazioni**
 
@@ -903,6 +949,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.65.14
 
+*Pubblicata il 25 ottobre 2026*
+
 **Nuove implementazioni**
 
 - **Prova di una configurazione di importazione**: nella finestra *Importazioni* il pulsante *Prova configurazione* legge un file CSV con una configurazione JSON e mostra cosa produrrebbe senza importare nulla: i movimenti, cosa esce da ogni causale, il saldo di ogni moneta e le righe scartate con il motivo. Il resoconto si copia in testo semplice per incollarlo in un chatbot.
@@ -919,6 +967,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 
 ## Versione 1.0.65.13
 
+*Pubblicata il 25 ottobre 2026*
+
 **Nuove implementazioni**
 
 - **Una ricompensa riportata a deposito da classificare**: *Cambia Tipologia Reward* ha la scelta *Deposito da classificare*, per una moneta che l'exchange registra come ricompensa ma non lo è, per esempio il BTTC ricevuto su Binance nella ridenominazione di BTT del gennaio 2022. Il movimento diventa un deposito da classificare con lo stesso valore, e si può abbinare come scambio differito al prelievo della vecchia moneta.
@@ -930,6 +980,8 @@ Questa versione porta i derivati (OKX, Bybit, Binance) nei calcoli e nei quadri.
 - **Prezzi di MATIC ed ETH2**: dopo la migrazione a POL nessun exchange quota più MATIC, ed ETH2 di Coinbase non ha mai avuto quotazioni in euro o dollari, quindi il loro valore al 31/12 (per esempio a fine 2024) restava senza prezzo. Ora MATIC prende il prezzo di POL dal 4 settembre 2024 ed ETH2 quello di ETH. Un prezzo inserito a mano resta valido e ha la precedenza.
 
 ## Versione 1.0.65.12
+
+*Pubblicata il 24 ottobre 2026*
 
 **Nuove implementazioni**
 

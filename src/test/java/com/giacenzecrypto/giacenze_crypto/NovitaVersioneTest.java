@@ -1,6 +1,7 @@
 package com.giacenzecrypto.giacenze_crypto;
 
 import java.awt.Font;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -127,6 +128,38 @@ class NovitaVersioneTest {
                         x.Versione() + ": \"" + m.group(1) + "\" manca in changelog.md");
             }
         }
+    }
+
+    private static final Pattern PUBBLICATA = Pattern.compile("^\\*Pubblicata (?:il |l')(\\d{1,2})°? (\\p{L}+) (\\d{4})\\*$");
+    private static final List<String> MESI = List.of("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+            "agosto", "settembre", "ottobre", "novembre", "dicembre");
+
+    /** La data nella prima riga della sezione ("*Pubblicata il 17 dicembre 2026*"), o {@code null} se non c'è. */
+    private static LocalDate pubblicata(NovitaVersione.Sezione x) {
+        Matcher m = PUBBLICATA.matcher(x.Markdown().lines().findFirst().orElse(""));
+        if (!m.find()) return null;
+        int mese = MESI.indexOf(m.group(2)) + 1;
+        assertTrue(mese > 0, x.Versione() + ": mese " + m.group(2));
+        return LocalDate.of(Integer.parseInt(m.group(3)), mese, Integer.parseInt(m.group(1)));
+    }
+
+    /** Ogni versione uscita dice quando, salvo quella in cima, che può essere ancora in lavorazione. */
+    @Test
+    void ogniVersioneHaLaDataDiPubblicazione() {
+        for (List<NovitaVersione.Sezione> elenco : List.of(sezioni(), sezioniBeta())) {
+            LocalDate dopo = null;
+            for (int i = 0; i < elenco.size(); i++) {
+                NovitaVersione.Sezione x = elenco.get(i);
+                LocalDate d = pubblicata(x);
+                if (i > 0) assertNotNull(d, x.Versione() + ": manca la riga con la data di pubblicazione");
+                if (d == null) continue;
+                assertTrue(dopo == null || !d.isAfter(dopo), x.Versione() + ": pubblicata dopo la versione seguente");
+                dopo = d;
+            }
+        }
+        List<NovitaVersione.Sezione> s = sezioni();
+        assertEquals("1.0.0", s.get(s.size() - 1).Versione(), "l'elenco parte dalla prima versione");
+        assertEquals(LocalDate.of(2022, 12, 2), pubblicata(s.get(s.size() - 1)));
     }
 
     private static NovitaVersione.Sezione s(String v) {

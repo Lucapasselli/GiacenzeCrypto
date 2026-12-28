@@ -8,6 +8,10 @@ title: Novità delle versioni
 Elenco delle modifiche introdotte dalle varie versioni di **Giacenze Crypto**, dalla più recente alla
 più vecchia.
 
+La prima versione, la [1.0.0](#versione-100), è uscita il **2 dicembre 2022** su SourceForge, con il nome
+*Giacenze Crypto.com*. Sotto il titolo di ogni versione c'è il giorno in cui è stata pubblicata. Per quelle
+dalla 1.0.18 alla 1.0.21 è il giorno in cui sono stati preparati i pacchetti.
+
 I pacchetti pronti all'uso vengono pubblicati a ogni rilascio:
 
 - **portabile multipiattaforma** (Windows, Linux e macOS; richiede un runtime Java installato, anche
@@ -180,6 +184,8 @@ In caso di problemi si può chiedere supporto sul
 - **Profili, dati persi per un errore**: con un campo sbagliato la finestra si chiudeva e quello che avevi scritto andava perso. Ora l'errore si legge mentre scrivi.
 
 ## Versione 1.0.67 {#versione-1067}
+
+*Pubblicata il 17 dicembre 2026*
 
 **Nuove implementazioni**
 
@@ -480,6 +486,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.66 {#versione-1066}
 
+*Pubblicata il 2 novembre 2026*
+
 **Nuove implementazioni**
 
 - **Fallimenti delle piattaforme (in prova)**: nuova scheda *Analisi Crypto – Fallimenti piattaforme* per chi aveva monete su una piattaforma fallita, come Celsius o FTX. Con *Nuova procedura...* si sceglie la piattaforma e la data della domanda di fallimento: le monete che vi erano depositate diventano token credito, per esempio CELSIUS.CREDITO.BTC, che conservano il costo di carico senza generare plusvalenze. Anche gli euro rimasti sulla piattaforma entrano nel credito, come credito in valuta (per esempio CELSIUS.CREDITO.EUR) che resta FIAT, e nei rimborsi si vede lo scambio dal credito in euro alla moneta ricevuta. Le monete in custodia, per esempio un conto Custody, si possono lasciare fuori. Con *Registra rimborso...* si registra ogni tranche pagata dalla procedura, in monete diverse da quelle perse o in euro, arrivata su un altro exchange già importato oppure fuori dal programma (bonifico, PayPal): è uno scambio dal credito alle monete ricevute, con la sua plusvalenza o minusvalenza, e ogni tranche consuma il credito in proporzione alla percentuale pagata e al recupero atteso, modificabile. La differenza fra quanto riceve il credito in euro e il credito che consuma non è una plusvalenza su cripto-attività e non viene calcolata: il pulsante *Risultato parte FIAT...* la mostra rimborso per rimborso e per anno. Della tranche basta scrivere la percentuale pagata o i dollari: l'altro si ricava dal credito ammesso. Un rimborso oltre il valore del credito, come per FTX, è semplicemente una plusvalenza più alta. Un rimborso arrivato quando il credito è già esaurito, o la procedura già chiusa, si registra allo stesso modo: a credito esaurito tutto il valore ricevuto è plusvalenza, non servono la percentuale né i dollari pagati, e una procedura chiusa viene richiusa dopo il rimborso, che usa prima quello che restava del credito. Si può anche registrare la restituzione nella stessa moneta, se il credito era di una moneta sola. Sotto l'elenco delle procedure, la tabella dei rimborsi registrati mostra per ognuno le monete ricevute, il deposito a cui sono state abbinate e il risultato fiscale, e selezionando un rimborso compaiono tutti i suoi movimenti. *Chiudi procedura...* fa uscire senza valore il credito non rimborsato, senza minusvalenza, e *Annulla ultima operazione...* toglie la chiusura o l'ultimo rimborso. Nel quadro W/RW e in *Giacenze a data* il credito vale, a scelta, il credito ancora da rimborsare in dollari al cambio del giorno (predefinito), il prezzo della moneta che era depositata oppure il costo di carico. La scelta compare fra le opzioni stampate e nell'archivio delle dichiarazioni. Una casella in fondo alla scheda permette di trattare i rimborsi come scambi ordinari fra cripto-attività, invece che come un realizzo: il credito di un BTC rimborsato in ETH trasferisce il costo di carico senza plusvalenza, quello di una stablecoin E-Money rimborsato in ETH realizza, secondo il tipo della moneta che era depositata e le opzioni sugli scambi. La scelta compare fra le opzioni dei quadri RT e W/RW negli anni in cui c'è un rimborso. Il nuovo manuale [Fallimenti delle piattaforme](fallimenti-piattaforme.html), aperto anche dal pulsante *Guida...* della scheda, spiega tutti i casi passo per passo.
@@ -610,6 +618,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.65 {#versione-1065}
 
+*Pubblicata l'11 ottobre 2026*
+
 **Nuove implementazioni**
 
 - **Archivio delle dichiarazioni.** Ogni stampa dei quadri viene ora conservata nella nuova scheda *Dichiarazioni – Archivio dichiarazioni*. Una stampa del quadro W/RW produce sempre insieme il PDF del quadro W, quello del quadro RW e l'Excel di dettaglio, e lo stesso vale per il quadro T/RT (PDF del quadro T, del quadro RT ed Excel di dettaglio, nuovo, con il suo pulsante *Crea Excel con i Dettagli*). I file nascono tutti dallo stesso calcolo e vengono archiviati solo se sono riusciti tutti, così PDF ed Excel riportano sempre gli stessi valori. Il pulsante *Stampa Report PDF* chiede quale dei due quadri aprire, il pulsante *Crea Excel con i Dettagli* apre l'Excel. Se il quadro non era aggiornato viene ricalcolato prima, e una ristampa identica all'ultima archiviata propone di aprire quella invece di crearne una copia. Selezionando una dichiarazione nell'elenco si vedono sotto i totali, i righi, le opzioni di calcolo usate e lo stato dei file, che sono di sola lettura e vengono controllati: un file modificato o mancante viene segnalato. Per ogni anno si può segnare la dichiarazione **definitiva**, una per il quadro W/RW e una per il T/RT: segnandola viene creato anche un backup dei dati, collegato alla dichiarazione, e cancellare quel backup chiede una conferma in più. Dopo ogni calcolo dei quadri, se i valori di un anno sono diversi da quelli della sua definitiva (per esempio dopo una reimportazione o una correzione di prezzi) lo segnala una scritta rossa accanto ai pulsanti di stampa, con le differenze nel suggerimento. A ogni dichiarazione si possono aggiungere una nota (per esempio data di invio e protocollo) e degli allegati (per esempio la ricevuta di presentazione), due dichiarazioni dello stesso quadro si possono confrontare voce per voce, e ognuna si può esportare in uno zip o eliminare (con una conferma in più se è la definitiva). Il pulsante *Continuità* confronta i valori finali della definitiva W/RW dell'anno prima con i valori iniziali della dichiarazione scelta, solo se entrambe sono calcolate con le stesse opzioni e con il metodo dei soli valori di inizio e fine anno, perché con gli altri metodi i due valori differiscono per costruzione. Le dichiarazioni entrano nei backup, e il ripristino di un backup le aggiunge senza mai sovrascrivere o cancellare quelle già presenti.
@@ -698,6 +708,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.64 {#versione-1064}
 
+*Pubblicata il 22 settembre 2026*
+
 **Nuove implementazioni**
 
 - **Quadro W/RW: periodi di detenzione per gruppo wallet.** In *Opzioni – Gruppi Wallet Crypto* ogni gruppo ha ora una propria sezione con i wallet che lo compongono, i dati fiscali e i **periodi di detenzione** di cripto e di liquidità, uno per riga. Per ogni periodo si indicano le date, se paga il bollo, lo Stato estero (scelto dall'elenco ufficiale delle istruzioni di Redditi PF), l'identificativo dell'intermediario e, per la liquidità, se si tratta di un conto corrente. Ogni operazione (aggiunta, modifica, rimozione, ripristino) viene salvata subito. I gruppi preconfigurati per ciascun exchange (*Wallet 101…*) mostrano il nome dell'exchange nei titoli e nelle finestre, e i gruppi già esistenti non vengono più modificati da soli.
@@ -734,6 +746,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.63 {#versione-1063}
 
+*Pubblicata il 31 agosto 2026*
+
 **Nuove implementazioni**
 
 - L'importazione da **Coinbase Pro / GDAX** è stata rivista. I movimenti di questo exchange vengono ora registrati su un wallet distinto ("Coinbase Pro"), separato da quello di Coinbase "retail", così le due storie non si mescolano. I versamenti e i prelievi in euro sono classificati come depositi/prelievi FIAT, quelli in cripto come depositi/prelievi cripto; i giroconti tra Coinbase e Coinbase Pro arrivano come trasferimenti cripto da abbinare a mano con "Classifica Movimento".
@@ -747,6 +761,8 @@ In caso di problemi si può chiedere supporto sul
 - Il pulsante **"Elimina Movimento"** aveva il testo scuro su sfondo rosso pieno, poco leggibile: ora il testo è bianco.
 
 ## Versione 1.0.62 {#versione-1062}
+
+*Pubblicata il 30 agosto 2026*
 
 **Nuove implementazioni**
 
@@ -775,6 +791,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.61 {#versione-1061}
 
+*Pubblicata il 15 agosto 2026*
+
 **Nuove implementazioni**
 
 - Il programma porta ora con sé il proprio carattere di scrittura (Noto Sans): l'interfaccia si presenta identica su Windows, Linux e Mac e su tutti i pacchetti, senza più dipendere dai font installati sul computer. Prima, quando i caratteri richiesti non erano presenti, il sistema ne sostituiva uno diverso e più largo, e i testi risultavano tagliati o i pulsanti disallineati. Di conseguenza sono state tolte dai testi dell'interfaccia le frecce, le spunte e le emoji, che un carattere di questo tipo non può disegnare.
@@ -787,6 +805,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto un difetto per cui il primo scaricamento dell'elenco monete da CoinMarketCap riempiva il log di errori: l'elenco contiene token diversi con lo stesso simbolo e i doppioni venivano rifiutati uno per uno. Ora vengono scartati prima della scrittura tenendo il token più importante, e il conteggio mostrato al termine indica quelli effettivamente registrati.
 
 ## Versione 1.0.60 {#versione-1060}
+
+*Pubblicata il 14 agosto 2026*
 
 **Nuove implementazioni**
 
@@ -817,6 +837,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.59 {#versione-1059}
 
+*Pubblicata il 31 luglio 2026*
+
 **Nuove implementazioni**
 
 - Aggiunta la funzione "Chiedi a IA": dal tasto destro su un movimento si prepara una domanda già compilata con i dati di quel movimento e la si apre direttamente nel chatbot preferito (ChatGPT, Claude, Perplexity, Copilot, Grok, Gemini, Le Chat, DeepSeek). Il testo viene sempre mostrato prima dell'invio e può essere modificato, e si può scegliere tra il profilo "Completo" (tutti i dati, hash e indirizzi compresi, così il chatbot può leggere la transazione sull'explorer) e il profilo "Generico" (solo causale, monete e rete, senza dati riconducibili a voi). Facoltativamente si può chiedere anche l'inquadramento fiscale italiano. L'elenco dei chatbot è modificabile nel file ChatbotIA.json che viene creato nella cartella dei dati.
@@ -837,6 +859,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto un errore che poteva presentarsi aprendo l'explorer da un movimento privo di alcuni dati.
 
 ## Versione 1.0.58 {#versione-1058}
+
+*Pubblicata il 12 luglio 2026*
 
 **Nuove implementazioni**
 
@@ -864,6 +888,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.57 {#versione-1057}
 
+*Pubblicata il 22 giugno 2026*
+
 **Nuove implementazioni**
 
 - Aggiunto supporto alla Blockchain Bitcoin con importazione delle transazioni BTC. Per la gestione dei token BRC-20 e Runes è necessaria l'ApiKey gratuita di UniSat da inserire in "Opzioni" - "ApiKey".
@@ -876,6 +902,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.56 {#versione-1056}
 
+*Pubblicata il 10 giugno 2026*
+
 **Nuove implementazioni**
 
 - Aggiunto possibilità di parametrizzare le importazioni dei csv tramite file di configurazione JSON per permettere di importare dati da quasi tutti i csv Leggere la documentazione per capire come operare.
@@ -887,6 +915,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto bug sull'export della tabella del quadro RW in xlxs tramite tasto destro del mouse
 
 ## Versione 1.0.55 {#versione-1055}
+
+*Pubblicata il 24 maggio 2026*
 
 **Nuove implementazioni**
 
@@ -901,6 +931,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.54 {#versione-1054}
 
+*Pubblicata il 14 maggio 2026*
+
 **Nuove implementazioni**
 
 - Implementato importazione anche per il formato dei nuovi file scaricabili da binance
@@ -912,6 +944,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.53 {#versione-1053}
 
+*Pubblicata il 6 maggio 2026*
+
 **Nuove implementazioni**
 
 **Correzione di bug**
@@ -919,6 +953,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto Bug che impediva di salvare le transazioni scaricate attraverso le API di Binance.
 
 ## Versione 1.0.52 {#versione-1052}
+
+*Pubblicata il 1° maggio 2026*
 
 **Nuove implementazioni**
 
@@ -933,6 +969,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.51 {#versione-1051}
 
+*Pubblicata l'11 marzo 2026*
+
 **Nuove implementazioni**
 
 - Nell'inserimento manuale inserito nuovo pulsante per l'assenganzione automatica del prezzo e uno per l'inserimento manuale veloce.
@@ -943,6 +981,8 @@ In caso di problemi si può chiedere supporto sul
 - Sistemato bug sull'assegnazione del prezzo nel caso di molti movimenti nello stesso secondo sulla stessa moneta.
 
 ## Versione 1.0.50 {#versione-1050}
+
+*Pubblicata il 25 gennaio 2026*
 
 **Nuove implementazioni**
 
@@ -955,6 +995,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.49 {#versione-1049}
 
+*Pubblicata il 4 gennaio 2026*
+
 **Nuove implementazioni**
 
 - Sotto "Opzioni" -> "Opzioni di Calcolo" aggiunto possibilità di disabilitare il calcolo automatico delle plusvalenze, questo velocizza le operazioni sui dati in presenza di molti movimenti.
@@ -966,6 +1008,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto Bug che impediva l'importazione di alcuni file da Tatax
 
 ## Versione 1.0.48 {#versione-1048}
+
+*Pubblicata il 21 dicembre 2025*
 
 **Nuove implementazioni**
 
@@ -982,11 +1026,15 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.47 {#versione-1047}
 
+*Pubblicata il 29 settembre 2025*
+
 **Correzione di bug**
 
 - Eherscan ha deprecato le Api V1, il programma usava ancora quelle Api per verificare se la chiave era valida. Questo causava l'impossibilità di scaricare nuove transazioni dalle chain, sistemata la problematica.
 
 ## Versione 1.0.46 {#versione-1046}
+
+*Pubblicata il 24 settembre 2025*
 
 **Nuove implementazioni**
 
@@ -1001,6 +1049,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto problema che in alcuni casi impediva il corretto funzionamento dei filtri su colonna nella tabella principale.
 
 ## Versione 1.0.45 {#versione-1045}
+
+*Pubblicata il 17 luglio 2025*
 
 **Nuove implementazioni**
 
@@ -1020,6 +1070,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.44 {#versione-1044}
 
+*Pubblicata il 6 luglio 2025*
+
 **Nuove implementazioni**
 
 - Implementato visualizzazione dello stack del LiFo della transazione tramite tasto destro sulla riga della tabella selezionando "Mostra LiFo Transazione"
@@ -1035,6 +1087,8 @@ In caso di problemi si può chiedere supporto sul
 
 ## Versione 1.0.43 {#versione-1043}
 
+*Pubblicata il 22 giugno 2025*
+
 **Nuove implementazioni**
 
 - Implementato i filtri stile Excel su alcune tabelle, tasto destro sull'intestazione della colonna per modificarli.
@@ -1046,6 +1100,8 @@ In caso di problemi si può chiedere supporto sul
 - Corretto particolarità che impediva agli utenti Linux e Mac di aprire il popupMenu' sulle tabelle.
 
 ## Versione 1.0.42 {#versione-1042}
+
+*Pubblicata il 15 giugno 2025*
 
 **Nuove implementazioni**
 
@@ -1061,6 +1117,8 @@ L'errore in questione poteva portare o ad errori minimi (di pochi CRO) o ad erro
 
 ## Versione 1.0.41 {#versione-1041}
 
+*Pubblicata l'11 giugno 2025*
+
 **Nuove implementazioni**
 
 - Aggiunto nel PopUpMenu la possibilità di cambiare la tipologia di Reward ricevuta.
@@ -1075,6 +1133,8 @@ L'errore in questione poteva portare o ad errori minimi (di pochi CRO) o ad erro
 - Nelle stampe per il Quado W/RW ora se il valore finale o quello iniziale è molto prossimo allo zero ma non zero questo viene arrotondato per eccesso e valorizzato a 1.
 
 ## Versione 1.0.40 {#versione-1040}
+
+*Pubblicata il 9 giugno 2025*
 
 **Nuove implementazioni**
 
@@ -1093,6 +1153,8 @@ Adesso questa cosa non succede più.
 
 ## Versione 1.0.39 {#versione-1039}
 
+*Pubblicata il 2 giugno 2025*
+
 **Nuove implementazioni**
 
 - Inserito filtro x Wallet e x Token nella tabella delle transazioni e nella tabella deli depositi/prelievi
@@ -1106,6 +1168,8 @@ Adesso questa cosa non succede più.
 
 ## Versione 1.0.38 {#versione-1038}
 
+*Pubblicata il 29 maggio 2025*
+
 **Nuove implementazioni**
 
 - Dato che attualmente i prezzi, se non presi dal CSV, vengono presi con una precisione oraria, da questa versione per gli scambi fiscalmente rilevanti verrà preso come prioritario il prezzo della stablecoin/FIAT presente nella transazione e mai quella della cripto che potrebbe essere piuttosto volatile.
@@ -1117,6 +1181,8 @@ Adesso questa cosa non succede più.
 - Corretto Bug che, in fase di importazione dal Binace Tax Report, impediva di valorizzare i prezzi dei prelievi.
 
 ## Versione 1.0.37 {#versione-1037}
+
+*Pubblicata il 25 maggio 2025*
 
 **Nuove implementazioni**
 
@@ -1135,6 +1201,8 @@ Adesso questa cosa non succede più.
 
 ## Versione 1.0.36 {#versione-1036}
 
+*Pubblicata l'11 maggio 2025*
+
 **Nuove implementazioni**
 
 - Aggiunto pulsante "Modifica Movimento" in funzione "Classifica Depositi/Prelievi"
@@ -1147,6 +1215,8 @@ Adesso questa cosa non succede più.
 - Corretto bug nella sezione RW che in caso risultasse selezionata l'opzione "il LiFo viene applicato alla totalità dei Wallet" nella sezione "Opzioni RW" poteva in taluni casi particolari portare ad un errore.
 
 ## Versione 1.0.35 {#versione-1035}
+
+*Pubblicata il 6 maggio 2025*
 
 **Nuove implementazioni**
 
@@ -1163,6 +1233,8 @@ Adesso questa cosa non succede più.
 
 ## Versione 1.0.34 {#versione-1034}
 
+*Pubblicata il 20 aprile 2025*
+
 **Nuove implementazioni**
 
 - Aggiunto Api di Coinbase e Cryptocompare per il recupero dei prezzi
@@ -1176,6 +1248,8 @@ Adesso questa cosa non succede più.
 
 ## Versione 1.0.33 {#versione-1033}
 
+*Pubblicata il 27 marzo 2025*
+
 **Nuove implementazioni**
 
 - Aggiunto PMC (Prezzo Medio di Carico) nel dettaglio della funzione "RT & Analisi P&L"
@@ -1188,6 +1262,8 @@ Adesso questa cosa non succede più.
 
 ## Versione 1.0.32 {#versione-1032}
 
+*Pubblicata il 15 marzo 2025*
+
 **Nuove implementazioni**
 
 - Aggiunto supporto alla Blockchain Solana (Sono necessarie le ApiKey di Helius da inserire su "Opzioni" - "ApiKey") (Si può creare tranquillamente la chiave api gratuita dal loro sito registrandosi)
@@ -1196,6 +1272,8 @@ Adesso questa cosa non succede più.
 - Aggiunto anno 2024 nella sezione del Quadro RW, per il momento i moduli sono però ancora quelli dell'anno passato.
 
 ## Versione 1.0.31 {#versione-1031}
+
+*Pubblicata il 9 febbraio 2025*
 
 **Nuove implementazioni**
 
@@ -1212,6 +1290,8 @@ Adesso questa cosa non succede più.
 - Corretto errore che impediva di gestire correttamente i gruppi wallet se sul nome dei wallet erano presenti degli apici
 
 ## Versione 1.0.30 {#versione-1030}
+
+*Pubblicata il 26 dicembre 2024*
 
 **Nuove implementazioni**
 
@@ -1232,6 +1312,8 @@ Adesso questa cosa non succede più.
 - Corretto bug nelle esportazioni di Tatax, ora l'orario prima di essere esportato viene convertito in UTC
 
 ## Versione 1.0.29 {#versione-1029}
+
+*Pubblicata l'8 dicembre 2024*
 
 **Nuove implementazioni**
 
@@ -1258,6 +1340,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 
 ## Versione 1.0.28 {#versione-1028}
 
+*Pubblicata il 25 ottobre 2024*
+
 **Nuove implementazioni**
 
 - Quadro RW : Introdotto un ulteriore opzione sul metodo di calcolo per l'utilizzo del LiFo anche sui SubMovimenti (Vedi Documentazione).
@@ -1266,6 +1350,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 - In "Transazione Crypto" aggiunto checkbox "Vedi solo movimenti non valorizzati" che mostrerà solo i movimenti in cui il programma non è riuscito a recuperare i prezzi. In questo modo tramite il tasto "Modifica Movimento" sarà facile individuarli e andare ad assegnare un prezzo alla transazione.
 
 ## Versione 1.0.27 {#versione-1027}
+
+*Pubblicata il 21 settembre 2024*
 
 **Nuove implementazioni**
 
@@ -1279,6 +1365,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 - Quadro RW/W : le giacenze negative venivano segnalate ma il programma le mostrava senza il segno meno
 
 ## Versione 1.0.26 {#versione-1026}
+
+*Pubblicata il 27 agosto 2024*
 
 **Nuove implementazioni**
 
@@ -1294,6 +1382,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 
 ## Versione 1.0.25 {#versione-1025}
 
+*Pubblicata il 27 luglio 2024*
+
 **Nuove implementazioni**
 
 - Una volta selezionata la data dalla Funzione giacenze a data questa viene memorizzata per i successivi accessi
@@ -1307,6 +1397,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 - Corretto tasto Dettaglio DeFi non funzionante su rete Ethereum
 
 ## Versione 1.0.24 {#versione-1024}
+
+*Pubblicata il 19 luglio 2024*
 
 **Nuove implementazioni**
 
@@ -1322,6 +1414,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 
 ## Versione 1.0.23 {#versione-1023}
 
+*Pubblicata il 25 giugno 2024*
+
 **Nuove implementazioni**
 
 - Aggiunto nuove opzioni di calcolo per i dati relativi al quadro W\RW su "Opzioni" - "Crypto"
@@ -1333,11 +1427,15 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 
 ## Versione 1.0.22 {#versione-1022}
 
+*Pubblicata il 16 giugno 2024*
+
 **Correzione di bug**
 
 - Corretto errore che impediva la creazione di movimenti manualmente
 
 ## Versione 1.0.21 {#versione-1021}
+
+*Pubblicata il 15 giugno 2024*
 
 **Nuove implementazioni**
 
@@ -1348,6 +1446,8 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 - Corretto errore per importazioni risaltenti a prima del 2017
 
 ## Versione 1.0.20 {#versione-1020}
+
+*Pubblicata il 9 giugno 2024*
 
 Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli archivi che potrebbe portare via qualche minuto
 **Nuove implementazioni**
@@ -1365,12 +1465,16 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 ## Versione 1.0.19 {#versione-1019}
 
+*Pubblicata il 9 aprile 2024*
+
 **Correzione di bug**
 
 - Aggiunto ulteriori voci che prima venivano scartare nell'importazione del Fiat e del Crypto wallet di Crypto.com
 - Tolto dalle importazioni di Crypto.com tutti i movimenti di blocco e sblocco dei token per il limit order in quanto generavano un sacco di righe inutili.
 
 ## Versione 1.0.18 {#versione-1018}
+
+*Pubblicata il 6 aprile 2024*
 
 **Nuove implementazioni**
 
@@ -1386,6 +1490,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 ## Versione 1.0.17 {#versione-1017}
 
+*Pubblicata l'11 marzo 2024*
+
 **Nuove implementazioni**
 
 - Modificato visualizzazione dettagli riga
@@ -1393,6 +1499,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 - In "Opzioni - E-Money Token" aggiunto la possibilità di indicare quali monete e da quando sono E-Money Token. Questo inciderà sul calcolo delle plusvalenze,che verranno immediatamente ricalcolate, in quanto lo scambio crypto-EMT è fiscalmente rilevante.
 
 ## Versione 1.0.16 {#versione-1016}
+
+*Pubblicata l'8 febbraio 2024*
 
 **Nuove implementazioni**
 
@@ -1404,6 +1512,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 - Sistemato problema per cui quando si aggiungenva un nuovo wallet CRO alla prima importazione non veniva lanciato il controllo sulle giacenze.
 
 ## Versione 1.0.15 {#versione-1015}
+
+*Pubblicata il 5 gennaio 2024*
 
 **Nuove implementazioni**
 
@@ -1417,6 +1527,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 - Sulla sezione card wallet e fiat wallet corretto sezione rimanenze nella tabella dettagli movimento (prima,solo nella sezione dettaglio movimenti, non veniva considerata la giacenza di inizio anno e le rimanenze partivano da zero)
 
 ## Versione 1.0.14 {#versione-1014}
+
+*Pubblicata il 4 dicembre 2023*
 
 **Nuove implementazioni**
 
@@ -1432,6 +1544,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 ## Versione 1.0.13 {#versione-1013}
 
+*Pubblicata il 7 ottobre 2023*
+
 **Nuove implementazioni**
 
 - Sotto "Analisi Crypto" inserita nuova funzione chiamata "Giacenze a data" che permette di calcolare le giacenze delle crypto con relativo valore ad una specifica data.
@@ -1441,6 +1555,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 - Corretti diversi bug nelle importazioni da blockchain (reimportare i wallet per applicare le correzioni sul pregresso)
 
 ## Versione 1.0.12 {#versione-1012}
+
+*Pubblicata il 22 settembre 2023*
 
 **Nuove implementazioni**
 
@@ -1454,11 +1570,15 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 ## Versione 1.0.11 {#versione-1011}
 
+*Pubblicata il 30 agosto 2023*
+
 - Corretto errata visualizzazione costi di carico sui depositi e prelievi
 - Corretto calcolo plusvalenza in caso di rimborsi
 - Altri piccoli bugfix
 
 ## Versione 1.0.10 {#versione-1010}
+
+*Pubblicata il 27 agosto 2023*
 
 - Sistemato calcolo delle plusvalenze sugli NFT
 - Implementato importazione dati su acquisti di beni/servizi con crypto da CSV Crypto.com
@@ -1466,6 +1586,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 - Ora il bottone dettaglio DEFI si illumina e può essere premuto solamente nel caso in cui vi siano i dati
 
 ## Versione 1.0.9 {#versione-109}
+
+*Pubblicata il 23 agosto 2023*
 
 **Nuove implementazioni**
 
@@ -1482,6 +1604,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 ## Versione 1.0.8 {#versione-108}
 
+*Pubblicata il 5 luglio 2023*
+
 Corretto errore che impediva l'importazione del csv crypto.com app nel caso di acquisti crypto con carta
 Implementato importazione diretta da blockchain su rete BSC inserendo il numero di wallet
 (ancora non supportato importazione di scambi con NFT, a breve verrà implementata la parte relativa agli NFT ERC721)
@@ -1491,6 +1615,8 @@ Problema noto : Il bottone interrompi in fase di importazione dati potrebbe non 
 Note: Per colpa delle limitazioni sulle chiamate delle Api gratuite la prima importazione del wallet potrebbe impegnare molto tempo
 
 ## Versione 1.0.7 {#versione-107}
+
+*Pubblicata l'11 maggio 2023*
 
 Implementato importazione dati delle cripto da Crypto.com App
 Implementato importazione dati delle cripto da Cointracking.info
@@ -1503,15 +1629,21 @@ NOTE:
 
 ## Versione 1.0.6 {#versione-106}
 
+*Pubblicata il 24 gennaio 2023*
+
 Corretto problema per cui si analizzava un periodo senza movimenti il saldo iniziale veniva messo a zero invece che calcolarlo dai movimenti precedenti.
 Tolto filtri per importazioni dati card wallet, ora importa anche file con più campi di quelli previsti, attenzione a caricare il file corretto.
 Questo filtro è stato tolto perchè in taluni casi il file del card wallet presentava dei dati aggiuntivi e quindi non veniva importato.
 
 ## Versione 1.0.5 {#versione-105}
 
+*Pubblicata il 3 gennaio 2023*
+
 Migliorato layout di stampa
 
 ## Versione 1.0.4 {#versione-104}
+
+*Pubblicata il 21 dicembre 2022*
 
 Sistemato problema di calcolo sulla diffeenza delle date, in alcuni casi particolare veniva arrotondato per difetto e poteva influire di 1 giorno sul calcolo della giacenza media
 Sistemato problema sul cardwalle in cui non veniva mai considerata la rimanenza iniziale se imputata a mano
@@ -1520,19 +1652,32 @@ Aggiunto logo
 
 ## Versione 1.0.3 {#versione-103}
 
+*Pubblicata il 12 dicembre 2022*
+
 Sistemato problema di calcolo sui bonifici verso la banca fatti dal FiatWallet (prima venivano erroneamente sommati invece che sottratti)
 Aggiunto pulsante per la generazione di un report in pdf sia sul Fiat Wallet che sul Card Wallet
 
 ## Versione 1.0.2 {#versione-102}
 
+*Pubblicata il 6 dicembre 2022*
+
 Sistemato problema con gestione dei movimenti anomali
 
 ## Versione 1.0.1 {#versione-101}
+
+*Pubblicata il 5 dicembre 2022*
 
 Modificato importazione movimenti, prima non venivano importati i movimenti eseguiti nel medesimo secondo benchè diversi
 Ora vengono scartati solo i movimenti con stessa ora (al secondo),causale e importo.
 +
 Ora si possono importare più csv dello stesso tipo es. se ho 2 csv del fiat wallet, 1 del 2021 e 1 del 2022
 li posso importare entrambi nel programma e avrò i dati aggregati dei 2 anni.
+
+## Versione 1.0.0 {#versione-100}
+
+*Pubblicata il 2 dicembre 2022*
+
+Prima versione pubblicata, con il nome *Giacenze Crypto.com*.
+Leggeva i CSV di Crypto.com, solo quelli del Fiat Wallet e della carta, per calcolare le giacenze e le spese fatte con la carta.
 
 [Torna all'indice della documentazione](./)

@@ -270,8 +270,7 @@ public class Principale_Normativa {
 
     /**
      * Pagina HTML autosufficiente per {@link #PreparaLeggibile}: stile inline (nessun file
-     * esterno), sul modello di {@code Sito/strumenti/genera_indice_normativa.py:scrivi_pagina_leggibile}
-     * ma con colori fissi invece delle variabili del tema del sito, che qui non esiste.
+     * esterno), con colori fissi. Il sito ha la sua, con lo stesso corpo e le variabili del suo tema.
      */
     private static String ComponiPaginaLeggibile(DocumentoNormativa d, String corpoHtml, boolean xml) {
         return """
@@ -408,7 +407,8 @@ public class Principale_Normativa {
         if (d.sha256() != null && !Impronta(d).equalsIgnoreCase(DatabaseH2.NormativaTesto_LeggiSha(d.percorso()))) Pezzi(d);
     }
 
-    private static List<Pezzo> Leggi(String percorso, byte[] contenuto, File file) throws Exception {
+    /** Il testo di un file, senza cache. Lo chiama anche chi prepara i dati della pagina Normative del sito. */
+    static List<Pezzo> Leggi(String percorso, byte[] contenuto, File file) throws Exception {
         String nome = percorso.toLowerCase(Locale.ROOT);
         if (nome.endsWith(".xml")) return Principale_NormativaVista.DaHtml(EstraiXmlLeggibile(file));
         if (nome.endsWith(".md") || nome.endsWith(".txt")) return Principale_NormativaVista.DaMarkdown(new String(contenuto, StandardCharsets.UTF_8));
@@ -434,9 +434,8 @@ public class Principale_Normativa {
     /**
      * Il testo di un atto come si legge, senza le note di Normattiva sulle modifiche ({@code meta}): lo usano la copia da aprire, la pagina e la ricerca, che così non trova parole che poi
      * non si vedono (B65). Usa la struttura reale del documento (docType/docTitle nell'intestazione, capitoli e articoli come titoli, i
-     * commi come paragrafi numerati — {@link #RenderNodo}), sul modello di
-     * {@code Sito/strumenti/genera_indice_normativa.py:_render_nodo}, la cui logica questo metodo
-     * riporta 1:1 sul DOM di Java. Se il render strutturato non produce nulla (variante di schema
+     * commi come paragrafi numerati — {@link #RenderNodo}). Lo usa anche chi prepara i dati della pagina
+     * Normative del sito. Se il render strutturato non produce nulla (variante di schema
      * non prevista) ripiega su {@link #RaccogliTestoLeggibile}, l'euristica "un elemento, una riga"
      * che non richiede capire lo schema — verificata leggibile su un vero atto.
      *
@@ -473,8 +472,8 @@ public class Principale_Normativa {
             FINE_TITOLO = Pattern.compile("[\\s(]*\\(\\s*(?:articol|art\\.|comm)|\\s(?:\\(\\()?1\\.\\s"), NUOVA_RIGA = Pattern.compile("(?<=[.;:)])\\s(?=(?:\\(\\()?\\d{1,3}(?:-[a-z]+)?\\. ?(?:\\(\\()?[A-Z(])|(?<=[;:])\\s(?=(?:\\(\\()?[a-z](?:-[a-z]+)?\\) )");
 
     /**
-     * Un testo unico è l'allegato di un decreto, e Normattiva dà ogni suo articolo in un paragrafo solo. Qui diventano articoli, con i commi e le lettere a capo. Non è in {@link #RenderNodo}
-     * perché quello segue lo script del sito.
+     * Un testo unico è l'allegato di un decreto, e Normattiva dà ogni suo articolo in un paragrafo solo. Qui diventano articoli, con i commi e le lettere a capo. Lavora
+     * sull'HTML di {@link #RenderNodo}, dove l'allegato è un paragrafo come gli altri.
      */
     static String DividiAllegati(String html) {
         return ARTICOLO_ALLEGATO.matcher(html).replaceAll(m -> {
@@ -512,9 +511,8 @@ public class Principale_Normativa {
     private static final Set<String> ESCLUDI_NUM_HEADING = Set.of("num", "heading");
 
     /**
-     * Traduce ricorsivamente un elemento Akoma Ntoso in HTML, un tag alla volta — porto Java di
-     * {@code _render_nodo} in {@code genera_indice_normativa.py}, tenuto in sincronia con quello
-     * per struttura e nomi di classe CSS. I file del repository non usano un prefisso di
+     * Traduce ricorsivamente un elemento Akoma Ntoso in HTML, un tag alla volta. I nomi di classe CSS
+     * li usano anche lo stile delle pagine del sito e {@link Principale_NormativaVista#DaHtml}. I file del repository non usano un prefisso di
      * namespace sugli elementi (verificato: {@code <article>}, non {@code <akn:article>}), quindi
      * {@link Element#getTagName()} è già il nome locale e non serve un parser namespace-aware.
      *
@@ -697,8 +695,7 @@ public class Principale_Normativa {
 
     /**
      * Tipo di atto, nell'ordine di prova (il primo che combacia vince). Il CSV distingue solo
-     * ufficiale/derivato: il tipo si ricava dagli estremi. <b>Copia</b> di {@code TIPI_ATTO} in
-     * {@code Sito/strumenti/genera_indice_normativa.py}: i due elenchi vanno tenuti allineati.
+     * ufficiale/derivato: il tipo si ricava dagli estremi.
      */
     private static final List<Map.Entry<Pattern, String>> TIPI_ATTO = List.of(
             Map.entry(Pattern.compile("^(Allegato \\d+ al )?Provvedimento", Pattern.CASE_INSENSITIVE), "Provvedimento"),
@@ -719,7 +716,7 @@ public class Principale_Normativa {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern SEPARATORE_TITOLO = Pattern.compile("\\s+[-\u2014\u2013]\\s+");
 
-    /** "12/E", "12 / e": la sigla di circolari e risoluzioni, da unire in "12e" (come {@code SIGLA_RE} del sito). */
+    /** "12/E", "12 / e": la sigla di circolari e risoluzioni, da unire in "12e" (come {@code SIGLA} del sito). */
     private static final Pattern SIGLA = Pattern.compile("\\b(\\d{1,4})\\s*/\\s*([a-z])\\b");
     private static final Pattern PAROLA = Pattern.compile("[a-z0-9]+");
 
@@ -800,7 +797,7 @@ public class Principale_Normativa {
      *         numeri devono coincidere per intero ("12" non è "2012"), le parole possono essere
      *         l'inizio di un termine. Così "circolare 12/e", "circolare 12e", "circolare n. 12/E"
      *         e "circolare 12" trovano la stessa circolare. Stessa regola della pagina Normative
-     *         del sito ({@code corrispondenzeEstremi} in {@code ricerca-normative.js}).
+     *         del sito ({@code corrispondeEstremi} in {@code normative-regole.js}).
      */
     public static boolean CorrispondeEstremi(DocumentoNormativa d, String ricerca) {
         List<String> parole = ParoleRicerca(ricerca);

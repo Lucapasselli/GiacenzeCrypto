@@ -13,9 +13,8 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 /**
- * Il render strutturato XML→HTML del tab Normative ({@link Principale_Normativa#RenderNodo}) è un
- * porto Java di {@code Sito/strumenti/genera_indice_normativa.py:_render_nodo}: questi test
- * verificano che i due si comportino allo stesso modo sui casi che contano — intestazione
+ * Il render strutturato XML→HTML del tab Normative ({@link Principale_Normativa#RenderNodo}), usato
+ * anche per le pagine del sito: questi test lo verificano sui casi che contano — intestazione
  * dell'atto, articoli/commi numerati, esclusione di {@code meta}, e il ripiego sul testo piatto
  * quando la struttura non produce nulla.
  */

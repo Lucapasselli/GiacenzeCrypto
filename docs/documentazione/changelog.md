@@ -1,6 +1,8 @@
 ---
 layout: default
 title: Novità delle versioni
+description: Le novità e le correzioni di ogni versione di Giacenze Crypto, dalla prima del dicembre 2022, con ricerca e filtri.
+pagina: changelog
 ---
 
 # Novità delle versioni
@@ -9,8 +11,10 @@ Elenco delle modifiche introdotte dalle varie versioni di **Giacenze Crypto**, d
 più vecchia.
 
 La prima versione, la [1.0.0](#versione-100), è uscita il **2 dicembre 2022** su SourceForge, con il nome
-*Giacenze Crypto.com*. Sotto il titolo di ogni versione c'è il giorno in cui è stata pubblicata. Per quelle
-dalla 1.0.18 alla 1.0.21 è il giorno in cui sono stati preparati i pacchetti.
+*Giacenze Crypto.com*.
+
+<details markdown="block">
+<summary>Pacchetti disponibili e come aggiornare il programma (su macOS leggi prima di sovrascrivere la cartella)</summary>
 
 I pacchetti pronti all'uso vengono pubblicati a ogni rilascio:
 
@@ -27,6 +31,8 @@ I pacchetti pronti all'uso vengono pubblicati a ogni rilascio:
 > dati: va aggiornato manualmente solo il contenuto. Le versioni con installer si installano sopra la
 > precedente mantenendo i dati (dalla versione 1.0.4 in poi). In ogni caso è consigliabile una copia di
 > sicurezza, che si può fare dal programma stesso con *Opzioni – Backup e ripristino*.
+
+</details>
 
 In caso di problemi si può chiedere supporto sul
 [gruppo Telegram](https://t.me/giacenzecrypto).
@@ -395,7 +401,7 @@ In caso di problemi si può chiedere supporto sul
 - **Giacenze a data, il costo di carico dello stesso token su reti diverse**: un token presente su più righe (per esempio ETH su Ethereum e su Base) mostrava costi di carico diversi da una riga all'altra e il costo residuo cambiava a seconda della rete su cui si era venduto, mentre il calcolo delle plusvalenze, che non guarda la rete, era già corretto. Ora il costo di carico del token è quello del calcolo delle plusvalenze e si divide fra le righe in proporzione alla quantità, quindi ogni riga ha lo stesso costo unitario. Vale anche per il dettaglio dei movimenti. Non cambiano le plusvalenze né i quadri RT e W/RW.
 - **Giacenze a data con il calcolo manuale delle plusvalenze**: con *Non ricalcolare automaticamente* attivo, un movimento nuovo (per esempio uno swap fra due token) portava nella tabella la quantità ma non il costo di carico, e il latente saliva del valore pieno, come se il costo fosse zero, fino al ricalcolo. Ora la tabella e il dettaglio allineano le plusvalenze prima di leggerle, se i movimenti sono cambiati. Anche *Raggruppa exchange noti* in modalità manuale cambiava i gruppi senza far comparire il pulsante *Ricalcola Plusvalenze*: ora lo accende. Il calcolo delle plusvalenze non cambia.
 - **Scambio differito con il deposito prima del prelievo**: quando la moneta ricevuta (il deposito) precede la moneta spedita (il prelievo), per esempio in uno scambio OTC in cui il compratore paga per primo, lo scambio sta alla data del deposito (la plusvalenza si realizza quando si incassa) ma la moneta ceduta resta nel wallet fino al prelievo. Il programma la tiene in vista con un token di possesso, per esempio `ETH.DA_CONSEGNARE`, che entra alla data del deposito e esce al prelievo senza altra plusvalenza. Nessun saldo negativo su una piattaforma fittizia, nel quadro RT e in *Giacenze a data* il token ha costo uguale al valore (plusvalenza latente zero, valore nelle rimanenze) e nel quadro W/RW compare dal deposito al prelievo, anche con i metodi a lotti. Il LIFO e le plusvalenze non cambiano. Vale per le nuove classificazioni in cui si cede una moneta cripto e si riceve una cripto oppure euro (la vendita OTC con il bonifico prima della consegna), e *Trasla Orario* sul deposito sposta anche l'ingresso del token. Se deposito e prelievo cadono nello stesso giorno e la moneta ceduta è già nel wallet al deposito (scarti di pochi secondi, per esempio certe conversioni Binance), il token non viene creato. Nella finestra di classificazione i movimenti proposti arrivano ora fino ai giorni indicati anche prima del movimento (prima solo 24 ore), con *(prima)* o *(dopo)* accanto al tipo quando il deposito precede il prelievo: senza questo uno scambio OTC di qualche giorno non si poteva abbinare. *Trasla Orario* non sposta un movimento di uno scambio differito se lo spostamento invertirebbe deposito e prelievo, e lo dice.
-- **OKX dalle API, futures e perpetui**: i trade del conto Trading su perpetui, futures e opzioni non sono scambi fra monete. Prima comparivano come prelievo e deposito del margine, senza nessuna indicazione che fossero derivati, e il margine usciva e rientrava dal calcolo delle cripto-attività con plusvalenze non reali. Ora il margine non viene più importato: di ogni operazione entrano il profitto o la perdita realizzati e la commissione, marcati come derivati, con il tipo di strumento nella causale originale (per esempio *Buy|FUTURES*). Un'apertura di posizione porta quindi la sola commissione. Il contratto su cui si è operato (per esempio BTC-USD_UM_XPERP-991231) è scritto nelle note di ogni movimento e commissione. Se la posizione è stata aperta con un **voucher OKX** l'importazione lo riconosce quando l'accredito del voucher coincide esattamente con il risultato della posizione, e importa solo quell'accredito. Con una perdita o una liquidazione OKX non accredita nulla e il riconoscimento non è possibile: restano la perdita e le commissioni, che con un voucher non sono state sostenute. I movimenti già importati non cambiano, per averli nella forma nuova vanno cancellati e scaricati di nuovo. Le opzioni non sono ancora gestite: le loro righe entrano marcate come derivati, ma la scadenza e l'esercizio non diventano movimenti e il risultato può essere incompleto. Saranno integrate in una versione futura.
+- **OKX dalle API, futures e perpetui**: i trade del conto Trading su perpetui, futures e opzioni non sono scambi fra monete. Prima comparivano come prelievo e deposito del margine, senza nessuna indicazione che fossero derivati, e il margine usciva e rientrava dal calcolo delle cripto-attività con plusvalenze non reali. Ora il margine non viene più importato: di ogni operazione entrano il profitto o la perdita realizzati e la commissione, marcati come derivati, con il tipo di strumento nella causale originale (per esempio `Buy|FUTURES`). Un'apertura di posizione porta quindi la sola commissione. Il contratto su cui si è operato (per esempio BTC-USD_UM_XPERP-991231) è scritto nelle note di ogni movimento e commissione. Se la posizione è stata aperta con un **voucher OKX** l'importazione lo riconosce quando l'accredito del voucher coincide esattamente con il risultato della posizione, e importa solo quell'accredito. Con una perdita o una liquidazione OKX non accredita nulla e il riconoscimento non è possibile: restano la perdita e le commissioni, che con un voucher non sono state sostenute. I movimenti già importati non cambiano, per averli nella forma nuova vanno cancellati e scaricati di nuovo. Le opzioni non sono ancora gestite: le loro righe entrano marcate come derivati, ma la scadenza e l'esercizio non diventano movimenti e il risultato può essere incompleto. Saranno integrate in una versione futura.
 - **OKX, perpetui e futures: posizione e margine visibili**: di ogni operazione sul conto Trading con i dati del margine l'importazione crea ora, oltre al profitto e alla commissione di prima, il **margine parcheggiato** (un giroconto interno dal wallet *Principale* al sotto-wallet *Derivati* all'apertura e ritorno alla chiusura) e un **token del contratto** (per esempio *DERIV.BTC-USD.UM.XPERP-991231.LONG*, quantità in contratti, valore zero) che nasce all'apertura e si scarica alla chiusura, anche in parte. Un long e uno short sono due token distinti. Tutti i dati dell'operazione (contratto, verso, numero di contratti, valore di un contratto, prezzo di esecuzione, prezzi indice e di mark, margine, modo del margine, ordine, scambio) sono nel nuovo campo *Dati del contratto*. Le nuove righe non cambiano nessun calcolo né plusvalenza. Una posizione aperta con la forma di prima e chiusa adesso non riceve il token alla chiusura e resta come prima. Profitto, perdita, commissione e funding della posizione stanno sul sotto-wallet *Derivati* insieme al margine, e il giroconto porta il netto che OKX toglie o aggiunge al saldo (all'apertura margine più commissione, alla chiusura margine più profitto o meno perdita e commissione): il sotto-wallet vale sempre il margine della posizione. Il **funding** dei perpetui e dei future (pagato o incassato ogni otto ore) viene ora importato: un prelievo o un deposito marcato come derivato, con il contratto nelle note, da classificare come il profitto e la perdita. Prima non entrava e il saldo risultava più alto di quello vero. I movimenti già importati non cambiano.
 - **Derivati, marcatura dei movimenti vecchi**: la voce *Marca come derivato* (menu dei movimenti, *Altre modifiche*) riconosce come derivati i movimenti importati prima che l'importazione li marcasse, in base alla causale e all'exchange delle configurazioni di import (Bybit, Binance Dual Investment). Mostra prima un riepilogo per exchange, tipo e anno e non cambia nessun calcolo: i movimenti restano da classificare. Con *Seleziona visibili* si marca un intero exchange in una volta. La modifica entra nello storico del movimento.
 - **Derivati OKX, il LIFO si applica solo dove i dati lo reggono**: prima di calcolare il reddito in LIFO il programma ricostruisce il profitto di OKX con il suo metodo (prezzo medio della posizione) sui prezzi di esecuzione. Se non torna, per esempio per prezzi in unità diverse, la posizione resta con il profitto di OKX e il riepilogo del contratto lo dice.
@@ -1450,6 +1456,7 @@ Per ogni token poi ci sarà la possibilità di vedere lo stack del LiFo con i va
 *Pubblicata il 9 giugno 2024*
 
 Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli archivi che potrebbe portare via qualche minuto
+
 **Nuove implementazioni**
 
 - Nella Tab "Analisi Crypto" aggiunta sezione reletiva al calcolo del quadro RW secondo il metodo LIFO con media ponderata. Nota 1 - Il programma è in una prima fase beta e potrebbe contenere errori, usare per test ma non consiglio di usarla per la dichiarazione Nota 2 - Per vedere il calcolo dei giorni è opportuno correggere tutti gli errori che presenta
@@ -1572,6 +1579,8 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 *Pubblicata il 30 agosto 2023*
 
+**Correzione di bug**
+
 - Corretto errata visualizzazione costi di carico sui depositi e prelievi
 - Corretto calcolo plusvalenza in caso di rimborsi
 - Altri piccoli bugfix
@@ -1580,10 +1589,15 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 *Pubblicata il 27 agosto 2023*
 
-- Sistemato calcolo delle plusvalenze sugli NFT
+**Nuove implementazioni**
+
 - Implementato importazione dati su acquisti di beni/servizi con crypto da CSV Crypto.com
 - Implementato importazioni acquisti ricorrenti e scambi crypto tra app Crypto.com da file CSV
 - Ora il bottone dettaglio DEFI si illumina e può essere premuto solamente nel caso in cui vi siano i dati
+
+**Correzione di bug**
+
+- Sistemato calcolo delle plusvalenze sugli NFT
 
 ## Versione 1.0.9 {#versione-109}
 
@@ -1606,10 +1620,16 @@ Nota Importante : Il programma al primo avvio dovrà fare un adeguamento degli a
 
 *Pubblicata il 5 luglio 2023*
 
-Corretto errore che impediva l'importazione del csv crypto.com app nel caso di acquisti crypto con carta
-Implementato importazione diretta da blockchain su rete BSC inserendo il numero di wallet
+**Nuove implementazioni**
+
+- Implementato importazione diretta da blockchain su rete BSC inserendo il numero di wallet
 (ancora non supportato importazione di scambi con NFT, a breve verrà implementata la parte relativa agli NFT ERC721)
 (per i token ERC1155 bscscan non ha ancora implementato correttamente le API , non appena lo farà saranno implementati anche quelli)
+
+**Correzione di bug**
+
+- Corretto errore che impediva l'importazione del csv crypto.com app nel caso di acquisti crypto con carta
+
 Problema noto : Il bottone interrompi in fase di importazione dati potrebbe non funzionare (verrà corretto nella prossimaversione)
 
 Note: Per colpa delle limitazioni sulle chiamate delle Api gratuite la prima importazione del wallet potrebbe impegnare molto tempo
@@ -1618,11 +1638,15 @@ Note: Per colpa delle limitazioni sulle chiamate delle Api gratuite la prima imp
 
 *Pubblicata l'11 maggio 2023*
 
-Implementato importazione dati delle cripto da Crypto.com App
-Implementato importazione dati delle cripto da Cointracking.info
-Implementato classificazione dei movimenti di trasferimento tra wallet
-Implementato calcolo della plusvalenza con il metodo Lifo
+**Nuove implementazioni**
+
+- Implementato importazione dati delle cripto da Crypto.com App
+- Implementato importazione dati delle cripto da Cointracking.info
+- Implementato classificazione dei movimenti di trasferimento tra wallet
+- Implementato calcolo della plusvalenza con il metodo Lifo
+
 NOTE:
+
 - La plusvalenza viene generata solo nei seguenti casi (gli scambi Crypto-Crypto non generano plusvalenza) 1 - Cashout 2 - Cashback, reward e similari 3 - Commisioni (se esplicitate in fase di importazione)
 - Per un corretto calcolo è importante inserire tutti i movimenti da tutti i wallet ed exchange dall'inizio della detenzione
 - NFT e derivati non sono per ora implementati.
@@ -1631,47 +1655,67 @@ NOTE:
 
 *Pubblicata il 24 gennaio 2023*
 
-Corretto problema per cui si analizzava un periodo senza movimenti il saldo iniziale veniva messo a zero invece che calcolarlo dai movimenti precedenti.
-Tolto filtri per importazioni dati card wallet, ora importa anche file con più campi di quelli previsti, attenzione a caricare il file corretto.
+**Correzione di bug**
+
+- Corretto problema per cui si analizzava un periodo senza movimenti il saldo iniziale veniva messo a zero invece che calcolarlo dai movimenti precedenti.
+- Tolto filtri per importazioni dati card wallet, ora importa anche file con più campi di quelli previsti, attenzione a caricare il file corretto.
 Questo filtro è stato tolto perchè in taluni casi il file del card wallet presentava dei dati aggiuntivi e quindi non veniva importato.
 
 ## Versione 1.0.5 {#versione-105}
 
 *Pubblicata il 3 gennaio 2023*
 
-Migliorato layout di stampa
+**Nuove implementazioni**
+
+- Migliorato layout di stampa
 
 ## Versione 1.0.4 {#versione-104}
 
 *Pubblicata il 21 dicembre 2022*
 
-Sistemato problema di calcolo sulla diffeenza delle date, in alcuni casi particolare veniva arrotondato per difetto e poteva influire di 1 giorno sul calcolo della giacenza media
-Sistemato problema sul cardwalle in cui non veniva mai considerata la rimanenza iniziale se imputata a mano
-Aggiunto nelle tabelle e nel pdf le rimanenza data per data
-Aggiunto logo
+**Nuove implementazioni**
+
+- Aggiunto nelle tabelle e nel pdf le rimanenza data per data
+- Aggiunto logo
+
+**Correzione di bug**
+
+- Sistemato problema di calcolo sulla diffeenza delle date, in alcuni casi particolare veniva arrotondato per difetto e poteva influire di 1 giorno sul calcolo della giacenza media
+- Sistemato problema sul cardwalle in cui non veniva mai considerata la rimanenza iniziale se imputata a mano
 
 ## Versione 1.0.3 {#versione-103}
 
 *Pubblicata il 12 dicembre 2022*
 
-Sistemato problema di calcolo sui bonifici verso la banca fatti dal FiatWallet (prima venivano erroneamente sommati invece che sottratti)
-Aggiunto pulsante per la generazione di un report in pdf sia sul Fiat Wallet che sul Card Wallet
+**Nuove implementazioni**
+
+- Aggiunto pulsante per la generazione di un report in pdf sia sul Fiat Wallet che sul Card Wallet
+
+**Correzione di bug**
+
+- Sistemato problema di calcolo sui bonifici verso la banca fatti dal FiatWallet (prima venivano erroneamente sommati invece che sottratti)
 
 ## Versione 1.0.2 {#versione-102}
 
 *Pubblicata il 6 dicembre 2022*
 
-Sistemato problema con gestione dei movimenti anomali
+**Correzione di bug**
+
+- Sistemato problema con gestione dei movimenti anomali
 
 ## Versione 1.0.1 {#versione-101}
 
 *Pubblicata il 5 dicembre 2022*
 
-Modificato importazione movimenti, prima non venivano importati i movimenti eseguiti nel medesimo secondo benchè diversi
-Ora vengono scartati solo i movimenti con stessa ora (al secondo),causale e importo.
-+
-Ora si possono importare più csv dello stesso tipo es. se ho 2 csv del fiat wallet, 1 del 2021 e 1 del 2022
+**Nuove implementazioni**
+
+- Ora si possono importare più csv dello stesso tipo es. se ho 2 csv del fiat wallet, 1 del 2021 e 1 del 2022
 li posso importare entrambi nel programma e avrò i dati aggregati dei 2 anni.
+
+**Correzione di bug**
+
+- Modificato importazione movimenti, prima non venivano importati i movimenti eseguiti nel medesimo secondo benchè diversi
+Ora vengono scartati solo i movimenti con stessa ora (al secondo),causale e importo.
 
 ## Versione 1.0.0 {#versione-100}
 

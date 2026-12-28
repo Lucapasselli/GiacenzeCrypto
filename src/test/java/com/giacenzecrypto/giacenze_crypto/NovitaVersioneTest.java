@@ -1,6 +1,7 @@
 package com.giacenzecrypto.giacenze_crypto;
 
 import java.awt.Font;
+import java.io.File;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -160,6 +161,34 @@ class NovitaVersioneTest {
         List<NovitaVersione.Sezione> s = sezioni();
         assertEquals("1.0.0", s.get(s.size() - 1).Versione(), "l'elenco parte dalla prima versione");
         assertEquals(LocalDate.of(2022, 12, 2), pubblicata(s.get(s.size() - 1)));
+    }
+
+    /** Quello che serve a {@code docs/assets/js/changelog.js} per filtrare la pagina: ancore, i due gruppi, niente tabelle per sbaglio. */
+    @Test
+    void laPaginaDelSitoSiPuoFiltrare() {
+        String md = NovitaVersione.Leggi();
+        assertTrue(md.contains("\npagina: changelog\n"), "l'intestazione chiede stile e script della pagina");
+        for (String f : List.of("docs/assets/js/changelog.js", "docs/assets/css/changelog.css")) assertTrue(new File(f).isFile(), f);
+        Matcher t = Pattern.compile("(?m)^## (.*)$").matcher(md);
+        while (t.find()) {
+            Matcher m = Pattern.compile("Versione ([0-9.]+)( \\(in lavorazione\\))? \\{#versione-([0-9]+)\\}").matcher(t.group(1));
+            assertTrue(m.matches(), t.group(1));
+            assertEquals(m.group(1).replace(".", ""), m.group(3), "ancora di " + m.group(1));
+        }
+        for (NovitaVersione.Sezione x : sezioni()) {
+            boolean gruppo = false;
+            assertFalse(Pattern.compile("[^\\n]\\n\\*\\*(Nuove|Correzione)[^\\n]*\\*\\*(\\n|$)").matcher(x.Markdown()).find(),
+                    x.Versione() + ": prima del titolo di un gruppo serve una riga vuota, o resta attaccato al testo");
+            for (String r : x.Markdown().split("\n")) {
+                if (r.matches("\\*\\*[^*]+\\*\\*")) {
+                    assertTrue(List.of("**Nuove implementazioni**", "**Correzione di bug**").contains(r), x.Versione() + ": gruppo " + r);
+                    gruppo = true;
+                } else if (r.startsWith("- ")) {
+                    assertTrue(gruppo, x.Versione() + ": voce fuori dai gruppi, i filtri non la vedono: " + r);
+                    assertFalse(r.replaceAll("`[^`]*`", "").contains("|"), x.Versione() + ": una barra verticale diventa una tabella: " + r);
+                }
+            }
+        }
     }
 
     private static NovitaVersione.Sezione s(String v) {

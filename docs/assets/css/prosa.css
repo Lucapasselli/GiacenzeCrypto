@@ -13,6 +13,9 @@ main.prosa {
   padding: 0 24px;
 }
 
+.prosa .tutti-i-manuali { margin: 0 0 12px; font-size: 0.9rem; }
+.prosa .tutti-i-manuali a::before { content: "\2039\a0"; }
+
 .prosa h1 {
   font-size: 2rem;
   margin: 0 0 24px;

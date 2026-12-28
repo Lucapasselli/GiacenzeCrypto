@@ -10,6 +10,10 @@
 <script>try{var t=localStorage.getItem("gc-tema");if(t==="chiaro"||t==="scuro")document.documentElement.setAttribute("data-tema",t);}catch(e){}</script>
 <link rel="stylesheet" href="{{ '/assets/css/stile.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/css/prosa.css' | relative_url }}">
+{% if page.pagina %}<!-- Una pagina con "pagina: nome" nell'intestazione ha ricerca e filtri: ricerca.css e ricerca.js sono in comune, nome.css e nome.js sono suoi -->
+<script>document.documentElement.classList.add("con-script");</script>
+<link rel="stylesheet" href="{{ '/assets/css/ricerca.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/' | append: page.pagina | append: '.css' | relative_url }}">{% endif %}
 </head>
 <body>
 
@@ -39,9 +43,12 @@
 
 <main class="prosa">
   <div class="contenitore-prosa">
+    {% if page.url contains '/documentazione/' and page.pagina != 'manuali' %}<p class="tutti-i-manuali"><a href="{{ '/documentazione/' | relative_url }}">Tutti i manuali</a></p>{% endif %}
     {{ content }}
   </div>
 </main>
+{% if page.pagina %}<script src="{{ '/assets/js/ricerca.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/' | append: page.pagina | append: '.js' | relative_url }}"></script>{% endif %}
 
 <footer class="piede">
   <div class="contenitore">

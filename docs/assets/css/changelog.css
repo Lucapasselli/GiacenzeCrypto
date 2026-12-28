@@ -1,0 +1,114 @@
+/* La pagina «Novità delle versioni» (documentazione/changelog.md) quando assets/js/changelog.js l'ha sistemata:
+   ricerca e filtri, una riga per versione, i titoli delle voci che aprono il testo. */
+
+/* Finché lo script non ha finito le note non si vedono, o si leggerebbe per un attimo la pagina intera.
+   Se lo script non arriva, dopo tre secondi compaiono lo stesso. */
+.con-script .contenitore-prosa:not(.pronta) > h2,
+.con-script .contenitore-prosa:not(.pronta) > h2 ~ * {
+  visibility: hidden;
+  animation: mostra-comunque 0s 3s forwards;
+}
+@keyframes mostra-comunque { to { visibility: visible; } }
+
+/* Pacchetti e aggiornamento */
+.prosa details {
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  background: var(--bg-elevata);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+}
+.prosa details summary { cursor: pointer; font-weight: 700; }
+.prosa details[open] summary { margin-bottom: 12px; }
+.prosa details > :last-child { margin-bottom: 4px; }
+
+/* Le versioni */
+.prosa .anno {
+  margin: 28px 0 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--testo-attenuato);
+}
+.prosa .versione { padding: 0; border-bottom: 1px solid var(--bordo); }
+.prosa .versione > h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1rem;
+  scroll-margin-top: var(--coperto, 80px);
+}
+.riga-versione, .titolo-voce {
+  display: flex;
+  width: 100%;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.riga-versione {
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 12px 8px 12px 28px;
+  position: relative;
+  font-weight: 400;
+  color: var(--testo-attenuato);
+}
+.riga-versione:hover, .titolo-voce:hover { background: var(--bg-elevata); }
+.riga-versione .numero { font-size: 1.1rem; font-weight: 700; color: var(--accento-forte); }
+.riga-versione .conta { margin-left: auto; font-size: 0.9rem; }
+.riga-versione .in-lavorazione {
+  padding: 0 10px;
+  border: 1px solid var(--accento);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--accento-forte);
+}
+/* La freccia di quello che si apre */
+.riga-versione::before, .titolo-voce::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid var(--testo-attenuato);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.riga-versione::before { position: absolute; left: 8px; top: 22px; }
+.riga-versione[aria-expanded="true"]::before, .titolo-voce[aria-expanded="true"]::before { transform: rotate(45deg); }
+
+.prosa .corpo:not([hidden]) { padding: 0 0 20px 28px; }
+.prosa .gruppo { margin: 16px 0 8px; font-size: 1rem; }
+
+/* Le voci */
+.prosa .corpo ul { margin: 0; padding-left: 0; list-style: none; }
+.prosa .corpo .voce { margin: 0; padding: 5px 0; white-space: pre-line; }
+.prosa li.voce:not(:has(> .titolo-voce)) { position: relative; padding-left: 20px; }
+.prosa li.voce:not(:has(> .titolo-voce))::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 15px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--testo-attenuato);
+}
+.prosa .corpo li.voce:has(> .titolo-voce) { padding: 0; white-space: normal; }
+.titolo-voce { gap: 12px; padding: 5px 0 5px 2px; }
+.titolo-voce::before { margin-top: 8px; }
+.titolo-voce[aria-expanded="true"] .titolo { font-weight: 700; }
+.prosa .corpo .estratto { margin: 0 0 6px 23px; }
+.prosa .testo-voce:not([hidden]) { padding: 0 0 10px 23px; }
+.prosa .testo-voce ul { padding-left: 1.3em; list-style: disc; }
+.prosa .testo-voce > :last-child { margin-bottom: 0; }
+
+@media (max-width: 719px) {
+  .riga-versione .conta { flex-basis: 100%; margin-left: 0; }
+  .prosa .corpo:not([hidden]) { padding-left: 8px; }
+}
+@media print {
+  .prosa .corpo, .prosa .testo-voce { display: block !important; content-visibility: visible !important; }
+}

@@ -1,6 +1,11 @@
 package com.giacenzecrypto.giacenze_crypto;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -39,6 +44,33 @@ public class DocumentiAiutoTest {
             assertTrue(new File(PUBBLICATI, pdf).isFile(),
                     "manca docs/documentazione/" + pdf + ": i collegamenti delle versioni precedenti darebbero 404");
         }
+    }
+
+    /** L'elenco dei manuali: docs/assets/js/manuali.js legge categorie e righe, e un manuale dimenticato non si troverebbe nemmeno cercando. */
+    @Test
+    public void lElencoHaOgniManualeUnaVoltaSolaInUnaCategoria() {
+        String indice = LeggiTutto(new File(PUBBLICATI, "index.md"));
+        assertTrue(indice.contains("\npagina: manuali\n"), "l'intestazione chiede ricerca e categorie");
+        for (String f : new String[]{"css/ricerca.css", "css/manuali.css", "js/ricerca.js", "js/manuali.js"}) assertTrue(new File("docs/assets", f).isFile(), f);
+        Pattern riga = Pattern.compile("- \\*\\*\\[[^\\]]+\\]\\(([a-z0-9-]+)\\.html\\)\\*\\*(?: \\(\\[PDF\\]\\(([a-z0-9-]+)\\.pdf\\)\\))?: \\S.*");
+        List<String> elencati = new ArrayList<>();
+        boolean categoria = false;
+        for (String r : indice.split("\n")) {
+            if (r.startsWith("#")) categoria = r.matches("## .+ \\{#[a-z-]+\\}");
+            if (!r.startsWith("- ")) continue;
+            Matcher m = riga.matcher(r);
+            assertTrue(m.matches(), "riga che la pagina non sa leggere: " + r);
+            assertTrue(categoria, "manuale fuori da una categoria: " + r);
+            elencati.add(m.group(1));
+            if (m.group(1).equals("changelog")) continue;//solo pagina web
+            assertEquals(m.group(1), m.group(2), "il PDF è di un altro manuale");
+            assertTrue(new File(PUBBLICATI, m.group(2) + ".pdf").isFile(), "manca " + m.group(2) + ".pdf");
+        }
+        List<String> pubblicati = new ArrayList<>();
+        for (File f : PUBBLICATI.listFiles((d, n) -> n.endsWith(".md") && !n.equals("index.md"))) pubblicati.add(f.getName().replace(".md", ""));
+        Collections.sort(pubblicati);
+        Collections.sort(elencati);
+        assertEquals(pubblicati, elencati, "manuali pubblicati e manuali nell'elenco");
     }
 
     @Test

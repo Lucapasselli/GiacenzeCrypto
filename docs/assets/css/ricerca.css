@@ -1,0 +1,76 @@
+/* Ricerca e filtri delle pagine lunghe (novità delle versioni, elenco dei manuali), con assets/js/ricerca.js. */
+
+.prosa .fuori { display: none !important; }
+
+.filtri {
+  margin: 28px 0 8px;
+  padding: 12px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--bordo);
+}
+.filtri input, .filtri select, .filtri button, .comandi button { font: inherit; color: var(--testo); }
+.campo-ricerca {
+  width: 100%;
+  padding: 11px 16px;
+  background: var(--bg-elevata);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+}
+.campo-ricerca::placeholder { color: var(--testo-attenuato); opacity: 1; }
+.riga-filtri, .comandi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tipi {
+  display: inline-flex;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  overflow: hidden;
+}
+.tipi button {
+  padding: 6px 14px;
+  background: var(--bg-elevata);
+  border: 0;
+  border-right: 1px solid var(--bordo);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.tipi button:last-child { border-right: 0; }
+.tipi button:hover { background: var(--bg-elevata-2); }
+.tipi button[aria-pressed="true"], .categorie button[aria-pressed="true"] { background: var(--accento); color: var(--accento-testo); font-weight: 700; }
+.filtri select {
+  padding: 6px 10px;
+  background: var(--bg-elevata);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  font-size: 0.92rem;
+  max-width: 100%;
+}
+.stato { color: var(--testo-attenuato); font-size: 0.9rem; margin-left: auto; }
+.comandi { justify-content: flex-end; gap: 4px 18px; font-size: 0.9rem; }
+.comandi button {
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: var(--accento-forte);
+  cursor: pointer;
+}
+.comandi button:hover { text-decoration: underline; }
+.filtri :focus-visible, .comandi :focus-visible, .riga-versione:focus-visible, .titolo-voce:focus-visible {
+  outline: 2px solid var(--accento-forte);
+  outline-offset: 2px;
+}
+.prosa .nessuna { margin: 32px 0; color: var(--testo-attenuato); }
+
+/* Quello che la ricerca ha trovato */
+.prosa .estratto { margin: 0; font-size: 0.9rem; color: var(--testo-attenuato); }
+::highlight(trovato) { background-color: var(--accento); color: var(--accento-testo); }
+
+@media (min-width: 720px) and (min-height: 560px) {
+  /* I filtri restano sotto la testata del sito mentre si scorre */
+  .filtri { position: sticky; top: var(--testata, 64px); z-index: 10; }
+}
+@media print { .filtri, .comandi { display: none; } }

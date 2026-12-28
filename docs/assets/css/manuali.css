@@ -1,0 +1,43 @@
+/* L'elenco dei manuali (documentazione/index.md) quando assets/js/manuali.js l'ha sistemato. */
+
+.categorie button {
+  padding: 5px 12px;
+  background: var(--bg-elevata);
+  border: 1px solid var(--bordo);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.categorie button:hover { background: var(--bg-elevata-2); }
+.categorie button.niente { opacity: 0.55; }
+.categorie .quanti { margin-left: 7px; font-weight: 400; font-size: 0.85em; opacity: 0.75; }
+.filtri .stato { margin: 10px 0 0; }
+
+.prosa h2 { margin-top: 32px; scroll-margin-top: var(--coperto, 80px); }
+.prosa .manuali { margin: 0; padding: 0; list-style: none; }
+.prosa .manuali > li, .risultati .manuale {
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--bordo);
+}
+.prosa .manuali > li:last-child { border-bottom: 0; }
+.prosa .testata { display: flex; gap: 16px; align-items: baseline; margin: 0; }
+.prosa .testata .titolo { font-weight: 700; }
+.prosa .testata .pdf { margin-left: auto; font-size: 0.85rem; color: var(--testo-attenuato); }
+.prosa .descrizione { margin: 2px 0 0; font-size: 0.93rem; color: var(--testo-attenuato); }
+
+.prosa .paragrafi { margin: 10px 0 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid var(--bordo); }
+.prosa .paragrafi li { margin: 0 0 10px; }
+.prosa .altri {
+  margin: 8px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--accento-forte);
+  cursor: pointer;
+}
+.prosa .altri:hover { text-decoration: underline; }
+.prosa .altri:focus-visible { outline: 2px solid var(--accento-forte); outline-offset: 2px; }
+.prosa .novita { margin: 20px 0; }

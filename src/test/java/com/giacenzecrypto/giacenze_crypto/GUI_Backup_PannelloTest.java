@@ -236,6 +236,79 @@ class GUI_Backup_PannelloTest {
         assertEquals("nota", b.Risposta().opzioni().Nota);
     }
 
+    /** Installazione nuova, movimenti di un backup di prima senza le opzioni: lo dice prima e dopo, e tornando indietro torna anche la scelta. */
+    @Test
+    void laDeduzioneDelProgrammaSeNeVaELoDiceETornaIndietro() throws Exception {
+        try {
+            DatabaseH2.Pers_Opzioni_CancellaOpzione(DeduzioneCommissioni.OPZIONE);
+            Manifest m = Backup_Restore.LeggiManifest(backup(false, ""));
+            DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+            Manifest prima = Backup_Restore.LeggiManifest(backup(true, "prima"));
+            GUI_RipristinaBackup.Pannello a = sullEdt(() -> new GUI_RipristinaBackup.Pannello(m, Principale_BackupVista.Voci(m, null), Backup_Compatibilita.Verifica(m), null, MovimentiDaSalvare.Confronta(Principale.MappaCryptoWallet.values()), () -> { }));
+            String frase = "La deduzione delle commissioni torna su «Mai»";
+            assertFalse(testi(a).contains(frase), "con le opzioni torna da sola quella del backup");
+            sullEdt(() -> {
+                a.caselle.get(Gruppo.OPZIONI_CALCOLO).doClick(0);
+                return null;
+            });
+            assertTrue(testi(a).contains(frase), testi(a));
+            Set<Gruppo> gruppi = a.Risposta().gruppi();
+            assertFalse(gruppi.contains(Gruppo.OPZIONI_CALCOLO));
+
+            Backup_Restore.EsitoRipristino e = Backup_Restore.Ripristina(m.Archivio, gruppi, null);
+            sullEdt(() -> {
+                p.Ripristinato(e, m, gruppi, false);
+                return null;
+            });
+            assertTrue(DeduzioneCommissioni.MaiScelta());
+            assertTrue(testi(p).contains("La deduzione delle commissioni è tornata su «Mai»"), testi(p));
+            Backup_Restore.EsitoRipristino indietro = Backup_Restore.Ripristina(prima.Archivio, gruppi, null);
+            sullEdt(() -> {
+                p.Ripristinato(indietro, prima, gruppi, true);
+                return null;
+            });
+            assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+            assertTrue(DeduzioneCommissioni.DelProgramma(), "di nuovo com'era, anche per il prossimo ripristino");
+            assertTrue(testi(p).contains("È tutto com'era prima del ripristino."), testi(p));
+        } finally {
+            DatabaseH2.Pers_Opzioni_CancellaOpzione(DeduzioneCommissioni.OPZIONE);
+            DeduzioneCommissioni.DelProgramma(false);
+        }
+    }
+
+    /** Come sopra, ma nel backup «Mai» era scritto: tornando indietro la scelta del programma torna lo stesso, e una dell'utente fatta nel frattempo resta. */
+    @Test
+    void laDeduzioneTornaIndietroAncheSeNelBackupMaiEraScritto() throws Exception {
+        Set<Gruppo> gruppi = Set.of(Gruppo.MOVIMENTI);
+        try {
+            DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.MAI);
+            Manifest m = Backup_Restore.LeggiManifest(backup(false, ""));
+            DatabaseH2.Pers_Opzioni_CancellaOpzione(DeduzioneCommissioni.OPZIONE);
+            DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+            Manifest prima = Backup_Restore.LeggiManifest(backup(true, "prima"));
+            for (String nelFrattempo : new String[] {null, DeduzioneCommissioni.SEMPRE}) {
+                Backup_Restore.EsitoRipristino e = Backup_Restore.Ripristina(m.Archivio, gruppi, null);
+                sullEdt(() -> {
+                    p.Ripristinato(e, m, gruppi, false);
+                    return null;
+                });
+                assertFalse(DeduzioneCommissioni.MaiScelta(), "com'era nel backup, dove era scritto");
+                assertEquals(DeduzioneCommissioni.MAI, DeduzioneCommissioni.Scelta());
+                if (nelFrattempo != null) DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, nelFrattempo);
+                Backup_Restore.EsitoRipristino indietro = Backup_Restore.Ripristina(prima.Archivio, gruppi, null);
+                sullEdt(() -> {
+                    p.Ripristinato(indietro, prima, gruppi, true);
+                    return null;
+                });
+                assertEquals(nelFrattempo == null ? DeduzioneCommissioni.FINO_2022 : nelFrattempo, DeduzioneCommissioni.Scelta());
+                assertEquals(nelFrattempo == null, DeduzioneCommissioni.DelProgramma());
+            }
+        } finally {
+            DatabaseH2.Pers_Opzioni_CancellaOpzione(DeduzioneCommissioni.OPZIONE);
+            DeduzioneCommissioni.DelProgramma(false);
+        }
+    }
+
     @Test
     void ripristinaDiceCheCosaSparisceESegueLeCaselle() throws Exception {
         Manifest m = Backup_Restore.LeggiManifest(backup(false, ""));

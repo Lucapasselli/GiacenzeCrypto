@@ -117,9 +117,9 @@ class Principale_BackupVistaTest {
     void primaDiRipristinareDiceSeIlConfrontoNonSiPotraFare() {
         Backup_Compatibilita.Verdetto v = new Backup_Compatibilita.Verdetto();
         Set<Gruppo> tutti = EnumSet.allOf(Gruppo.class);
-        assertTrue(Principale_BackupVista.PrimaDiRipristinare(tutti, new int[] {1, 0, 0}, v).stream().noneMatch(f -> f.titolo().contains("controllare")));
+        assertTrue(Principale_BackupVista.PrimaDiRipristinare(new Manifest(), tutti, new int[] {1, 0, 0}, v).stream().noneMatch(f -> f.titolo().contains("controllare")));
         Set<Gruppo> senza = EnumSet.complementOf(EnumSet.of(Gruppo.GRUPPI_WALLET));
-        assertTrue(Principale_BackupVista.PrimaDiRipristinare(senza, null, v).stream().anyMatch(f -> f.testo().contains("i gruppi wallet")));
+        assertTrue(Principale_BackupVista.PrimaDiRipristinare(new Manifest(), senza, null, v).stream().anyMatch(f -> f.testo().contains("i gruppi wallet")));
     }
 
     @Test

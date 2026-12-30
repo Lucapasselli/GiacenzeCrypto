@@ -772,6 +772,26 @@ class DeduzioneCommissioniTest {
         }
     }
 
+    /** Il deposito è il primo movimento di tutti: nel gruppo di partenza non c'era niente da spostare, quindi mancano gli acquisti e non è una moneta già uscita. */
+    @Test
+    void ilDepositoPrimaDiOgniAcquisto() {
+        gruppiSeparati(true);
+        trasferimenti(true);
+        String[] d = riga("Due", "2024-01-01 09:50", "DC", "", "", "ETH", "1", "1.00", ""), p = riga("2024-01-01 10:00", "PC", "ETH", "-1", "", "", "1.00", "t");
+        String[] fee = riga("2024-01-01 10:01", "CM", "EUR", "-8", "", "", "8.00", "t");
+        p[18] = "PTW - Trasferimento";
+        d[18] = "DTW - Trasferimento";
+        p[20] = d[0];
+        d[20] = p[0];
+        String[] dopo = riga("2024-06-01 10:00", "AC", "EUR", "-1000", "ETH", "1", "1000.00", ""), vendita = riga("2025-01-01 10:00", "VC", "ETH", "-1", "EUR", "1500", "1500.00", "");
+        calcola(SEMPRE);
+        assertEquals("1000.00", dopo[17]);
+        uguale("500", vendita);
+        OrigineCommissioni.Percorso dove = OrigineCommissioni.DoveVa(fee[0]);
+        assertEquals(0, new BigDecimal("8").compareTo(dove.Totale(OrigineCommissioni.Esito.PERSA)));
+        assertEquals(List.of("Mancano gli acquisti"), dove.tappe().stream().map(OrigineCommissioni::Perche).toList());
+    }
+
     // ------------------------------------------------------------------------------------------------ solo gli scambi senza plusvalenza
 
     /** Gli stessi dieci esempi: contano solo i tre scambi senza plusvalenza (1, 2, 3), quello in perdita (10) e il trasferimento (9). Gli altri danno i numeri di chi non deduce. */

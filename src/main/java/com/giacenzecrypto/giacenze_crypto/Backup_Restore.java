@@ -1642,6 +1642,8 @@ public class Backup_Restore {
         public final List<String> Avvisi = new ArrayList<>();
         /** {@code true} se i movimenti sono stati riscritti e vanno ricaricati dal chiamante. */
         public boolean MovimentiRipristinati;
+        /** {@code true} se la deduzione delle commissioni è tornata su «Mai» ({@link DeduzioneCommissioni#ComeNelBackup}): va detto, le opzioni non erano fra le cose da rimettere. */
+        public boolean DeduzioneTolta;
         /** La versione del programma che ha fatto l'archivio: se è più vecchia i movimenti passano dalle sistemazioni di un cambio di versione. */
         public String Versione = "";
         /** Il backup di com'era prima, per tornarci: lo mette chi orchestra ({@link Principale_Backup#Ripristina}). */
@@ -1764,6 +1766,11 @@ public class Backup_Restore {
                 if (fp.getValue() == Gruppo.MOVIMENTI) {
                     esito.MovimentiRipristinati = true;
                 }
+            }
+
+            //I movimenti di prima senza le loro opzioni: la deduzione accesa dal programma in un'installazione nuova cambierebbe gli anni già dichiarati
+            if (esito.MovimentiRipristinati && !Gruppi.contains(Gruppo.OPZIONI_CALCOLO)) {
+                esito.DeduzioneTolta = DeduzioneCommissioni.ComeNelBackup(m.Impostazioni);
             }
 
             //--- documenti di origine e configurazioni

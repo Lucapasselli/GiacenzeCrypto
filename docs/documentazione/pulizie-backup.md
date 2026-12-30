@@ -163,6 +163,10 @@ gruppi o i prezzi scritti a mano.
 
 Se una parte non è tornata, la striscia in alto dice quale.
 
+In un'installazione nuova la [deduzione delle commissioni](calcolo-plusvalenze-opzioni.html#deduzione-commissioni) parte da *Fino al 2022*. Se
+rimetti i movimenti di un backup che non l'aveva, e lasci fuori le opzioni di calcolo, torna su *Mai* come allora. La finestra lo dice prima, e
+la striscia dopo. Una scelta fatta da te non cambia.
+
 ## Tornare a com'era prima di un ripristino {#tornare-indietro}
 
 Dopo un ripristino la striscia ha il pulsante **Torna a com'era prima**: rimette il backup fatto un attimo prima. Anche questo è un ripristino,

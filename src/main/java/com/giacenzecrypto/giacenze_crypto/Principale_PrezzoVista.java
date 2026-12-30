@@ -51,6 +51,10 @@ final class Principale_PrezzoVista {
             return "FIAT".equalsIgnoreCase(tipo);
         }
 
+        boolean Nft() {
+            return "NFT".equalsIgnoreCase(tipo);
+        }
+
         String Nome() {
             return Principale_TransazioniVista.Moneta(simbolo);
         }
@@ -167,7 +171,7 @@ final class Principale_PrezzoVista {
         Domanda Leggi() {
             LinkedHashSet<Prezzo> l = new LinkedHashSet<>();
             for (Gamba g : gambe) {
-                Prezzi.CambioXXXEUR(g.quotato(), g.qta().toPlainString(), istante, g.address(), g.rete(), "", false);
+                PrezziPoolDex.SenzaPoolSe(g.Nft(), () -> Prezzi.CambioXXXEUR(g.quotato(), g.qta().toPlainString(), istante, g.address(), g.rete(), "", false));
                 if (g.Fiat()) {
                     Valuta(g, l);
                     continue;
@@ -244,8 +248,8 @@ final class Principale_PrezzoVista {
                     Prezzi.RecuperaTassidiCambiodaAddress_Coingecko(FunzioniDate.ConvertiDatadaLong(istante), g.address(), g.rete(), nome);
                     PrezziDefiLlama.ScaricaIstante(istante, g.address(), g.rete());
                     //le pool dei DEX da qui si chiedono sempre, anche con l'opzione spenta (scelta dell'utente del 09/12/2026): il prezzo si vede in tabella
-                    //ma nessun calcolo lo usa finché l'utente non lo sceglie
-                    PrezziPoolDex.ScaricaIstante(istante, g.address(), g.rete(), true);
+                    //ma nessun calcolo lo usa finché l'utente non lo sceglie. Un NFT non ha una pool
+                    PrezziPoolDex.SenzaPoolSe(g.Nft(), () -> PrezziPoolDex.ScaricaIstante(istante, g.address(), g.rete(), true));
                 }
                 ServizioPrezziClient.tentaRecupero(nome, istante);
                 Prezzi.RecuperaPrezziDaCoinMarketCap(nome, istante, true);

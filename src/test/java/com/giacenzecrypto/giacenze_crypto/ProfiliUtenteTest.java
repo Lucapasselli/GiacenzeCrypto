@@ -361,6 +361,61 @@ class ProfiliUtenteTest {
         Principale.MappaCryptoWallet.clear();
     }
 
+    /** Lo stesso lasciando fuori le opzioni di calcolo: «Fino al 2022» l'aveva scritta il programma e se ne va, una scelta dell'utente resta. */
+    @Test
+    void unBackupDiPrimaSenzaLeOpzioniToglieSoloLaSceltaDelProgramma() throws Exception {
+        VarStatiche.setWorkingDirectory(c());
+        assertTrue(DatabaseH2.CreaoCollegaDatabase());
+        new java.io.File(VarStatiche.getCartella_ArchivioBackup()).mkdirs();
+        new java.io.File(VarStatiche.getCartella_DocumentiFonte()).mkdirs();
+        Principale.MappaCryptoWallet.clear();
+        String[] v = new String[Importazioni.ColonneTabella];
+        java.util.Arrays.fill(v, "");
+        v[0] = "20210115103000_Binance_1_1_AC";
+        v[1] = "2021-01-15 10:30";
+        v[3] = "Binance";
+        Principale.MappaCryptoWallet.put(v[0], v);
+        Importazioni.Scrivi_Movimenti_Crypto(Principale.MappaCryptoWallet, false);
+        java.io.File mai = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.MAI);
+        java.io.File maiScritto = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.FINO_2022);
+        java.io.File dedotte = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        java.util.Set<Backup_Restore.Gruppo> senza = java.util.EnumSet.of(Backup_Restore.Gruppo.MOVIMENTI, Backup_Restore.Gruppo.GRUPPI_WALLET);
+
+        for (java.io.File zip : java.util.List.of(mai, maiScritto)) {
+            nuova();
+            Backup_Restore.EsitoRipristino e = Backup_Restore.Ripristina(zip, senza, null);
+            assertTrue(e.Riuscito && e.DeduzioneTolta, e.Avvisi::toString);
+            assertEquals(DeduzioneCommissioni.MAI, DeduzioneCommissioni.Scelta());
+            assertEquals(zip == mai, DeduzioneCommissioni.MaiScelta(), "resta com'era là: mai scelta, o scelta «Mai»");
+            assertFalse(DeduzioneCommissioni.DelProgramma());
+        }
+        nuova();
+        assertFalse(Backup_Restore.Ripristina(dedotte, senza, null).DeduzioneTolta, "quel backup le deduceva già");
+        assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+        nuova();
+        assertFalse(Backup_Restore.Ripristina(mai, java.util.EnumSet.of(Backup_Restore.Gruppo.GRUPPI_WALLET), null).DeduzioneTolta, "i movimenti sono ancora quelli di adesso");
+        assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+        //l'utente l'ha confermata scegliendola, o ne ha presa un'altra
+        for (String sua : java.util.List.of(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.SEMPRE)) {
+            nuova();
+            DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, sua);
+            DeduzioneCommissioni.DelProgramma(false);
+            assertFalse(Backup_Restore.Ripristina(mai, senza, null).DeduzioneTolta);
+            assertEquals(sua, DeduzioneCommissioni.Scelta());
+        }
+        Principale.MappaCryptoWallet.clear();
+    }
+
+    /** Come al primo avvio in un archivio nuovo. */
+    private static void nuova() {
+        DatabaseH2.Pers_Opzioni_CancellaOpzione(DeduzioneCommissioni.OPZIONE);
+        DeduzioneCommissioni.DelProgramma(false);
+        DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+        assertTrue(DeduzioneCommissioni.DelProgramma());
+    }
+
     /**
      * Copia del profilo aperto: un backup del profilo spostato nella cartella del nuovo, ripristinato alla prima apertura
      * prima della semina. Il backup si cancella, i dati (movimenti, opzioni, EMoney Token) sono nel nuovo profilo.

@@ -334,6 +334,26 @@ class GUI_Opzioni_PannelloTest {
         assertEquals("Torna alla scelta di norma", comando(g, "opzioni.azione").getText());
     }
 
+    /** In un'installazione nuova la scelta è del programma finché l'utente non ne fa una: «Rimetti com'era» la ridà al programma. */
+    @Test
+    void laSceltaDelProgrammaDiventaDellUtenteQuandoSceglie() {
+        DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+        assertTrue(DeduzioneCommissioni.DelProgramma());
+        GUI_Opzioni_Pannello g = pagina(Pagina.CALCOLO);
+        g.Mostra(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.SEMPRE);
+        comando(g, "opzioni.azione").doClick(0);
+        assertEquals(DeduzioneCommissioni.SEMPRE, DeduzioneCommissioni.Scelta());
+        assertFalse(DeduzioneCommissioni.DelProgramma());
+        AbstractButton[] rimetti = new AbstractButton[1];
+        visita(g, x -> {
+            if (x instanceof AbstractButton b && "Rimetti com'era".equals(b.getText())) rimetti[0] = b;
+        });
+        rimetti[0].doClick(0);
+        assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+        assertTrue(DeduzioneCommissioni.DelProgramma());
+        DeduzioneCommissioni.DelProgramma(false);
+    }
+
     @Test
     void vaiATrovaLeVociELeApre() {
         GUI_Opzioni_Pannello g = pagina(Pagina.CALCOLO);

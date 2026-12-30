@@ -220,6 +220,21 @@ final class OKX_WalletCarta {
      * Optimism). La distanza minima fra due richieste vale per tutto il programma, qualunque sia il nodo.
      */
     static Rpc RpcNodo(String url) {
+        return RpcNodo(url, TENTATIVI_LIMITE);
+    }
+
+    /** Il nodo ha rifiutato per troppe richieste, anche dopo i tentativi concessi. */
+    static final class LimiteRichieste extends Exception {
+        LimiteRichieste(String messaggio) {
+            super(messaggio);
+        }
+    }
+
+    /**
+     * Come {@link #RpcNodo(String)}, con i tentativi su un rifiuto per troppe richieste: 1 per chi ha un altro nodo a cui passare
+     * ({@link GiroNodi}). Finiti i tentativi lancia {@link LimiteRichieste}, senza aspettare dopo l'ultimo.
+     */
+    static Rpc RpcNodo(String url, int tentativi) {
         OkHttpClient client = new OkHttpClient.Builder()
                 .connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build();
         MediaType json = MediaType.parse("application/json");
@@ -229,15 +244,15 @@ final class OKX_WalletCarta {
             richiesta.addProperty("id", 1);
             richiesta.addProperty("method", metodo);
             richiesta.add("params", parametri);
-            Exception ultimo = null;
-            for (int tentativo = 0; tentativo < TENTATIVI_LIMITE; tentativo++) {
+            LimiteRichieste ultimo = null;
+            for (int tentativo = 0; tentativo < tentativi; tentativo++) {
                 Attendi();
                 Request r = new Request.Builder().url(url).post(RequestBody.create(richiesta.toString(), json)).build();
                 try (Response risposta = client.newCall(r).execute()) {
                     String corpo = risposta.body() != null ? risposta.body().string() : "";
                     if (risposta.code() == 429 || (risposta.isSuccessful() && corpo.contains("rate limit"))) {
-                        ultimo = new Exception("HTTP " + risposta.code() + " " + corpo);
-                        Thread.sleep(1000L * (tentativo + 1));
+                        ultimo = new LimiteRichieste("HTTP " + risposta.code() + " " + corpo);
+                        if (tentativo < tentativi - 1) Thread.sleep(1000L * (tentativo + 1));
                         continue;
                     }
                     if (!risposta.isSuccessful()) throw new Exception("HTTP " + risposta.code() + " " + corpo);

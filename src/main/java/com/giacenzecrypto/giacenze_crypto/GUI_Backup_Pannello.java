@@ -130,6 +130,8 @@ final class GUI_Backup_Pannello extends JPanel implements Principale_Menu.ConOpz
     /** Il backup di com'era prima dell'ultimo ripristino, con i gruppi che ha cambiato: per tornarci. */
     private transient File prima;
     private transient Set<Backup_Restore.Gruppo> gruppiPrima = Set.of();
+    /** Vero se l'ultimo ripristino ha tolto la deduzione delle commissioni scelta dal programma: tornando a com'era prima torna anche lei. */
+    private boolean deduzioneTolta;
     /** La striscia parla di movimenti tornati da una copia e non ancora salvati. */
     private boolean daCopia;
 
@@ -682,10 +684,14 @@ final class GUI_Backup_Pannello extends JPanel implements Principale_Menu.ConOpz
     /** @param indietro si torna a com'era prima di un ripristino */
     private void Ripristina(Manifest m, Set<Backup_Restore.Gruppo> gruppi, boolean indietro) {
         EsitoRipristino e = Principale_Backup.Ripristina(m, gruppi, Finestra());
-        if (e == null) {
-            Aggiorna();
-            return;
-        }
+        if (e != null) Ripristinato(e, m, gruppi, indietro);
+        Aggiorna();
+    }
+
+    /** Rilegge i dati rimessi e dice com'è andata. */
+    void Ripristinato(EsitoRipristino e, Manifest m, Set<Backup_Restore.Gruppo> gruppi, boolean indietro) {
+        if (indietro && deduzioneTolta) DeduzioneCommissioni.AnnullaComeNelBackup();
+        deduzioneTolta = e.DeduzioneTolta;
         boolean ricaricato = azioni.DopoRipristino(e);
         Risultato r = !e.Riuscito ? new Risultato(Colore.ROSSO, "Il ripristino si è fermato a metà.", String.join("\n", e.Avvisi) + "\nPuoi tornare a com'era prima.")
                 : !ricaricato ? new Risultato(Colore.ROSSO, "I dati sono tornati, ma il programma non li ha riletti.", "Chiudilo e riaprilo.")
@@ -694,7 +700,6 @@ final class GUI_Backup_Pannello extends JPanel implements Principale_Menu.ConOpz
         Striscia(r, rimetti);
         prima = e.Sicurezza;
         gruppiPrima = gruppi.isEmpty() ? Set.of() : EnumSet.copyOf(gruppi);
-        Aggiorna();
     }
 
     private void TornaA(Copia c) {

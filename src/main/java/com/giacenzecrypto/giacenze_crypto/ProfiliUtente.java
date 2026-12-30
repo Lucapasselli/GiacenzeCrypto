@@ -760,6 +760,7 @@ final class ProfiliUtente {
             "RT_EscludiAnnoCorrente", Calcoli_PlusvalenzeNew.OPZIONE_INCREMENTALE, Principale_RT_Soglia.OPZIONE,
             Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI, ContoDerivati.OPZIONE, FallimentiPiattaforme.OPZIONE_RIMBORSO_PERMUTA,
             PosizioniLiquidita.OPZIONE_COME_CRIPTO, DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.OPZIONE_TRASFERIMENTI,
+            DeduzioneCommissioni.OPZIONE_DEL_PROGRAMMA,
             ScambiMultipli.OPZIONE,
             //rewards
             "PDD_Airdrop", "PDD_CashBack", "PDD_Earn", "PDD_Interessi", "PDD_Reward", "PDD_Staking",

@@ -1116,12 +1116,16 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
      */
     private static void ElaboraScambioMultiplo(List<String[]> Righe, Map<String, Map<String, ArrayDeque<String[]>>> MappaGrWallet_CryptoStack, OpzioniRicalcolo Opzioni) {
         Map<String, ArrayDeque<String[]>> Pile = PileDi(Righe.get(0), MappaGrWallet_CryptoStack, Opzioni);
-        for (List<String[]> Insieme : Insiemi(Righe, 8, 9)) DividiUscita(Insieme, Pile);
-        for (String[] v : Righe) ElaboraMovimento(v, MappaGrWallet_CryptoStack, Opzioni);
+        try {
+            for (List<String[]> Insieme : Insiemi(Righe, 8, 9)) DividiUscita(Insieme, Pile);
+            for (String[] v : Righe) ElaboraMovimento(v, MappaGrWallet_CryptoStack, Opzioni);
+        } finally {
+            //anche dopo un errore: una divisione rimasta a metà la userebbe una passata successiva, magari con l'opzione spenta
+            UsciteDivise.clear();
+        }
         //se è la prima riga del suo gruppo le pile nascono con lei
         Pile = PileDi(Righe.get(0), MappaGrWallet_CryptoStack, Opzioni);
         for (List<String[]> Insieme : Insiemi(Righe, 11, 12)) DividiEntrata(Insieme, Pile.get(Insieme.get(0)[11]));
-        UsciteDivise.clear();
     }
 
     /** Le righe con la stessa cripto da un lato, quando sono più d'una. */
@@ -1931,7 +1935,10 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         if (d == null || String.CASE_INSENSITIVE_ORDER.compare(d[0], Adesso) > 0) return false;
         Map<String, ArrayDeque<String[]>> Pile = MappaGrWallet_CryptoStack.get(Controparte[1]);
         List<Legata> l = Pile == null ? List.of() : LegaAlLotto(Pile.get(d[11]), List.of(d[0]), Euro, Commissione);
-        ScriviLegate(o[0], !l.isEmpty() ? l : List.of(new Legata(Commissione, "", BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
+        LifoXID Arrivato = MappaIDTrans_LifoxID.get(d[0]);
+        if (!l.isEmpty()) ScriviLegate(o[0], l);
+        //un lotto mai entrato vuol dire che mancano gli acquisti, uno entrato e finito che le monete sono già uscite
+        else if (Arrivato != null && !Arrivato.StackEntrato.isEmpty()) ScriviLegate(o[0], List.of(new Legata(Commissione, "", BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
         return true;
     }
 

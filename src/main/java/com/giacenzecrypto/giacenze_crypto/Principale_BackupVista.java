@@ -271,13 +271,15 @@ final class Principale_BackupVista {
      *
      * @param movimenti vedi {@link MovimentiDaSalvare#Rispetto}, {@code null} se non si sono potuti leggere
      */
-    static List<Fatto> PrimaDiRipristinare(Set<Gruppo> scelti, int[] movimenti, Backup_Compatibilita.Verdetto v) {
+    static List<Fatto> PrimaDiRipristinare(Manifest m, Set<Gruppo> scelti, int[] movimenti, Backup_Compatibilita.Verdetto v) {
         List<Fatto> l = new ArrayList<>();
         l.add(new Fatto("Prima il programma fa un backup di com'è adesso", "Se non ci riesce si ferma, e non cambia niente."));
         if (scelti.contains(Gruppo.MOVIMENTI) && movimenti != null) l.add(Movimenti(movimenti, true));
         l.add(new Fatto("Le dichiarazioni archiviate restano tutte", "Si aggiungono solo quelle che ti mancano."));
         Set<Gruppo> mancano = Backup_Restore.GruppiMancantiPerVerifica(scelti, true);
         if (scelti.contains(Gruppo.MOVIMENTI) && !mancano.isEmpty()) l.add(new Fatto("Dopo non si potrà controllare se i calcoli tornano", "I movimenti sono quelli di allora, ma non rimetti " + Nomi(mancano) + "."));
+        if (scelti.contains(Gruppo.MOVIMENTI) && !scelti.contains(Gruppo.OPZIONI_CALCOLO) && DeduzioneCommissioni.TornaSuMai(m.Impostazioni))
+            l.add(new Fatto("La deduzione delle commissioni torna su «Mai»", "Era così in questo backup.\n«Fino al 2022» l'aveva scelta il programma, perché l'installazione è nuova."));
         if (scelti.contains(Gruppo.CHIAVI_API)) l.add(new Fatto("Le chiavi API di adesso vengono sostituite", "Se nel frattempo le hai cambiate, quelle del backup possono non funzionare più."));
         if (!v.Avvisi.isEmpty()) l.add(new Fatto("Non tutto torna uguale", Pulito(v.Avvisi)));
         return l;
@@ -326,6 +328,7 @@ final class Principale_BackupVista {
                 righe.add("Controlla i quadri prima di usarli.");
             }
         }
+        if (e.DeduzioneTolta) righe.add("La deduzione delle commissioni è tornata su «Mai», com'era in quel backup. Si cambia in «Opzioni di calcolo».");
         return new Risultato(colore, titolo, String.join("\n", righe));
     }
 

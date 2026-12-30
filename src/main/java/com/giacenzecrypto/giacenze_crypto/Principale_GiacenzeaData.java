@@ -2460,7 +2460,8 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
             if (prezzoUnitario == null) {
                 if (owner != null) owner.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
                 try {
-                    Prezzi.InfoPrezzo IP = Prezzi.CambioXXXEUR(Moneta, Qta, ts, addressValido ? Address : "", addressValido ? Rete : "", "", false);
+                    Prezzi.InfoPrezzo IP = PrezziPoolDex.SenzaPoolSe(IdentitaNFT.IsNomeNFT(Moneta),
+                            () -> Prezzi.CambioXXXEUR(Moneta, Qta, ts, addressValido ? Address : "", addressValido ? Rete : "", "", false));
                     prezzoUnitario = PrezzoUnitarioDaInfoPrezzo(IP, qta);
                 } finally {
                     if (owner != null) owner.setCursor(Cursor.getDefaultCursor());

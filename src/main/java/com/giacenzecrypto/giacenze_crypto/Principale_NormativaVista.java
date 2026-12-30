@@ -692,9 +692,10 @@ final class Principale_NormativaVista {
         return null;
     }
 
-    /** {@code D.P.R. 22 dicembre 1986, n. 917, art. 67, comma 1, lettera c-sexies)}. */
+    /** Il numero di un paragrafo di una circolare, {@code 2.1.3}. */
     private static final Pattern PARAGRAFO = Pattern.compile("(\\d+(?:\\.\\d+)+)\\b");
 
+    /** {@code D.P.R. 22 dicembre 1986, n. 917, art. 67, comma 1, lettera c-sexies)}. */
     static String Citazione(Atto a, Testo t, Pezzo p, int posto) {
         String c = a.citazione;
         if (t.nelTempo) return c;

@@ -3,6 +3,10 @@ package com.giacenzecrypto.giacenze_crypto;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -121,5 +125,72 @@ class PrezziPoolDexCacheTest {
         assertEquals(PrezziPoolDex.EXCHANGE, leggi(PrezziPoolDex.EXCHANGE).Fonte);
         //un'altra fonte preferita non trova la pool
         assertEquals(PrezziDefiLlama.EXCHANGE, leggi(PrezziDefiLlama.EXCHANGE).Fonte);
+    }
+
+    /**
+     * Il giro intero di {@link Prezzi#DammiPrezzoInfoTransazione} con l'opzione accesa: un token senza altre fonti si cerca nelle pool, un NFT
+     * no, e finisce fra gli irrecuperabili come con l'opzione spenta. La connessione risulta presente ma niente va in rete: elenco di
+     * CoinGecko recente, DefiLlama già chiesto, blockchain finta.
+     */
+    @Test
+    void opzioneAttiva_unNftNonSiCercaNellePool() {
+        String nft = "0x" + "4d".repeat(20), token = "0x" + "4e".repeat(20);
+        PrezziPoolDex.Fonte vera = PrezziPoolDex.Rete;
+        boolean disabilitata = Funzioni.ReteDisabilitataPerTest, attiva = Funzioni.ConnInternetAttiva;
+        long controllo = Funzioni.TimesTampUltimoControlloInternet;
+        List<String> chiesti = new ArrayList<>();
+        try {
+            VarCondivise.CompilaMappaChain();
+            DatabaseH2.Pers_Opzioni_Scrivi(PrezziPoolDex.OPZIONE, "SI");
+            DatabaseH2.Opzioni_Scrivi("Data_Lista_Coingecko", String.valueOf(System.currentTimeMillis()));
+            DatabaseH2.Opzioni_Scrivi("Reti_Lista_Coingecko", String.join(",", new TreeSet<>(Principale.Mappa_ChainExplorer.keySet())));
+            for (String a : List.of(nft, token)) Prezzi.managerRichieste.addRange("DLI_" + a.toUpperCase() + "_" + RETE, ISTANTE, ISTANTE);
+            PrezziPoolDex.ConfigurazionePerTest(Map.of(RETE, new PrezziPoolDex.ConfigRete(
+                    List.of(new PrezziPoolDex.Quotazione("USD", "0x" + "55".repeat(20))),
+                    List.of(new PrezziPoolDex.Dex("DexDue", PrezziPoolDex.Tipo.V2, "0x" + "f2".repeat(20), List.of())))));
+            PrezziPoolDex.Rete = new PrezziPoolDex.Fonte() {
+                @Override
+                public String Chiama(String rete, String contratto, String dati, String blocco) {
+                    chiesti.add(contratto);
+                    return null;
+                }
+
+                @Override
+                public long BloccoPrima(String rete, long secondo) {
+                    return 1000;
+                }
+
+                @Override
+                public boolean ConStorico(String rete) {
+                    return true;
+                }
+            };
+            Funzioni.ReteDisabilitataPerTest = false;
+            Funzioni.ConnInternetAttiva = true;
+            Funzioni.TimesTampUltimoControlloInternet = System.currentTimeMillis();
+
+            assertNull(Prezzi.DammiPrezzoInfoTransazione(moneta("#7 (" + RETE + ":" + nft + ")", nft, "NFT"), null, ISTANTE, RETE, ""));
+            assertEquals(List.of(), chiesti, "un NFT non ha una pool");
+            assertTrue(Prezzi.PrezzoIrrecuperabileDaDB_Leggi("", ISTANTE, RETE, nft), "non si richiede a ogni calcolo");
+
+            assertNull(Prezzi.DammiPrezzoInfoTransazione(moneta("TOKPROVA", token, "Crypto"), null, ISTANTE, RETE, ""));
+            assertEquals(List.of(token), chiesti, "un token senza altre fonti si cerca");
+        } finally {
+            PrezziPoolDex.Rete = vera;
+            PrezziPoolDex.ConfigurazionePerTest(null);
+            Funzioni.ReteDisabilitataPerTest = disabilitata;
+            Funzioni.ConnInternetAttiva = attiva;
+            Funzioni.TimesTampUltimoControlloInternet = controllo;
+        }
+    }
+
+    private static Moneta moneta(String nome, String address, String tipo) {
+        Moneta m = new Moneta();
+        m.Moneta = nome;
+        m.MonetaAddress = address;
+        m.Rete = RETE;
+        m.Tipo = tipo;
+        m.Qta = "1";
+        return m;
     }
 }

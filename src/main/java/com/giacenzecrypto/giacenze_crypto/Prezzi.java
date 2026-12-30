@@ -2034,7 +2034,8 @@ public class Prezzi {
             //Un NFT non ha un prezzo di adesso: lo valuta ValorePosizioniLiquidita (solo se nessuna fonte ha un prezzo), quindi qui l'ambito si sospende
             if (m.Tipo.trim().equalsIgnoreCase("NFT")) {
                 final Moneta mn = m;
-                IP = PrezziIstantanei.Sospeso(() -> CambioXXXEUR(mn.Moneta, mn.Qta, Data, mn.MonetaAddress, Rete, fonte, true));
+                //E non ha una pool: nemmeno PrezziPoolDex si interroga
+                IP = PrezziPoolDex.SenzaPoolSe(true, () -> PrezziIstantanei.Sospeso(() -> CambioXXXEUR(mn.Moneta, mn.Qta, Data, mn.MonetaAddress, Rete, fonte, true)));
             } else {
                 IP = CambioXXXEUR(m.Moneta, m.Qta, Data, m.MonetaAddress, Rete, fonte, true);
             }

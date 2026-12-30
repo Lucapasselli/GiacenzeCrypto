@@ -15850,9 +15850,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
     /** Toglie tutti i filtri e, se serve, allarga il periodo finché questi movimenti si vedono. <i>Azzera tutti</i> riporta il periodo di prima. */
     private void Transazioni_MostraSenzaFiltri(List<String[]> movimenti) {
-        //I token SCAM restano come li vuole l'utente, a meno che non sia proprio uno di loro il movimento da vedere: allora si mostrano senza cambiare la scelta
-        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0).ConScam(Principale_FiltriMovimenti.ScamNascosti()
-                && !movimenti.stream().allMatch(Principale_FiltriMovimenti::SoloScam));
+        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0).ConScam(Principale_FiltriMovimenti.ScamNascostiPer(movimenti));
         TransazioniCryptoFiltro_Text.setText("");
         Tabelle.Tabella_RimuoviFiltri(TransazioniCryptoTabella);
         String[] periodo = Principale_FiltriMovimenti.PeriodoCheComprendeTutto(movimenti, CDC_DataIniziale, CDC_DataFinale);

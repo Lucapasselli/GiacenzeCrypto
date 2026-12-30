@@ -253,6 +253,17 @@ class Principale_CommissioniInRigaTest {
         assertEquals(1, Principale_FiltriMovimenti.QuantiScam(l, tutti.ConPeriodo(20260201L, 20260228L)));
         assertTrue(tutti.ConScam(true).NascondiTokenScam() && !tutti.ConScam(true).ConScam(false).NascondiTokenScam());
         assertEquals(tutti, tutti.ConScam(true).ConScam(false), "gli altri criteri restano");
+        //«Mostrali» li conta tutti, quindi li deve far vedere tutti: basta uno SCAM fra quelli da vedere
+        try {
+            DatabaseH2.Pers_Opzioni_Scrivi(Principale_FiltriMovimenti.OPZIONE_SCAM, "SI");
+            assertTrue(Principale_FiltriMovimenti.ScamNascostiPer(List.of(scambio, buono)));
+            assertFalse(Principale_FiltriMovimenti.ScamNascostiPer(List.of(buono, a)));
+            assertFalse(Principale_FiltriMovimenti.ScamNascostiPer(List.<String[]>of(a)));
+            assertTrue(Principale_FiltriMovimenti.ScamNascosti(), "la scelta dell'utente non cambia");
+        } finally {
+            DatabaseH2.Pers_Opzioni_Scrivi(Principale_FiltriMovimenti.OPZIONE_SCAM, "NO");
+        }
+        assertFalse(Principale_FiltriMovimenti.ScamNascostiPer(List.<String[]>of(buono)));
     }
 
     // ------------------------------------------------------------------------------------------------ la colonna

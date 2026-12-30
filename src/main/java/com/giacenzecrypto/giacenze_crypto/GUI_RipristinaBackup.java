@@ -65,6 +65,7 @@ final class GUI_RipristinaBackup extends JDialog {
         final JButton ripristina = ImportUI.Pulsante("Ripristina", "Ripristina", true, 38, () -> { });
         final JCheckBox salva = PulizieUI.Casella("", true);
         private final JPanel fatti = SchedaUI.Bordo(0, 0), nonSalvati;
+        private final transient Manifest m;
         private final transient Backup_Compatibilita.Verdetto v;
         private final transient int[] movimenti;
         private final transient Runnable cambiato;
@@ -72,6 +73,7 @@ final class GUI_RipristinaBackup extends JDialog {
 
         Pannello(Manifest m, List<Voce> voci, Backup_Compatibilita.Verdetto v, int[] movimenti, MovimentiDaSalvare.Differenze daSalvare, Runnable cambiato) {
             super(new BorderLayout(0, 14));
+            this.m = m;
             this.v = v;
             this.movimenti = movimenti;
             this.cambiato = cambiato;
@@ -123,7 +125,7 @@ final class GUI_RipristinaBackup extends JDialog {
             nonSalvati.setVisible(daSalvare && s.contains(Gruppo.MOVIMENTI));
             List<JComponent> l = new ArrayList<>();
             if (s.isEmpty()) l.add(OpzioniUI.Spento("Scegli almeno una cosa da rimettere."));
-            else for (Fatto f : Principale_BackupVista.PrimaDiRipristinare(s, movimenti, v)) l.add(EffettoSpostamento.Fatto(f.titolo(), f.testo()));
+            else for (Fatto f : Principale_BackupVista.PrimaDiRipristinare(m, s, movimenti, v)) l.add(EffettoSpostamento.Fatto(f.titolo(), f.testo()));
             for (JComponent c : l) ImportUI.Pronto(c);
             SchedaUI.Metti(fatti, 9, l);
             cambiato.run();

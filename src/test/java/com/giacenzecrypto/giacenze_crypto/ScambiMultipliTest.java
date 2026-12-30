@@ -147,6 +147,27 @@ class ScambiMultipliTest {
         }
     }
 
+    /** Un errore a metà dello scambio, poi l'opzione spenta: la divisione rimasta in memoria non deve servire a nessuno. */
+    @Test
+    void unErroreAMetaNonLasciaCostiDivisi() {
+        riga("2023-01-10", "AC", "EUR", "-100", "UNI", "1", "100.00");
+        riga("2023-01-11", "AC", "EUR", "-300", "UNI", "1", "300.00");
+        String[] a = riga("2024-05-10", "001_001", "SC", "UNI", "-1", "SOL", "1", "500.00"), b = riga("2024-05-10", "002_001", "SC", "UNI", "-1", "ETH", "1", "500.00");
+        calcola(false);
+        costi(a, "300", "300", "0");
+        costi(b, "100", "100", "0");
+        String campo = b[38];
+        b[38] = null;
+        assertThrows(RuntimeException.class, () -> calcola(true));
+        b[38] = campo;
+        calcola(false);
+        costi(a, "300", "300", "0");
+        costi(b, "100", "100", "0");
+        calcola(true);
+        costi(a, "200", "200", "0");
+        costi(b, "200", "200", "0");
+    }
+
     /** Due LP da 500 e da 1.500 danno ETH e DAI: a ognuno va metà del costo, non il lotto che capita. */
     @Test
     void unaMonetaInPiuDUna() {

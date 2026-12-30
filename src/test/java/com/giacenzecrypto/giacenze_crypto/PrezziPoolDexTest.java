@@ -340,6 +340,30 @@ class PrezziPoolDexTest {
         assertEquals(0, finta.chiamate.get());
     }
 
+    /** Un NFT non ha una pool: la ricerca non parte, nemmeno chiesta dalla maschera dei prezzi (30/12/2026). */
+    @Test
+    void perUnNftNonSiCerca() {
+        PoolV2Usd();
+        assertEquals(PrezziPoolDex.EsitoScarico.NON_ESEGUITO,
+                PrezziPoolDex.SenzaPoolSe(true, () -> PrezziPoolDex.ScaricaIstante(ISTANTE, TOKEN, RETE, true)));
+        assertEquals(0, finta.chiamate.get());
+        //la sospensione vale solo per quel lavoro, e solo se è un NFT
+        assertNotNull(PrezziPoolDex.SenzaPoolSe(false, () -> PrezziPoolDex.Analizza(TOKEN, RETE, ISTANTE)).scelta());
+        assertTrue(finta.chiamate.get() > 0);
+    }
+
+    @Test
+    void ilRegistroDicePercheNonCEUnPrezzo() {
+        String altro = "0x" + "34".repeat(20);
+        assertEquals("Il contratto non restituisce i decimali: non è un token leggibile.",
+                PrezziPoolDex.SenzaPrezzo(PrezziPoolDex.Analizza(altro, RETE, ISTANTE)));
+        finta.Risposta(altro, PrezziPoolDex.SEL_DECIMALS, P(18));
+        assertEquals("nessuna pool trovata", PrezziPoolDex.SenzaPrezzo(PrezziPoolDex.Analizza(altro, RETE, ISTANTE)));
+        PoolV2WnatTruffa();
+        assertEquals("pool trovate: 1, nessuna utilizzabile (servono almeno 10.000 euro di liquidità in quel momento)",
+                PrezziPoolDex.SenzaPrezzo(PrezziPoolDex.Analizza(TOKEN, RETE, ISTANTE)));
+    }
+
     @Test
     void ilPrezzoDellaQuotazioneNonRientraNellaFonte() {
         PoolV2Usd();

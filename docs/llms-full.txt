@@ -361,6 +361,12 @@ blocco prima dell'istante cercato:
 - vale solo una pool con almeno **10.000 euro** di liquidità, e fra queste quella che ne ha di più. Se
   nessuna arriva alla soglia il token resta senza prezzo.
 
+Un NFT non ha una pool, quindi non si cerca.
+
+Durante il calcolo la finestra dice com'è andata per ogni token. «Nessuna pool trovata» vuol dire che sui DEX
+dell'elenco il token non c'è. «Pool trovate: 3, nessuna utilizzabile» vuol dire che le pool ci sono, ma a quella
+data non esistevano ancora o avevano meno di 10.000 euro di liquidità.
+
 La moneta di quotazione si prezza come ogni altra moneta, quindi il prezzo in euro del token è il prezzo
 nella pool per il prezzo in euro della moneta di quotazione allo stesso istante.
 
@@ -785,6 +791,9 @@ vale per un profilo nuovo, se non copi le opzioni di calcolo da un altro.
 **Chi usava già il programma resta su *Mai***, anche dopo un aggiornamento o il ripristino di un backup di prima. Così gli anni già dichiarati
 non cambiano da soli. La pagina lo dice, e prima di scegliere mostra come cambierebbe la plusvalenza di ogni anno.
 
+Se in un'installazione nuova rimetti i movimenti di un backup di prima **senza le sue opzioni di calcolo**, la scelta torna su *Mai* lo stesso,
+e il programma lo dice. Se invece la deduzione l'avevi già scelta tu, resta la tua.
+
 Una commissione pagata in cripto si deduce al suo valore. Se hai scelto che le commissioni non generano plusvalenza si deduce invece quello
 che ti è costata la moneta usata, vedi [Valore o costo di carico](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#valore-o-costo).
 
@@ -988,8 +997,9 @@ commissione**. Si vede dove è andata, divisa in parti che sommano sempre a quan
 - **Già dedotta**: tolta dalla plusvalenza di una vendita
 - **Ancora con la moneta**: si toglierà quando venderai quello che resta
 - **Non si deduce più**: la moneta è uscita senza plusvalenza, per esempio con una donazione, oppure la scelta è *Fino al 2022* e la
-  vendita è di dopo. Per un trasferimento può anche dire che mancano gli acquisti delle monete spostate. Con *Solo scambi senza
-  plusvalenza* c'è anche la parte di una commissione pagata insieme per un'altra operazione
+  vendita è di dopo. Per un trasferimento può anche dire che mancano gli acquisti delle monete spostate. *La moneta era già uscita* vuol
+  dire che l'avevi già venduta tutta quando è arrivata la commissione. Con *Solo scambi senza plusvalenza* c'è anche la parte di una
+  commissione pagata insieme per un'altra operazione
 - **Nel costo di altre commissioni**: compare solo quando si deduce il costo. La moneta che portava questa commissione è servita a pagarne
   un'altra, e ora fa parte del suo costo
 
@@ -9995,6 +10005,10 @@ non coincidono, di solito è un prezzo trovato da un'altra parte. Il confronto n
 gruppi o i prezzi scritti a mano.
 
 Se una parte non è tornata, la striscia in alto dice quale.
+
+In un'installazione nuova la [deduzione delle commissioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#deduzione-commissioni) parte da *Fino al 2022*. Se
+rimetti i movimenti di un backup che non l'aveva, e lasci fuori le opzioni di calcolo, torna su *Mai* come allora. La finestra lo dice prima, e
+la striscia dopo. Una scelta fatta da te non cambia.
 
 ## Tornare a com'era prima di un ripristino
 

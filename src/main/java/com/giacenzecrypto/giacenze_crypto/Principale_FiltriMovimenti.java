@@ -276,6 +276,15 @@ public class Principale_FiltriMovimenti {
         return "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_SCAM, "NO"));
     }
 
+    /**
+     * I token SCAM restano come li vuole l'utente, a meno che ce ne sia uno fra i movimenti da vedere: allora si mostrano, senza cambiare la sua scelta.
+     *
+     * @return vero se restano nascosti
+     */
+    static boolean ScamNascostiPer(java.util.Collection<String[]> DaVedere) {
+        return ScamNascosti() && DaVedere.stream().noneMatch(Principale_FiltriMovimenti::SoloScam);
+    }
+
     /** @return vero se il movimento muove solo token marcati SCAM */
     static boolean SoloScam(String[] v) {
         return Funzioni.isSCAM(v[11]) && v[8].isBlank() || Funzioni.isSCAM(v[8]) && v[11].isBlank();

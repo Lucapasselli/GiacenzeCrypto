@@ -22,13 +22,11 @@
       "urlTokenWallet": "https://arbiscan.io/token/{token}?a={wallet}",
       "urlWallet": "https://arbiscan.io/tokenholdings?a={wallet}",
       "nodiStorico": [
-        "https://arbitrum.gateway.tenderly.co",
         "https://arb-pokt.nodies.app",
         "https://arbitrum-one.public.blastapi.io"
       ],
       "nodoPubblicoV2": {
         "nodiStato": [
-          "https://arbitrum.gateway.tenderly.co",
           "https://arb-pokt.nodies.app",
           "https://arbitrum-one.public.blastapi.io"
         ],

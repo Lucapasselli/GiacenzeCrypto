@@ -28,7 +28,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>nella valorizzazione automatica solo con l'opzione {@link #OPZIONE} attiva, e solo dove {@link Prezzi#CambioAddressEUR} si
  *     arrenderebbe (DefiLlama e le altre fonti senza prezzo), mai prima di CoinGecko o degli exchange;</li>
  * <li>sempre dal pulsante "Riscarica tutti i prezzi dalle fonti" della maschera dei prezzi ({@code GUI_ModificaPrezzo});</li>
- * <li>{@link #Analizza} (le informazioni sulle pool di un token, {@code GUI_PoolDex}) non scrive mai nulla.</li>
+ * <li>{@link #Analizza} (le informazioni sulle pool di un token, {@code GUI_PoolDex}) non scrive mai nulla;</li>
+ * <li>mai per un NFT, che non ha una pool: chi cerca il prezzo di una moneta passa da {@link #SenzaPoolSe}.</li>
  * </ul>
  *
  * <p>Il metodo: per ogni moneta di quotazione della rete ({@code config/varie/PoolDex.json}) si cercano le pool del token sulle factory
@@ -60,6 +61,8 @@ public class PrezziPoolDex {
 
     /** Liquidità minima della pool, in euro (decisione dell'utente del 09/12/2026). */
     static final BigDecimal SOGLIA_LIQUIDITA_EURO = new BigDecimal("10000");
+
+    private static final String NESSUNA_POOL = "Nessuna pool del token sui DEX configurati per la rete.";
 
     static final String MULTICALL3 = GiacenzeBlockchain.MULTICALL3;
 
@@ -280,6 +283,21 @@ public class PrezziPoolDex {
      */
     private static final ThreadLocal<Boolean> IN_CORSO = ThreadLocal.withInitial(() -> false);
 
+    /**
+     * Esegue {@code lavoro}, e se {@code nft} è vero durante il lavoro la fonte non si interroga ({@link EsitoScarico#NON_ESEGUITO}, come con
+     * l'opzione spenta). Un NFT non ha una pool: cercarla costava da mezzo secondo a quaranta secondi per contratto, a ogni data nuova.
+     */
+    static <T> T SenzaPoolSe(boolean nft, java.util.function.Supplier<T> lavoro) {
+        if (!nft) return lavoro.get();
+        boolean eraInCorso = IN_CORSO.get();
+        IN_CORSO.set(true);
+        try {
+            return lavoro.get();
+        } finally {
+            IN_CORSO.set(eraInCorso);
+        }
+    }
+
     /** Pool trovate per rete|token all'ultimo blocco: l'indirizzo di una pool non cambia, una pool nuova si vede alla sessione dopo. */
     private static final Map<String, List<Candidata>> SCOPERTE = new ConcurrentHashMap<>();
 
@@ -380,7 +398,7 @@ public class PrezziPoolDex {
             }
             List<Candidata> candidate = Scopri(rete, address, cr);
             if (candidate.isEmpty()) {
-                return new Analisi(rete, address, istante, blocco, elenco, null, "Nessuna pool del token sui DEX configurati per la rete.", false);
+                return new Analisi(rete, address, istante, blocco, elenco, null, NESSUNA_POOL, false);
             }
             List<String> stati = LeggiStati(rete, address, candidate, esa);
             Map<String, BigDecimal> prezziQ = new HashMap<>();
@@ -576,8 +594,7 @@ public class PrezziPoolDex {
         }
         Prezzi.managerRichieste.addRange(chiaveSessione, istante, istante);
         if (a.scelta() == null) {
-            System.out.println("[PoolDex] " + rete + " " + address + " " + FunzioniDate.ConvertiDatadaLongAlSecondo(istante) + ": nessuna pool sopra soglia ("
-                    + a.pool().size() + " trovate)");
+            System.out.println("[PoolDex] " + rete + " " + address + " " + FunzioniDate.ConvertiDatadaLongAlSecondo(istante) + ": " + SenzaPrezzo(a));
             return EsitoScarico.NESSUN_PREZZO;
         }
         if (!Salva(istante, address, rete, a.scelta().prezzoEuro())) return EsitoScarico.ERRORE;
@@ -585,6 +602,15 @@ public class PrezziPoolDex {
                 + a.scelta().prezzoEuro().toPlainString() + " EUR da " + a.scelta().Nome() + " contro "
                 + a.scelta().quotazione() + ", liquidità " + a.scelta().liquiditaEuro().toPlainString() + " EUR");
         return EsitoScarico.SALVATO;
+    }
+
+    /** Perché un'analisi riuscita non dà un prezzo, per il registro: «nessuna pool» e «pool troppo piccole» sono due cose diverse. */
+    static String SenzaPrezzo(Analisi a) {
+        if (!a.pool().isEmpty()) {
+            return "pool trovate: " + a.pool().size() + ", nessuna utilizzabile (servono almeno "
+                    + String.format(Locale.ITALY, "%,d", SOGLIA_LIQUIDITA_EURO.longValue()) + " euro di liquidità in quel momento)";
+        }
+        return a.nota().equals(NESSUNA_POOL) ? "nessuna pool trovata" : a.nota().replace('\n', ' ');
     }
 
     private static String ChiaveSessione(String address, String rete) {

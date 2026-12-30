@@ -63,6 +63,8 @@ final class DeduzioneCommissioni {
     static final String OPZIONE = "Plusvalenze_DeduzioneCommissioni";
     /** Se si deducono anche le commissioni dei trasferimenti, {@code SI} o {@code NO}. Conta solo con {@link #OPZIONE} diversa da {@link #MAI}. */
     static final String OPZIONE_TRASFERIMENTI = "Plusvalenze_DeduzioneCommissioniTrasferimenti";
+    /** {@code SI} se la scelta l'ha scritta il programma in un archivio nuovo e l'utente non l'ha più toccata. Non entra in nessun calcolo: serve a {@link #ComeNelBackup}. */
+    static final String OPZIONE_DEL_PROGRAMMA = "Plusvalenze_DeduzioneCommissioniDelProgramma";
     static final String MAI = "NO", FINO_2022 = "FINO2022", PAGATE_FINO_2022 = "PAGATE2022", SEMPRE = "SEMPRE", SCAMBI = "SCAMBI";
     /** La scelta di un archivio nuovo. Non è quella di chi non ha mai scelto: vedi {@link #MaiScelta}. */
     static final String DI_NORMA = FINO_2022;
@@ -158,7 +160,48 @@ final class DeduzioneCommissioni {
 
     /** Scrive la scelta di norma in un archivio nuovo, se non ne ha già una copiata da un altro profilo. */
     static void ScegliPerUnArchivioNuovo() {
-        if (MaiScelta()) DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE, DI_NORMA);
+        if (!MaiScelta()) return;
+        DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE, DI_NORMA);
+        DelProgramma(true);
+    }
+
+    /** @return vero se la scelta scritta non è dell'utente ma del programma ({@link #ScegliPerUnArchivioNuovo}) */
+    static boolean DelProgramma() {
+        return !MaiScelta() && "SI".equals(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_DEL_PROGRAMMA));
+    }
+
+    /** Va tolto quando sceglie l'utente. */
+    static void DelProgramma(boolean si) {
+        if (si) DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE_DEL_PROGRAMMA, "SI");
+        else DatabaseH2.Pers_Opzioni_CancellaOpzione(OPZIONE_DEL_PROGRAMMA);
+    }
+
+    /**
+     * @param allora le opzioni scritte nel manifest di un backup
+     * @return vero se, rimettendone i movimenti ma non le opzioni, la deduzione torna su {@link #MAI}: qui l'aveva accesa il programma e là non c'era, quindi quegli anni
+     *         sono stati calcolati senza. Una scelta dell'utente resta sempre
+     */
+    static boolean TornaSuMai(Map<String, String> allora) {
+        return DelProgramma() && Attiva() && MAI.equalsIgnoreCase(allora.getOrDefault(OPZIONE, MAI));
+    }
+
+    /** Vedi {@link #TornaSuMai}. @return vero se la scelta è cambiata */
+    static boolean ComeNelBackup(Map<String, String> allora) {
+        if (!TornaSuMai(allora)) return false;
+        if (allora.containsKey(OPZIONE)) DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE, MAI);
+        else DatabaseH2.Pers_Opzioni_CancellaOpzione(OPZIONE);
+        DelProgramma(false);
+        return true;
+    }
+
+    /**
+     * Rimette la scelta del programma tolta da {@link #ComeNelBackup}, tornando a com'era prima di quel ripristino. Guarda {@link #Attiva} e non {@link #MaiScelta}, perché un
+     * backup può avere {@link #MAI} scritto. Una deduzione scelta nel frattempo dall'utente resta.
+     */
+    static void AnnullaComeNelBackup() {
+        if (Attiva()) return;
+        DatabaseH2.Pers_Opzioni_Scrivi(OPZIONE, DI_NORMA);
+        DelProgramma(true);
     }
 
     /** @return vero se le commissioni si deducono, in tutti gli anni o in qualcuno: allora collegarne o scollegarne una cambia la plusvalenza */

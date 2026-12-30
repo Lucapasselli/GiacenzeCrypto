@@ -731,6 +731,9 @@ final class ValorePosizioniLiquidita {
 
     private static final class FonteRete implements Fonte {
 
+        /** Uno per tutto il programma: ricorda quali nodi stanno limitando le richieste. */
+        private static final GiroNodi NODI = new GiroNodi(OKX_WalletCarta::RpcNodo, System::currentTimeMillis);
+
         private static void ControllaRete() throws java.io.IOException {
             if (!Funzioni.CeConnessioneInternet()) throw new java.io.IOException("nessuna connessione");
         }
@@ -787,33 +790,23 @@ final class ValorePosizioniLiquidita {
             JsonArray p = new JsonArray();
             p.add(c);
             p.add(Blocco);
-            Exception Ultimo = null;
-            for (String Url : Nodi) {
-                try {
-                    JsonElement r = OKX_WalletCarta.RpcNodo(Url).chiama("eth_call", p);
+            try {
+                return NODI.Esegui(Nodi, Nodo -> {
+                    JsonElement r = Nodo.chiama("eth_call", p);
                     if (r == null || r.isJsonNull()) return null;
                     String s = r.getAsString();
                     return s.equals("0x") ? null : s;
-                } catch (Exception ex) {
-                    Ultimo = ex;
-                }
+                });
+            } catch (Exception ex) {
+                if (GiroNodi.Revert(ex)) return null;
+                throw ex;
             }
-            if (Ultimo != null && String.valueOf(Ultimo.getMessage()).toLowerCase(Locale.ROOT).contains("revert")) return null;
-            throw Ultimo != null ? Ultimo : new java.io.IOException("nessuna risposta");
         }
 
         @Override
         public long BloccoPrima(String Rete_, long Secondo) throws Exception {
             ControllaRete();
-            Exception Ultimo = null;
-            for (String Url : GiacenzeBlockchain.Nodi(Rete_)) {
-                try {
-                    return GiacenzeBlockchain.UltimoBloccoPrima(Rete_, Secondo, OKX_WalletCarta.RpcNodo(Url));
-                } catch (Exception ex) {
-                    Ultimo = ex;
-                }
-            }
-            throw Ultimo != null ? Ultimo : new java.io.IOException("nessun nodo per " + Rete_);
+            return NODI.Esegui(GiacenzeBlockchain.Nodi(Rete_), Nodo -> GiacenzeBlockchain.UltimoBloccoPrima(Rete_, Secondo, Nodo));
         }
 
         @Override

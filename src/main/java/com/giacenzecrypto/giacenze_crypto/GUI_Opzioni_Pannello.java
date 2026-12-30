@@ -89,7 +89,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
     }
 
     /** L'ultima scelta fatta in questa pagina, che si può rimettere com'era. */
-    private record Fatta(Voce voce, String prima, boolean daPrima, String dopo, int annoPrima, TreeMap<String, BigDecimal> totaliPrima, TreeMap<String, BigDecimal> totaliDopo) { }
+    private record Fatta(Voce voce, String prima, boolean daPrima, boolean delProgramma, String dopo, int annoPrima, TreeMap<String, BigDecimal> totaliPrima, TreeMap<String, BigDecimal> totaliDopo) { }
 
     private final Pagina pagina;
     private final transient Azioni azioni;
@@ -464,7 +464,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
 
     private void Applica(Voce v, String nuovo) {
         String prima = Valore(v.id());
-        boolean daPrima = v.DaPrima();
+        boolean daPrima = v.DaPrima(), delProgramma = v.id().equals(DeduzioneCommissioni.OPZIONE) && DeduzioneCommissioni.DelProgramma();
         if (nuovo.equals(prima)) {
             Tutto(v.id());
             return;
@@ -473,8 +473,9 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         int anno = AnnoCashback();
         TreeMap<String, BigDecimal> totali = numeri ? PerAnno(Principale.MappaCryptoWallet.values()) : new TreeMap<>();
         ConAttesa(() -> azioni.Scegli(v.id(), nuovo));
+        if (delProgramma) DeduzioneCommissioni.DelProgramma(false);
         modi = null;
-        fatta = new Fatta(v, prima, daPrima, nuovo, anno, totali, numeri ? PerAnno(Principale.MappaCryptoWallet.values()) : new TreeMap<>());
+        fatta = new Fatta(v, prima, daPrima, delProgramma, nuovo, anno, totali, numeri ? PerAnno(Principale.MappaCryptoWallet.values()) : new TreeMap<>());
         if (pagina == Pagina.PREMI) premi = Premi(Principale.MappaCryptoWallet.values());
         Tutto(v.id());
     }
@@ -485,6 +486,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         ConAttesa(() -> azioni.Scegli(f.voce.id(), f.prima));
         //com'era vuol dire anche senza una scelta scritta
         if (f.daPrima) DatabaseH2.Pers_Opzioni_CancellaOpzione(f.voce.id());
+        if (f.delProgramma) DeduzioneCommissioni.DelProgramma(true);
         fatta = null;
         modi = null;
         scelto = f.voce.id();

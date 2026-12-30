@@ -1013,7 +1013,7 @@ final class Prestiti {
         if (v == null || v.length <= 33) return v == null || v.length <= 15 ? "" : v[15];
         if (!IsChiusura(v) || !"S".equals(v[33])) return v[15];
         if (!Funzioni.isNumeric(v[19], false) || (v[16] != null && !v[16].isBlank() && !Funzioni.isNumeric(v[16], false))) return v[15];
-        return Numero(v[16]).add(new BigDecimal(v[19].trim())).toPlainString();
+        return Numero(DeduzioneCommissioni.CostoFiscale(v)).add(new BigDecimal(v[19].trim())).toPlainString();
     }
 
     /** Colonna «Corrispettivo fiscale» delle tabelle dei movimenti: il corrispettivo per le righe con plusvalenza calcolata, vuota per le altre. */

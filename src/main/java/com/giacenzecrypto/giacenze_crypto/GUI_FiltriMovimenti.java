@@ -68,6 +68,8 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
     /** Intervallo di date d'ingresso, riportato tale e quale nel record restituito. */
     private final long DataInizio;
     private final long DataFine;
+    /** I token SCAM hanno il loro comando accanto alla tabella: qui restano com'erano, anche con Azzera. */
+    private final boolean NascondiScam;
 
     /** Dati i criteri del dialogo e l'anno della combo Periodo ({@code null} = date invariate), le voci Token. */
     private final java.util.function.BiFunction<FiltriMovimenti, Integer, List<String>> VociToken;
@@ -104,6 +106,7 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
         //completo, altrimenti chi un domani lo salvasse cosi' com'e' si ritroverebbe l'intervallo a zero.
         DataInizio = (Correnti == null) ? 0 : Correnti.DataInizio();
         DataFine = (Correnti == null) ? 0 : Correnti.DataFine();
+        NascondiScam = Correnti != null && Correnti.NascondiTokenScam();
         initComponents();
 
         PreparaSelettori(ComboWallet);
@@ -114,7 +117,6 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
             Selettori.ImpostaDaFiltro(Correnti.Wallet(), Correnti.SottoWallet());
             SelezionaDocumento(Correnti.Documento());
             CheckBox_TrasferimentiInterni.setSelected(Correnti.NascondiTrasferimentiInterni());
-            CheckBox_TokenScam.setSelected(Correnti.NascondiTokenScam());
             CheckBox_SenzaPrezzo.setSelected(Correnti.SoloSenzaPrezzo());
             CheckBox_LifoMancante.setSelected(Correnti.SoloLifoMancante());
         }
@@ -124,7 +126,7 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
         java.awt.event.ActionListener ricalcola =
                 e -> AggiornaVociToken(String.valueOf(ComboBox_Token.getSelectedItem()));
         for (javax.swing.AbstractButton b : new javax.swing.AbstractButton[]{CheckBox_TrasferimentiInterni,
-                CheckBox_TokenScam, CheckBox_SenzaPrezzo, CheckBox_LifoMancante}) b.addActionListener(ricalcola);
+                CheckBox_SenzaPrezzo, CheckBox_LifoMancante}) b.addActionListener(ricalcola);
         for (JComboBox<?> c : new JComboBox<?>[]{ComboBox_Documento, ComboBox_Periodo})
             c.addActionListener(ricalcola);
         //Dopo lo stato di partenza, per lo stesso motivo degli altri ascoltatori
@@ -297,7 +299,7 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
                 DocumentoScelto(),
                 DataInizio, DataFine,
                 CheckBox_TrasferimentiInterni.isSelected(),
-                CheckBox_TokenScam.isSelected(),
+                NascondiScam,
                 CheckBox_SenzaPrezzo.isSelected(),
                 CheckBox_LifoMancante.isSelected());
     }
@@ -327,7 +329,6 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
         ComboBox_Documento = new javax.swing.JComboBox();
         Separatore = new javax.swing.JSeparator();
         CheckBox_TrasferimentiInterni = new javax.swing.JCheckBox();
-        CheckBox_TokenScam = new javax.swing.JCheckBox();
         CheckBox_SenzaPrezzo = new javax.swing.JCheckBox();
         CheckBox_LifoMancante = new javax.swing.JCheckBox();
         Pannello_Pulsanti = new javax.swing.JPanel();
@@ -450,15 +451,6 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 2, 0);
         Pannello_Criteri.add(CheckBox_TrasferimentiInterni, gridBagConstraints);
 
-        CheckBox_TokenScam.setText("Nascondi Token SCAM");
-        gridBagConstraints = new java.awt.GridBagConstraints();
-        gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 8;
-        gridBagConstraints.gridwidth = 2;
-        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 0, 2, 0);
-        Pannello_Criteri.add(CheckBox_TokenScam, gridBagConstraints);
-
         CheckBox_SenzaPrezzo.setText("Mostra solo i movimenti senza prezzo");
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
@@ -520,7 +512,6 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
         ComboBox_Documento.setSelectedIndex(0);
         ComboBox_Periodo.setSelectedIndex(0);
         CheckBox_TrasferimentiInterni.setSelected(false);
-        CheckBox_TokenScam.setSelected(false);
         CheckBox_SenzaPrezzo.setSelected(false);
         CheckBox_LifoMancante.setSelected(false);
         AggiornaVociToken(Principale_FiltriMovimenti.TUTTI);
@@ -545,7 +536,6 @@ public class GUI_FiltriMovimenti extends javax.swing.JDialog {
     private javax.swing.JButton Bottone_Ok;
     private javax.swing.JCheckBox CheckBox_LifoMancante;
     private javax.swing.JCheckBox CheckBox_SenzaPrezzo;
-    private javax.swing.JCheckBox CheckBox_TokenScam;
     private javax.swing.JCheckBox CheckBox_TrasferimentiInterni;
     private javax.swing.JComboBox ComboBox_Documento;
     private javax.swing.JComboBox ComboBox_Gruppo;

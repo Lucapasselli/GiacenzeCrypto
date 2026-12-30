@@ -14,7 +14,8 @@ import java.util.function.Function;
  * <ul>
  *   <li><b>quantità</b>: la quantità venduta è uguale alla somma delle quantità dei lotti usciti;</li>
  *   <li><b>costo</b>: il costo registrato in {@code v[16]} è uguale alla somma dei costi dei lotti usciti;</li>
- *   <li><b>guadagno</b>: corrispettivo meno costo registrato è uguale alla plusvalenza registrata in {@code v[19]}.</li>
+ *   <li><b>guadagno</b>: corrispettivo meno costo registrato è uguale alla plusvalenza registrata in {@code v[19]}. Se l'utente deduce le commissioni
+ *       ({@link DeduzioneCommissioni}) si tolgono anche quelle.</li>
  * </ul>
  * <b>Informativo, non ricalcola niente.</b> I lotti sono quelli che il motore registra a ogni passata ({@code LifoXID.StackUscito}, popolato
  * anche senza i dettagli LIFO completi), quindi il controllo non è una terza copia delle regole di carico e scarico e non cambia nessun
@@ -57,7 +58,7 @@ final class Principale_QuadraturaCessioni {
     /** Il controllo di una cessione. */
     static final class Riga {
         String id = "", data = "", tipologia = "", sottotipo = "", wallet = "", moneta = "";
-        BigDecimal qtaVenduta, qtaLotti, corrispettivo, costoRegistrato, costoLotti, plusvalenza;
+        BigDecimal qtaVenduta, qtaLotti, corrispettivo, costoRegistrato, costoLotti, plusvalenza, commissioni = BigDecimal.ZERO;
         int lotti;
         /** I lotti usciti dalla pila per questa cessione, come li ha scritti il motore ({@code moneta, quantità, costo, id del lotto}). */
         List<String[]> lottiUsciti = List.of();
@@ -147,6 +148,7 @@ final class Principale_QuadraturaCessioni {
         r.corrispettivo = Numero(Prestiti.CorrispettivoFiscale(v));
         r.costoRegistrato = v[16] == null || v[16].isBlank() ? BigDecimal.ZERO : Numero(v[16]);
         r.plusvalenza = Numero(v[19]);
+        r.commissioni = DeduzioneCommissioni.Dedotte(v);
         //Le quote di una posizione di liquidita' al posto della quantita' dell'NFT, come le toglie il motore (PosizioniLiquidita.QtaPila)
         r.qtaVenduta = Numero(PosizioniLiquidita.QtaPila(v, v[8], true, v[10]));
         if (r.qtaVenduta != null) r.qtaVenduta = r.qtaVenduta.abs();
@@ -188,17 +190,18 @@ final class Principale_QuadraturaCessioni {
             r.costoKo = true;
             d.append("Il costo registrato è ").append(Euro(r.costoRegistrato)).append(" e i lotti costano ").append(Euro(costoLotti)).append(". ");
         }
-        BigDecimal atteso = r.corrispettivo.subtract(r.costoRegistrato);
+        BigDecimal atteso = r.corrispettivo.subtract(r.costoRegistrato).subtract(r.commissioni);
         if (atteso.subtract(r.plusvalenza).abs().compareTo(TOLLERANZA_EURO) > 0) {
             r.guadagnoKo = true;
-            d.append("Corrispettivo meno costo fa ").append(Euro(atteso)).append(" e la plusvalenza registrata è ").append(Euro(r.plusvalenza)).append(". ");
+            d.append(r.commissioni.signum() == 0 ? "Corrispettivo meno costo fa " : "Corrispettivo meno costo e commissioni dedotte fa ").append(Euro(atteso)).append(" e la plusvalenza registrata è ").append(Euro(r.plusvalenza)).append(". ");
         }
         if (r.qtaKo || r.costoKo || r.guadagnoKo) {
             r.stato = Stato.NON_QUADRA;
             r.dettaglio = d.toString().trim();
         } else {
             r.stato = Stato.QUADRA;
-            r.dettaglio = "Quantità, costo e guadagno coincidono con i lotti usciti.";
+            r.dettaglio = "Quantità, costo e guadagno coincidono con i lotti usciti."
+                    + (r.commissioni.signum() == 0 ? "" : " La plusvalenza è al netto di " + Euro(r.commissioni) + " di commissioni dedotte.");
         }
         return r;
     }

@@ -227,7 +227,7 @@ final class Principale_PlusvalenzeAliquote {
         if ("S".equals(v[33])) {
             //Corrispettivo: per restituzioni e liquidazioni dei prestiti e' il valore del prestito (Prestiti), non v[15]
             m.vendite = NumeroOZero(Prestiti.CorrispettivoFiscale(v));
-            m.costi = NumeroOZero(v[16]);
+            m.costi = NumeroOZero(DeduzioneCommissioni.CostoFiscale(v));
         }
         return m;
     }

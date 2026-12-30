@@ -361,6 +361,11 @@ public class GUI_DettaglioTransazione extends JDialog {
 
         // -------------------------------------------------------------------------------------------- in alto
 
+        /** Il tipo della moneta dopo il lato: {@code Entra, NFT}, {@code Esce, cripto}. */
+        private static String ConVirgola(String tipo) {
+            return tipo.isEmpty() ? "" : ", " + (tipo.equals("Cripto") || tipo.equals("Valuta") || tipo.equals("Derivato") ? tipo.toLowerCase() : tipo);
+        }
+
         private void Riquadri(String[] v, String daSistemare) {
             List<JComponent> l = new ArrayList<>();
             BigDecimal valore = Principale_TransazioniVista.NumeroDi(v[15]), plus = Principale_TransazioniVista.NumeroDi(v[19]), derivati = Derivati.Risultato(v);
@@ -368,8 +373,8 @@ public class GUI_DettaglioTransazione extends JDialog {
             for (boolean esce : new boolean[] {true, false}) {
                 int m = esce ? 8 : 11;
                 if (v[m].isBlank()) continue;
-                String una = senza ? "Senza prezzo" : "FIAT".equalsIgnoreCase(v[m + 1]) ? "Valuta" : "1 " + Principale_TransazioniVista.Moneta(v[m]) + " = " + Principale_TransazioniVista.Unitario(valore, Principale_TransazioniVista.NumeroDi(v[m + 2]));
-                l.add(GUI_ModificaPrezzo.Pannello.Riquadro3(esce ? "Esce" : "Entra", Principale_TransazioniVista.Gamba(v, esce, false), una, esce ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde()));
+                String una = senza ? "Senza prezzo" : "FIAT".equalsIgnoreCase(v[m + 1]) ? " " : "1 " + Principale_TransazioniVista.Moneta(v[m]) + " = " + Principale_TransazioniVista.Unitario(valore, Principale_TransazioniVista.NumeroDi(v[m + 2]));
+                l.add(GUI_ModificaPrezzo.Pannello.Riquadro3((esce ? "Esce" : "Entra") + ConVirgola(Principale_TransazioniVista.TipoMoneta(v, esce)), Principale_TransazioniVista.Gamba(v, esce, false), una, esce ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde()));
             }
             String fonte = Principale_PrezzoVista.NomeFonte(new Prezzi.InfoPrezzo(v[40]).Fonte);
             l.add(GUI_ModificaPrezzo.Pannello.Riquadro3("Valore", senza ? "Manca" : Principale_TransazioniVista.Euro(valore), senza ? "Nessuna fonte lo conosce" : fonte.isEmpty() ? " " : fonte.equals("Scritto a mano") ? fonte : "Prezzo da " + fonte, null));
@@ -402,7 +407,14 @@ public class GUI_DettaglioTransazione extends JDialog {
                 BigDecimal c = Principale_TransazioniVista.NumeroDi(informativi[i]);
                 if (c != null) l.add(Voce("Costo di carico che " + (i == 0 ? "esce" : "entra") + ", solo informativo", Principale_TransazioniVista.Euro(c), 0, false));
             }
-            List<Lotto> lotti = k.lotti() ? Principale_TransazioniVista.Lotti(v) : List.of();
+            Principale_ScambiMultipliVista.Costo costo = Principale_ScambiMultipliVista.Costo(v, LOTTI);
+            List<Lotto> lotti = k.lotti() && costo == null ? Principale_TransazioniVista.Lotti(v) : List.of();
+            if (costo != null) {
+                l.addAll(Principale_Transazioni_Maschera.CostoDi(costo, false));
+                JPanel sotto = Bordo(8, 0);
+                sotto.add(BottoneLiFo(), BorderLayout.EAST);
+                l.add(sotto);
+            }
             if (!lotti.isEmpty()) {
                 List<String[]> righe = new ArrayList<>();
                 for (Lotto x : lotti.subList(0, Math.min(LOTTI, lotti.size()))) righe.add(new String[] {x.data().isEmpty() ? "non trovato" : Principale_PrestitiVista.Giorno(x.data()), x.quantita(), x.costo()});
@@ -411,10 +423,14 @@ public class GUI_DettaglioTransazione extends JDialog {
                 int altri = lotti.size() - righe.size() + 1;
                 JPanel sotto = Bordo(8, 0);
                 sotto.add(MascheraUI.EtichettaPiccola(altri > 0 ? "e altri " + Principale_TransazioniVista.Numero(altri) : " "), BorderLayout.CENTER);
-                sotto.add(SezioniUI.Leggero("Dettaglio LiFo", "Stack", "Apre la finestra con tutti i lotti, quelli usati e quelli rimasti", () -> azioni.LiFo(elenco.Adesso())), BorderLayout.EAST);
+                sotto.add(BottoneLiFo(), BorderLayout.EAST);
                 l.add(sotto);
             }
             Metti(conto, 0, Pronti(List.of(MascheraUI.Scheda(k.titolo(), MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), null))));
+        }
+
+        private JButton BottoneLiFo() {
+            return SezioniUI.Leggero("Dettaglio LiFo", "Stack", "Apre la finestra con tutti i lotti, quelli usati e quelli rimasti", () -> azioni.LiFo(elenco.Adesso()));
         }
 
         // -------------------------------------------------------------------------------------------- a destra

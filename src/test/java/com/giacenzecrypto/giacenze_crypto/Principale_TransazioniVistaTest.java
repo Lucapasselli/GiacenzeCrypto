@@ -74,7 +74,7 @@ class Principale_TransazioniVistaTest {
         Principale.MappaCryptoWallet = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         Principale.Mappa_EMoney.clear();
         DatabaseH2.Pers_Opzioni_Scrivi("PL_CosiderareMovimentiNC", "SI");
-        for (String o : new String[] {Principale_Transazioni_Maschera.OPZIONE_POSIZIONE, Principale_Transazioni_Maschera.OPZIONE_NASCOSTA}) DatabaseH2.Pers_Opzioni_CancellaOpzione(o);
+        for (String o : new String[] {Principale_Transazioni_Maschera.OPZIONE_POSIZIONE, Principale_Transazioni_Maschera.OPZIONE_NASCOSTA, Principale_CommissioniInRiga.OPZIONE}) DatabaseH2.Pers_Opzioni_CancellaOpzione(o);
         Calcoli_PlusvalenzeNew.InvalidaStatoIncrementale();
         n = 0;
     }
@@ -247,9 +247,11 @@ class Principale_TransazioniVistaTest {
             @Override public void MostraDaSalvare(Set<String> id) { chiesto.add("da salvare " + id.size()); }
             @Override public void Aliquote() { chiesto.add("aliquote"); }
             @Override public void FiltriCambiati() { chiesto.add("filtri"); }
+            @Override public void NascondiScam(boolean si) { chiesto.add("scam " + si); }
+            @Override public void CommissioniInRiga(boolean si) { chiesto.add("commissioni " + si); }
             @Override public Map<String, String> Operazioni() { return OperazioniCalcolate.Calcola(Principale.MappaCryptoWallet); }
         });
-        LayoutColonneMovimenti.applica(c.elenco, null);
+        LayoutColonneMovimenti.applica(c.elenco, LayoutColonneMovimenti.predefinito().ConCommissioni(Principale_CommissioniInRiga.Attiva()));
         m.ColonneCambiate();
         carica();
     }
@@ -265,13 +267,29 @@ class Principale_TransazioniVistaTest {
         DefaultTableModel modello = (DefaultTableModel) c.elenco.getModel();
         modello.setRowCount(0);
         List<String[]> l = new ArrayList<>(Principale.MappaCryptoWallet.values());
+        boolean accesa = Principale_CommissioniInRiga.Attiva();
+        Principale_CommissioniInRiga.Quadro q = Principale_CommissioniInRiga.Calcola(l);
         for (String[] v : l.reversed()) {
-            Object[] z = Funzioni.Converti_String_Object(v);
+            Object[] z = Arrays.copyOf(Funzioni.Converti_String_Object(v), LayoutColonneMovimenti.COLONNA_MASSIMA + 1);
             z[47] = Principale_TransazioniVista.DaSistemare(v);
+            z[48] = "";
+            if (accesa) Principale_CommissioniInRiga.Completa(z, v, q);
             modello.addRow(z);
         }
+        m.RighePronte(q, accesa, (int) l.stream().filter(Principale_FiltriMovimenti::SoloScam).count());
+        List<String[]> viste = filtra("");
+        if (accesa) l = viste;
         m.Aggiorna(l, l, l.size() + " movimenti", List.of());
         m.FineCaricamento(Map.of(META, "MetaMask, ETH"));
+    }
+
+    /** Riapplica i filtri come fa la tabella vera. @return i movimenti delle righe che restano */
+    @SuppressWarnings("unchecked")
+    private List<String[]> filtra(String ricerca) {
+        Tabelle.Tabelle_applyCombinedFilter(c.elenco, (TableRowSorter<DefaultTableModel>) c.elenco.getRowSorter(), ricerca);
+        List<String[]> l = new ArrayList<>();
+        for (int r = 0; r < c.elenco.getRowCount(); r++) l.add(Principale.MappaCryptoWallet.get(String.valueOf(c.elenco.getModel().getValueAt(c.elenco.convertRowIndexToModel(r), 0))));
+        return l;
     }
 
     private static String testo(Container x) {
@@ -317,6 +335,142 @@ class Principale_TransazioniVistaTest {
         });
         if (errore[0] instanceof Error e) throw e;
         if (errore[0] instanceof Exception e) throw e;
+    }
+
+    /** Un acquisto di BNB, uno scambio e una vendita con la loro commissione, e una commissione di nessuno. */
+    private String[][] conCommissioni() {
+        String[] bnb = compra("2026-01-05 10:00", "BNB", "1", "400"), btc = compra("2026-01-06 10:00", "BTC", "0.1", "7000");
+        String[] scambio = riga("2026-02-10 10:00", "Binance", "SC", "SCAMBIO CRYPTO", "BTC", "-0.02", "ETH", "0.6", "1500"), feeScambio = riga("2026-02-10 10:00", "Binance", "CM", "COMMISSIONI", "BNB", "-0.003", "", "", "1.50");
+        String[] vendita = riga("2026-03-10 10:00", "Binance", "VC", "VENDITA CRYPTO", "BTC", "-0.05", "EUR", "4000", "4000"), feeVendita = riga("2026-03-10 10:00", "Binance", "CM", "COMMISSIONI", "BNB", "-0.008", "", "", "4");
+        String[] sola = riga("2026-03-11 10:00", "Binance", "CM", "COMMISSIONI", "BNB", "-0.001", "", "", "0.50");
+        CommissioniCollegate.Collega(scambio, feeScambio);
+        CommissioniCollegate.Collega(vendita, feeVendita);
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        return new String[][] {scambio, feeScambio, vendita, feeVendita, sola, bnb, btc};
+    }
+
+    @Test
+    void leCommissioniStannoNellaRigaDelLoroMovimento() throws Exception {
+        String[][] k = conCommissioni();
+        suEdt(() -> {
+            scheda();
+            assertEquals(7, c.elenco.getRowCount(), "di norma ogni commissione ha la sua riga");
+            assertEquals(-1, c.elenco.convertColumnIndexToView(LayoutColonneMovimenti.COLONNA_COMMISSIONI));
+            assertFalse(m.SceltaCommissioni().isSelected());
+            assertEquals("Commissioni nella riga (2)", m.SceltaCommissioni().getText(), "quante ne toglierebbe");
+            String prima = m.CartaDi(Famiglia.TUTTI).getToolTipText();
+            Principale_CommissioniInRiga.Imposta(true);
+            Tabelle.Tabelle_Rilascia(c.elenco);
+            scheda();
+            for (int i = 0; i < c.elenco.getColumnCount(); i++) c.elenco.getColumnModel().getColumn(i).setWidth(200);
+            assertTrue(m.SceltaCommissioni().isSelected());
+            assertEquals(5, c.elenco.getRowCount(), "restano i movimenti e la commissione di nessuno");
+            assertEquals(prima, m.CartaDi(Famiglia.TUTTI).getToolTipText(), "la plusvalenza totale è la stessa");
+            assertTrue(m.CartaDi(Famiglia.TUTTI).getAccessibleContext().getAccessibleName().contains(", 5, "), "i riquadri contano le righe");
+            //la vendita: 4000 meno 3500 di costo, la commissione 4 meno 3,20
+            assertTrue(m.Mostra(k[2][0]));
+            int riga = c.elenco.getSelectedRow();
+            assertEquals("4,00 €|0,008 BNB", cella(riga, 48));
+            assertEquals("500,80 €|comm. 0,80 €", cella(riga, 19));
+            assertEquals(0, new BigDecimal("500").compareTo(new BigDecimal(k[2][19])), "il movimento non cambia");
+            String t = testo(m.Schede());
+            assertTrue(t.contains("Plusvalenza del movimento\n500,00 €") && t.contains("Plusvalenza della commissione\n0,80 €") && t.contains("In tutto\n500,80 €"), t);
+            assertTrue(t.contains("Plusvalenza totale") && t.contains("0,008 BNB, 4,00 €") && !t.contains("Stessa operazione"), t);
+            assertEquals("", cella(4, 48), "chi non ne ha resta vuoto");
+            //l'Excel ha le stesse righe e la colonna in più, o la plusvalenza non si spiegherebbe
+            java.io.File f = tempDir.resolve("commissioni.xlsx").toFile();
+            Funzioni.Export_ScriviExcelDaTabella(c.elenco, f);
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(f)) {
+                String foglio = new String(zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                String testi = new String(zip.getInputStream(zip.getEntry("xl/sharedStrings.xml")).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                assertTrue(foglio.contains("r=\"AJ6\"") && !foglio.contains("r=\"A7\"") && testi.contains("Colonna 48"), "cinque righe e 36 colonne");
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void unaCommissioneNellaRigaSiApreESiModifica() throws Exception {
+        String[][] k = conCommissioni();
+        Principale_CommissioniInRiga.Imposta(true);
+        suEdt(() -> {
+            scheda();
+            //la si trova anche se non ha più una riga: si apre la sua scheda sulla riga del movimento
+            assertTrue(m.Mostra(k[3][0]));
+            assertEquals(k[3][0], m.CommissioneAperta());
+            assertEquals(List.of(k[3][0]), m.IdScelti(), "Modifica, Elimina e il menu guardano lei");
+            assertEquals(k[2][0], c.elenco.getModel().getValueAt(c.elenco.convertRowIndexToModel(c.elenco.getSelectedRow()), 0));
+            String t = testo(m.Schede());
+            assertTrue(t.contains("0,008 BNB") && t.contains("Vendita crypto, 0,05 BTC con 4.000,00 €") && !t.contains("In tutto"), t);
+            //dopo una modifica la tabella si ricarica e la scheda resta la sua
+            carica();
+            assertEquals(k[3][0], m.CommissioneAperta());
+            assertTrue(m.Mostra(k[2][0]), "tornare al movimento");
+            assertNull(m.CommissioneAperta());
+            assertEquals(List.of(k[2][0]), m.IdScelti());
+            m.Mostra(k[3][0]);
+            m.Mostra(k[0][0]);
+            assertNull(m.CommissioneAperta(), "un'altra riga ha la sua scheda");
+            //spenta la scelta, la commissione che si stava guardando ritrova la sua riga
+            m.Mostra(k[3][0]);
+            Principale_CommissioniInRiga.Imposta(false);
+            carica();
+            assertNull(m.CommissioneAperta());
+            assertEquals(List.of(k[3][0]), m.IdScelti());
+            return null;
+        });
+    }
+
+    @Test
+    void seIlMovimentoNonSiVedeLaCommissioneTornaUnaRiga() throws Exception {
+        String[][] k = conCommissioni();
+        Principale_CommissioniInRiga.Imposta(true);
+        suEdt(() -> {
+            scheda();
+            Tabelle.Tabelle_ImpostaFiltroColonna(c.elenco, 5, List.of("COMMISSIONI"), "");
+            assertEquals(3, c.elenco.getRowCount(), "chi filtra le commissioni le vede");
+            Tabelle.Tabelle_ImpostaFiltroColonna(c.elenco, 5, List.of("VENDITA CRYPTO"), "");
+            assertEquals(1, c.elenco.getRowCount());
+            Tabelle.Tabelle_ImpostaFiltroColonna(c.elenco, 5, List.of(), "");
+            assertEquals(4, filtra("bnb").size(), "l'acquisto di BNB e le tre commissioni, i cui movimenti non hanno BNB");
+            assertEquals(5, filtra("").size());
+            //il riquadro sceglie fra le righe: la commissione della vendita non torna fra gli scambi
+            m.Scegli(Famiglia.SCAMBI);
+            assertEquals(2, c.elenco.getRowCount(), "lo scambio e la commissione di nessuno");
+            assertEquals(5, Tabelle.RigheSenzaFiltro(c.elenco, Principale_Transazioni_Maschera.FILTRO_FAMIGLIA, "").size());
+            m.Scegli(Famiglia.TUTTI);
+            assertEquals(5, c.elenco.getRowCount());
+            return null;
+        });
+    }
+
+    @Test
+    void iDueComandiAccantoAiFiltri() throws Exception {
+        compra("2024-01-10 10:00", "BTC", "0.1", "3000");
+        String[] x = riga("2024-02-10 10:00", META, "DC", "DEPOSITO CRYPTO", "", "", "premio **", "100", "0.00");
+        x[32] = "NO";
+        suEdt(() -> {
+            scheda();
+            assertEquals("Nascondi SCAM (1)", m.SceltaScam().getText());
+            assertEquals("Commissioni nella riga", m.SceltaCommissioni().getText(), "senza commissioni non c'è un numero");
+            chiesto.clear();
+            m.SceltaScam().doClick(0);
+            m.SceltaCommissioni().doClick(0);
+            assertEquals(List.of("scam true", "commissioni true"), chiesto);
+            m.ImpostaFiltri(Principale_FiltriMovimenti.Nessuno(0, 0));
+            assertFalse(m.SceltaScam().isSelected(), "il comando segue i filtri");
+            m.ImpostaFiltri(Principale_FiltriMovimenti.Nessuno(0, 0).ConScam(true));
+            assertTrue(m.SceltaScam().isSelected());
+            //su una pagina stretta i tre pulsanti della tabella restano con l'icona, e il nome lo dice chi legge lo schermo
+            c.pannello.setSize(1400, 900);
+            m.RighePronte(Principale_CommissioniInRiga.Quadro.VUOTO, false, 1);
+            assertEquals("", m.PulsanteAllarga().getText());
+            assertEquals("Allarga la tabella", m.PulsanteAllarga().getAccessibleContext().getAccessibleName());
+            c.pannello.setSize(2400, 900);
+            m.RighePronte(Principale_CommissioniInRiga.Quadro.VUOTO, false, 1);
+            assertEquals("Allarga la tabella", m.PulsanteAllarga().getText());
+            return null;
+        });
     }
 
     @Test
@@ -394,6 +548,92 @@ class Principale_TransazioniVistaTest {
         });
     }
 
+    /** Le righe più alte delle altre, che sono quelle con l'intestazione. */
+    private List<Integer> intestazioni() {
+        List<Integer> l = new ArrayList<>();
+        for (int r = 0; r < c.elenco.getRowCount(); r++) if (c.elenco.getRowHeight(r) > c.elenco.getRowHeight()) l.add(r);
+        return l;
+    }
+
+    @Test
+    void unoScambioConPiuMoneteHaLaSuaIntestazione() throws Exception {
+        riga("2024-02-09 10:00", "Kraken", "RW", "STAKING REWARD", "", "", "DOT", "1", "500");
+        String[] a = riga("2024-02-10 10:00", META, "SC", "SCAMBIO CRYPTO", "UNI", "-100", "LP", "1", "2200"), b = riga("2024-02-10 10:00", META, "SC", "SCAMBIO CRYPTO", "<b>AAVE", "-10", "LP", "1", "90");
+        riga("2024-02-11 10:00", "Kraken", "RW", "STAKING REWARD", "", "", "DOT", "2", "600");
+        //la numerazione che dà l'importazione
+        for (String[] v : List.of(a, b)) {
+            Principale.MappaCryptoWallet.remove(v[0]);
+            v[0] = "20240210100000_wallet_00" + (v == a ? 1 : 2) + "_001_SC";
+            Principale.MappaCryptoWallet.put(v[0], v);
+        }
+        suEdt(() -> {
+            scheda();
+            for (int i = 0; i < c.elenco.getColumnCount(); i++) c.elenco.getColumnModel().getColumn(i).setWidth(200);
+            assertEquals(4, c.elenco.getRowCount(), "non è una riga in più");
+            assertEquals(List.of(1), intestazioni());
+            SchedaUI.CellaConIntestazione testa = (SchedaUI.CellaConIntestazione) disegno(1, 1);
+            assertEquals("100 UNI + 10 <b>AAVE per 2 LP", testa.testo.getText());
+            assertEquals(Boolean.TRUE, testa.testo.getClientProperty("html.disable"));
+            assertEquals(c.elenco.getRowHeight(1) - c.elenco.getRowHeight(), testa.Alta());
+            assertEquals("2.290,00 €", ((SchedaUI.CellaConIntestazione) disegno(1, 15)).testo.getText().replace('\u00a0', ' '));
+            SchedaUI.CellaQuantita tipo = (SchedaUI.CellaQuantita) ((SchedaUI.CellaConIntestazione) disegno(1, 5)).Dentro();
+            assertEquals("Scambio crypto|parte 1 di 2", tipo.numero.getText() + "|" + tipo.moneta.getText());
+            assertEquals("Scambio crypto|parte 2 di 2", cella(2, 5));
+            assertEquals("1|di 2 LP", cella(2, 13));
+            assertEquals("-100|UNI", cella(2, 10), "tutti su questa riga");
+            assertEquals("Staking reward", cella(0, 5));
+            //il testo comincia nella prima colonna e continua nelle altre, fino a quelle con un totale
+            assertEquals("100 UNI + 10 <b>AAVE per 2 LP", ((SchedaUI.CellaConIntestazione) disegno(1, 3)).testo.getText());
+            assertEquals("", ((SchedaUI.CellaConIntestazione) disegno(1, 47)).testo.getText());
+            return null;
+        });
+        //con un altro ordine le righe si separano, e l'intestazione direbbe quello che lì sotto non c'è
+        suEdt(() -> {
+            c.elenco.getRowSorter().setSortKeys(List.of(new javax.swing.RowSorter.SortKey(15, javax.swing.SortOrder.DESCENDING)));
+            return null;
+        });
+        suEdt(() -> {
+            assertEquals(List.of(), intestazioni());
+            assertEquals("Scambio crypto|parte 1 di 2", cella(0, 5), "resta scritto che è una parte");
+            assertEquals("Scambio crypto|parte 2 di 2", cella(3, 5));
+            c.elenco.getRowSorter().setSortKeys(List.of(new javax.swing.RowSorter.SortKey(1, javax.swing.SortOrder.ASCENDING)));
+            return null;
+        });
+        suEdt(() -> {
+            assertEquals(1, intestazioni().size());
+            assertEquals(1, intestazioni().get(0));
+            Tabelle.Tabelle_ImpostaFiltroRiga(c.elenco, -9, new javax.swing.RowFilter<DefaultTableModel, Integer>() {
+                @Override
+                public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> e) {
+                    return !b[0].equals(e.getValue(0));
+                }
+            }, "");
+            return null;
+        });
+        suEdt(() -> {
+            assertEquals(3, c.elenco.getRowCount());
+            assertEquals(List.of(), intestazioni(), "una delle due righe non si vede");
+            Tabelle.Tabelle_RimuoviFiltroRiga(c.elenco, -9, "");
+            return null;
+        });
+        suEdt(() -> {
+            assertEquals(1, intestazioni().size());
+            //con le righe basse non c'è posto per una seconda riga di testo
+            LayoutColonneMovimenti.applica(c.elenco, new LayoutColonneMovimenti(List.of(1, 5, 8, 10, 11, 13), Map.of()));
+            m.ColonneCambiate();
+            assertEquals(List.of(1), intestazioni());
+            assertEquals("Scambio crypto, parte 2 di 2", ((JLabel) disegno(2, 5)).getText());
+            //le altezze si tolgono prima di svuotare la tabella: con altezze diverse Swing le sposta tutte a ogni riga aggiunta, e un archivio grande non si carica più
+            m.InizioCaricamento(true);
+            assertEquals(List.of(), intestazioni());
+            m.CaricamentoFinito();
+            Principale.MappaCryptoWallet.remove(b[0]);
+            carica();
+            assertEquals(List.of(), intestazioni(), "rimasta sola è un movimento come gli altri");
+            return null;
+        });
+    }
+
     @Test
     void laQuantitaInDuePezziDiceGliStessiNumeri() throws Exception {
         String[] v = riga("2024-02-10 10:00", META, "SC", "SCAMBIO CRYPTO", "PEPE", "-18432911.557", "ETH", "0.384210993817264411", "2700");
@@ -458,12 +698,81 @@ class Principale_TransazioniVistaTest {
         });
     }
 
+    /** Che cos'è la moneta, come la guarda il calcolo quel giorno: un deposito di un NFT si chiama «Deposito crypto» come gli altri. */
+    @Test
+    void ilTipoDellaMoneta() throws Exception {
+        String[] nft = compra("2024-03-10 10:00", "#77 (ETH:0x2222222222222222222222222222222222222222)", "1", "120"), usdc = compra("2024-08-10 10:00", "USDC", "100", "92"), prima = compra("2024-05-10 10:00", "USDC", "100", "92"),
+                derivato = compra("2024-03-11 10:00", "DERIV.BTC-USDT-SWAP.LONG", "1", "0");
+        nft[12] = "NFT";
+        derivato[12] = Derivati.TIPOLOGIA;
+        Principale.Mappa_EMoney.put("USDC", "2024-07-01");
+        try {
+            assertEquals("NFT", Principale_TransazioniVista.TipoMoneta(nft, false));
+            assertEquals("Valuta", Principale_TransazioniVista.TipoMoneta(nft, true));
+            assertEquals("E-Money token", Principale_TransazioniVista.TipoMoneta(usdc, false));
+            assertEquals("Cripto", Principale_TransazioniVista.TipoMoneta(prima, false), "prima della sua data non lo è");
+            assertEquals("Derivato", Principale_TransazioniVista.TipoMoneta(derivato, false));
+            nft[8] = nft[9] = nft[10] = "";
+            assertEquals("", Principale_TransazioniVista.TipoMoneta(nft, true), "la gamba non c'è");
+            suEdt(() -> {
+                scheda();
+                assertTrue(m.Mostra(nft[0]));
+                assertTrue(testo(m.Schede()).contains("NFT"), testo(m.Schede()));
+                assertTrue(m.Mostra(usdc[0]));
+                assertTrue(testo(m.Schede()).contains("E-Money token") && testo(m.Schede()).contains("Valuta"), testo(m.Schede()));
+                return null;
+            });
+        } finally {
+            Principale.Mappa_EMoney.clear();
+        }
+    }
+
+    /** In tabella un NFT lo dice davanti al nome, nella cella della quantità e nella colonna della moneta. */
+    @Test
+    void unNftSiRiconosceInTabella() throws Exception {
+        assertEquals("NFT #77 (ETH:0x2222…2222)", Principale_TransazioniVista.NomeInTabella("#77 (ETH:0x2222…2222)", true));
+        assertEquals("ETH", Principale_TransazioniVista.NomeInTabella("ETH", false));
+        assertEquals("Orca NFT 5", Principale_TransazioniVista.NomeInTabella("Orca NFT 5", true), "se il nome lo dice già non si ripete");
+        String[] nft = compra("2024-03-10 10:00", "#77 (ETH:0x2222222222222222222222222222222222222222)", "1", "120");
+        nft[12] = "NFT";
+        suEdt(() -> {
+            scheda();
+            int riga = -1;
+            for (int i = 0; i < c.elenco.getRowCount(); i++) if (nft[0].equals(String.valueOf(c.elenco.getModel().getValueAt(c.elenco.convertRowIndexToModel(i), 0)))) riga = i;
+            int k = c.elenco.convertColumnIndexToView(13);
+            Component x = c.elenco.prepareRenderer(c.elenco.getCellRenderer(riga, k), riga, k);
+            String testo = x instanceof JLabel l ? l.getText() : testo((Container) x);
+            assertTrue(testo.contains("NFT #77"), testo);
+            return null;
+        });
+    }
+
+    /** Nei riquadri del dettaglio LiFo la moneta ha una riga sua, e una quantità lunga si accorcia: quella esatta è nel suggerimento. */
+    @Test
+    void iRiquadriDelLiFo() {
+        String[] v = compra("2024-03-10 10:00", "ETH", "0.051234567890123456", "150");
+        assertArrayEquals(new String[] {"0,05123", "ETH", "Cripto", "0,051234567890123456 ETH, Cripto"}, GUI_LiFoTransazione.RiquadroMoneta(v, false));
+        assertArrayEquals(new String[] {"-150,00", "EUR", "Valuta", "-150,00 EUR, Valuta"}, GUI_LiFoTransazione.RiquadroMoneta(v, true));
+        String nft = "#77 (ETH:0x2222222222222222222222222222222222222222)";
+        String[] n = compra("2024-03-11 10:00", nft, "1", "120");
+        n[12] = "NFT";
+        n[8] = n[9] = n[10] = "";
+        assertArrayEquals(new String[] {"1", GUI_LiFoTransazione.MonetaCorta(nft), "NFT", "1 " + nft + ", NFT"}, GUI_LiFoTransazione.RiquadroMoneta(n, false));
+        assertNull(GUI_LiFoTransazione.RiquadroMoneta(n, true));
+    }
+
     @Test
     void laSchedaSiSpostaSiNascondeESiRicorda() throws Exception {
         compra("2024-01-10 10:00", "BTC", "0.1", "3000");
         suEdt(() -> {
             scheda();
+            assertEquals(Principale_Transazioni_Maschera.Posizione.BASSO, m.Dove(), "di norma è in basso, con la tabella larga quanto la finestra");
+            assertEquals(javax.swing.JSplitPane.VERTICAL_SPLIT, m.Divisore().getOrientation());
+            m.PulsantePosizione().doClick(0);
             assertEquals(Principale_Transazioni_Maschera.Posizione.DESTRA, m.Dove());
+            Tabelle.Tabelle_Rilascia(c.elenco);
+            scheda();
+            assertEquals(Principale_Transazioni_Maschera.Posizione.DESTRA, m.Dove(), "chi l'ha messa a destra la ritrova lì");
             m.PulsantePosizione().doClick(0);
             assertEquals(Principale_Transazioni_Maschera.Posizione.BASSO, m.Dove());
             assertEquals(javax.swing.JSplitPane.VERTICAL_SPLIT, m.Divisore().getOrientation());

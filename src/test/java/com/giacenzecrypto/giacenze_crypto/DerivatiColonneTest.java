@@ -75,10 +75,12 @@ class DerivatiColonneTest {
 
     @Test
     void ilLayoutDellaTabellaConosceLeDueColonneNuove() {
-        //45 = PnL Crypto e Derivati, 46 = Corrispettivo fiscale dei prestiti (Prestiti, 03/12/2026), 47 = Da sistemare (25/12/2026)
-        assertEquals(47, LayoutColonneMovimenti.COLONNA_MASSIMA);
-        assertEquals(LayoutColonneMovimenti.COLONNA_MASSIMA, LayoutColonneMovimenti.COLONNA_DA_SISTEMARE);
-        assertEquals(LayoutColonneMovimenti.COLONNA_MASSIMA + 1 + Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI, Principale_GiacenzeaData.DETTAGLIO_COLONNE);
+        //45 = PnL Crypto e Derivati, 46 = Corrispettivo fiscale dei prestiti (Prestiti, 03/12/2026), 47 = Da sistemare (25/12/2026), 48 = Commissioni (29/12/2026)
+        assertEquals(47, LayoutColonneMovimenti.COLONNA_DA_SISTEMARE);
+        assertEquals(48, LayoutColonneMovimenti.COLONNA_MASSIMA);
+        assertEquals(LayoutColonneMovimenti.COLONNA_MASSIMA, LayoutColonneMovimenti.COLONNA_COMMISSIONI);
+        //il dettaglio di Giacenze a data ripete le colonne dei movimenti tranne le commissioni, che là hanno la loro riga
+        assertEquals(LayoutColonneMovimenti.COLONNA_DA_SISTEMARE + 1 + Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI, Principale_GiacenzeaData.DETTAGLIO_COLONNE);
     }
 
     private static String[] rigaPnL(String plusvalenza, String risultato) {

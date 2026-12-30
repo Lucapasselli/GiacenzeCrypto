@@ -111,10 +111,7 @@ public class Principale_FiltriMovimenti {
             //Un movimento è scartato come SCAM solo quando il token marcato è l'unico che muove: uno
             //scambio fra un token buono e uno SCAM resta visibile, altrimenti sparirebbe anche la gamba
             //buona. È la regola che c'era prima ed è stata riportata tale e quale.
-            if (NascondiTokenScam
-                    && ((Funzioni.isSCAM(v[11]) && v[8].isBlank()) || (Funzioni.isSCAM(v[8]) && v[11].isBlank()))) {
-                return false;
-            }
+            if (NascondiTokenScam && SoloScam(v)) return false;
 
             return PassaDocumento(Documento, v.length > 41 ? v[41] : "");
         }
@@ -224,9 +221,7 @@ public class Principale_FiltriMovimenti {
                                 NascondiTokenScam, SoloSenzaPrezzo, SoloLifoMancante)));
             }
             if (NascondiTokenScam) {
-                r.add(new Criterio("Token SCAM", "nascosti", "Token SCAM nascosti",
-                        new FiltriMovimenti(Wallet, SottoWallet, Token, Documento, DataInizio, DataFine,
-                                NascondiTrasferimentiInterni, false, SoloSenzaPrezzo, SoloLifoMancante)));
+                r.add(new Criterio(NOME_SCAM, "nascosti", "Token SCAM nascosti", ConScam(false)));
             }
             if (SoloSenzaPrezzo) {
                 r.add(new Criterio("Movimenti senza prezzo", "solo quelli", "Solo i movimenti senza prezzo",
@@ -247,6 +242,12 @@ public class Principale_FiltriMovimenti {
                     NascondiTrasferimentiInterni, NascondiTokenScam, SoloSenzaPrezzo, SoloLifoMancante);
         }
 
+        /** @return lo stesso record con i token SCAM nascosti oppure no */
+        public FiltriMovimenti ConScam(boolean Nascondi) {
+            return new FiltriMovimenti(Wallet, SottoWallet, Token, Documento, DataInizio, DataFine,
+                    NascondiTrasferimentiInterni, Nascondi, SoloSenzaPrezzo, SoloLifoMancante);
+        }
+
         /** @return lo stesso record con un altro criterio sulla moneta */
         public FiltriMovimenti ConToken(String NuovoToken) {
             return new FiltriMovimenti(Wallet, SottoWallet, NuovoToken, Documento, DataInizio, DataFine,
@@ -263,6 +264,33 @@ public class Principale_FiltriMovimenti {
         public java.util.List<String> Descrizione() {
             return Descrizione(null);
         }
+    }
+
+    /** Il nome del criterio dei token SCAM: ha il suo comando nella riga dei filtri, quindi non compare fra i filtri attivi sotto. */
+    static final String NOME_SCAM = "Token SCAM";
+
+    /** In {@code personale.mv.db}, {@code SI} o {@code NO}: la scelta dell'utente sui token SCAM, che vale anche al prossimo avvio (29/12/2026). */
+    static final String OPZIONE_SCAM = "Transazioni_NascondiScam";
+
+    static boolean ScamNascosti() {
+        return "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_SCAM, "NO"));
+    }
+
+    /** @return vero se il movimento muove solo token marcati SCAM */
+    static boolean SoloScam(String[] v) {
+        return Funzioni.isSCAM(v[11]) && v[8].isBlank() || Funzioni.isSCAM(v[8]) && v[11].isBlank();
+    }
+
+    /**
+     * @param Movimenti i movimenti dell'ultimo caricamento
+     * @return quanti movimenti di soli token SCAM passano gli altri criteri: quelli che il comando nasconde o mostra
+     */
+    static int QuantiScam(java.util.List<MovimentoFiltrabile> Movimenti, FiltriMovimenti F) {
+        FiltriMovimenti f = F.ConScam(false);
+        int n = 0;
+        for (MovimentoFiltrabile m : Movimenti)
+            if (SoloScam(m.V()) && f.Passa(m.V(), m.Data(), m.GruppoWallet(), m.HaPrezzo(), m.LifoMancante())) n++;
+        return n;
     }
 
     /**

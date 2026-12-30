@@ -25,7 +25,7 @@ I riquadri in alto filtrano l'elenco per tipo di atto:
 | Riquadro | Che cosa contiene |
 |---|---|
 | **Leggi** | Le leggi di bilancio dal 2023 in poi e le norme che modificano, per esempio il TUIR e il decreto sul monitoraggio fiscale. |
-| **Agenzia delle entrate** | Circolari, risoluzioni, provvedimenti e risposte a interpello. |
+| **Agenzia delle entrate** | Circolari, risoluzioni, provvedimenti e risposte a interpello. C'è anche la circolare 165/E del 1998 del Ministero delle finanze, che spiega le regole dei redditi finanziari. |
 | **Istruzioni** | Le istruzioni del modello 730 e del modello Redditi Persone fisiche, dal 2023. |
 | **ISEE** | Il modello DSU, le istruzioni e il decreto che li approva. |
 | **Europa** | Il regolamento MiCA e la direttiva DAC8. |
@@ -57,6 +57,9 @@ Per una legge la scheda *I testi di questo atto* ha fino a tre gruppi:
 
 Dentro ogni gruppo ci sono le copie a date diverse. *Testo attuale* è quello in vigore il giorno in cui è stato letto da Normattiva, scritto sotto.
 Le leggi che non si applicano adesso hanno un avviso accanto al nome, per esempio *Si applica dal 01/01/2027* o *Abrogato*.
+
+La circolare 165/E ha due versioni. *Gazzetta Ufficiale* è il documento ufficiale, una scansione che si legge con **Apri il file**. *Testo*
+viene dalla banca dati del Ministero dell'economia e delle finanze: si legge e si cerca nella pagina, e la citazione dice il paragrafo.
 
 Le doppie parentesi che si trovano nei testi le mette Normattiva, attorno alle parole cambiate dall'ultima modifica.
 

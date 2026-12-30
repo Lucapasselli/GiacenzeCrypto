@@ -102,13 +102,37 @@ class Principale_OpzioniVistaTest {
         return m;
     }
 
+    /** Due monete cedute insieme per una terza, venduta in parte: è quello che cambia con il costo unico ({@link ScambiMultipli}). */
+    private static void scambioMultiplo() {
+        riga("2024-02-01 09:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-100", "PRIMA", "1", "100");
+        riga("2024-02-01 09:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-10", "SECONDA", "1", "10");
+        for (String[] v : List.of(riga("2024-02-02 09:00", "SC", "Uno", "SCAMBIO CRYPTO", "PRIMA", "-1", "TERZA", "5", "60"), riga("2024-02-02 09:00", "SC", "Uno", "SCAMBIO CRYPTO", "SECONDA", "-1", "TERZA", "5", "60"))) {
+            MappaCryptoWallet.remove(v[0]);
+            v[0] = "20240202090000_Uno_" + (v[8].equals("PRIMA") ? "001" : "002") + "_001_SC";
+            MappaCryptoWallet.put(v[0], v);
+        }
+        riga("2024-02-03 09:00", "VC", "Uno", "VENDITA CRYPTO", "TERZA", "-5", "EUR", "80", "80");
+    }
+
+    /** Le due commissioni che distinguono le scelte: quella di uno scambio senza plusvalenza, e quella di un acquisto del 2022 venduto dopo. */
+    private static void scambioSenzaPlusvalenzaConCommissione() {
+        riga("2024-02-01 08:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-50", "QUARTA", "1", "50");
+        String[] s = riga("2024-02-02 08:00", "SC", "Uno", "SCAMBIO CRYPTO", "QUARTA", "-1", "QUINTA", "1", "60"), c = riga("2024-02-02 08:00", "CM", "Uno", "COMMISSIONI", "EUR", "-3", "", "", "3");
+        s[CommissioniCollegate.CAMPO] = c[CommissioniCollegate.CAMPO] = "senza";
+        riga("2024-02-03 08:00", "VC", "Uno", "VENDITA CRYPTO", "QUINTA", "-1", "EUR", "70", "70");
+        String[] a = riga("2022-02-01 08:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-40", "SESTA", "1", "40"), f = riga("2022-02-01 08:00", "CM", "Uno", "COMMISSIONI", "EUR", "-2", "", "", "2");
+        a[CommissioniCollegate.CAMPO] = f[CommissioniCollegate.CAMPO] = "acquisto";
+        riga("2024-02-04 08:00", "VC", "Uno", "VENDITA CRYPTO", "SESTA", "-1", "EUR", "60", "60");
+    }
+
     /**
      * Un archivio in cui ogni voce delle plusvalenze cambia almeno un anno. Ogni premio ha una moneta sua e resta in giacenza: un premio a costo zero venduto nello
      * stesso anno darebbe la stessa plusvalenza, spostata sulla vendita.
      */
     private static void archivio() {
         riga("2022-02-01 10:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-1000", "ETH", "1", "1000");
-        riga("2022-05-01 10:00", "SC", "Uno", "SCAMBIO CRYPTO", "ETH", "-0.5", "BTC", "0.02", "800");
+        riga("2022-05-01 10:00", "SC", "Uno", "SCAMBIO CRYPTO", "ETH", "-0.5", "BTC", "0.02", "800")[CommissioniCollegate.CAMPO] = "scambio";
+        riga("2022-05-01 10:00", "CM", "Uno", "COMMISSIONI", "BTC", "-0.0001", "", "", "4")[CommissioniCollegate.CAMPO] = "scambio";
         riga("2022-06-01 10:00", "RW", "Uno", "STAKING REWARD", "", "", "ETH", "0.1", "150");
         riga("2023-02-01 10:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-400", "BTC", "0.02", "400");
         riga("2023-03-01 10:00", "AC", "Due", "ACQUISTO CRYPTO", "EUR", "-600", "BTC", "0.02", "600");
@@ -144,7 +168,8 @@ class Principale_OpzioniVistaTest {
                 assertTrue(id.add(v.id()), v.id());
                 assertTrue(nomi.add(v.nome()), v.nome());
                 assertEquals(v.norma(), v.Scelta(v.norma()).valore(), v.nome() + ": la scelta di norma è fra quelle possibili");
-                assertEquals(v.norma(), Valore(v.id()), v.nome() + ": senza una scelta vale quella di norma");
+                //la deduzione delle commissioni è l'eccezione: un archivio che c'era già resta com'era (laDeduzioneInUnArchivioCheCeraGia)
+                assertEquals(v.id().equals(DeduzioneCommissioni.OPZIONE) ? DeduzioneCommissioni.MAI : v.norma(), Valore(v.id()), v.nome() + ": senza una scelta vale quella di norma");
                 assertFalse(v.Cambiata(), v.nome());
                 List<String> testi = new ArrayList<>(List.of(v.nome(), v.sotto(), v.spiega()));
                 v.scelte().forEach(s -> testi.addAll(List.of(s.nome(), s.sotto(), s.spiega())));
@@ -152,6 +177,49 @@ class Principale_OpzioniVistaTest {
                 assertTrue(!v.spiega().isEmpty() || v.scelte().stream().noneMatch(s -> s.spiega().isEmpty()), v.nome() + " senza spiegazione");
             }
         }
+    }
+
+    /** Le scelte che una fonte contraddice sono queste e basta (decisione dell'utente: il riquadro solo quando è certo), e nessuna è di norma. */
+    @Test
+    void leScelteContrarieAUnaFonte() {
+        Set<String> contrarie = new java.util.TreeSet<>();
+        for (Pagina p : Pagina.values())
+            for (Voce v : Voci(p))
+                for (Scelta s : v.scelte()) {
+                    Fonte f = Fonte(v, s.valore());
+                    if (f == null) continue;
+                    assertFalse(f.testo().contains(";"), f.testo());
+                    assertTrue(f.testo().endsWith("."), f.testo());
+                    if (!f.contraria()) continue;
+                    contrarie.add(v.id() + "=" + s.valore());
+                    assertTrue(f.testo().contains("a pagina ") || f.testo().contains("alle pagine "), "senza una pagina da leggere non è certo: " + f.testo());
+                    assertFalse(s.valore().equals(v.norma()), v.nome() + ": la scelta di norma non è mai contraria");
+                }
+        assertEquals(new java.util.TreeSet<>(Set.of(DeduzioneCommissioni.OPZIONE + "=" + DeduzioneCommissioni.SEMPRE, SCAMBI + "=" + SI, SCAMBI_2022 + "=" + NO, Principale_RT_Soglia.OPZIONE + "=" + NO, "PDD_Staking=" + ZERO)), contrarie);
+        //di un interruttore l'altra scelta si legge prima di farla
+        assertTrue(Fonte(Voce(SCAMBI_2022), SI).testo().startsWith("Spenta non è conforme alla Circolare 30/E."));
+        assertTrue(Fonte(Voce("PDD_Staking"), SUBITO).testo().startsWith("A costo zero non è conforme alla Circolare 30/E."));
+        assertFalse(Fonte(Voce(DeduzioneCommissioni.OPZIONE), DeduzioneCommissioni.SCAMBI).contraria(), "la circolare non ne parla");
+        assertTrue(NON_CONFORME.length() < 35, "il titolo del riquadro sta su una riga");
+    }
+
+    /** Un archivio nato prima della scelta resta su «Mai», e la pagina non dice che l'ha cambiata l'utente. Chi sceglie «Mai» invece l'ha cambiata. */
+    @Test
+    void laDeduzioneInUnArchivioCheCeraGia() {
+        Voce v = Voce(DeduzioneCommissioni.OPZIONE);
+        assertEquals(DeduzioneCommissioni.FINO_2022, v.norma());
+        assertTrue(v.DaPrima());
+        assertFalse(v.Cambiata());
+        assertEquals("Scelta, mai cambiata", Stato(v, Valore(v.id())));
+        long cambiate = Cambiate(Voci(Pagina.CALCOLO));
+        DatabaseH2.Pers_Opzioni_Scrivi(v.id(), DeduzioneCommissioni.MAI);
+        assertTrue(v.Cambiata());
+        assertEquals("Scelta, cambiata da te", Stato(v, Valore(v.id())));
+        assertEquals(cambiate + 1, Cambiate(Voci(Pagina.CALCOLO)));
+        DatabaseH2.Pers_Opzioni_Scrivi(v.id(), DeduzioneCommissioni.FINO_2022);
+        assertFalse(v.Cambiata() || v.DaPrima());
+        assertEquals("Scelta, come di norma", Stato(v, Valore(v.id())));
+        assertFalse(Voce(SCAMBI).DaPrima());
     }
 
     @Test
@@ -214,6 +282,8 @@ class Principale_OpzioniVistaTest {
     /** Se una voce che dice di cambiare le plusvalenze non fosse letta dal motore, o mancasse in {@code Epoca()}, la prova direbbe sempre che non cambia niente. */
     @Test
     void ogniVoceDellePlusvalenzeArrivaAlMotore() {
+        //senza scriverla varrebbe «Mai», che è anche una delle scelte da provare
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.DI_NORMA);
         long base = Calcoli_PlusvalenzeNew.EpocaCorrente();
         for (Pagina p : Pagina.values()) {
             for (Voce v : Voci(p)) {
@@ -231,6 +301,9 @@ class Principale_OpzioniVistaTest {
     @Test
     void laProvaDiceQuelloCheSuccederebbeENonLasciaTracce() {
         archivio();
+        scambioMultiplo();
+        scambioSenzaPlusvalenzaConCommissione();
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.DI_NORMA);
         Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
         Map<String, String> inizio = righe();
         TreeMap<String, BigDecimal> adesso = anni();
@@ -246,7 +319,9 @@ class Principale_OpzioniVistaTest {
                     assertEquals(v.norma(), Valore(v.id()), che + ": l'opzione non è stata scritta");
                     assertEquals(passate, Calcoli_PlusvalenzeNew.Passate(), che);
                     //la voce delle posizioni non ha movimenti in questo archivio
-                    if (!v.id().equals(PosizioniLiquidita.OPZIONE_COME_CRIPTO)) assertNotEquals(adesso, prova, che + ": non cambia niente");
+                    //e quella sui trasferimenti conta solo se le commissioni si deducono (laSceltaSuiTrasferimenti)
+                    if (v.id().equals(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI)) assertEquals(adesso, prova, che + ": da sola non cambia niente");
+                    else if (!v.id().equals(PosizioniLiquidita.OPZIONE_COME_CRIPTO)) assertNotEquals(adesso, prova, che + ": non cambia niente");
                     Database(v.id(), s.valore()).forEach(DatabaseH2::Pers_Opzioni_Scrivi);
                     Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
                     assertEquals(prova, anni(), che + ": la prova diceva il vero");
@@ -257,6 +332,43 @@ class Principale_OpzioniVistaTest {
                 }
             }
         }
+    }
+
+    /** Conta solo se le commissioni si deducono, e la prova la fa con la deduzione scelta in quel momento. */
+    @Test
+    void laSceltaSuiTrasferimenti() {
+        String t = DeduzioneCommissioni.OPZIONE_TRASFERIMENTI;
+        riga("2022-02-01 10:00", "AC", "Uno", "ACQUISTO CRYPTO", "EUR", "-1000", "ETH", "1", "1000");
+        String[] p = riga("2022-03-01 10:00", "PC", "Uno", "TRASFERIMENTO TRA WALLET", "ETH", "-1", "", "", "1200"), c = riga("2022-03-01 10:00", "CM", "Uno", "COMMISSIONI", "EUR", "-8", "", "", "8"),
+                d = riga("2022-03-01 10:05", "DC", "Due", "TRASFERIMENTO TRA WALLET", "", "", "ETH", "1", "1200");
+        p[18] = "PTW - Trasferimento tra Wallet di proprietà (no plusvalenza)";
+        d[18] = "DTW - Trasferimento tra Wallet di proprietà (no plusvalenza)";
+        p[20] = d[0];
+        d[20] = p[0];
+        p[CommissioniCollegate.CAMPO] = c[CommissioniCollegate.CAMPO] = "t";
+        riga("2022-05-01 10:00", "VC", "Due", "VENDITA CRYPTO", "ETH", "-1", "EUR", "1500", "1500");
+        assertFalse(Attiva(Voce(t)));
+        assertEquals("Nei tuoi movimenti nessuna commissione è collegata a un acquisto, una vendita o uno scambio.\n1 è di un trasferimento: la scelta è qui sotto.",
+                CommissioniDedotte(DeduzioneCommissioni.Calcola(MappaCryptoWallet.values(), DeduzioneCommissioni.SEMPRE)));
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.SEMPRE);
+        assertTrue(Attiva(Voce(t)));
+        assertEquals("Nei tuoi movimenti ce n'è 1, che vale 8,00 €.", CommissioniDeiTrasferimenti(DeduzioneCommissioni.SEMPRE).replace('\u00a0', ' '));
+        Calcoli_PlusvalenzeNew.AggiornaPlusvalenze();
+        assertEquals(0, new BigDecimal("500").compareTo(anni().get("2022")));
+        assertEquals(0, new BigDecimal("492").compareTo(Calcoli_PlusvalenzeNew.Prova(Database(t, SI), null, Principale_OpzioniVistaTest::anni).get("2022")));
+        assertEquals(NO, Valore(t));
+        DatabaseH2.Pers_Opzioni_Scrivi(t, "SI");
+        assertEquals("Nei tuoi movimenti se ne deduce 1.", CommissioniDedotte(DeduzioneCommissioni.Calcola(MappaCryptoWallet.values(), DeduzioneCommissioni.SEMPRE)));
+        //l'archivio lo dice con la stessa voce della deduzione
+        Dichiarazioni.Dichiarazione a = new Dichiarazioni.Dichiarazione();
+        a.Fam = Dichiarazioni.Famiglia.RT;
+        a.Anno = "2022";
+        assertEquals(NON_SCRITTA, Archiviata(t, a));
+        a.Opzioni.put(DeduzioneCommissioni.NOME_OPZIONE, "sempre" + DeduzioneCommissioni.COMPRESI_TRASFERIMENTI);
+        assertEquals("accesa", Archiviata(t, a));
+        assertEquals("sempre", Archiviata(DeduzioneCommissioni.OPZIONE, a));
+        a.Opzioni.put(DeduzioneCommissioni.NOME_OPZIONE, "sempre");
+        assertEquals("spenta", Archiviata(t, a));
     }
 
     @Test

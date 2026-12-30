@@ -110,9 +110,17 @@ final class SchedaUI {
         private static final int LATO = 8, FRA = -2;
         final JLabel numero = Testuale(new JLabel("", SwingConstants.RIGHT));
         final JLabel moneta = Testuale(new JLabel("", SwingConstants.RIGHT));
+        private final boolean aSinistra;
 
         CellaQuantita() {
+            this(false);
+        }
+
+        /** @param aSinistra per un testo con un'altra riga sotto, invece di una quantità con la sua moneta */
+        CellaQuantita(boolean aSinistra) {
             super(null);
+            this.aSinistra = aSinistra;
+            if (aSinistra) numero.setHorizontalAlignment(SwingConstants.LEFT);
             add(numero);
             add(moneta);
         }
@@ -146,8 +154,94 @@ final class SchedaUI {
             Dimension a = numero.getPreferredSize(), b = moneta.getPreferredSize();
             int spazio = Math.max(0, getWidth() - 2 * LATO), y = Math.max(0, (getHeight() - a.height - FRA - b.height) / 2), larga = Math.min(b.width, spazio);
             numero.setBounds(LATO, y, spazio, a.height);
-            moneta.setBounds(LATO + spazio - larga, y + a.height + FRA, larga, b.height);
+            moneta.setBounds(aSinistra ? LATO : LATO + spazio - larga, y + a.height + FRA, larga, b.height);
         }
+    }
+
+    /**
+     * Una cella con una barra a sinistra e, se serve, un pezzo di intestazione sopra: il testo dell'intestazione continua nelle celle accanto, ognuna ne disegna
+     * la parte che cade nella sua colonna. Tiene insieme le righe di uno scambio con più monete senza aggiungerne una al modello.
+     */
+    static final class CellaConIntestazione extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final int BARRA = 3;
+        final JLabel testo = Testuale(new JLabel());
+        private final JPanel fascia = new JPanel(null);
+        private Component dentro;
+        private Color barra;
+        private int alta, daSinistra, larga;
+
+        CellaConIntestazione() {
+            super(null);
+            fascia.add(testo);
+        }
+
+        /** L'altezza dell'intestazione, secondo il carattere della tabella. */
+        static int Altezza(JTable t) {
+            return t.getFontMetrics(t.getFont()).getHeight() + 11;
+        }
+
+        /** @param barra il colore della barra, {@code null} se questa cella non è la prima della riga */
+        void Di(Component dentro, Color barra) {
+            this.dentro = dentro;
+            this.barra = barra;
+            alta = 0;
+            removeAll();
+            add(dentro);
+            setBackground(dentro.getBackground());
+        }
+
+        /**
+         * @param daSinistra dove comincia il testo rispetto a questa cella, negativo se è cominciato in una colonna prima
+         * @param larga quanto spazio ha in tutto, oltre il quale si accorcia con i puntini
+         */
+        void Intestazione(String t, boolean aDestra, Font f, Color colore, Color sfondo, int alta, int daSinistra, int larga) {
+            this.alta = alta;
+            this.daSinistra = daSinistra;
+            this.larga = larga;
+            testo.setText(t);
+            testo.setFont(FontApplicazione.PerTesto(f, t));
+            testo.setForeground(colore);
+            testo.setHorizontalAlignment(aDestra ? SwingConstants.RIGHT : SwingConstants.LEFT);
+            fascia.setBackground(sfondo);
+            add(fascia);
+        }
+
+        /** Quanti pixel della cella sono intestazione, 0 se non ce l'ha. */
+        int Alta() {
+            return alta;
+        }
+
+        /** La cella di sempre, quella sotto l'intestazione. */
+        Component Dentro() {
+            return dentro;
+        }
+
+        @Override
+        public String getToolTipText() {
+            return dentro instanceof JComponent j ? j.getToolTipText() : null;
+        }
+
+        @Override
+        public void doLayout() {
+            fascia.setBounds(0, 0, getWidth(), alta);
+            testo.setBounds(daSinistra, 0, larga, alta);
+            if (dentro != null) dentro.setBounds(0, alta, getWidth(), Math.max(0, getHeight() - alta));
+        }
+
+        @Override
+        public void paint(Graphics g) {
+            super.paint(g);
+            if (barra == null) return;
+            g.setColor(barra);
+            g.fillRect(0, 0, BARRA, getHeight());
+        }
+    }
+
+    /** Un colore steso sopra lo sfondo delle tabelle, {@code quanto} da 0 a 1. */
+    static Color Sfuma(Color a, double quanto) {
+        Color b = UIManager.getColor("Table.background");
+        return new Color((int) Math.round(a.getRed() * quanto + b.getRed() * (1 - quanto)), (int) Math.round(a.getGreen() * quanto + b.getGreen() * (1 - quanto)), (int) Math.round(a.getBlue() * quanto + b.getBlue() * (1 - quanto)));
     }
 
     /** Segue la larghezza dello scorrimento: quando compare la barra verticale le schede si stringono invece di finirci sotto. */
@@ -681,7 +775,12 @@ final class SchedaUI {
         }
 
         private boolean Impilati(int larghezza) {
-            return due.isVisible() && larghezza > 0 && uno.getPreferredSize().width + SPAZIO + due.getPreferredSize().width > larghezza;
+            return due.isVisible() && larghezza > 0 && Insieme(uno, due) > larghezza;
+        }
+
+        /** Quanto serve perché due componenti stiano sulla stessa riga. */
+        static int Insieme(JComponent uno, JComponent due) {
+            return uno.getPreferredSize().width + SPAZIO + due.getPreferredSize().width;
         }
 
         @Override

@@ -104,7 +104,7 @@ final class Principale_NormativaVista {
 
         /** Dove si cerca: il testo intero attuale. Le versioni di prima e gli estratti conterebbero due volte le stesse parole. */
         List<Testo> Cercabili() {
-            if (famiglia != Famiglia.LEGGI) return testi;
+            if (famiglia != Famiglia.LEGGI) return testi.stream().filter(Testo::attuale).toList();
             List<Testo> interi = testi.stream().filter(t -> !t.soloParte && !t.nelTempo).toList(), attuali = interi.stream().filter(Testo::attuale).toList();
             return !attuali.isEmpty() ? attuali : interi.isEmpty() ? testi : interi.subList(interi.size() - 1, interi.size());
         }
@@ -144,6 +144,8 @@ final class Principale_NormativaVista {
     /** I file dello stesso atto hanno la stessa chiave. Un estratto dice nel campo dell'indirizzo da quale file ufficiale viene. */
     private static String Chiave(DocumentoNormativa d) {
         String p = d.percorso();
+        //il testo leggibile di una scansione sta con la scansione
+        if (p.startsWith("Prassi_") && !d.ufficiale()) return d.url();
         if (p.startsWith("Leggi/")) {
             Matcher m = FILE_DI_LEGGE.matcher(d.ufficiale() ? p : d.url());
             if (m.find()) return m.group(1);
@@ -211,9 +213,14 @@ final class Principale_NormativaVista {
         Set<String> argomenti = new LinkedHashSet<>();
         l.forEach(x -> argomenti.addAll(x.argomenti()));
         LocalDate letto = l.stream().map(DocumentoNormativa::scaricatoIl).filter(java.util.Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
-        List<Testo> testi = l.stream().map(x -> Versione(x, f, chiave, letto)).toList();
+        boolean trascritto = f == Famiglia.AGENZIA && l.stream().anyMatch(x -> !x.ufficiale());
+        List<Testo> testi = l.stream().map(x -> !trascritto ? Versione(x, f, chiave, letto) : x.ufficiale() ? new Testo(x, "Gazzetta Ufficiale", SCANSIONE, false, false, false, x.dataDocumento())
+                : new Testo(x, "Testo", "dalla banca dati del Ministero", false, false, true, x.dataDocumento())).toList();
         return new Atto(chiave, nome, Accenti(tema), Accenti(citazione), stato, f, data, quando, argomenti, testi);
     }
+
+    /** La nota di un documento ufficiale che è solo un'immagine: nel programma si legge il testo che gli sta accanto, e la scansione resta fuori dalla ricerca. */
+    static final String SCANSIONE = "scansione";
 
     private static Testo Versione(DocumentoNormativa d, Famiglia f, String chiave, LocalDate letto) {
         String p = d.percorso(), t = d.titolo(), versione, nota = "";
@@ -686,9 +693,13 @@ final class Principale_NormativaVista {
     }
 
     /** {@code D.P.R. 22 dicembre 1986, n. 917, art. 67, comma 1, lettera c-sexies)}. */
+    private static final Pattern PARAGRAFO = Pattern.compile("(\\d+(?:\\.\\d+)+)\\b");
+
     static String Citazione(Atto a, Testo t, Pezzo p, int posto) {
         String c = a.citazione;
         if (t.nelTempo) return c;
+        Matcher numerato = PARAGRAFO.matcher(p.nome);
+        if (a.famiglia == Famiglia.AGENZIA && !t.d.ufficiale()) return c + (numerato.lookingAt() ? ", paragrafo " + numerato.group(1) : "");
         if (a.famiglia != Famiglia.LEGGI) return c + (a.testi.size() > 1 ? ", " + t.versione.toLowerCase(Locale.ITALIAN) : "") + ", " + p.nome.toLowerCase(Locale.ITALIAN);
         if (p.articolo.isEmpty()) return c;
         String comma = "", lettera = "", prima = p.Testo().substring(0, Math.min(Math.max(0, posto) + 1, p.Testo().length()));
@@ -723,6 +734,7 @@ final class Principale_NormativaVista {
             Matcher m = Pattern.compile("Capo abrogato dal ([^(]+)").matcher(a.testi.stream().map(x -> x.d.titolo()).filter(x -> x.contains("Capo abrogato")).findFirst().orElse(""));
             l.add(new String[] {"Non è più in vigore", m.find() ? "Il Capo III è stato abrogato dal " + m.group(1).strip() + "." : "È stato abrogato."});
         }
+        if (a.famiglia == Famiglia.AGENZIA && !t.d.ufficiale()) l.add(new String[] {"Il testo viene dalla banca dati del Ministero", "Le parole non sono cambiate. Il documento ufficiale è la Gazzetta Ufficiale, che nell'archivio è una scansione."});
         if (t.soloParte && t.d.titolo().contains(" — scheda: ")) l.add(new String[] {"Non è un testo di legge", "È il risultato di una ricerca nel testo ufficiale, scritto per questo archivio."});
         else if (t.soloParte) l.add(new String[] {"Sono solo alcuni articoli", "Copiati dal testo ufficiale senza cambiare le parole. Per il valore legale vale il testo su Normattiva."});
         else if (t.nelTempo) l.add(new String[] {"Mette vicine più copie", "Ogni testo è quello ufficiale di quel giorno. Non è un testo promulgato."});

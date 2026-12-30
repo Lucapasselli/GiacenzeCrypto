@@ -13,6 +13,8 @@ title: Calcolo delle plusvalenze e opzioni
 - [Esempi di calcolo con metodo LIFO](#esempi-di-calcolo-con-metodo-lifo)
 - [Plusvalenze globali o per gruppo wallet](#plusvalenze-globali-o-per-gruppo-wallet)
 - [La pagina Opzioni di calcolo](#le-opzioni-di-calcolo)
+- [Scambi con più monete insieme](#scambi-piu-monete)
+- [Deduzione delle commissioni](#deduzione-commissioni)
 - [Derivati: come vengono calcolati](#derivati)
 - [Situazione ante Legge di bilancio 2023](#situazione-ante-legge-di-bilancio-2023)
 - [La scheda Plusvalenze (T/RT)](#funzione-rt--analisi-pl)
@@ -236,7 +238,8 @@ stampate nei quadri T/RT e W/RW e fra quelle archiviate con la dichiarazione.
 Cessione a titolo oneroso.
 
 > **NB** — il programma considera le commissioni applicate dagli exchange o in DeFi alla stregua
-> dell'acquisto di un servizio: ne viene quindi calcolata la plusvalenza.
+> dell'acquisto di un servizio: ne viene quindi calcolata la plusvalenza. Se una commissione riduce anche la plusvalenza
+> dell'operazione per cui è pagata lo decide un'opzione, vedi [Deduzione delle commissioni](#deduzione-commissioni).
 
 ### Rimborso {#rimborso}
 
@@ -602,8 +605,8 @@ scambi non rilevanti. Il 01/04 si realizza quindi una plusvalenza di **20.000 �
 
 ## La pagina Opzioni di calcolo {#le-opzioni-di-calcolo}
 
-Le scelte su come si calcolano le plusvalenze sono in **Opzioni – Opzioni di calcolo**, divise in quattro sezioni: *Scambi e
-movimenti*, *Anni fino al 2022*, *Prezzi* e *Velocità*. Una scelta vale subito e per tutti gli anni.
+Le scelte su come si calcolano le plusvalenze sono in **Opzioni – Opzioni di calcolo**, divise in cinque sezioni: *Scambi e
+movimenti*, *Deduzione delle commissioni*, *Anni fino al 2022*, *Prezzi* e *Velocità*. Una scelta vale subito e per tutti gli anni.
 
 ![La pagina Opzioni di calcolo](immagini/calcolo-plusvalenze-opzioni/13.png)
 
@@ -625,6 +628,383 @@ nel W/RW e l'anno del cashback come euro) quelle versioni potevano scrivere in a
 calcolo.
 
 Le pagine **Rewards**, **Calcolo W/RW** ed **E-Money Token** di *Opzioni* funzionano nello stesso modo.
+
+### Che cosa dicono le fonti di una scelta {#fonti-opzioni}
+
+**Il riquadro arancione** *Non conforme alla Circolare 30/E* compare solo quando la circolare 30/E del 2023 dice il contrario della scelta, e
+indica la pagina da leggere:
+
+| Scelta | Che cosa dice la circolare |
+|---|---|
+| *Deduzione delle commissioni* su *Sempre* | Per le operazioni dal 2023 i costi inerenti l'acquisto e la cessione non si considerano (pagina 50) |
+| *Ogni scambio fra cripto genera plusvalenza* accesa | Dal 2023 lo scambio di una cripto-valuta con un'altra non è un realizzo (pagina 47) |
+| *Ogni scambio fra cripto genera plusvalenza, fino al 2022* spenta | La conversione di una cripto-valuta con un'altra è trattata come quella in euro (pagina 33) |
+| *Verifica della soglia dei 51.645,69 euro* spenta | Sotto la soglia le cessioni a pronti di norma non danno redditi imponibili, e le minusvalenze non si deducono (pagine 32 e 33) |
+| *Staking* a costo zero, in *Rewards* | Dal 2023 lo staking si tassa per intero, nell'anno in cui si riceve (pagina 51) |
+
+Nessuna di queste è la scelta di norma. Se guardi la scelta opposta, una riga ti dice già che l'altra non è conforme.
+
+**Una riga grigia** compare quando le fonti non si pronunciano, o parlano solo di un caso vicino. Succede per esempio con le commissioni dei
+trasferimenti, con gli NFT delle posizioni di liquidità, con il costo di carico separato per gruppo wallet e con gli airdrop.
+
+### Dove restano scritte le scelte {#scelte-nelle-stampe}
+
+I PDF dei quadri T e RT hanno in fondo la pagina *Opzioni scelte per il calcolo*, e le stesse scelte restano nell'archivio della
+dichiarazione. Queste cinque si scrivono solo negli anni in cui contano, cioè se i tuoi movimenti le usano:
+
+| Scelta | Quando si scrive |
+|---|---|
+| Scambi fra cripto fino al 2022 | se fino a quell'anno hai scambi fra cripto con le stesse caratteristiche, fatti entro il 2022 |
+| Premi a costo di carico zero, fino al 2022 | se è accesa e fino a quell'anno hai premi ricevuti entro il 2022 |
+| Lascia fuori i movimenti non classificati | se è accesa e fino a quell'anno ci sono depositi o prelievi non classificati |
+| Costo unico negli scambi con più monete | se è accesa e fino a quell'anno hai scambi con più monete insieme |
+| Le commissioni non generano plusvalenza | se è accesa e in quell'anno hai pagato commissioni in cripto |
+
+Le prime quattro valgono anche per gli anni dopo, perché cambiano i costi di carico di quello che vendi più avanti.
+
+Fino alla versione 1.0.67 queste scelte non erano scritte, e per gli anni fino al 2022 il PDF diceva che gli scambi fra cripto con le stesse
+caratteristiche non erano rilevanti anche quando il calcolo li contava. I numeri erano giusti. Una dichiarazione già presentata resta com'è, e
+non risulta diversa per questo motivo. Per avere la pagina corretta in una dichiarazione ancora in preparazione si preme *Ricalcola* in
+[Le mie dichiarazioni](le-mie-dichiarazioni.html).
+
+## Scambi con più monete insieme {#scambi-piu-monete}
+
+In uno scambio si possono cedere più monete per riceverne una, per esempio convertendo i piccoli saldi o versando in una pool. Oppure cederne
+una e riceverne più d'una, per esempio ritirando dalla pool. Il programma lo divide in più righe, ognuna con una moneta che esce e una che
+entra, e con le quantità in proporzione al valore.
+
+Il costo di carico totale è sempre giusto. Come si divide fra le righe lo decide l'opzione **Costo unico negli scambi con più monete** di
+**Opzioni – Opzioni di calcolo**, spenta di norma:
+
+- **Spenta**: ogni riga porta il costo della sua moneta. Le unità ricevute possono avere costi diversi, e quale esce per prima dipende
+  dall'ordine delle righe
+- **Accesa**: ogni unità di una moneta ha lo stesso costo, sia quando la cedi sia quando la ricevi
+
+Il totale delle plusvalenze è lo stesso. Cambia in quale vendita si vede, quindi può cambiare l'anno.
+
+La circolare 30/E parla solo dello scambio di una moneta con un'altra: dice che il costo di quella ceduta passa a quella ricevuta. Nessuna
+fonte dice come dividerlo quando le monete sono di più.
+
+### Più monete in una {#piu-monete-in-una}
+
+Cedi 0,02 BTC e 0,2 ETH, e ricevi 10 SOL.
+
+| Data | Operazione | Valore | Costo, spenta | Costo, accesa |
+|---|---|---|---|---|
+| 2023 | compri 0,02 BTC | 500 € | 500 € | 500 € |
+| 2023 | compri 0,2 ETH | 300 € | 300 € | 300 € |
+| 2024 | 0,02 BTC in 7,5 SOL | 1.500 € | 500 € | 600 € |
+| 2024 | 0,2 ETH in 2,5 SOL | 500 € | 300 € | 200 € |
+
+Con l'opzione accesa i 10 SOL costano 800 €, cioè 80 € l'uno.
+
+| Vendite del 2025 | Spenta | Accesa |
+|---|---|---|
+| 2,5 SOL a 500 € | 500 − 300 = **200 €** | 500 − 200 = **300 €** |
+| 7,5 SOL a 1.500 € | 1.500 − 500 = **1.000 €** | 1.500 − 600 = **900 €** |
+| Totale | 1.200 € | 1.200 € |
+
+### Una moneta in più d'una {#una-moneta-in-piu}
+
+Hai 2 LP, il token di una pool, comprati in due volte. Li cedi insieme e ricevi ETH e DAI, che valgono 2.000 € ciascuno.
+
+| Data | Operazione | Valore | Costo, spenta | Costo, accesa |
+|---|---|---|---|---|
+| 2023 | compri 1 LP | 500 € | 500 € | 500 € |
+| 2023 | compri 1 LP | 1.500 € | 1.500 € | 1.500 € |
+| 2024 | 1 LP in 2.000 DAI | 2.000 € | 1.500 € | 1.000 € |
+| 2024 | 1 LP in 1 ETH | 2.000 € | 500 € | 1.000 € |
+
+| Vendite del 2025 | Spenta | Accesa |
+|---|---|---|
+| 2.000 DAI a 2.000 € | 2.000 − 1.500 = **500 €** | 2.000 − 1.000 = **1.000 €** |
+| 1 ETH a 2.500 € | 2.500 − 500 = **2.000 €** | 2.500 − 1.000 = **1.500 €** |
+| Totale | 2.500 € | 2.500 € |
+
+### Se una delle monete è un E-Money token {#piu-monete-emoney}
+
+Ogni riga segue le sue regole: quella con l'E-Money token genera plusvalenza, l'altra no. Il costo si divide allo stesso modo.
+
+**Fra le monete ricevute.** Gli stessi 2 LP dell'esempio di prima danno 1 ETH e 2.000 EURC.
+
+| | Spenta | Accesa |
+|---|---|---|
+| 2024: 1 LP in 2.000 EURC | 2.000 − 500 = **1.500 €** | 2.000 − 1.000 = **1.000 €** |
+| 2025: vendi 1 ETH a 2.500 € | 2.500 − 1.500 = **1.000 €** | 2.500 − 1.000 = **1.500 €** |
+| Totale | 2.500 € | 2.500 € |
+
+**Fra le monete cedute.** 1 ETH costato 1.000 € e 2.000 EURC costati 2.000 € danno 2 LP. Il costo è di 3.000 €, quindi 1.500 € l'uno.
+
+| Vendite del 2025 | Spenta | Accesa |
+|---|---|---|
+| 1 LP a 2.200 € | 2.200 − 2.000 = **200 €** | 2.200 − 1.500 = **700 €** |
+| 1 LP a 2.200 € | 2.200 − 1.000 = **1.200 €** | 2.200 − 1.500 = **700 €** |
+| Totale | 1.400 € | 1.400 € |
+
+### Da sapere sul costo unico {#da-sapere-costo-unico}
+
+- Riguarda le righe che ha diviso il programma, anche quelle importate prima. Due scambi diversi nello stesso secondo restano separati
+- Nei file di Binance le operazioni dello stesso secondo non si distinguono: il programma le legge come uno scambio solo, e lo stesso fa il
+  costo unico
+- Più cripto vendute insieme in euro, o comprate insieme con euro, hanno già ognuna il suo costo: lì non cambia niente
+- Se manca una parte degli acquisti, manca in proporzione su ogni riga
+- Le commissioni da dedurre che le monete portano con sé si dividono come il costo
+- *Giacenze a data* e il quadro T/RT usano i costi divisi. Il W/RW non cambia
+- La scheda del movimento in *Transazioni*, il suo dettaglio e il *Dettaglio LiFo* dicono da dove viene il costo: i lotti di tutte le monete
+  cedute, il totale e quanto ne va a quella riga. Se una delle righe ha realizzato, il conto ha anche la sua plusvalenza, perché quella parte
+  entra al valore e non al costo di prima. In tabella uno scambio con più monete si riconosce anche con l'opzione spenta, vedi
+  [Gli scambi con più monete](transazioni-crypto.html#scambi-piu-monete)
+
+## Deduzione delle commissioni {#deduzione-commissioni}
+
+Una commissione ha due effetti distinti:
+
+- **pagarla in cripto** è una vendita di quella cripto, con la sua plusvalenza. Lo decide l'opzione *Le commissioni non generano
+  plusvalenza*
+- **dedurla** vuol dire togliere il suo valore dalla plusvalenza dell'operazione per cui è stata pagata. Lo decide la sezione
+  *Deduzione delle commissioni* di **Opzioni – Opzioni di calcolo**
+
+Le scelte sono cinque:
+
+- **Mai**: nessuna commissione riduce la plusvalenza
+- **Fino al 2022**: è quella di norma. Contano le operazioni fino al 31/12/2022. Una moneta comprata prima e venduta dal 2023 torna al costo senza
+  commissione
+- **Fino al 2022, anche se vendi dopo**: la commissione di un acquisto fatto entro il 31/12/2022 si toglie anche se vendi dal 2023. Le
+  commissioni pagate dal 2023 non contano
+- **Sempre**: in tutti gli anni
+- **Solo scambi senza plusvalenza**: in tutti gli anni, ma solo le commissioni degli scambi che non generano plusvalenza. Quelle di acquisti,
+  vendite e altri scambi non contano mai. Vedi [Solo gli scambi senza plusvalenza](#solo-scambi)
+
+**Un'installazione nuova parte da *Fino al 2022***, perché per quegli anni le fonti qui sotto mettono le commissioni nel costo. Lo stesso
+vale per un profilo nuovo, se non copi le opzioni di calcolo da un altro.
+
+**Chi usava già il programma resta su *Mai***, anche dopo un aggiornamento o il ripristino di un backup di prima. Così gli anni già dichiarati
+non cambiano da soli. La pagina lo dice, e prima di scegliere mostra come cambierebbe la plusvalenza di ogni anno.
+
+Una commissione pagata in cripto si deduce al suo valore. Se hai scelto che le commissioni non generano plusvalenza si deduce invece quello
+che ti è costata la moneta usata, vedi [Valore o costo di carico](#valore-o-costo).
+
+Se scegli di dedurle si può accendere anche **Anche le commissioni dei trasferimenti**, per quelle pagate per spostare le monete fra i tuoi
+wallet. Vale per gli stessi anni, e di norma è spenta. Vedi [I trasferimenti fra i tuoi wallet](#commissioni-trasferimenti).
+
+### Che cosa dicono le fonti {#fonti-commissioni}
+
+I testi sono nella pagina **Normative** del programma, dove si possono leggere e cercare.
+
+**Operazioni fino al 31/12/2022**
+
+| Fonte | Che cosa dice |
+|---|---|
+| Legge 197/2022 (Legge di Bilancio 2023), articolo 1, comma 127 | Per le operazioni su cripto-attività eseguite prima del 2023, la plusvalenza si calcola con l'articolo 68, comma 6, del TUIR |
+| TUIR (D.P.R. 917/1986), articolo 68, comma 6 | Il costo di acquisto è «aumentato di ogni onere inerente alla loro produzione», esclusi gli interessi passivi |
+| Circolare 30/E del 27/10/2023, pagina 50 | Fra i costi inerenti del comma 6 indica «bolli, commissioni, imposte» |
+
+**Operazioni dal 2023**
+
+| Fonte | Che cosa dice |
+|---|---|
+| TUIR, articolo 68, comma 9-bis | La plusvalenza è la differenza fra il corrispettivo e «il costo o il valore di acquisto» |
+| Circolare 30/E del 27/10/2023, pagina 50 | Il comma 9-bis «non consente di tener conto nella determinazione dei redditi diversi derivanti dalle cripto-attività dei costi inerenti l'acquisto e la cessione» |
+| Istruzioni di Redditi Persone fisiche 2024, fascicolo 2, pagina 36 | Il comma 9-bis si applica alle plusvalenze «realizzate a decorrere dal 1° gennaio 2023» |
+
+**Come si applica il comma 6 ai titoli.** La prassi che lo spiega parla di titoli e valute, non di cripto-attività:
+
+| Fonte | Che cosa dice |
+|---|---|
+| Circolare 165/E del 24/06/1998 (Ministero delle finanze), paragrafo 2.3.2 | Il contribuente può portare ad aumento del costo di acquisto gli oneri strettamente inerenti all'acquisto, fra cui «le commissioni d'intermediazione» |
+| Circolare 165/E del 24/06/1998, paragrafo 3.3.4 | Non rilevano gli oneri non strettamente inerenti, in particolare quelli del «rapporto di custodia ed amministrazione dei titoli» |
+| Risposta a interpello 344 dell'11/09/2020, pagina 6 | Le commissioni di vendita sono «costi inerenti all'operazione in quanto incidenti in diminuzione del corrispettivo effettivamente percepito», e aumentano il costo delle azioni vendute |
+| Istruzioni di Redditi Persone fisiche 2023, fascicolo 2, pagina 30 | Fra gli oneri che aumentano il costo ci sono «le commissioni d'intermediazione» |
+
+**Che cosa le fonti non dicono.** In questi punti il programma fa una scelta:
+
+- **Comprato entro il 2022 e venduto dopo**: nessuna fonte parla di questo caso, e ci sono due letture. Con la prima conta la data della
+  vendita, che segue già il comma 9-bis: è la scelta *Fino al 2022*. Con la seconda la commissione è entrata nel costo quando è stata
+  pagata, con le regole di allora, e ci resta: è la scelta *Fino al 2022, anche se vendi dopo*.
+- **Sempre**: per le operazioni dal 2023 è il contrario di quello che dice la circolare 30/E. La pagina delle opzioni lo scrive in un
+  riquadro, prima e dopo la scelta.
+- **Solo scambi senza plusvalenza**: la circolare 30/E non parla delle commissioni di questi scambi. Dice che la moneta ricevuta prende il
+  valore di carico di quella ceduta (pagina 47), e che dal 2023 i costi inerenti l'acquisto e la cessione non si considerano (pagina 50).
+  Dedurle dal 2023 non segue questa regola, come per *Sempre*. Fino al 2022 il comma 6 ammette anche gli oneri di acquisti e vendite, che
+  questa scelta lascia fuori.
+- **Scambi**: nessuna fonte dice se la commissione segue la moneta ceduta o quella ricevuta.
+- **Trasferimenti fra i tuoi wallet**: nessuna fonte dice come trattare le loro commissioni. La circolare 165/E lascia fuori gli oneri non
+  strettamente inerenti, come quelli di custodia, e di norma il programma fa lo stesso. Chi le considera un costo delle monete spostate può
+  aggiungerle con *Anche le commissioni dei trasferimenti*.
+
+### Dove si toglie la commissione {#dove-si-toglie}
+
+Per acquisti e vendite il programma fa come per i titoli. Per gli scambi segue la moneta con cui la commissione è pagata:
+
+| Commissione pagata per | Quando riduce la plusvalenza |
+|---|---|
+| Una vendita in euro | In quella vendita |
+| Un acquisto in euro | Quando vendi quello che hai comprato, in proporzione alla quantità |
+| Uno scambio che genera plusvalenza | Nello scambio, insieme alla moneta che cedi |
+| Uno scambio che genera plusvalenza, se un exchange la prende nella moneta che cedi | Quando vendi la moneta ricevuta |
+| Uno scambio che non genera plusvalenza | Quando vendi la moneta ricevuta |
+| Un trasferimento fra i tuoi wallet, con la scelta accesa | Quando vendi le monete spostate |
+
+Il gas di una transazione su un wallet DeFi riduce sempre la plusvalenza dello scambio, in qualunque moneta sia pagato.
+
+**Esempio 1: comprato e venduto entro il 2022.** Nel 2021 compri 1 ETH a 1.000 € e paghi 10 € di commissione. Nel 2022 lo vendi a
+1.500 € e ne paghi 15.
+
+| | Mai | Fino al 2022 | Fino al 2022, anche se vendi dopo | Sempre |
+|---|---|---|---|---|
+| Ricavo | 1.500 € | 1.500 € | 1.500 € | 1.500 € |
+| Costo di carico | 1.000 € | 1.000 € | 1.000 € | 1.000 € |
+| Commissione dell'acquisto | non conta | 10 € | 10 € | 10 € |
+| Commissione della vendita | non conta | 15 € | 15 € | 15 € |
+| **Plusvalenza** | **500 €** | **475 €** | **475 €** | **475 €** |
+
+**Esempio 2: comprato entro il 2022 e venduto dopo.** Gli stessi importi, ma la vendita è del 2024.
+
+| | Mai | Fino al 2022 | Fino al 2022, anche se vendi dopo | Sempre |
+|---|---|---|---|---|
+| Ricavo | 1.500 € | 1.500 € | 1.500 € | 1.500 € |
+| Costo di carico | 1.000 € | 1.000 € | 1.000 € | 1.000 € |
+| Commissione dell'acquisto | non conta | non conta | 10 € | 10 € |
+| Commissione della vendita | non conta | non conta | non conta | 15 € |
+| **Plusvalenza** | **500 €** | **500 €** | **490 €** | **475 €** |
+
+Con *Solo scambi senza plusvalenza* questi due esempi danno i numeri di *Mai*, perché non ci sono scambi.
+
+### Solo gli scambi senza plusvalenza {#solo-scambi}
+
+Con questa scelta la commissione di uno scambio che non genera plusvalenza segue la moneta ricevuta, come il costo di carico. Si toglie
+quando quella moneta esce con una vendita, o con uno scambio che genera plusvalenza. Le altre commissioni non riducono niente, in nessun anno.
+
+**Esempio 3.** Nel 2023 compri 1 ETH a 1.000 € e paghi 10 € di commissione. Nel 2024 lo scambi con 0,05 BTC, con uno scambio che non genera
+plusvalenza, e ne paghi 15. Nel 2025 vendi i BTC a 2.500 € e ne paghi 25.
+
+| | Mai | Solo scambi senza plusvalenza | Sempre |
+|---|---|---|---|
+| Ricavo | 2.500 € | 2.500 € | 2.500 € |
+| Costo di carico | 1.000 € | 1.000 € | 1.000 € |
+| Commissione dell'acquisto | non conta | non conta | 10 € |
+| Commissione dello scambio | non conta | 15 € | 15 € |
+| Commissione della vendita | non conta | non conta | 25 € |
+| **Plusvalenza del 2025** | **1.500 €** | **1.485 €** | **1.450 €** |
+
+- **Quali scambi**: lo decidono le opzioni sugli scambi e la tabella degli E-Money token. Di norma fino al 2022 ogni scambio fra cripto
+  genera plusvalenza, quindi le commissioni di quegli anni non contano.
+- **Una commissione per più scambi**, come il gas di una transazione che ne contiene due, si divide in base al valore. Se uno dei due genera
+  plusvalenza, la sua parte non si deduce.
+- **I trasferimenti** hanno la loro scelta, che vale anche con questa.
+
+### I trasferimenti fra i tuoi wallet {#commissioni-trasferimenti}
+
+Con *Anche le commissioni dei trasferimenti* accesa, la commissione segue le monete spostate e si toglie quando le vendi. Vale per il gas,
+per la commissione di prelievo di un exchange e per quella che il programma ricava quando arriva meno di quanto è partito.
+
+**Esempio 4: sposti tutto.** Compri 1 ETH a 1.000 €, lo sposti su un altro wallet pagando 8 € e lo vendi a 1.500 €.
+
+| | Spenta | Accesa |
+|---|---|---|
+| Ricavo | 1.500 € | 1.500 € |
+| Costo di carico | 1.000 € | 1.000 € |
+| Commissione del trasferimento | non conta | 8 € |
+| **Plusvalenza** | **500 €** | **492 €** |
+
+**Esempio 5: ne sposti una parte.** Compri 10 monete a 100 € l'una e ne sposti 1 pagando 8 €. Vendi prima 1 moneta a 150 € e poi le altre 9
+a 1.350 €. Gli 8 € sono della moneta spostata, e il LiFo la usa per prima.
+
+| | Vendita di 1 moneta | Vendita delle altre 9 | Totale |
+|---|---|---|---|
+| Ricavo | 150 € | 1.350 € | 1.500 € |
+| Costo di carico | 100 € | 900 € | 1.000 € |
+| Commissione del trasferimento | 8 € | 0 € | 8 € |
+| **Plusvalenza** | **42 €** | **450 €** | **492 €** |
+
+Quali monete hai spostato lo dice il LiFo: sono le ultime comprate, per la quantità del trasferimento. Vale sia con i wallet insieme sia con il
+costo di carico separato per gruppo. Se mancano gli acquisti di quelle monete la commissione non si può legare a niente, e non si deduce.
+
+### Valore o costo di carico {#valore-o-costo}
+
+Quanto si deduce di una commissione pagata in cripto dipende dall'opzione *Le commissioni non generano plusvalenza*:
+
+- **Spenta**: pagare è una vendita, e la differenza fra il valore e il costo della moneta usata è una plusvalenza. Si deduce il valore
+- **Accesa**: pagare non è una vendita. Si deduce il costo di carico della moneta usata, cioè quello che hai speso davvero
+
+In tutti e due i casi il totale è quello degli euro entrati meno quelli usciti. Cambia l'anno in cui si vede.
+
+**Esempio 6.** Nel 2023 compri 1 ETH a 1.000 € e 0,1 BNB a 10 €. Nel 2024 scambi l'ETH con 0,05 BTC, con uno scambio che non genera
+plusvalenza, e paghi la commissione con gli 0,1 BNB, che ora valgono 20 €. Nel 2025 vendi i BTC a 2.500 €. La deduzione è su *Sempre*.
+
+| | Spenta | Accesa |
+|---|---|---|
+| 2024: plusvalenza sui BNB, 20 € − 10 € | 10 € | 0 € |
+| 2025: ricavo dei BTC | 2.500 € | 2.500 € |
+| Costo di carico | 1.000 € | 1.000 € |
+| Commissione dedotta | 20 € | 10 € |
+| Plusvalenza del 2025 | 1.480 € | 1.490 € |
+| **Totale dei due anni** | **1.490 €** | **1.490 €** |
+
+Gli euro usciti sono 1.010, quelli entrati 2.500: la differenza è 1.490 €.
+
+**Quando costo e valore coincidono** le due strade sono uguali. Succede con le commissioni in euro, e con quelle pagate nella moneta appena
+comprata in euro o ricevuta con uno scambio che genera plusvalenza.
+
+**Se la moneta usata è in perdita** il costo è più alto del valore, e con l'opzione accesa si deduce di più: i BNB pagati 30 € e usati quando
+ne valgono 20 riducono la plusvalenza di 30 €.
+
+**Se manca l'acquisto della moneta usata** il suo costo è zero, e con l'opzione accesa non c'è niente da dedurre.
+
+### Da sapere sulla deduzione {#da-sapere-deduzione}
+
+- Contano solo le commissioni **collegate** alla loro operazione. Le importazioni le collegano da sole. Quelle importate con le prime
+  versioni si collegano da *Opzioni – Pulizie* o in *Transazioni*, con il tasto destro. La pagina dice quante se ne deducono e quante
+  restano fuori.
+- Quelle dei trasferimenti si deducono solo con la loro scelta accesa. Serve che i due movimenti siano classificati come trasferimento.
+- Quelle dei prelievi non classificati, o classificati in un altro modo, non si deducono.
+- Quelle dei derivati sono già un onere dei derivati, e questa opzione non le tocca.
+- Se manca il prezzo di una commissione da dedurre, il quadro T/RT la segnala. Quando si deduce il costo il prezzo non serve, e non la
+  segnala.
+- I costi di carico non cambiano, quindi *Giacenze a data* e il W/RW restano uguali. Nel quadro T/RT le commissioni dedotte sono
+  comprese nei costi. In *Transazioni* il conto della plusvalenza le mostra in una riga loro.
+- Negli anni in cui l'opzione ha tolto qualcosa, la scelta e quanto si è tolto sono scritti nei PDF dei quadri T e RT, nella pagina delle
+  opzioni. Se si deduce il costo, c'è scritto. La scelta è anche nell'archivio della dichiarazione e nel report in HTML. I PDF dei quadri W e RW non ne parlano, perché i loro
+  valori non cambiano.
+
+### Da dove viene una commissione dedotta {#origine-commissioni}
+
+Una moneta venduta può portare con sé le commissioni di acquisti e scambi precedenti, anche molti. Il programma le elenca una per una.
+
+**Da una vendita.** In *Transazioni* la scheda del movimento ha la riga *Commissioni dedotte*, e **Da dove vengono le commissioni** apre
+l'elenco. Lo stesso pulsante è nella finestra *Dettaglio LiFo*. Per ogni commissione si legge quando e per che cosa è stata pagata,
+quanto è costata e quanto se n'è tolto in quella vendita, dalla parte più grande. Quando si deduce il costo la colonna si chiama *Costo*.
+Il totale è quello tolto dalla plusvalenza.
+
+![Le commissioni dedotte in una vendita](immagini/calcolo-plusvalenze-opzioni/14.png)
+
+**Da una commissione.** Sulla riga di una commissione il pulsante è **Dove si deduce**, e nell'elenco di una vendita è **Segui la
+commissione**. Si vede dove è andata, divisa in parti che sommano sempre a quanto è stato pagato:
+
+- **Già dedotta**: tolta dalla plusvalenza di una vendita
+- **Ancora con la moneta**: si toglierà quando venderai quello che resta
+- **Non si deduce più**: la moneta è uscita senza plusvalenza, per esempio con una donazione, oppure la scelta è *Fino al 2022* e la
+  vendita è di dopo. Per un trasferimento può anche dire che mancano gli acquisti delle monete spostate. Con *Solo scambi senza
+  plusvalenza* c'è anche la parte di una commissione pagata insieme per un'altra operazione
+- **Nel costo di altre commissioni**: compare solo quando si deduce il costo. La moneta che portava questa commissione è servita a pagarne
+  un'altra, e ora fa parte del suo costo
+
+![Dove è andata una commissione](immagini/calcolo-plusvalenze-opzioni/15.png)
+
+Se una commissione non si deduce, la finestra dice perché.
+
+**Esempio.** Compri A pagando 10 € di commissione. Poi scambi tutta A con 4 B, con uno scambio che non genera plusvalenza, e ne paghi
+15. Vendi 1 B e più avanti le altre 3.
+
+| Commissione | Pagata | Tolta vendendo 1 B | Tolta vendendo 3 B |
+|---|---|---|---|
+| Acquisto di A | 10,00 € | 2,50 € | 7,50 € |
+| Scambio di A con B | 15,00 € | 3,75 € | 11,25 € |
+| **Totale** | **25,00 €** | **6,25 €** | **18,75 €** |
+
+**Nell'Excel del quadro T/RT** il foglio *Commissioni dedotte* ha una riga per commissione, con quanto se n'è tolto in quell'anno.
+L'ultima riga è l'arrotondamento, perché ogni plusvalenza si arrotonda al centesimo. Il totale coincide con le commissioni comprese nei
+costi del quadro.
 
 ## Derivati: come vengono calcolati {#derivati}
 
@@ -1003,7 +1383,8 @@ passaggio non chiaro, ovvero *"questo superamento* (della soglia dei 51K) *fa di
 rilevante tutti gli altri scambi effettuati in tutti i wallet del contribuente nell'anno fiscale di
 riferimento"*. Dalle ricerche svolte sembrerebbe invece che diventino rilevanti i guadagni derivanti da
 questi scambi, non gli scambi stessi. Chi ritiene che gli scambi cripto-cripto non vadano considerati
-rilevanti neanche ante Legge di bilancio può quindi spegnerla.
+rilevanti neanche ante Legge di bilancio può quindi spegnerla. La circolare 30/E, a pagina 33, tratta però la conversione di una
+cripto-valuta con un'altra come quella in euro, e quando l'opzione è spenta la pagina lo scrive in un riquadro.
 
 ### La soglia dei 51.645,69 euro nel quadro RT {#soglia-51645}
 
@@ -1104,6 +1485,11 @@ Sui proventi da staking l'Agenzia delle Entrate si esprime così:
 > Sezione I-A "Redditi di capitale" del Quadro RL del Modello Redditi 2023.*
 
 In sostanza generavano reddito esattamente come succede ora, ma andavano inserite in un quadro diverso.
+
+Il programma non compila il quadro RL: conta questi premi nel T/RT, insieme al resto. Con la verifica della soglia accesa, in un anno sotto soglia
+anche loro valgono zero nel quadro. Se nei tuoi movimenti ce ne sono, la pagina *Rewards* lo scrive in un riquadro, con quanti sono e quanto
+valevano.
+
 L'Agenzia non specifica però se anche le altre forme di rendita passiva debbano essere trattate allo
 stesso modo.
 
@@ -1253,6 +1639,14 @@ Si ricorda inoltre che:
 - [Circolare 30/E dell'Agenzia delle Entrate](https://www.agenziaentrate.gov.it/portale/documents/20143/5589638/Circolare+criptoattivita+del+27+ottobre+2023.pdf)
 - [Legge di Bilancio 2023](https://www.gazzettaufficiale.it/atto/serie_generale/caricaDettaglioAtto/originario?atto.dataPubblicazioneGazzetta=2022-12-29&atto.codiceRedazionale=22G00211&elenco30giorni=false)
 - [Legge di Bilancio 2025](https://www.normattiva.it/atto/caricaDettaglioAtto?atto.dataPubblicazioneGazzetta=2024-12-31&atto.codiceRedazionale=24G00229&atto.articolo.numero=0&atto.articolo.sottoArticolo=1&atto.articolo.sottoArticolo1=0&qId=8adc1507-825e-48dc-8e45-bf015a494974)
+
+**Commissioni e oneri inerenti**
+
+- [Circolare 165/E del 1998 del Ministero delle finanze, Gazzetta Ufficiale](https://www.gazzettaufficiale.it/eli/gu/1998/07/20/167/so/126/sg/pdf) e
+  [il suo testo nella banca dati del Ministero](https://def.finanze.it/DocTribFrontend/getPrassiDetail.do?id=%7B223C9DB9-C064-4DDA-84B2-819A66817892%7D)
+- [Risposta a interpello 344 del 2020 dell'Agenzia delle Entrate](https://www.agenziaentrate.gov.it/portale/documents/20143/2665720/Risposta+all%27interpello+n.+344+del+2020.pdf/db2715bf-b54c-711b-2326-b8cc55f59887)
+- [Istruzioni di Redditi Persone fisiche 2023, fascicolo 2](https://www.agenziaentrate.gov.it/portale/documents/20143/5084961/PF2_2023_Istruzioni_rett.pdf/f959ac12-a98d-3b0c-32af-2ec93e628569)
+- [Istruzioni di Redditi Persone fisiche 2024, fascicolo 2](https://www.agenziaentrate.gov.it/portale/documents/20143/5933817/PF2_Istruzioni_2024+agg+19+04+2024.pdf/e62f23d0-67db-0b19-5057-3397445ec7bd)
 
 **Interpretazioni omnicomprensive**
 

@@ -417,10 +417,29 @@ public final class Principale_Dichiarazioni {
 
             if (Quadratura != null && !Quadratura.vuoto()) ScriviFoglioQuadratura(wb.newWorksheet("Lotti per cessione " + Anno), Anno, Quadratura);
 
+            List<OrigineCommissioni.Voce> commissioni = OrigineCommissioni.DellAnno(Anno);
+            if (!commissioni.isEmpty()) ScriviFoglioCommissioni(wb.newWorksheet("Commissioni dedotte " + Anno), Anno, commissioni);
+
             if (Derivati != null && Derivati.presente()) ScriviFoglioDerivati(wb.newWorksheet("Derivati " + Anno), Derivati);
 
             wb.finish();
         }
+    }
+
+    /** Il foglio «Commissioni dedotte»: una riga per commissione con quanto ha ridotto le plusvalenze dell'anno. Solo se l'utente le deduce ({@link DeduzioneCommissioni}). */
+    private static void ScriviFoglioCommissioni(Worksheet ws, String Anno, List<OrigineCommissioni.Voce> voci) throws IOException {
+        ws.value(0, 0, "Quadro T/RT - commissioni dedotte dalle plusvalenze dell'anno " + Anno);
+        ws.value(2, 0, "Commissioni: " + voci.size() + ". Dedotte nell'anno: " + SezioniUI.ConSimbolo(OrigineCommissioni.Tolte(Anno)) + ", comprese nei costi del quadro.");
+        ws.value(3, 0, "Una commissione può essere stata pagata in un anno precedente: si deduce quando si vende la moneta che la porta con sé.");
+        int r = 5;
+        if (DeduzioneCommissioni.AlCosto()) {
+            ws.value(4, 0, "Le commissioni non generano plusvalenza: di quelle pagate in cripto si deduce il costo di carico, non il valore.");
+            r++;
+        }
+        ScriviRiga(ws, r++, OrigineCommissioni.Colonne());
+        for (OrigineCommissioni.Voce x : voci) ScriviRiga(ws, r++, OrigineCommissioni.RigaExcel(x));
+        ScriviRiga(ws, r, OrigineCommissioni.RigaArrotondamento(voci, OrigineCommissioni.Tolte(Anno)));
+        ws.finish();
     }
 
     /**

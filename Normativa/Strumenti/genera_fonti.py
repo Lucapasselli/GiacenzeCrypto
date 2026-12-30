@@ -107,6 +107,13 @@ def main():
             identificativo="riformattazione in Markdown, testo non alterato",
             url=v["file"], scaricato_il="",
             data_documento=data_origine, argomenti=", ".join(v.get("argomenti", [])))
+    # testi leggibili dei documenti che l'archivio ha solo come scansione
+    for v in carica("testi_prassi.json"):
+        descrizioni[v["out"]] = dict(
+            tipo="derivato", titolo=v["titolo"],
+            autorita="testo della banca dati del Ministero dell'economia e delle finanze (Strumenti/testo_prassi.py)",
+            identificativo=v["identificativo"], url=v["file"], scaricato_il="",
+            data_documento=v.get("data", ""), argomenti=", ".join(v.get("argomenti", [])))
     # schede scritte a mano (esiti di ricerca, note di lettura)
     for v in carica("documenti_redazionali.json"):
         descrizioni[v["file"]] = dict(

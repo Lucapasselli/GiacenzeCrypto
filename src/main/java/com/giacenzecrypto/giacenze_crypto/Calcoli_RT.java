@@ -129,8 +129,8 @@ public class Calcoli_RT {
                 ritorno.NonClassificatiXAnno.computeIfAbsent(v[1].split("-")[0], k -> new ArrayList<>()).add(v[0]);
           }
            //Verifico se il movimento contiene errori di mancato prezzo.
-           //Controllo che il movimento non abbia prezzo e sia rilevante fiscalmente.
-            if (!Prezzi.isMovimentoPrezzato(v)&&v[33].equals("S")) {           
+           //Controllo che il movimento non abbia prezzo e sia rilevante fiscalmente, o che sia una commissione da dedurre in un altro.
+            if (!Prezzi.isMovimentoPrezzato(v)&&(v[33].equals("S")||DeduzioneCommissioni.ServeIlPrezzo(v[0]))) {           
                 //Gestisco l'errore
                 if(Errori.equals("0"))Errori="2";
                 if (Errori.contains("1")&&!Errori.contains("2"))Errori=Errori+"2";
@@ -324,6 +324,8 @@ public class Calcoli_RT {
             if (v[33].equals("S")) {
                 //Corrispettivo: il valore della riga, salvo restituzioni e liquidazioni dei prestiti al valore del prestito (Prestiti)
                 String Corrispettivo = Prestiti.CorrispettivoFiscale(v);
+                //Costo: quello dei lotti piu' le commissioni dedotte, se l'utente le deduce (DeduzioneCommissioni)
+                String Costo = DeduzioneCommissioni.CostoFiscale(v);
                 //Un deposito FIAT che realizza (rimborso da fallimento oltre il credito, FallimentiPiattaforme) non ha
                 //una voce per moneta, perche' la PARTE 1 salta i FIAT: gliene do una a giacenza zero, per la plusvalenza
                 if (Monete[Uscita].Moneta.isBlank() && MappaMoneta_PlusXMoneta.get(ChiaveE) == null) {
@@ -340,7 +342,7 @@ public class Calcoli_RT {
                     String MonetaRealizzo=Monete[Uscita].Moneta.isBlank()?Monete[Entrata].Moneta:Monete[Uscita].Moneta;
                     ritorno.AccumulaRealizzatoGruppo(Anno,GruppoReale,MonetaRealizzo,
                             Corrispettivo.isEmpty()?BigDecimal.ZERO:new BigDecimal(Corrispettivo),
-                            v[16].isEmpty()?BigDecimal.ZERO:new BigDecimal(v[16]),
+                            Costo.isEmpty()?BigDecimal.ZERO:new BigDecimal(Costo),
                             Funzioni_isNumeric(v[19], false)?new BigDecimal(v[19]):BigDecimal.ZERO);
                 }
                 //Per prima cosa verifico se l'anno è vuoto e in quel caso lo valorizzo
@@ -437,9 +439,9 @@ public class Calcoli_RT {
                             .Put_ValVendite(ValVen.toPlainString());
                     }
                 }
-                if (!v[16].isEmpty()) {
-                    CostiCarico = CostiCarico.add(new BigDecimal(v[16]));
-                    PlusAnno[1] = PlusAnno[1].add(new BigDecimal(v[16]));
+                if (!Costo.isEmpty()) {
+                    CostiCarico = CostiCarico.add(new BigDecimal(Costo));
+                    PlusAnno[1] = PlusAnno[1].add(new BigDecimal(Costo));
                     //adesso solo per le moete uscite salvo il costo di carico per moneta
                     //Il Valore Vendita lo realizzo o vendendo oppure se ho un earn
                     //Quindi adesso vedo se il movimento contiene solo un token in ingresso e ha relizzato pluvalenza
@@ -451,7 +453,7 @@ public class Calcoli_RT {
                             .get(Anno)
                             .get(GruppoWallet)
                             .get(ChiaveE)
-                            .Get_ValCosto().add(new BigDecimal(v[16]));
+                            .Get_ValCosto().add(new BigDecimal(Costo));
                         MappaAnno_MappaGrWallet_MappaMoneta_PlusXMoneta
                             .get(Anno)
                             .get(GruppoWallet)
@@ -463,7 +465,7 @@ public class Calcoli_RT {
                             .get(Anno)
                             .get(GruppoWallet)
                             .get(ChiaveU)
-                            .Get_ValCosto().add(new BigDecimal(v[16]));
+                            .Get_ValCosto().add(new BigDecimal(Costo));
                         MappaAnno_MappaGrWallet_MappaMoneta_PlusXMoneta
                             .get(Anno)
                             .get(GruppoWallet)

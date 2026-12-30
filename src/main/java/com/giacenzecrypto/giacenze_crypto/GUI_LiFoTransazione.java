@@ -190,7 +190,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         LabelMovimento.setText(TitoloLeggibile(Movimento[5]));
          //Inizializza Label e Bottoni
         if (!Movimento[8].isBlank()){
-            LabelLifoMU.setText("<html>Pila LIFO della moneta in uscita:&nbsp; <b><span style=\"font-size: 13px;\">"+Movimento[10]+" "+MonetaCorta(Movimento[8])+"</span></b></html>");
+            LabelLifoMU.setText("<html>Pila LIFO della moneta in uscita:&nbsp; <b><span style=\"font-size: 13px;\">"+Principale_ReportHtml.Html(Principale_TransazioniVista.Gamba(Movimento, true, true))+"</span></b></html>");
             LabelLifoMU.setToolTipText(Movimento[8]);
             this.Bottone_MU_FrecciaDestra.setEnabled(true);
             this.Bottone_MU_FrecciaDestra.setToolTipText("<html>Vedi stack relativo al movimento successivo di : <b>"+Movimento[8]+"</b></html>");
@@ -206,7 +206,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
             this.Bottone_MU_FrecciaSinistra.setToolTipText("");
         }
         if (!Movimento[11].isBlank()){
-            LabelLifoME.setText("<html>Pila LIFO della moneta in entrata:&nbsp; <b><span style=\"font-size: 13px;\">"+Movimento[13]+" "+MonetaCorta(Movimento[11])+"</span></b></html>");
+            LabelLifoME.setText("<html>Pila LIFO della moneta in entrata:&nbsp; <b><span style=\"font-size: 13px;\">"+Principale_ReportHtml.Html(Principale_TransazioniVista.Gamba(Movimento, false, true))+"</span></b></html>");
             LabelLifoME.setToolTipText(Movimento[11]);
             this.Bottone_ME_FrecciaDestra.setEnabled(true);
             this.Bottone_ME_FrecciaDestra.setToolTipText("<html>Vedi stack relativo al movimento successivo di : <b>"+Movimento[11]+"</b></html>");
@@ -279,7 +279,8 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
                 riga[3]="Manca movimento in ingresso";
             }
             riga[4]=ultimoRecupero[0];
-            riga[5]=ultimoRecupero[1];
+            BigDecimal Qta=Numero(ultimoRecupero[1]);
+            riga[5]=Qta==null?ultimoRecupero[1]:Qta.signum()==0?"0":Qta.stripTrailingZeros().toPlainString();
             riga[6]=formattaNumero(ultimoRecupero[2]);
             riga[7]=RealtivoAMovimento;
             if(!ultimoRecupero[1].isBlank()&&new BigDecimal(ultimoRecupero[1]).compareTo(BigDecimal.ZERO)!=0)
@@ -624,8 +625,8 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
     private final javax.swing.JEditorPane TestoInformativo = new javax.swing.JEditorPane();
     private final javax.swing.JLabel Sottotitolo = new javax.swing.JLabel();
     private final Pillola Rilevanza = new Pillola();
-    private final Riquadro RqEsce = new Riquadro("Esce"), RqEntra = new Riquadro("Entra"), RqValore = new Riquadro("Valore della transazione"),
-            RqCosto = new Riquadro("Costo uscito (LIFO)"), RqPlus = new Riquadro("Plusvalenza");
+    private final Riquadro RqEsce = new Riquadro("Esce", true), RqEntra = new Riquadro("Entra", true), RqValore = new Riquadro("Valore della transazione", false),
+            RqCosto = new Riquadro("Costo uscito (LIFO)", false), RqPlus = new Riquadro("Plusvalenza", false);
     private final javax.swing.JLabel PiedeUscita = new javax.swing.JLabel(), PiedeEntrata = new javax.swing.JLabel();
 
     private static boolean Scuro() {
@@ -680,15 +681,20 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         for (JTable t : new JTable[]{Tabella_Lifo_Uscita, Tabella_Lifo_Entrata}) {
             javax.swing.table.TableColumn Stato = t.getColumnModel().getColumn(0);
             Stato.setHeaderValue("Stato");
-            Stato.setMinWidth(70);
+            //prima la massima: nel form è zero, e una minima più grande non verrebbe presa
             Stato.setMaxWidth(110);
+            Stato.setMinWidth(76);
             Stato.setPreferredWidth(84);
             Stato.setCellRenderer(new RendererStato());
             javax.swing.table.TableColumn Moneta = t.getColumnModel().getColumn(4);
             Moneta.setMinWidth(0);
             Moneta.setMaxWidth(0);
             Moneta.setPreferredWidth(0);
-            t.getColumnModel().getColumn(3).setPreferredWidth(260);
+            //data, movimento, quantità (fino a diciotto decimali), costo di carico (con la somma sotto il titolo) e costo unitario: misura voluta e minima
+            for (int[] k : new int[][]{{2, 125, 112}, {3, 205, 100}, {5, 165, 80}, {6, 135, 75}, {8, 105, 75}}) {
+                t.getColumnModel().getColumn(k[0]).setPreferredWidth(k[1]);
+                t.getColumnModel().getColumn(k[0]).setMinWidth(k[2]);
+            }
             t.setRowHeight(Math.max(t.getRowHeight(), 24));
             t.setShowVerticalLines(false);
         }
@@ -729,6 +735,14 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         Intestazione.setOpaque(false);
         Intestazione.add(Titoli, java.awt.BorderLayout.WEST);
         Intestazione.add(PostoPillola, java.awt.BorderLayout.CENTER);
+        for (GUI_OrigineCommissioni.Vista vista : GUI_OrigineCommissioni.Vista.values()) {
+            javax.swing.JButton b = new javax.swing.JButton(vista.pulsante);
+            BottoniCommissioni[vista.ordinal()] = b;
+            b.setToolTipText(vista.suggerimento);
+            Icone.Imposta(b, "Cerca");
+            b.addActionListener(e -> GUI_OrigineCommissioni.Apri(vista, String.valueOf(jTable1.getModel().getValueAt(0, 0)), this));
+        }
+        Intestazione.add(ImportUI.AlCentro(ImportUI.Fila(6, BottoniCommissioni)), java.awt.BorderLayout.EAST);
 
         javax.swing.JPanel Riquadri = new javax.swing.JPanel(new java.awt.GridLayout(1, 5, 10, 0));
         Riquadri.setOpaque(false);
@@ -786,6 +800,9 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         Testa.add(javax.swing.Box.createHorizontalGlue());
         javax.swing.JLabel Nav = new javax.swing.JLabel("Movimenti di questa moneta  ");
         Nav.setForeground(Tenue());
+        //su una finestra stretta si accorciano i testi, non i pulsanti
+        Titolo.setMinimumSize(new java.awt.Dimension(20, 10));
+        Nav.setMinimumSize(new java.awt.Dimension(0, 10));
         Testa.add(Nav);
         Testa.add(Prec);
         Testa.add(javax.swing.Box.createHorizontalStrut(6));
@@ -798,8 +815,12 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         return p;
     }
 
+    /** Le commissioni dedotte una per una ({@link GUI_OrigineCommissioni}), quando questo movimento ne ha. */
+    private final javax.swing.JButton[] BottoniCommissioni = new javax.swing.JButton[GUI_OrigineCommissioni.Vista.values().length];
+
     /** Sottotitolo, rilevanza e riquadri del riepilogo per il movimento mostrato. */
     private void AggiornaIntestazione(String[] v, boolean Rilevante) {
+        for (GUI_OrigineCommissioni.Vista vista : GUI_OrigineCommissioni.Vista.values()) BottoniCommissioni[vista.ordinal()].setVisible(vista.Serve(v));
         StringBuilder sb = new StringBuilder(FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v[0], v[1])));
         if (!v[3].isBlank()) sb.append("  ·  ").append(v[3]);
         if (!v[4].isBlank()) sb.append("  ·  wallet ").append(v[4]);
@@ -807,9 +828,9 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         Sottotitolo.setText(sb.toString());
         Rilevanza.Imposta(Rilevante ? "RILEVANTE" : "NON RILEVANTE", Rilevante ? Arancio() : Tenue());
         Rilevanza.setToolTipText(Rilevante ? "Il valore della transazione conta ai fini fiscali"
-                : "Il movimento non genera plusvalenze: il costo passa dalla moneta in uscita a quella in entrata");
-        ImpostaMoneta(RqEsce, v[10], v[8], v[9], "nessuna moneta in uscita");
-        ImpostaMoneta(RqEntra, v[13], v[11], v[12], "nessuna moneta in entrata");
+                : "Il movimento non genera plusvalenze: " + (ScambiMultipli.Righe(v[0]) != null ? "il costo di tutto lo scambio si divide fra le monete in entrata" : "il costo passa dalla moneta in uscita a quella in entrata"));
+        RqEsce.ImpostaMoneta(RiquadroMoneta(v, true), "nessuna moneta in uscita", Rosso());
+        RqEntra.ImpostaMoneta(RiquadroMoneta(v, false), "nessuna moneta in entrata", Verde());
         BigDecimal Valore = Numero(v[15]);
         RqValore.Imposta(Valore == null ? "—" : TestoEuro(Valore) + " €",
                 Prestiti.CorrispettivoDiverso(v) ? "corrispettivo fiscale € " + Prestiti.CorrispettivoFiscale(v) : "valore di mercato", null, null);
@@ -818,26 +839,34 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         int Lotti = Lifo == null ? 0 : Lifo.Get_CryptoStackUscito().size();
         RqCosto.Imposta(Costo == null ? "—" : TestoEuro(Costo.abs()) + " €",
                 Lotti == 0 ? "nessun lotto uscito" : Lotti == 1 ? "1 lotto" : Lotti + " lotti", null, null);
-        BigDecimal Plus = Numero(v[19]);
+        BigDecimal Plus = Numero(v[19]), Commissioni = DeduzioneCommissioni.Dedotte(v);
         if (!Rilevante) {
             RqPlus.Imposta("—", "movimento non rilevante", Tenue(), null);
         } else if (Plus == null) {
             RqPlus.Imposta("—", "non calcolata", null, null);
         } else {
             RqPlus.Imposta((Plus.signum() < 0 ? "−" : "") + TestoEuro(Plus.abs()) + " €",
-                    Plus.signum() < 0 ? "minusvalenza" : Plus.signum() > 0 ? "plusvalenza" : "nessun guadagno né perdita",
+                    Commissioni.signum() != 0 ? "tolti " + TestoEuro(Commissioni) + " € di commissioni"
+                            : Plus.signum() < 0 ? "minusvalenza" : Plus.signum() > 0 ? "plusvalenza" : "nessun guadagno né perdita",
                     Plus.signum() < 0 ? Rosso() : Plus.signum() > 0 ? Verde() : null, null);
         }
     }
 
-    private static void ImpostaMoneta(Riquadro r, String Qta, String Moneta, String Tipo, String Vuoto) {
-        if (Moneta == null || Moneta.isBlank()) {
-            r.Imposta("—", Vuoto, null, null);
-            return;
-        }
-        String Corta = MonetaCorta(Moneta);
-        if (Corta.length() <= 12) r.Imposta(Qta + " " + Corta, Tipo == null ? "" : Tipo, null, Moneta);
-        else r.Imposta(Qta + " " + (Tipo == null || Tipo.isBlank() ? "" : Tipo), Corta, null, Moneta);
+    /** Un riquadro è largo poco più di cento pixel: una quantità di una blockchain, fino a diciotto decimali, ci sta solo accorciata. */
+    private static final int CIFRE_NEL_RIQUADRO = 13;
+
+    /**
+     * Che cosa si legge nel riquadro di una moneta. La moneta ha una riga sua: accanto a una quantità lunga non si leggeva.
+     *
+     * @return quantità, moneta, tipo e la gamba per intero per il suggerimento, {@code null} se la gamba non c'è
+     */
+    static String[] RiquadroMoneta(String[] v, boolean Esce) {
+        String Moneta = v[Esce ? 8 : 11];
+        if (Moneta == null || Moneta.isBlank()) return null;
+        Principale_TransazioniVista.Quanto q = Principale_TransazioniVista.InDuePezzi(v, Esce);
+        String Numero = q == null ? "" : q.numero();
+        if (q != null && q.valore() != null && Numero.length() > CIFRE_NEL_RIQUADRO) Numero = Principale_PrestitiVista.QtaBreve(q.valore(), "");
+        return new String[] {Numero, MonetaCorta(Moneta), Principale_TransazioniVista.TipoMoneta(v, Esce), ((q == null ? "" : q.numero()) + " " + Moneta).trim() + ", " + Principale_TransazioniVista.TipoMoneta(v, Esce)};
     }
 
     /** Totali sotto le due pile: costo che esce e che resta, costo che entra e che c'era già. */
@@ -881,26 +910,61 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
             h.append("</p>");
         } else {
             h.append("<p style='margin-top:0'><b style='color:").append(A).append("'>Movimento non rilevante</b><br>")
-                    .append("Non genera plusvalenze.<br>Il costo passa dalla moneta in uscita a quella in entrata.</p>");
+                    .append("Non genera plusvalenze.<br>").append(ScambiMultipli.Righe(Movimento[0]) != null ? "Il costo di tutto lo scambio si divide fra le monete in entrata.</p>"
+                            : "Il costo passa dalla moneta in uscita a quella in entrata.</p>");
         }
         h.append(PosizioneInformativo(Movimento));
         if (EsceCripto) {
             h.append("<p><b style='color:").append(R).append("'>Lotti in rosso</b><br>")
                     .append("Escono dalla pila LIFO della moneta in uscita.<br>")
                     .append(Rilevante ? "Il loro costo è il costo di carico che si confronta con il valore della transazione.</p>"
-                            : "Il loro costo passa alla moneta in entrata.</p>");
+                            : ScambiMultipli.Righe(Movimento[0]) != null ? "Il loro costo entra in quello di tutto lo scambio.</p>" : "Il loro costo passa alla moneta in entrata.</p>");
         }
         h.append("<p><b style='color:").append(V).append("'>Lotto in verde</b><br>")
                 .append("Entra nella pila LIFO della moneta in entrata.<br>")
-                .append(Rilevante ? "Il suo costo di carico è il valore della transazione.</p>"
+                .append(ScambiMultipli.Righe(Movimento[0]) != null && ScambiMultipli.StessaEntrata(Movimento).size() > 1 ? "Il suo costo di carico è la sua parte del costo di tutto lo scambio.</p>"
+                        : Rilevante ? "Il suo costo di carico è il valore della transazione.</p>"
                         : "Il suo costo di carico è la somma del costo dei lotti in rosso.</p>");
         h.append("<p>I lotti senza colore restano nella pila della moneta in uscita o c'erano già in quella della moneta in entrata.</p>");
+        h.append(ScambioInformativo(Movimento));
         h.append(PrestitoInformativo(Movimento));
         if (Rilevante && Movimento[8].isBlank()) {
             h.append("<p style='color:").append(T).append("'>Per earn e altre rendite da detenzione la plusvalenza è uguale al valore della transazione.<br>")
                     .append("Per altri proventi, a seconda delle opzioni scelte, il costo di carico può essere zero.</p>");
         }
         return h.append("</body></html>").toString();
+    }
+
+    /** Uno scambio con più monete: che cosa esce in tutto e come si divide il costo. Le due pile di questa finestra sono solo quelle della riga. */
+    private static String ScambioInformativo(String[] v) {
+        String frase = Principale_ScambiMultipliVista.Frase(v);
+        if (frase.isEmpty()) return "";
+        StringBuilder h = new StringBuilder("<p><b>Scambio con più monete</b><br>").append(Principale_ReportHtml.Html(frase).replace("\n", "<br>")).append("</p>");
+        Principale_ScambiMultipliVista.Costo k = Principale_ScambiMultipliVista.Costo(v, 8);
+        if (k == null) return h.toString();
+        h.append("<table width='100%' cellpadding='1' cellspacing='0'>");
+        Righe(h, k.testaEscono(), k.escono());
+        for (Principale_TransazioniVista.Riga r : k.conto()) Totale(h, r);
+        h.append("<tr><td colspan='3'>&nbsp;</td></tr>");
+        Righe(h, k.testaEntrano(), k.entrano());
+        Totale(h, k.questa());
+        return h.append("</table>").toString();
+    }
+
+    private static void Righe(StringBuilder h, String[] Titoli, java.util.List<String[]> Righe) {
+        h.append("<tr style='color:").append(Esa(Tenue())).append("'>");
+        for (int i = 0; i < 3; i++) h.append(i == 0 ? "<td>" : "<td align='right'>").append(Titoli[i]).append("</td>");
+        h.append("</tr>");
+        for (String[] r : Righe) {
+            h.append("<tr>");
+            for (int i = 0; i < 3; i++) h.append(i == 0 ? "<td>" : "<td align='right'>").append(Principale_ReportHtml.Html(r[i])).append("</td>");
+            h.append("</tr>");
+        }
+    }
+
+    private static void Totale(StringBuilder h, Principale_TransazioniVista.Riga r) {
+        String Prima = r.totale() ? "<b>" : "", Dopo = r.totale() ? "</b>" : "";
+        h.append("<tr><td colspan='2'>").append(Prima).append(Principale_ReportHtml.Html(r.nome())).append(Dopo).append("</td><td align='right'>").append(Prima).append(Principale_ReportHtml.Html(r.valore())).append(Dopo).append("</td></tr>");
     }
 
     /** «RITIRO DA POSIZIONE DI LIQUIDITA'» diventa «Ritiro da posizione di liquidità». */
@@ -954,9 +1018,11 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
 
     /** Un riquadro del riepilogo: titolo piccolo, valore grande, una riga sotto. */
     private static class Riquadro extends Scheda {
-        private final javax.swing.JLabel Valore = new javax.swing.JLabel(), Sotto = new javax.swing.JLabel();
+        private final javax.swing.JLabel Valore = new javax.swing.JLabel(), Sotto = new javax.swing.JLabel(), Tipo = new javax.swing.JLabel();
+        private final java.awt.Font Piccolo, Nome;
 
-        Riquadro(String Titolo) {
+        /** @param ConTipo se accanto al titolo ci va il tipo della moneta */
+        Riquadro(String Titolo, boolean ConTipo) {
             setLayout(new javax.swing.BoxLayout(this, javax.swing.BoxLayout.Y_AXIS));
             setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
             java.awt.Font Base = javax.swing.UIManager.getFont("defaultFont");
@@ -965,12 +1031,33 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
             t.setFont(Base.deriveFont(java.awt.Font.BOLD, Base.getSize2D() - 2f));
             t.setForeground(Tenue());
             Valore.setFont(Base.deriveFont(java.awt.Font.BOLD, Base.getSize2D() + 6f));
-            Sotto.setFont(Base.deriveFont(Base.getSize2D() - 1f));
+            Piccolo = Base.deriveFont(Base.getSize2D() - 1f);
+            Nome = Base.deriveFont(java.awt.Font.BOLD, Base.getSize2D() + 1f);
+            Sotto.setFont(Piccolo);
             Sotto.setForeground(Tenue());
-            add(t);
+            Tipo.setFont(Base.deriveFont(Base.getSize2D() - 2f));
+            Tipo.setForeground(Tenue());
+            javax.swing.JPanel Alto = new javax.swing.JPanel(new java.awt.BorderLayout(6, 0));
+            Alto.setOpaque(false);
+            Alto.setAlignmentX(0f);
+            //il titolo viene prima: su una finestra stretta si accorcia il tipo, che è anche nel suggerimento
+            Alto.add(t, ConTipo ? java.awt.BorderLayout.WEST : java.awt.BorderLayout.CENTER);
+            if (ConTipo) Alto.add(Tipo, java.awt.BorderLayout.CENTER);
+            Tipo.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+            Alto.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, Alto.getPreferredSize().height));
+            add(Alto);
             add(javax.swing.Box.createVerticalStrut(3));
             add(Valore);
             add(Sotto);
+        }
+
+        /** @param m vedi {@link #RiquadroMoneta} */
+        void ImpostaMoneta(String[] m, String Vuoto, java.awt.Color Colore) {
+            Imposta(m == null ? "—" : m[0], m == null ? Vuoto : m[1], m == null ? null : Colore, m == null ? null : SchedaUI.Suggerimento(m[3]));
+            Tipo.setText(m == null ? "" : m[2]);
+            Tipo.setFont(Piccolo.deriveFont(m == null || m[2].equals("Cripto") || m[2].equals("Valuta") ? java.awt.Font.PLAIN : java.awt.Font.BOLD));
+            Sotto.setFont(m == null ? Piccolo : FontApplicazione.PerTesto(Nome, m[1]));
+            Sotto.setForeground(m == null ? Tenue() : javax.swing.UIManager.getColor("Label.foreground"));
         }
 
         void Imposta(String v, String s, java.awt.Color Colore, String Suggerimento) {

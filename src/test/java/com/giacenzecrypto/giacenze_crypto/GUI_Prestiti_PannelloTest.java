@@ -72,6 +72,7 @@ class GUI_Prestiti_PannelloTest {
         GUI_Prestiti_Pannello.FontePrezzi = m -> new PrezziOggi(m.keySet().stream().filter(k -> k.startsWith("USDC|")).collect(Collectors.toMap(k -> k, k -> new BigDecimal("0.80"))), "14:30");
         Principale.Mappa_EMoney.clear();
         PerGruppo(false);
+        Deduce(DeduzioneCommissioni.MAI, "NO");
         n = 0;
     }
 
@@ -400,6 +401,69 @@ class GUI_Prestiti_PannelloTest {
             v[20] = v[20] + "," + rientro[0];
         }
         assertTrue(vista().garanzie().isEmpty());
+    }
+
+    // ------------------------------------------------------------------------------------------------ commissioni dedotte
+
+    private static void Deduce(String scelta, String trasferimenti) {
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, scelta);
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI, trasferimenti);
+        Calcoli_PlusvalenzeNew.InvalidaStatoIncrementale();
+    }
+
+    private void commissione(String data, String euro, String chiave) {
+        String[] c = riga(data, "Binance", "CM", "", "EUR", "-" + euro, "", "", euro);
+        c[5] = "COMMISSIONI";
+        c[CommissioniCollegate.CAMPO] = chiave;
+    }
+
+    /** Un prestito venduto, la moneta ricomprata pagando una commissione e poi restituita: corrispettivo meno costo deve dare la plusvalenza, nell'elenco e a destra. */
+    @Test
+    void conLeCommissioniDedotteIlCostoTornaConLaPlusvalenza() throws Exception {
+        prestito("2024-01-01 10:00", "Binance", "ETH", "1", "2000");
+        riga("2024-01-02 10:00", "Binance", "VC", "", "ETH", "-1", "EUR", "2000", "2000");
+        riga("2024-02-01 10:00", "Binance", "AC", "", "EUR", "-1000", "ETH", "1", "1000")[CommissioniCollegate.CAMPO] = "k";
+        commissione("2024-02-01 10:00", "10", "k");
+        String[] r = restituzione("2024-03-01 10:00", "Binance", "ETH", "1", "1100");
+        Vista v = vista();
+        Chiusura c = con(v, r);
+        assertEquals(0, new BigDecimal("1000").compareTo(c.riga.CostoFiscale()));
+        assertEquals(List.of("Il LiFo scarica i lotti più recenti"), titoli(Principale_PrestitiVista.Differenza(v, c, Principale_PrestitiVista.Lotti(c, Principale.MappaCryptoWallet))));
+        Deduce(DeduzioneCommissioni.SEMPRE, "NO");
+        v = vista();
+        c = con(v, r);
+        assertEquals(0, new BigDecimal("990").compareTo(c.riga.Plusvalenza()));
+        assertEquals(0, c.riga.Plusvalenza().compareTo(c.riga.Corrispettivo().subtract(c.riga.CostoFiscale())));
+        List<Lotto> l = Principale_PrestitiVista.Lotti(c, Principale.MappaCryptoWallet);
+        assertEquals(0, c.riga.CostoCarico().compareTo(l.stream().map(Lotto::costo).reduce(BigDecimal.ZERO, BigDecimal::add)), "i lotti restano senza commissioni");
+        String perche = testi(Principale_PrestitiVista.Differenza(v, c, l));
+        assertTrue(perche.contains("Il LiFo scarica i lotti più recenti") && perche.contains("Ci sono commissioni dedotte: ") && perche.contains("10,00 €"), perche);
+        apri();
+        carta(2);
+        scegli(r[0]);
+        assertEquals("1.010,00 €", cella(p.Elenco().getSelectedRow(), 6));
+        assertEquals("990,00 €", cella(p.Elenco().getSelectedRow(), 7).replace("+", ""));
+        assertTrue(testo().contains("Commissioni dedotte\n10,00 €") && testo().contains("Costo di carico\n1.000,00 €"), testo());
+    }
+
+    /** Escono i fondi del prestito, ma prima erano stati spostati pagando una commissione: la differenza è quella, non gli interessi. */
+    @Test
+    void laDifferenzaDovutaAlleCommissioniNonSiChiamaInteressi() {
+        prestito("2024-01-01 10:00", "Binance", "ETH", "1", "2000");
+        String[] u = riga("2024-02-01 10:00", "Binance", "PC", "PTW - Trasferimento", "ETH", "-1", "", "", "2000"), i = riga("2024-02-01 10:05", "Nexo", "DC", "DTW - Trasferimento", "", "", "ETH", "1", "2000");
+        u[20] = i[0];
+        i[20] = u[0];
+        u[CommissioniCollegate.CAMPO] = "t";
+        commissione("2024-02-01 10:00", "8", "t");
+        String[] r = restituzione("2024-03-01 10:00", "Nexo", "ETH", "1", "1100");
+        Deduce(DeduzioneCommissioni.SEMPRE, "SI");
+        Vista v = vista();
+        Chiusura c = con(v, r);
+        assertEquals(0, new BigDecimal("-8").compareTo(c.riga.Plusvalenza()));
+        List<Fatto> f = Principale_PrestitiVista.Differenza(v, c, Principale_PrestitiVista.Lotti(c, Principale.MappaCryptoWallet));
+        assertEquals(List.of("Escono proprio i fondi del prestito", "Ci sono commissioni dedotte"), titoli(f));
+        assertEquals("Costo e corrispettivo sono uguali.", f.get(0).testo());
+        assertTrue(f.get(1).testo().contains("8,00 €"), f.get(1).testo());
     }
 
     // ------------------------------------------------------------------------------------------------ la scheda

@@ -1637,7 +1637,7 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
     /**
      * Esporta il contenuto di una {@link JTable} in un file Excel (.xlsx) nella cartella temporanei
      * ({@link VarStatiche#getCartella_Temporanei()}), nominato {@code Tabella_<timestamp>.xlsx}. Applica un
-     * layout di colonne dedicato per {@code TabellaMovimentiCrypto} (35 colonne fisse, con la colonna 1
+     * layout di colonne dedicato per {@code TabellaMovimentiCrypto} (35 colonne fisse, più le commissioni se sono in vista, con la colonna 1
      * sostituita dalla data leggibile calcolata da {@link #getOradaID}) e per {@code RW_Tabella} (esclude la
      * colonna 6); per ogni altra tabella esporta tutte le colonne del model così come sono. L'HTML
      * eventualmente presente nelle celle/intestazioni viene ripulito tramite Jsoup prima della scrittura.
@@ -1690,11 +1690,13 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
             //System.out.println(model.getColumnCount());
             String NomeTabella = tabella.getName();
             if (NomeTabella != null && NomeTabella.equalsIgnoreCase("TabellaMovimentiCrypto")) {
-                NumColonne = 35;
+                //Con le commissioni nella riga del loro movimento c'è anche la loro colonna: la plusvalenza le comprende
+                int commissioni = LayoutColonneMovimenti.COLONNA_COMMISSIONI;
+                NumColonne = tabella.convertColumnIndexToView(commissioni) >= 0 ? 36 : 35;
                 String riga[] = new String[NumColonne];
                 //Scrivo i titoli
                 for (int i = 0; i < NumColonne; i++) {
-                    String NomeColonna = model.getColumnName(i);
+                    String NomeColonna = model.getColumnName(i == 35 ? commissioni : i);
                     NomeColonna = Jsoup.parse(NomeColonna).text();
                     riga[i] = NomeColonna;
                 }
@@ -1708,7 +1710,7 @@ public static String GUIModificaPrezzo(Component c, Moneta MU, Moneta ME, String
                             riga[k] = Funzioni.getOradaID(model.getValueAt(modelRow, 0).toString());
                             riga[k] = Jsoup.parse(riga[k]).text();
                         } else {
-                            riga[k] = Export_TestoCella(model, modelRow, k);
+                            riga[k] = Export_TestoCella(model, modelRow, k == 35 ? commissioni : k);
                         }
                     }
                     ScriviRigaExcel(riga, ws, i + 1);

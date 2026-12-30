@@ -90,7 +90,7 @@ final class Principale_OpzioniVista {
     /**
      * Una voce di una pagina.
      *
-     * @param norma  il valore di chi non ha mai scelto
+     * @param norma  il valore di chi non ha mai scelto. Per la deduzione delle commissioni è quello di un archivio nuovo ({@link #DaPrima})
      * @param spiega che cosa succede nei due casi, una frase per riga
      * @param soglia l'opzione con l'importo da scrivere accanto, {@code null} se non ce n'è
      * @param parole altre parole con cui la si cerca
@@ -103,7 +103,12 @@ final class Principale_OpzioniVista {
         }
 
         boolean Cambiata() {
-            return !norma.equals(Valore(id));
+            return !norma.equals(Valore(id)) && !DaPrima();
+        }
+
+        /** @return vero se il valore non è quello di norma perché l'archivio c'era già prima di questa voce, non perché l'utente l'ha cambiato */
+        boolean DaPrima() {
+            return id.equals(DeduzioneCommissioni.OPZIONE) && DeduzioneCommissioni.MaiScelta();
         }
     }
 
@@ -119,7 +124,9 @@ final class Principale_OpzioniVista {
         return new Esempio(testo, List.of(righe));
     }
 
-    static final String S_SCAMBI = "Scambi e movimenti", S_2022 = "Anni fino al 2022", S_PREZZI = "Prezzi", S_VELOCITA = "Velocità", S_PREMI = "Quando ricevi un premio", S_MODO = "Quando si chiude un rigo",
+    private static final String ALTRI_PREMI = "La Circolare 30/E non parla di questi premi.\nA pagina 51, fra i proventi della detenzione, fa l'esempio dello staking.";
+
+    static final String S_SCAMBI = "Scambi e movimenti", S_2022 = "Anni fino al 2022", S_PREZZI = "Prezzi", S_VELOCITA = "Velocità", S_COMMISSIONI = "Deduzione delle commissioni", S_PREMI = "Quando ricevi un premio", S_MODO = "Quando si chiude un rigo",
             S_TRASFERIMENTI = "Un trasferimento fra i tuoi wallet", S_COSTI = "Costi e giacenze", S_LIQUIDITA = "Liquidità e derivati";
 
     /** Una riga piccola accanto al titolo di una sezione. */
@@ -127,6 +134,7 @@ final class Principale_OpzioniVista {
         return switch (sezione) {
             case S_PREZZI -> "valgono per i prezzi scaricati da adesso in poi";
             case S_VELOCITA -> "non cambiano nessun numero";
+            case S_COMMISSIONI -> "di norma solo fino al 2022";
             default -> "";
         };
     }
@@ -147,6 +155,11 @@ final class Principale_OpzioniVista {
                 "Spenta: uno scambio fra due cripto con le stesse caratteristiche e funzioni non genera plusvalenza, il costo di carico passa alla moneta ricevuta.\nAccesa: ogni scambio genera la sua plusvalenza e la moneta ricevuta riparte dal valore di quel momento.",
                 Esempio("1 ETH comprato a 1.000 € e scambiato con BTC quando ne vale 1.500.", new String[] {"", "Spenta", "Accesa"}, new String[] {"Plusvalenza", "0 €", "500 €"}, new String[] {"Costo dei BTC", "1.000 €", "1.500 €"}),
                 "scambi cripto-cripto rilevanti permuta stablecoin"));
+        l.add(Interruttore(ScambiMultipli.OPZIONE, c, S_SCAMBI, "Costo unico negli scambi con più monete", "Ogni unità che cedi o ricevi ha lo stesso costo", Effetto.PLUSVALENZE, false,
+                "Riguarda gli scambi in cui cedi o ricevi più monete insieme, che il programma divide in più righe.\nSpenta: ogni riga porta il costo della sua moneta, e quale costo esce per primo dipende dall'ordine delle righe.\n"
+                        + "Accesa: il costo di tutto lo scambio si divide in base alla quantità.\nIl totale non cambia. Cambia in quale vendita si vede, quindi può cambiare l'anno.\nLe fonti parlano solo dello scambio di una moneta con un'altra.",
+                Esempio("Cedi insieme BTC che ti sono costati 500 € e ETH che ti sono costati 300 €, e ricevi 10 SOL: 7,5 per i BTC e 2,5 per gli ETH. Poi vendi 2,5 SOL a 500 €.", new String[] {"", "Spenta", "Accesa"},
+                        new String[] {"Costo di 2,5 SOL", "300 €", "200 €"}, new String[] {"Plusvalenza", "200 €", "300 €"}, new String[] {"Costo di 7,5 SOL", "500 €", "600 €"}), "scambi multipli piccoli saldi dust pool liquidità lotto"));
         l.add(Interruttore(PosizioniLiquidita.OPZIONE_COME_CRIPTO, c, S_SCAMBI, "NFT delle posizioni di liquidità come cripto", "Negli scambi contano come i token delle pool", Effetto.PLUSVALENZE_E_RW, false,
                 "Riguarda Orca, Uniswap V3 e simili, dove la posizione è un NFT.\nSpenta: lo scambio fra una cripto e la posizione è rilevante, come ogni scambio con un NFT.\nAccesa: non è rilevante e il costo di carico passa, come per i token delle pool.\n"
                         + "Con un E-Money token o con euro resta rilevante in tutti e due i casi, altrimenti si potrebbe passare da una cripto a un E-Money token senza nessun evento rilevante.",
@@ -154,8 +167,28 @@ final class Principale_OpzioniVista {
         l.add(Interruttore(NON_CLASSIFICATI, c, S_SCAMBI, "Lascia fuori i movimenti non classificati", "Depositi e prelievi entrano nel calcolo solo dopo la classificazione", Effetto.PLUSVALENZE, false,
                 "Spenta: un deposito da classificare entra a costo zero, un prelievo da classificare conta come una vendita.\nAccesa: restano tutti e due fuori dal calcolo finché non li classifichi.", null, "depositi prelievi classificazione"));
         l.add(Interruttore(COMMISSIONI, c, S_SCAMBI, "Le commissioni non generano plusvalenza", "Pagare una commissione in cripto non conta come una vendita", Effetto.PLUSVALENZE, false,
-                "Spenta: pagare una commissione in cripto conta come venderla.\nAccesa: la commissione esce con il suo costo di carico, senza plusvalenza.",
+                "Spenta: pagare una commissione in cripto conta come venderla.\nAccesa: la commissione esce con il suo costo di carico, senza plusvalenza.\nSe scegli anche di dedurle, si toglie quel costo e non il valore.",
                 Esempio("Una commissione in ETH comprati a 10 €, che quando la paghi ne valgono 25.", new String[] {"", "Spenta", "Accesa"}, new String[] {"Plusvalenza", "15 €", "0 €"}), "fee gas"));
+        String collegate = "Contano le commissioni collegate alla loro operazione. Quelle dei trasferimenti hanno una scelta a parte, qui sotto.\n"
+                + "Se hai scelto che le commissioni non generano plusvalenza si toglie il costo della moneta usata per pagarle, altrimenti il suo valore.\nI costi di carico non cambiano.";
+        String dove = "\nVendita in euro: la commissione si toglie dalla plusvalenza di quella vendita.\nAcquisto in euro: si toglie quando vendi quello che hai comprato.\n"
+                + "Scambio che genera plusvalenza: si toglie dalla plusvalenza dello scambio. Quella di un exchange pagata nella moneta che cedi si toglie quando vendi la moneta ricevuta.\n" + collegate;
+        l.add(new Voce(DeduzioneCommissioni.OPZIONE, c, S_COMMISSIONI, "Deduzione delle commissioni", "", Comando.UNA_FRA_TANTE, Effetto.PLUSVALENZE, DeduzioneCommissioni.DI_NORMA, List.of(
+                new Scelta(DeduzioneCommissioni.MAI, "Mai", "La plusvalenza è il ricavo meno il costo di carico", "Le commissioni non riducono la plusvalenza delle operazioni.\nPagarne una in cripto resta una vendita di quella cripto."),
+                new Scelta(DeduzioneCommissioni.FINO_2022, "Fino al 2022", "Dal 2023 non si deducono, nemmeno quelle pagate prima per comprare",
+                        "Le commissioni si deducono nelle operazioni fino al 31/12/2022.\nUna moneta comprata prima e venduta dal 2023 torna al costo senza commissione." + dove),
+                new Scelta(DeduzioneCommissioni.PAGATE_FINO_2022, "Fino al 2022, anche se vendi dopo", "Quelle pagate per comprare restano con la moneta",
+                        "Si deducono le commissioni pagate fino al 31/12/2022.\nQuella di un acquisto si toglie quando vendi, anche dal 2023.\nLe commissioni pagate dal 2023 non si deducono." + dove),
+                new Scelta(DeduzioneCommissioni.SEMPRE, "Sempre", "In tutti gli anni", "Le commissioni si deducono nelle operazioni di tutti gli anni." + dove),
+                new Scelta(DeduzioneCommissioni.SCAMBI, "Solo scambi senza plusvalenza", "In tutti gli anni, mai per acquisti e vendite",
+                        "Si deducono solo le commissioni degli scambi che non generano plusvalenza, in tutti gli anni.\nLa commissione segue la moneta ricevuta e si toglie quando la vendi.\n"
+                                + "Quelle di acquisti, vendite e scambi che generano plusvalenza non si deducono, nemmeno fino al 2022.\n" + collegate)),
+                "", null, null, "fee gas deducibili dedurre costi inerenti"));
+        l.add(Interruttore(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI, c, S_COMMISSIONI, "Anche le commissioni dei trasferimenti", "Quelle pagate per spostare le monete fra i tuoi wallet", Effetto.PLUSVALENZE, false,
+                "Vale per gli anni scelti qui sopra.\nSpenta: quello che paghi per spostare una moneta non riduce nessuna plusvalenza.\nAccesa: la commissione segue le monete spostate e si toglie quando le vendi.\n"
+                        + "Se ne sposti solo una parte, vale per quella parte, contando dagli ultimi acquisti come fa il LiFo.",
+                Esempio("Compri 1 ETH a 1.000 €, lo sposti su un altro wallet pagando 8 € e lo vendi a 1.500 €.", new String[] {"", "Spenta", "Accesa"}, new String[] {"Costo di carico", "1.000 €", "1.000 €"},
+                        new String[] {"Commissione", "0 €", "8 €"}, new String[] {"Plusvalenza", "500 €", "492 €"}), "fee gas prelievo deposito spostamento deducibili"));
         l.add(Interruttore(SCAMBI_2022, c, S_2022, "Ogni scambio fra cripto genera plusvalenza, fino al 2022", "Calcola plusvalenza e nuovo costo di carico", Effetto.PLUSVALENZE, true,
                 "Vale per i movimenti fino al 31/12/2022.\nAccesa: ogni scambio genera la sua plusvalenza e la moneta ricevuta riparte dal valore di quel momento.\nSpenta: vale la stessa regola degli anni dopo.\nPuò cambiare anche gli anni dal 2023, che ereditano il costo di carico.",
                 null, "scambi crypto-crypto rilevanti 2022"));
@@ -258,6 +291,9 @@ final class Principale_OpzioniVista {
             case TRASFERIMENTI -> {
                 return Trasferimenti(DatabaseH2.Pers_Opzioni_Leggi("RW_ChiudiRWsuTrasferimento"), DatabaseH2.Pers_Opzioni_Leggi("RW_InizioSuWOriginale"));
             }
+            case DeduzioneCommissioni.OPZIONE -> {
+                return DeduzioneCommissioni.Scelta();
+            }
             case REGIME_FIAT -> {
                 return Accesa(Calcoli_RW_Fiat.OPZIONE_LIQUIDITA_SOLO_MONITORAGGIO, Calcoli_RW_Fiat.LIQUIDITA_SOLO_MONITORAGGIO_DEFAULT) ? MONITORAGGIO : IVAFE;
             }
@@ -292,6 +328,7 @@ final class Principale_OpzioniVista {
     /** Con il modo A trasferimenti e costi non entrano nel calcolo, senza la soglia non serve sapere che cosa ci va dentro. */
     static boolean Attiva(Voce v) {
         if (v.id.equals(Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI)) return Valore(Principale_RT_Soglia.OPZIONE).equals(SI);
+        if (v.id.equals(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI)) return DeduzioneCommissioni.Attiva();
         if (v.id.equals(TRASFERIMENTI) || v.sezione.equals(S_COSTI)) return !Valore(MODO_RW).equals("A");
         if (v.soglia != null) return Valore(REGIME_FIAT).equals(IVAFE);
         return true;
@@ -306,15 +343,20 @@ final class Principale_OpzioniVista {
         return v.id.equals(REGIME_FIAT) || v.soglia != null || v.id.equals(Calcoli_RW_Fiat.OPZIONE_VALORE_FINALE_MAX_MEDIA);
     }
 
+    /** @return vero se nel {@code .form} non c'è una sua casella: la leggono tutti dal database */
+    static boolean SenzaCasella(String id) {
+        return id.equals(DeduzioneCommissioni.OPZIONE) || id.equals(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI) || id.equals(ScambiMultipli.OPZIONE);
+    }
+
     /** Una voce che dipende da quella sopra sta un po' più a destra. */
     static boolean Rientrata(Voce v) {
-        return DellaLiquidita(v) || v.id.equals(Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI);
+        return DellaLiquidita(v) || v.id.equals(Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI) || v.id.equals(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI);
     }
 
     /** {@code Accesa, cambiata da te} e simili. */
     static String Stato(Voce v, String valore) {
         String di = v.comando == Comando.INTERRUTTORE ? valore.equals(SI) ? "Accesa" : "Spenta" : v.comando == Comando.PREMIO ? v.Scelta(valore).nome : "Scelta";
-        return di + (valore.equals(v.norma) ? ", come di norma" : ", cambiata da te");
+        return di + (valore.equals(v.norma) ? ", come di norma" : v.DaPrima() ? ", mai cambiata" : ", cambiata da te");
     }
 
     // ------------------------------------------------------------------------------------------------ ricerca e filtro
@@ -365,6 +407,94 @@ final class Principale_OpzioniVista {
     static String TestoPremi(Premi p, String sotto) {
         String t = p == null || p.quanti == 0 ? "Nessuno nei tuoi movimenti" : Movimenti(p.quanti) + ", " + SezioniUI.ConSimbolo(p.valore) + " in tutto";
         return sotto.isEmpty() ? t : t + ", " + sotto;
+    }
+
+    /** Il nome di una scelta per il titolo di una colonna stretta, dove due nomi che cominciano uguale si leggerebbero uguali. */
+    static String NomeBreve(Voce v, String valore) {
+        if (!v.id.equals(DeduzioneCommissioni.OPZIONE)) return v.Scelta(valore).nome;
+        return valore.equals(DeduzioneCommissioni.PAGATE_FINO_2022) ? "Anche dopo" : valore.equals(DeduzioneCommissioni.SCAMBI) ? "Solo scambi" : v.Scelta(valore).nome;
+    }
+
+    // ------------------------------------------------------------------------------------------------ che cosa dicono le fonti
+
+    /**
+     * Che cosa dicono di una scelta le fonti in {@code Normativa/} (chiesto dall'utente il 29/12/2026).
+     *
+     * <p><b>{@code contraria} solo quando è certo</b> (decisione dell'utente): la fonte dice il contrario, con una pagina da leggere. Allora c'è il riquadro. Se le fonti non
+     * ne parlano, o parlano di un caso vicino, basta una riga: con troppi riquadri nessuno li leggerebbe più. La scelta di norma non è mai contraria.</p>
+     *
+     * @param testo una frase per riga, dice solo che cosa c'è scritto, mai che cosa fare
+     */
+    record Fonte(boolean contraria, String testo) { }
+
+    /** Il titolo del riquadro. Sta su una riga sola anche con i caratteri grandi: deve restare corto. */
+    static final String NON_CONFORME = "Non conforme alla Circolare 30/E";
+
+    private static final Map<String, Fonte> FONTI = Map.ofEntries(
+            Contraria(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.SEMPRE, "Nella circolare del 2023, a pagina 50, l'Agenzia delle Entrate dice che per le operazioni dal 2023 i costi inerenti l'acquisto e la cessione non si considerano.\n"
+                    + "Gli anni fino al 2022 hanno gli stessi numeri della scelta «Fino al 2022»."),
+            Contraria(SCAMBI, SI, "Nella circolare del 2023, a pagina 47, l'Agenzia delle Entrate dice che dal 2023 lo scambio di una cripto-valuta con un'altra non è un realizzo."),
+            Contraria(SCAMBI_2022, NO, "Nella circolare del 2023, a pagina 33, l'Agenzia delle Entrate tratta la conversione di una cripto-valuta con un'altra come quella in euro: fino al 2022 conta per la tassazione, se è superata la soglia dei 51.645,69 euro."),
+            Contraria(Principale_RT_Soglia.OPZIONE, NO, "Nella circolare del 2023, alle pagine 32 e 33, l'Agenzia delle Entrate dice che sotto la soglia le cessioni a pronti di norma non danno redditi imponibili, e le minusvalenze non si deducono."),
+            Contraria("PDD_Staking", ZERO, "Nella circolare del 2023, a pagina 51, l'Agenzia delle Entrate dice che dal 2023 lo staking si tassa per intero, nell'anno in cui si riceve."),
+            Riga(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.SCAMBI, "La Circolare 30/E non parla delle commissioni di questi scambi.\nA pagina 50 dice che per le operazioni dal 2023 i costi inerenti l'acquisto e la cessione non si considerano."),
+            Riga(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.PAGATE_FINO_2022, "Nessuna fonte parla di chi compra fino al 2022 e vende dopo."),
+            Riga(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI, "", "Nessuna fonte parla di queste commissioni.\nPer i titoli la Circolare 165/E del 1998 lascia fuori gli oneri non strettamente inerenti, come quelli di custodia."),
+            Riga(COMMISSIONI, "", "Nessuna fonte dice se pagare una commissione in cripto è una vendita."),
+            Riga(PER_GRUPPO, "", "La Circolare 30/E, a pagina 54, chiede il LIFO fra le cripto con lo stesso nome.\nNon dice se tenere separati i wallet."),
+            Riga(PosizioniLiquidita.OPZIONE_COME_CRIPTO, "", "La Circolare 30/E, a pagina 47, dice che lo scambio fra una cripto e un NFT è rilevante.\nDegli NFT delle posizioni di liquidità non parla."),
+            Riga(CASHBACK, "", ALTRI_PREMI), Riga("PDD_Airdrop", "", ALTRI_PREMI), Riga("PDD_Earn", "", ALTRI_PREMI), Riga("PDD_Interessi", "", ALTRI_PREMI), Riga("PDD_Reward", "", ALTRI_PREMI));
+
+    private static Map.Entry<String, Fonte> Contraria(String id, String valore, String testo) {
+        return Map.entry(id + "=" + valore, new Fonte(true, testo));
+    }
+
+    /** @param valore vuoto se vale con qualunque scelta */
+    private static Map.Entry<String, Fonte> Riga(String id, String valore, String testo) {
+        return Map.entry(id + "=" + valore, new Fonte(false, testo));
+    }
+
+    /**
+     * Quello che c'è da dire guardando una voce con un valore, {@code null} se niente. Di un interruttore o di un premio non si può guardare l'altra scelta prima di farla: se
+     * quella è contraria lo dice una riga.
+     */
+    static Fonte Fonte(Voce v, String valore) {
+        Fonte f = FONTI.getOrDefault(v.id + "=" + valore, FONTI.get(v.id + "="));
+        if (f != null || v.comando == Comando.UNA_FRA_TANTE) return f;
+        for (Scelta s : v.scelte) {
+            Fonte altra = FONTI.get(v.id + "=" + s.valore);
+            if (altra != null && altra.contraria) return new Fonte(false, s.nome + " non è conforme alla Circolare 30/E.\n" + altra.testo);
+        }
+        return null;
+    }
+
+    /** I premi di staking ricevuti fino al 2022, che la Circolare 30/E mette in un altro quadro. */
+    static Premi StakingFinoAl2022(Collection<String[]> movimenti) {
+        return Premi(movimenti.stream().filter(v -> v != null && v[1] != null && v[1].compareTo("2023") < 0).toList()).getOrDefault("PDD_Staking", new Premi(0, BigDecimal.ZERO, null));
+    }
+
+    /** Quante commissioni entrano nella deduzione, e quante no. */
+    static String CommissioniDedotte(DeduzioneCommissioni.Quadro q) {
+        //quelle dei trasferimenti, se sono fuori, si dicono a parte: basta accendere l'opzione
+        boolean spostate = q.trasferimenti() > 0 && !DeduzioneCommissioni.ConTrasferimenti();
+        int n = q.usate().size(), escluse = q.operazioni().size() - n, fuori = q.fuori() - (spostate ? q.trasferimenti() : 0);
+        if (n + escluse + q.fuori() == 0) return "Nei tuoi movimenti non ci sono commissioni di quegli anni.";
+        String t = n == 0 ? "Nei tuoi movimenti nessuna commissione è " + (q.scelta().equals(DeduzioneCommissioni.SCAMBI) ? "di uno scambio senza plusvalenza." : "collegata a un acquisto, una vendita o uno scambio.")
+                : n == 1 ? "Nei tuoi movimenti se ne deduce 1." : "Nei tuoi movimenti se ne deducono " + Principale_SituazioneImport.Numero(n) + ".";
+        if (spostate) t += "\n" + (q.trasferimenti() == 1 ? "1 è di un trasferimento: la scelta è qui sotto." : Principale_SituazioneImport.Numero(q.trasferimenti()) + " sono di trasferimenti: la scelta è qui sotto.");
+        if (escluse > 0) t += "\n" + (escluse == 1 ? "1 non si deduce: è di un acquisto, una vendita o uno scambio con plusvalenza."
+                : Principale_SituazioneImport.Numero(escluse) + " non si deducono: sono di acquisti, vendite o scambi con plusvalenza.");
+        if (fuori == 0) return t;
+        return t + "\n" + (fuori == 1 ? "1 resta fuori: è di un prelievo, o non è collegata a niente." : Principale_SituazioneImport.Numero(fuori)
+                + " restano fuori: sono di prelievi, o non sono collegate a niente.") + "\nSi collegano da Pulizie, o in Transazioni con il tasto destro.";
+    }
+
+    /** Quante sono le commissioni dei trasferimenti negli anni scelti, e quanto valgono. */
+    static String CommissioniDeiTrasferimenti(String scelta) {
+        DeduzioneCommissioni.Quadro q = DeduzioneCommissioni.Calcola(Principale.MappaCryptoWallet.values(), scelta, true);
+        if (q.trasferimenti() == 0) return "Nei tuoi movimenti non ci sono commissioni di trasferimenti di quegli anni.";
+        BigDecimal euro = q.parti().stream().filter(p -> DeduzioneCommissioni.Trasferimento(Principale.MappaCryptoWallet.get(p.operazione()))).map(DeduzioneCommissioni.Parte::euro).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return "Nei tuoi movimenti " + (q.trasferimenti() == 1 ? "ce n'è 1, che vale " : "ce ne sono " + Principale_SituazioneImport.Numero(q.trasferimenti()) + ", che valgono ") + SezioniUI.ConSimbolo(euro.setScale(2, RoundingMode.HALF_UP)) + ".";
     }
 
     static String Movimenti(int n) {
@@ -438,9 +568,17 @@ final class Principale_OpzioniVista {
         Map<String, String> o = d.Opzioni;
         return switch (id) {
             case PER_GRUPPO -> rt ? SiONo(o.get("LiFo"), "per gruppo wallet", "sulla totalità dei wallet") : null;
-            case SCAMBI -> rt ? SiONo(o.get("Scambi fra cripto-attività con medesime caratteristiche"), "fiscalmente rilevanti", "non rilevanti") : null;
-            case NON_CLASSIFICATI, COMMISSIONI, SCAMBI_2022, PREMI_2022 -> rt ? NON_SCRITTA : null;
+            //fino al 2022 quella voce dice anche l'altra scelta, e nelle versioni prima della 1.0.68 diceva la regola sbagliata
+            case SCAMBI -> !rt ? null : d.Anno.trim().compareTo("2023") < 0 ? NON_SCRITTA : SiONo(o.get(Principale_RT_Opzioni.SCAMBI), Principale_RT_Opzioni.RILEVANTI, Principale_RT_Opzioni.NON_RILEVANTI);
+            case SCAMBI_2022 -> rt ? SiONo(o.get(Principale_RT_Opzioni.SCAMBI_2022), Principale_RT_Opzioni.RILEVANTI, Principale_RT_Opzioni.NON_RILEVANTI) : null;
+            case PREMI_2022 -> !rt ? null : o.containsKey(Principale_RT_Opzioni.REWARD_2022) ? "accesa" : NON_SCRITTA;
+            case NON_CLASSIFICATI -> !rt ? null : o.containsKey(Principale_RT_Opzioni.NON_CLASSIFICATI) ? "accesa" : NON_SCRITTA;
+            case COMMISSIONI -> !rt ? null : o.containsKey(Principale_RT_Opzioni.COMMISSIONI) ? "accesa" : NON_SCRITTA;
+            case ScambiMultipli.OPZIONE -> !rt ? null : o.containsKey(Principale_RT_Opzioni.SCAMBI_MULTIPLI) ? "accesa" : NON_SCRITTA;
             case PosizioniLiquidita.OPZIONE_COME_CRIPTO -> o.containsKey(PosizioniLiquidita.NOME_OPZIONE) ? "accesa" : NON_SCRITTA;
+            case DeduzioneCommissioni.OPZIONE -> rt ? o.getOrDefault(DeduzioneCommissioni.NOME_OPZIONE, NON_SCRITTA).replace(DeduzioneCommissioni.COMPRESI_TRASFERIMENTI, "") : null;
+            case DeduzioneCommissioni.OPZIONE_TRASFERIMENTI -> rt && o.containsKey(DeduzioneCommissioni.NOME_OPZIONE)
+                    ? o.get(DeduzioneCommissioni.NOME_OPZIONE).endsWith(DeduzioneCommissioni.COMPRESI_TRASFERIMENTI) ? "accesa" : "spenta" : rt ? NON_SCRITTA : null;
             case Prezzi.OPZIONE_DEFI_SOLO_DEFILLAMA_COINGECKO -> SiONo(o.get("Token DeFi prezzati solo da DefiLlama e CoinGecko"), "Sì", "No");
             case PrezziPoolDex.OPZIONE -> o.containsKey(Principale.NOME_OPZIONE_POOL_DEX) ? "accesa" : NON_SCRITTA;
             case CASHBACK -> {

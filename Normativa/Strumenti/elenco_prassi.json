@@ -1,5 +1,19 @@
 [
  {
+  "nome": "1998-06-24_Circolare_165E_redditi_di_capitale_e_redditi_diversi.pdf",
+  "titolo": "Riordino della disciplina dei redditi di capitale e dei redditi diversi. Decreto legislativo 21 novembre 1997, n. 461",
+  "identificativo": "Circolare n. 165/E del 24 giugno 1998",
+  "autorita": "Ministero delle finanze",
+  "cartella": "Prassi_AgenziaEntrate",
+  "url": "https://www.gazzettaufficiale.it/eli/gu/1998/07/20/167/so/126/sg/pdf",
+  "data": "1998-06-24",
+  "argomenti": [
+   "plusvalenze",
+   "quadro RT",
+   "derivati"
+  ]
+ },
+ {
   "nome": "2011-10-25_Risoluzione_102E_redditi_diversi_compravendita_valute_forex.pdf",
   "titolo": "Consulenza giuridica - Tassazione dei redditi diversi di natura finanziaria derivanti da compravendite di valute estere effettuate sul Foreign Exchange Market",
   "identificativo": "Risoluzione n. 102/E del 25 ottobre 2011",
@@ -70,6 +84,32 @@
   ]
  },
  {
+  "nome": "2020-09-11_Risposta_344_plusvalenza_partecipazioni_commissioni_di_vendita.pdf",
+  "titolo": "Plusvalenza da cessione di partecipazioni in valuta estera",
+  "identificativo": "Risposta a interpello n. 344 dell'11 settembre 2020",
+  "autorita": "Agenzia delle entrate",
+  "cartella": "Prassi_AgenziaEntrate",
+  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/2665720/Risposta+all'interpello+n.+344+del+2020.pdf/db2715bf-b54c-711b-2326-b8cc55f59887",
+  "data": "2020-09-11",
+  "argomenti": [
+   "plusvalenze",
+   "interpello"
+  ]
+ },
+ {
+  "nome": "2023-01-24_Risposta_149_bitcoin_inerenza_costi.pdf",
+  "titolo": "Principio di inerenza - Indeducibilita' dei costi sostenuti per il pagamento in Bitcoin",
+  "identificativo": "Risposta a interpello n. 149 del 24 gennaio 2023",
+  "autorita": "Agenzia delle entrate",
+  "cartella": "Prassi_AgenziaEntrate",
+  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/4913743/Risposta_n_149_2023.pdf/08fc78ab-6eac-7695-40e8-329a85973b09",
+  "data": "2023-01-24",
+  "argomenti": [
+   "reddito d'impresa",
+   "interpello"
+  ]
+ },
+ {
   "nome": "2023-06-26_Risoluzione_36E_codici_tributo_imposte_sostitutive_cripto.pdf",
   "titolo": "Istituzione dei codici tributo per il versamento, mediante modello F24, delle imposte sostitutive derivanti dall'attuazione delle disposizioni in materia di cripto-attivita' previste dalla legge 29 dicembre 2022, n. 197",
   "identificativo": "Risoluzione n. 36/E del 26 giugno 2023",
@@ -80,18 +120,6 @@
   "argomenti": [
    "codici tributo",
    "imposta sostitutiva"
-  ]
- },
- {
-  "nome": "2023-08-07_Provvedimento_regolarizzazione_cripto-attivita.pdf",
-  "titolo": "Disposizioni di attuazione dell'articolo 1, commi da 138 a 142, della legge 29 dicembre 2022, n. 197, per la regolarizzazione delle cripto-attivita' e dei relativi redditi",
-  "identificativo": "Provvedimento del Direttore dell'Agenzia delle entrate del 7 agosto 2023",
-  "autorita": "Agenzia delle entrate",
-  "cartella": "Prassi_AgenziaEntrate",
-  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/5476614/Provvedimento_regolarizzazione_criptoattivit%C3%A0+07.08.23.pdf/2b279c5b-44c8-53cf-226d-99d7c4b117f7",
-  "data": "2023-08-07",
-  "argomenti": [
-   "regolarizzazione"
   ]
  },
  {
@@ -113,6 +141,18 @@
   "autorita": "Agenzia delle entrate",
   "cartella": "Prassi_AgenziaEntrate",
   "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/5476614/Allegato+2.pdf/22bbbca7-ef37-26c1-6ab0-93ad30444e7e",
+  "data": "2023-08-07",
+  "argomenti": [
+   "regolarizzazione"
+  ]
+ },
+ {
+  "nome": "2023-08-07_Provvedimento_regolarizzazione_cripto-attivita.pdf",
+  "titolo": "Disposizioni di attuazione dell'articolo 1, commi da 138 a 142, della legge 29 dicembre 2022, n. 197, per la regolarizzazione delle cripto-attivita' e dei relativi redditi",
+  "identificativo": "Provvedimento del Direttore dell'Agenzia delle entrate del 7 agosto 2023",
+  "autorita": "Agenzia delle entrate",
+  "cartella": "Prassi_AgenziaEntrate",
+  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/5476614/Provvedimento_regolarizzazione_criptoattivit%C3%A0+07.08.23.pdf/2b279c5b-44c8-53cf-226d-99d7c4b117f7",
   "data": "2023-08-07",
   "argomenti": [
    "regolarizzazione"
@@ -164,19 +204,6 @@
   ]
  },
  {
-  "nome": "2023-01-24_Risposta_149_bitcoin_inerenza_costi.pdf",
-  "titolo": "Principio di inerenza - Indeducibilita' dei costi sostenuti per il pagamento in Bitcoin",
-  "identificativo": "Risposta a interpello n. 149 del 24 gennaio 2023",
-  "autorita": "Agenzia delle entrate",
-  "cartella": "Prassi_AgenziaEntrate",
-  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/4913743/Risposta_n_149_2023.pdf/08fc78ab-6eac-7695-40e8-329a85973b09",
-  "data": "2023-01-24",
-  "argomenti": [
-   "reddito d'impresa",
-   "interpello"
-  ]
- },
- {
   "nome": "2024-09-12_Risposta_181_dichiarazione_cripto_e_imposta_bollo.pdf",
   "titolo": "Dichiarazione delle cripto-attivita' possedute e imposta di bollo",
   "identificativo": "Risposta a interpello n. 181 del 12 settembre 2024",
@@ -217,24 +244,24 @@
   ]
  },
  {
-  "nome": "2026-06-22_Provvedimento_DAC8_comunicazioni_prestatori_servizi_cripto.pdf",
-  "titolo": "Disposizioni attuative del decreto legislativo 10 dicembre 2025, n. 194 - modalita' e termini di comunicazione delle informazioni e registrazione dei soggetti tenuti (DAC8/CARF)",
-  "identificativo": "Provvedimento del Direttore dell'Agenzia delle entrate del 22 giugno 2026",
-  "autorita": "Agenzia delle entrate",
-  "cartella": "Prassi_AgenziaEntrate",
-  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/10157754/Provvedimento+DAC8+del+22+giugno+2026.pdf/4766b3fc-1a9a-3978-47ba-3c98108d079b",
-  "data": "2026-06-22",
-  "argomenti": [
-   "DAC8"
-  ]
- },
- {
   "nome": "2026-06-22_Provvedimento_DAC8_Allegato2_modalita_di_presentazione.pdf",
   "titolo": "Allegato 2 al provvedimento del 22 giugno 2026 - modalita' di presentazione delle comunicazioni",
   "identificativo": "Allegato 2 al Provvedimento del 22 giugno 2026",
   "autorita": "Agenzia delle entrate",
   "cartella": "Prassi_AgenziaEntrate",
   "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/10157754/Allegato+2+-+Modalit%C3%A0+di+presentazione.pdf/dd349984-888b-b374-b546-931ab263a1df",
+  "data": "2026-06-22",
+  "argomenti": [
+   "DAC8"
+  ]
+ },
+ {
+  "nome": "2026-06-22_Provvedimento_DAC8_comunicazioni_prestatori_servizi_cripto.pdf",
+  "titolo": "Disposizioni attuative del decreto legislativo 10 dicembre 2025, n. 194 - modalita' e termini di comunicazione delle informazioni e registrazione dei soggetti tenuti (DAC8/CARF)",
+  "identificativo": "Provvedimento del Direttore dell'Agenzia delle entrate del 22 giugno 2026",
+  "autorita": "Agenzia delle entrate",
+  "cartella": "Prassi_AgenziaEntrate",
+  "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/10157754/Provvedimento+DAC8+del+22+giugno+2026.pdf/4766b3fc-1a9a-3978-47ba-3c98108d079b",
   "data": "2026-06-22",
   "argomenti": [
    "DAC8"

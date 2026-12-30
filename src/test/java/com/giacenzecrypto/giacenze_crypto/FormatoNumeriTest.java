@@ -130,4 +130,29 @@ class FormatoNumeriTest {
         // il model non cambia: somme, ordinamento e filtri leggono i valori di sempre
         assertEquals(4706.1, m.getValueAt(0, 6));
     }
+
+    /** I lotti del dettaglio LiFo: quantità, costo e costo unitario in formato italiano, il model resta com'è perché le somme e l'ordine lo leggono. */
+    @Test
+    void iLottiDelLiFo() {
+        String tema = Principale.tema;
+        Principale.tema = "Chiaro";
+        try {
+            javax.swing.table.DefaultTableModel m = new javax.swing.table.DefaultTableModel(new Object[] {"n", "ID", "Data", "Movimento", "Moneta", "Qta", "Costo", "Escono", "Unitario"}, 0);
+            m.addRow(new Object[] {0, "x", "2026-06-09 12:10", "Scambio crypto", "DOT", "1270.039020567890123456", "1336.64", true, "4.950518519"});
+            javax.swing.JTable t = new javax.swing.JTable(m);
+            t.setName("Uscita");
+            t.setRowSorter(new javax.swing.table.TableRowSorter<>(m));
+            Tabelle.ColoraTabellaLiFoTransazione(t);
+            String[] attesi = {null, null, null, "Scambio crypto", "DOT", "1.270,039020567890123456", "1.336,64", null, "4,95051852"};
+            for (int k = 0; k < attesi.length; k++) {
+                if (attesi[k] == null) continue;
+                javax.swing.JLabel l = (javax.swing.JLabel) t.prepareRenderer(t.getCellRenderer(0, k), 0, k);
+                assertEquals(attesi[k], l.getText());
+                assertEquals(k > 4 ? javax.swing.SwingConstants.RIGHT : javax.swing.SwingConstants.LEFT, k > 4 ? l.getHorizontalAlignment() : javax.swing.SwingConstants.LEFT);
+            }
+            assertEquals("1336.64", m.getValueAt(0, 6));
+        } finally {
+            Principale.tema = tema;
+        }
+    }
 }

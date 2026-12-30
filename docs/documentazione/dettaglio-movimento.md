@@ -40,11 +40,12 @@ Se il dettaglio si apre sopra un'altra finestra che sta lavorando sui movimenti,
 
 ## Che cosa si legge {#che-cosa-si-legge}
 
-In alto ci sono quanto esce, quanto entra, il valore e la plusvalenza. Sotto si sceglie fra due viste.
+In alto ci sono quanto esce e quanto entra, con il tipo della moneta, il valore e la plusvalenza. Sotto si sceglie fra due viste.
 
 **In breve** mostra:
 
-- **Come nasce la plusvalenza**: il corrispettivo, il costo dei lotti usati e la differenza. Se la plusvalenza non c'è, dice perché,
+- **Come nasce la plusvalenza**: il corrispettivo, il costo dei lotti usati e la differenza. Se la plusvalenza non c'è, dice perché. Per uno
+  [scambio con più monete](transazioni-crypto.html#scambi-piu-monete) a costo unico dice anche da dove viene il costo,
 - quanto avevi di ogni moneta, [prima e dopo](#prima-e-dopo),
 - a destra, i movimenti della **stessa operazione** e **da dove viene** il movimento.
 

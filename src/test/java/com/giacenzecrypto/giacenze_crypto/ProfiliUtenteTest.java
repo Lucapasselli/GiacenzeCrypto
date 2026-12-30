@@ -252,6 +252,8 @@ class ProfiliUtenteTest {
         assertEquals("C", tutto.personale().get("RW_Rilevanza"));
         assertEquals(2, tutto.emoney().size());
         assertFalse(tutto.personale().containsKey("Backup_CartellaEsterna"), "le cartelle dell'utente non si copiano");
+        assertEquals(DeduzioneCommissioni.MAI, tutto.personale().get(DeduzioneCommissioni.OPZIONE), "chi non ha mai scelto è su «Mai», e la copia deve dirlo");
+        assertFalse(soloAspetto.personale().containsKey(DeduzioneCommissioni.OPZIONE));
         assertFalse(tutto.personale().containsKey("OKX_RipresaBills"), "gli stati dell'archivio non si copiano mai");
         assertTrue(ProfiliUtente.Raccogli(false, false, false, false).vuota());
 
@@ -275,7 +277,11 @@ class ProfiliUtenteTest {
         assertNull(DatabaseH2.Opzioni_Leggi("Tema"));
         assertNull(DatabaseH2.Pers_Emoney_Leggi("EURC"));
 
+        //come all'avvio: prima si chiede se l'archivio è nuovo, poi si copiano le preferenze, poi si scrive la scelta di norma se manca
+        assertTrue(DeduzioneCommissioni.ArchivioNuovo());
         assertTrue(ProfiliUtente.ApplicaSemina(cartella) >= 9);
+        DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+        assertEquals(DeduzioneCommissioni.MAI, DeduzioneCommissioni.Scelta(), "vale quella copiata");
         assertFalse(Files.exists(Path.of(cartella, ProfiliUtente.FILE_SEMINA)), "la semina si cancella dopo l'uso (contiene chiavi)");
         assertEquals("Scuro", DatabaseH2.Opzioni_Leggi("Tema"));
         assertEquals("1600", DatabaseH2.Opzioni_Leggi("Finestra_Larghezza"));
@@ -293,6 +299,66 @@ class ProfiliUtenteTest {
         assertEquals(0, ProfiliUtente.ApplicaSemina(cartella));
         Principale.Mappa_EMoney.clear();
         Principale.Mappa_EMoney_CaseSensitive.clear();
+    }
+
+    /** La scelta sulla deduzione delle commissioni: un archivio nuovo parte da «Fino al 2022», uno che c'era già resta su «Mai» anche se il database è stato rifatto. */
+    @Test
+    void laDeduzioneDelleCommissioniInUnArchivioNuovo() throws Exception {
+        VarStatiche.setWorkingDirectory(c());
+        assertTrue(DatabaseH2.CreaoCollegaDatabase());
+        assertEquals(DeduzioneCommissioni.MAI, DeduzioneCommissioni.Scelta(), "quando manca vale sempre «Mai»");
+        Path movimenti = Path.of(VarStatiche.getFile_CryptoWallet());
+        Files.writeString(movimenti, "un movimento");
+        assertFalse(DeduzioneCommissioni.ArchivioNuovo(), "database rifatto, ma i movimenti ci sono ancora");
+        Files.writeString(movimenti, "");
+        assertTrue(DeduzioneCommissioni.ArchivioNuovo());
+        Files.delete(movimenti);
+        assertTrue(DeduzioneCommissioni.ArchivioNuovo());
+        DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+        assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+        //dal secondo avvio l'opzione che il primo scrive sempre c'è, anche se non si è importato niente
+        DatabaseH2.Pers_Opzioni_CancellaOpzione(DeduzioneCommissioni.OPZIONE);
+        DatabaseH2.Pers_Opzioni_Scrivi(Principale_OpzioniVista.SCAMBI_2022, "SI");
+        assertFalse(DeduzioneCommissioni.ArchivioNuovo());
+    }
+
+    /** Chi reinstalla e rimette un backup di prima ritrova le scelte di quell'archivio: «Fino al 2022» dell'installazione nuova non deve restare e cambiare gli anni già dichiarati. */
+    @Test
+    void unBackupDiPrimaToglieLaSceltaDellInstallazioneNuova() throws Exception {
+        VarStatiche.setWorkingDirectory(c());
+        assertTrue(DatabaseH2.CreaoCollegaDatabase());
+        new java.io.File(VarStatiche.getCartella_ArchivioBackup()).mkdirs();
+        new java.io.File(VarStatiche.getCartella_DocumentiFonte()).mkdirs();
+        Principale.MappaCryptoWallet.clear();
+        String[] v = new String[Importazioni.ColonneTabella];
+        java.util.Arrays.fill(v, "");
+        v[0] = "20210115103000_Binance_1_1_AC";
+        v[1] = "2021-01-15 10:30";
+        v[3] = "Binance";
+        Principale.MappaCryptoWallet.put(v[0], v);
+        Importazioni.Scrivi_Movimenti_Crypto(Principale.MappaCryptoWallet, false);
+        DatabaseH2.Pers_Opzioni_Scrivi("PlusXWallet", "SI");
+        java.io.File zip = Backup_Restore.Esegui(new Backup_Restore.OpzioniBackup(), null);
+        assertNotNull(zip);
+        DatabaseH2.connection.close();
+        DatabaseH2.connectionPersonale.close();
+        DatabaseH2.connectionPrezzi.close();
+        Principale.MappaCryptoWallet.clear();
+
+        Path nuova = Files.createDirectory(comune.resolve("nuova"));
+        VarStatiche.setWorkingDirectory(nuova + "/");
+        assertTrue(DatabaseH2.CreaoCollegaDatabase());
+        new java.io.File(VarStatiche.getCartella_ArchivioBackup()).mkdirs();
+        new java.io.File(VarStatiche.getCartella_DocumentiFonte()).mkdirs();
+        assertTrue(DeduzioneCommissioni.ArchivioNuovo());
+        DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
+        assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+        Backup_Restore.EsitoRipristino e = Backup_Restore.Ripristina(zip, Backup_Restore.LeggiManifest(zip).GruppiPresenti(), null);
+        assertTrue(e.Riuscito, e.Avvisi::toString);
+        assertEquals("SI", DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet"));
+        assertTrue(DeduzioneCommissioni.MaiScelta());
+        assertEquals(DeduzioneCommissioni.MAI, DeduzioneCommissioni.Scelta());
+        Principale.MappaCryptoWallet.clear();
     }
 
     /**
@@ -338,7 +404,9 @@ class ProfiliUtenteTest {
         VarStatiche.setCartellaProfilo(cartella);
         assertTrue(DatabaseH2.CreaoCollegaDatabase());
         assertNull(ProfiliUtente.ApplicaRipristinoIniziale(cartella));
+        assertFalse(DeduzioneCommissioni.ArchivioNuovo(), "è la copia di un archivio che c'era già");
         ProfiliUtente.ApplicaSemina(cartella);
+        assertTrue(DeduzioneCommissioni.MaiScelta(), "resta com'era nell'originale");
         assertFalse(ProfiliUtente.HaRipristinoIniziale(cartella), "ripristinato, il backup si cancella");
         assertTrue(Files.readString(Path.of(VarStatiche.getFile_CryptoWallet())).contains("20240115103000_Binance_1_1_AC"));
         assertEquals("SI", DatabaseH2.Pers_Opzioni_Leggi("PlusXWallet"));

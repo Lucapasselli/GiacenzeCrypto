@@ -46,6 +46,12 @@ public class JTableConTooltipIcone extends JTable {
         //int modelRow = convertRowIndexToModel(viewRow);
         int modelCol = convertColumnIndexToModel(viewCol);
 
+        //L'intestazione di uno scambio con più monete sta dentro la sua prima riga: lì si dice lo scambio, sotto la cella come sempre
+        if (getRowHeight(viewRow) > getRowHeight() && prepareRenderer(getCellRenderer(viewRow, viewCol), viewRow, viewCol) instanceof SchedaUI.CellaConIntestazione i
+                && p.y - getCellRect(viewRow, viewCol, true).y < i.Alta()) {
+            return Principale_ScambiMultipliVista.Suggerimento(Principale.MappaCryptoWallet.get(String.valueOf(getModel().getValueAt(convertRowIndexToModel(viewRow), 0))));
+        }
+
         //Plusvalenza di una restituzione o liquidazione al valore del prestito (Prestiti): l'asterisco messo da Tabelle,
         //il tooltip spiega da dove viene il corrispettivo. Su tutta la cella, non c'è un'icona
         if (modelCol == 19 && getModel().getColumnCount() > 38) {
@@ -67,6 +73,11 @@ public class JTableConTooltipIcone extends JTable {
         }
 
         Component comp = prepareRenderer(getCellRenderer(viewRow, viewCol), viewRow, viewCol);
+        int sopra = 0;
+        if (comp instanceof SchedaUI.CellaConIntestazione i) {
+            comp = i.Dentro();
+            sopra = i.Alta();
+        }
         //La colonna «Da sistemare» spiega lo stesso problema dell'icona, su tutta la cella
         boolean stato = modelCol == LayoutColonneMovimenti.COLONNA_DA_SISTEMARE;
         int causa = stato ? Principale_TransazioniVista.ColonnaDelProblema(String.valueOf(getModel().getValueAt(convertRowIndexToModel(viewRow), modelCol))) : modelCol;
@@ -110,7 +121,7 @@ public class JTableConTooltipIcone extends JTable {
                 int iconWidth = stato ? 0 : icon.getIconWidth();
                 int iconHeight = stato ? 0 : icon.getIconHeight();
                 int iconX = cellRect.x + insets.left;
-                int iconY = cellRect.y + (cellRect.height - iconHeight) / 2;
+                int iconY = cellRect.y + sopra + (cellRect.height - sopra - iconHeight) / 2;
 
                 if (stato || e.getX() >= iconX && e.getX() <= iconX + iconWidth &&
                     e.getY() >= iconY && e.getY() <= iconY + iconHeight) {

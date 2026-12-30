@@ -89,7 +89,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
     }
 
     /** L'ultima scelta fatta in questa pagina, che si può rimettere com'era. */
-    private record Fatta(Voce voce, String prima, String dopo, int annoPrima, TreeMap<String, BigDecimal> totaliPrima, TreeMap<String, BigDecimal> totaliDopo) { }
+    private record Fatta(Voce voce, String prima, boolean daPrima, String dopo, int annoPrima, TreeMap<String, BigDecimal> totaliPrima, TreeMap<String, BigDecimal> totaliDopo) { }
 
     private final Pagina pagina;
     private final transient Azioni azioni;
@@ -245,7 +245,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
 
     private static String CheCosaHaiFatto(Fatta f) {
         if (f.voce.comando() == Comando.INTERRUTTORE) return "Hai " + (f.dopo.equals(SI) ? "acceso" : "spento") + " «" + f.voce.nome() + "»";
-        return "Hai scelto «" + f.voce.Scelta(f.dopo).nome() + "»" + (f.voce.comando() == Comando.PREMIO ? " per " + f.voce.nome() : "");
+        return "Hai scelto «" + f.voce.Scelta(f.dopo).nome() + "»" + (f.voce.comando() == Comando.PREMIO || f.voce.id().equals(DeduzioneCommissioni.OPZIONE) ? " per " + f.voce.nome() : "");
     }
 
     // ------------------------------------------------------------------------------------------------ elenco
@@ -326,7 +326,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
             setToolTipText(Suggerimento(sotto));
 
             List<JComponent> destra = new ArrayList<>();
-            boolean cambiata = !adesso.equals(v.norma()) && (s == null || s.valore().equals(adesso));
+            boolean cambiata = v.Cambiata() && (s == null || s.valore().equals(adesso));
             //i pulsanti di un premio dicono già la scelta: su una finestra stretta la pastiglia toglierebbe il posto al testo
             if (cambiata && (v.comando() != Comando.PREMIO || larga >= 1000 || larga == 0)) destra.add(SezioniUI.Pillola("Cambiata da te", SezioniUI.Colore.BLU));
             if (v.soglia() != null && adesso.equals(SI)) destra.add(Soglia(v));
@@ -464,6 +464,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
 
     private void Applica(Voce v, String nuovo) {
         String prima = Valore(v.id());
+        boolean daPrima = v.DaPrima();
         if (nuovo.equals(prima)) {
             Tutto(v.id());
             return;
@@ -473,7 +474,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         TreeMap<String, BigDecimal> totali = numeri ? PerAnno(Principale.MappaCryptoWallet.values()) : new TreeMap<>();
         ConAttesa(() -> azioni.Scegli(v.id(), nuovo));
         modi = null;
-        fatta = new Fatta(v, prima, nuovo, anno, totali, numeri ? PerAnno(Principale.MappaCryptoWallet.values()) : new TreeMap<>());
+        fatta = new Fatta(v, prima, daPrima, nuovo, anno, totali, numeri ? PerAnno(Principale.MappaCryptoWallet.values()) : new TreeMap<>());
         if (pagina == Pagina.PREMI) premi = Premi(Principale.MappaCryptoWallet.values());
         Tutto(v.id());
     }
@@ -482,6 +483,8 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         if (fatta == null) return;
         Fatta f = fatta;
         ConAttesa(() -> azioni.Scegli(f.voce.id(), f.prima));
+        //com'era vuol dire anche senza una scelta scritta
+        if (f.daPrima) DatabaseH2.Pers_Opzioni_CancellaOpzione(f.voce.id());
         fatta = null;
         modi = null;
         scelto = f.voce.id();
@@ -515,23 +518,35 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         List<JComponent> l = new ArrayList<>();
         Pastiglia p = new Pastiglia();
         boolean questa = guardata.equals(adesso);
-        p.Di(questa ? Stato(v, adesso) : "Non è quella scelta", (questa && !adesso.equals(v.norma()) ? SezioniUI.Colore.BLU : SezioniUI.Colore.GRIGIO).Da());
+        p.Di(questa ? Stato(v, adesso) : "Non è quella scelta", (questa && v.Cambiata() ? SezioniUI.Colore.BLU : SezioniUI.Colore.GRIGIO).Da());
         l.add(SezioniUI.Fila(FlowLayout.LEFT, 0, p));
         l.add(Titolone(tante ? v.Scelta(guardata).nome() : v.nome(), 5f));
+        Fonte fonte = Fonte(v, guardata);
+        if (fonte != null && fonte.contraria()) l.add(Avviso(SezioniUI.Colore.ARANCIO, NON_CONFORME, fonte.testo()));
+        Premi staking = v.id().equals("PDD_Staking") || v.id().equals(Principale_RT_Soglia.OPZIONE) ? StakingFinoAl2022(Principale.MappaCryptoWallet.values()) : null;
+        boolean altroQuadro = staking != null && staking.quanti() > 0;
+        if (altroQuadro && v.comando() == Comando.PREMIO) l.add(Avviso(SezioniUI.Colore.ARANCIO, "Fino al 2022 la regola è diversa", "Per quegli anni la Circolare 30/E, alle pagine 37 e 38, mette lo staking fra i redditi di capitale, nel quadro RL.\n"
+                + "Il programma non compila quel quadro e lo conta nel T/RT.\nRiguarda " + Movimenti(staking.quanti()) + ", " + SezioniUI.ConSimbolo(staking.valore()) + " in tutto."));
         l.add(GUI_Dashboard.TestoACapo(tante ? v.Scelta(guardata).spiega() : v.spiega()));
         if (v.esempio() != null) {
             l.add(Grande("Esempio", 0f));
             l.add(GUI_Dashboard.TestoACapo(v.esempio().testo()));
             l.add(Tabellina(v.esempio().righe(), -1));
         }
+        if (fonte != null && !fonte.contraria()) l.add(SezioniUI.Nota(fonte.testo()));
+        if (altroQuadro && v.comando() != Comando.PREMIO) l.add(SezioniUI.Nota("Nel T/RT ci sono anche i tuoi premi di staking fino al 2022: con la verifica accesa, sotto la soglia valgono zero come il resto.\nLa Circolare 30/E, alle pagine 37 e 38, li mette invece fra i redditi di capitale, nel quadro RL."));
         if (v.comando() == Comando.PREMIO) UltimoPremio(l, v, adesso);
         if (v.id().equals(CASHBACK)) l.add(AnnoDelCashback(adesso));
+        if (v.id().equals(DeduzioneCommissioni.OPZIONE) && !guardata.equals(DeduzioneCommissioni.MAI)) l.add(SezioniUI.Nota(CommissioniDedotte(DeduzioneCommissioni.Calcola(Principale.MappaCryptoWallet.values(), guardata))));
+        if (v.DaPrima() && questa) l.add(SezioniUI.Nota("Un'installazione nuova parte da «" + v.Scelta(v.norma()).nome() + "».\nIl tuo archivio c'era già prima di questa scelta: resta com'era, e i numeri non cambiano da soli."));
+        if (v.id().equals(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI) && Attiva(v)) l.add(SezioniUI.Nota(CommissioniDeiTrasferimenti(DeduzioneCommissioni.Scelta())));
+        if (v.id().equals(ScambiMultipli.OPZIONE)) l.add(SezioniUI.Nota(ScambiMultipli.Quanti()));
         if (v.id().equals(MODO_RW)) {
             l.add(Grande("Lo stesso anno nei quattro modi", 0f));
             l.add(new AnnoDiviso(Principale_ConfrontoRw.MODI.indexOf(guardata)));
             l.add(SezioniUI.Nota("Nell'esempio USDC è un E-Money token."));
         }
-        List<JComponent> numeri = v.effetto().SiProva() ? Numeri(v, adesso, calcola) : v.id().equals(MODO_RW) ? Modi(guardata) : List.of(), quando = Dove(v);
+        List<JComponent> numeri = v.effetto().SiProva() && Attiva(v) ? Numeri(v, adesso, calcola) : v.id().equals(MODO_RW) ? Modi(guardata) : List.of(), quando = Dove(v);
         JComponent azione = Azione(v, adesso, guardata);
         if (azione != null) {
             if (numeri.isEmpty() || v.id().equals(MODO_RW)) l.add(azione);
@@ -547,7 +562,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
 
     private JComponent Azione(Voce v, String adesso, String guardata) {
         if (fatta != null && fatta.voce.id().equals(v.id()) && guardata.equals(adesso)) return Pulsante("Rimetti com'era", "Annulla", false, this::Rimetti);
-        if (!Attiva(v)) return Spento(v.id().equals(Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI) ? "Conta solo con la verifica della soglia accesa." : v.soglia() != null ? "Conta solo se sulla liquidità c'è l'IVAFE." : "Con il modo A questa scelta non serve.");
+        if (!Attiva(v)) return Spento(v.id().equals(Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI) ? "Conta solo con la verifica della soglia accesa." : v.id().equals(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI) ? "Conta solo se scegli di dedurre le commissioni." : v.soglia() != null ? "Conta solo se sulla liquidità c'è l'IVAFE." : "Con il modo A questa scelta non serve.");
         String nuovo, testo;
         if (v.comando() == Comando.INTERRUTTORE) {
             nuovo = adesso.equals(SI) ? NO : SI;
@@ -558,7 +573,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         } else if (!guardata.equals(adesso)) {
             nuovo = guardata;
             testo = "Scegli questo";
-        } else if (!adesso.equals(v.norma())) {
+        } else if (v.Cambiata()) {
             nuovo = v.norma();
             testo = "Torna alla scelta di norma";
         } else return null;
@@ -578,7 +593,10 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         if (Principale.MappaCryptoWallet.isEmpty()) return List.of(Spento("Non ci sono ancora movimenti."));
         if (Valore(MANUALE).equals(SI) && Calcoli_PlusvalenzeNew.PassataNecessaria())
             return List.of(Spento("Le plusvalenze sono da ricalcolare.\nDopo «Ricalcola Plusvalenze», in Transazioni, qui vedi come cambiano gli anni."));
-        List<String> altre = v.comando() == Comando.INTERRUTTORE ? List.of(adesso.equals(SI) ? NO : SI) : v.scelte().stream().map(Scelta::valore).filter(x -> !x.equals(adesso)).toList();
+        //fra tante scelte si prova solo quella che si sta guardando: tutte insieme gli importi non starebbero nella colonna
+        boolean tante = v.comando() == Comando.UNA_FRA_TANTE;
+        if (tante && adesso.equals(valoreScelto)) return List.of(Spento("Con un clic su un'altra scelta vedi come cambierebbe la plusvalenza di ogni anno."));
+        List<String> altre = tante ? List.of(valoreScelto) : v.comando() == Comando.INTERRUTTORE ? List.of(adesso.equals(SI) ? NO : SI) : v.scelte().stream().map(Scelta::valore).filter(x -> !x.equals(adesso)).toList();
         List<Supplier<TreeMap<String, BigDecimal>>> prova = new ArrayList<>();
         for (String x : altre) prova.add(() -> Calcoli_PlusvalenzeNew.Prova(Database(v.id(), x), null, () -> PerAnno(Principale.MappaCryptoWallet.values())));
         List<TreeMap<String, BigDecimal>> r;
@@ -590,7 +608,7 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
         }
         if (r == null) return Prove.Chiedi(altre.size(), () -> MostraScelta(true));
         List<String> titoli = new ArrayList<>(List.of("Adesso"));
-        for (String x : altre) titoli.add(v.Scelta(x).nome());
+        for (String x : altre) titoli.add(NomeBreve(v, x));
         return Confronto(titoli, r);
     }
 
@@ -735,7 +753,8 @@ public final class GUI_Opzioni_Pannello extends JPanel implements Principale_Men
             if (!Visibile(v)) continue;
             String parole = v.sotto() + " " + v.parole();
             if (v.comando() != Comando.UNA_FRA_TANTE) l.add(new Principale_Menu.Opzione(pagina, v.comando() == Comando.PREMIO ? v.nome() + ", quando genera plusvalenza" : v.nome(), parole, (Runnable) () -> Mostra(v.id(), null)));
-            else for (Scelta s : v.scelte()) l.add(new Principale_Menu.Opzione(pagina, s.nome(), v.nome() + " " + s.sotto() + " " + parole, (Runnable) () -> Mostra(v.id(), s.valore())));
+            //«Mai» e «Sempre» da soli non direbbero di che cosa
+            else for (Scelta s : v.scelte()) l.add(new Principale_Menu.Opzione(pagina, v.id().equals(DeduzioneCommissioni.OPZIONE) ? v.nome() + ": " + s.nome().toLowerCase() : s.nome(), v.nome() + " " + s.sotto() + " " + parole, (Runnable) () -> Mostra(v.id(), s.valore())));
         }
         return l;
     }

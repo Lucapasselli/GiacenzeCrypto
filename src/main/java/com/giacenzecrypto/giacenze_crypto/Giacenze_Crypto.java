@@ -189,7 +189,10 @@ public class Giacenze_Crypto {
                 SplashAvvio.tempiNonAttendibili();
                 ProfiliUtente.AggiungiAvvisoAvvio(ProfiliUtente.ApplicaRipristinoIniziale(VarStatiche.getCartellaProfilo()));
             }
+            //Va chiesto prima delle preferenze copiate, che riempiono le opzioni, e la scelta va scritta dopo, per non passare davanti a quella copiata
+            boolean archivioNuovo = DeduzioneCommissioni.ArchivioNuovo();
             ProfiliUtente.ApplicaSemina(VarStatiche.getCartellaProfilo());
+            if (archivioNuovo) DeduzioneCommissioni.ScegliPerUnArchivioNuovo();
             ProfiliUtente.SegnaAperto(VarStatiche.getCartellaComune(), ProfiliUtente.Aperto().id());
 
             Principale.tema = DatabaseH2.Opzioni_Leggi("Tema");

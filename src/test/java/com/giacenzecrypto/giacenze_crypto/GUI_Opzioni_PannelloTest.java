@@ -151,7 +151,7 @@ class GUI_Opzioni_PannelloTest {
         assertTrue(comando(g, "opzione." + PER_GRUPPO).isSelected());
         assertTrue(comando(g, "opzione." + SCAMBI_2022).isSelected());
         assertFalse(comando(g, "opzione." + SCAMBI).isSelected());
-        assertTrue(testo(g).contains("Tutte (14)") && testo(g).contains("Cambiate da te (1)"), testo(g));
+        assertTrue(testo(g).contains("Tutte (17)") && testo(g).contains("Cambiate da te (1)"), testo(g));
         //cambiata da un'altra parte: riaprendo la pagina si vede
         DatabaseH2.Pers_Opzioni_Scrivi(PER_GRUPPO, "NO");
         g.Aggiorna();
@@ -220,11 +220,126 @@ class GUI_Opzioni_PannelloTest {
         assertNull(comando(g, "opzione.PDD_Staking." + EURO), "come euro c'è solo per il cashback");
     }
 
+    /** Le scelte sulla deduzione sono cinque: si confronta solo quella guardata, o gli importi si taglierebbero. */
+    @Test
+    void laDeduzioneDelleCommissioni() {
+        GUI_Opzioni_Pannello g = pagina(Pagina.CALCOLO);
+        g.Mostra(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.PAGATE_FINO_2022);
+        assertTrue(testo(g).contains("Le commissioni pagate dal 2023 non si deducono."));
+        assertNotNull(comando(g, "opzioni.azione"));
+        comando(g, "opzioni.azione").doClick(0);
+        assertEquals(DeduzioneCommissioni.PAGATE_FINO_2022, DeduzioneCommissioni.Scelta());
+        assertTrue(testo(g).contains("Hai scelto «Fino al 2022, anche se vendi dopo» per Deduzione delle commissioni"), testo(g));
+        g.Mostra(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.MAI);
+        assertTrue(testo(g).contains("Non è quella scelta"));
+        //i trasferimenti si scelgono solo se si deduce qualcosa
+        g.Mostra(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI, null);
+        assertEquals("Accendi", comando(g, "opzioni.azione").getText());
+        assertTrue(testo(g).contains("La commissione segue le monete spostate") || testo(g).contains("la commissione segue le monete spostate"));
+        comando(g, "opzioni.azione").doClick(0);
+        assertTrue(DeduzioneCommissioni.ConTrasferimenti());
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.MAI);
+        g = pagina(Pagina.CALCOLO);
+        g.Mostra(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI, null);
+        assertTrue(testo(g).contains("Conta solo se scegli di dedurre le commissioni."), testo(g));
+    }
+
+    /** Il riquadro c'è solo dove la fonte dice il contrario, prima e dopo la scelta. Dove non si pronuncia c'è una riga. */
+    @Test
+    void ilRiquadroSoloQuandoECerto() {
+        GUI_Opzioni_Pannello g = pagina(Pagina.CALCOLO);
+        for (Scelta s : Voce(DeduzioneCommissioni.OPZIONE).scelte()) {
+            g.Mostra(DeduzioneCommissioni.OPZIONE, s.valore());
+            assertEquals(s.valore().equals(DeduzioneCommissioni.SEMPRE), testo(g).contains(NON_CONFORME), s.nome());
+        }
+        assertTrue(testo(g).contains("La Circolare 30/E non parla delle commissioni di questi scambi."), testo(g));
+        g.Mostra(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.SEMPRE);
+        comando(g, "opzioni.azione").doClick(0);
+        assertEquals(DeduzioneCommissioni.SEMPRE, DeduzioneCommissioni.Scelta());
+        assertTrue(testo(g).contains(NON_CONFORME), "anche dopo averla scelta");
+        g.Mostra(DeduzioneCommissioni.OPZIONE_TRASFERIMENTI, null);
+        assertTrue(testo(g).contains("Nessuna fonte parla di queste commissioni.") && !testo(g).contains(NON_CONFORME), testo(g));
+        //un interruttore: prima una riga, da acceso il riquadro
+        g = pagina(Pagina.CALCOLO);
+        g.Mostra(SCAMBI, null);
+        assertTrue(testo(g).contains("Accesa non è conforme alla Circolare 30/E.") && !testo(g).contains(NON_CONFORME), testo(g));
+        comando(g, "opzioni.azione").doClick(0);
+        assertTrue(testo(g).contains(NON_CONFORME) && !testo(g).contains("Accesa non è conforme"), testo(g));
+    }
+
+    /** Lo staking fino al 2022 sta in un altro quadro: lo si dice solo a chi ne ha, dove si sceglie come conta e dove si azzera sotto la soglia. */
+    @Test
+    void loStakingFinoAl2022() {
+        String riquadro = "Fino al 2022 la regola è diversa", nota = "sotto la soglia valgono zero come il resto";
+        premio("2023-05-01 10:00", "STAKING REWARD", "50");
+        GUI_Opzioni_Pannello g = pagina(Pagina.PREMI);
+        g.Mostra("PDD_Staking", null);
+        assertFalse(testo(g).contains(riquadro), "quello del 2023 non conta");
+        g = pagina(Pagina.CALCOLO);
+        g.Mostra(Principale_RT_Soglia.OPZIONE, null);
+        assertFalse(testo(g).contains(nota));
+        premio("2022-05-01 10:00", "STAKING REWARD", "30");
+        premio("2021-05-01 10:00", "STAKING REWARD", "12.50");
+        premio("2021-06-01 10:00", "CASHBACK", "7");
+        g = pagina(Pagina.PREMI);
+        g.Mostra("PDD_Staking", null);
+        assertTrue(testo(g).contains(riquadro) && testo(g).replace('\u00a0', ' ').contains("Riguarda 2 movimenti, 42,50 € in tutto."), testo(g));
+        g.Mostra("PDD_CashBack", null);
+        assertFalse(testo(g).contains(riquadro));
+        g = pagina(Pagina.CALCOLO);
+        g.Mostra(Principale_RT_Soglia.OPZIONE, null);
+        assertTrue(testo(g).contains(nota), testo(g));
+    }
+
+    private static void premio(String data, String descrizione, String euro) {
+        String[] v = new String[Importazioni.ColonneTabella];
+        java.util.Arrays.fill(v, "");
+        v[0] = data.replaceAll("[-: ]", "") + "00_Uno_001_001_RW";
+        v[1] = data;
+        v[3] = "Uno";
+        v[5] = descrizione;
+        v[11] = "ETH";
+        v[12] = "Crypto";
+        v[13] = "0.01";
+        v[15] = euro;
+        Principale.MappaCryptoWallet.put(v[0], v);
+    }
+
+    /** Un archivio che c'era già resta su «Mai»: la pagina lo spiega, e «Rimetti com'era» lo lascia senza una scelta scritta. */
+    @Test
+    void laDeduzioneInUnArchivioCheCeraGia() {
+        GUI_Opzioni_Pannello g = pagina(Pagina.CALCOLO);
+        g.Mostra(DeduzioneCommissioni.OPZIONE, null);
+        String nota = "Il tuo archivio c'era già prima di questa scelta";
+        assertTrue(testo(g).contains("Scelta, mai cambiata") && testo(g).contains(nota), testo(g));
+        assertNull(comando(g, "opzioni.azione"), "non c'è niente a cui tornare");
+        g.Mostra(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.FINO_2022);
+        assertFalse(testo(g).contains(nota));
+        comando(g, "opzioni.azione").doClick(0);
+        assertEquals(DeduzioneCommissioni.FINO_2022, DeduzioneCommissioni.Scelta());
+        assertTrue(testo(g).contains("Scelta, come di norma"), testo(g));
+        assertEquals("Rimetti com'era", comando(g, "opzioni.azione") == null ? "Rimetti com'era" : comando(g, "opzioni.azione").getText());
+        AbstractButton[] rimetti = new AbstractButton[1];
+        visita(g, x -> {
+            if (x instanceof AbstractButton b && "Rimetti com'era".equals(b.getText())) rimetti[0] = b;
+        });
+        rimetti[0].doClick(0);
+        assertTrue(DeduzioneCommissioni.MaiScelta());
+        assertTrue(testo(g).contains("Scelta, mai cambiata"), testo(g));
+        //chi sceglie «Mai» l'ha cambiata, e può tornare a quella di norma
+        DatabaseH2.Pers_Opzioni_Scrivi(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.MAI);
+        g = pagina(Pagina.CALCOLO);
+        g.Mostra(DeduzioneCommissioni.OPZIONE, null);
+        assertFalse(testo(g).contains(nota));
+        assertEquals("Torna alla scelta di norma", comando(g, "opzioni.azione").getText());
+    }
+
     @Test
     void vaiATrovaLeVociELeApre() {
         GUI_Opzioni_Pannello g = pagina(Pagina.CALCOLO);
         List<Principale_Menu.Opzione> l = g.Opzioni(Principale_Menu.Voce.OPZIONI_CALCOLO);
-        assertEquals(14, l.size());
+        assertEquals(21, l.size(), "le cinque scelte sulla deduzione delle commissioni si trovano una per una");
+        assertTrue(l.stream().anyMatch(o -> o.testo().startsWith("Deduzione delle commissioni: sempre")), "«Sempre» da solo non direbbe di che cosa");
         List<Principale_Menu.Risultato> r = Principale_Menu.Cerca("ricalcolo incrementale", l);
         assertEquals("Ricalcola solo da dove è cambiato", r.get(0).titolo(), "si trova con il nome di prima");
         ((Runnable) r.get(0).opzione().componente()).run();

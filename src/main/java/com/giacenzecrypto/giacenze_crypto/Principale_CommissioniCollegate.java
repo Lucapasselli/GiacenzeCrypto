@@ -223,7 +223,7 @@ public final class Principale_CommissioniCollegate {
             Dettaglio += "<br><br>Alcuni di questi movimenti erano già collegati ad altre commissioni: i gruppi "
                     + "verranno uniti in uno solo, comprese le commissioni non selezionate.";
         }
-        Dettaglio += "<br><br>Il collegamento è solo informativo e non cambia nessun calcolo.";
+        Dettaglio += "<br><br>" + DeduzioneCommissioni.EffettoDelCollegamento();
         AppDialog.DialogResult result = AppDialog.builder(owner)
                 .windowTitle("Collega commissioni")
                 .bodyTitle("Collegare le commissioni ai movimenti?")
@@ -261,7 +261,7 @@ public final class Principale_CommissioniCollegate {
                 .type(AppDialog.DialogType.WARNING)
                 .message("I movimenti e le commissioni selezionati non saranno più collegati al loro gruppo.")
                 .details("Se in un gruppo restano solo commissioni, o solo movimenti, anche quelli perdono il "
-                        + "collegamento.<br><br>Il collegamento è solo informativo e non cambia nessun calcolo.")
+                        + "collegamento.<br><br>" + DeduzioneCommissioni.EffettoDelCollegamento())
                 .action(AppDialog.DialogAction.builder("cancel", "Annulla")
                         .role(AppDialog.ActionRole.SECONDARY)
                         .build())

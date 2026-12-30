@@ -1218,8 +1218,10 @@ public static JTable ColoraTabellaLiFoTransazione(final JTable table) {
     };
 
     // Configura il renderer per i tipi più comuni
-    table.setDefaultRenderer(Object.class, renderer);
-    table.setDefaultRenderer(Double.class, renderer);
+    //Numeri in formato italiano (solo testo: il model non cambia), dopo i colori del renderer
+    TableCellRenderer italiano = FormatoNumeri.Avvolgi(renderer, FormatoNumeri.LOTTI);
+    table.setDefaultRenderer(Object.class, italiano);
+    table.setDefaultRenderer(Double.class, italiano);
     
 
     // Restituisci la tabella
@@ -2157,8 +2159,66 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
         };
         combinedFilters.add(globalFilter);
     }
+    if (table.getClientProperty(PROP_RIGHE_NASCOSTE_DA) instanceof Map<?, ?> nascoste && !nascoste.isEmpty()) {
+        List<RowFilter<DefaultTableModel, Integer>> altri = new ArrayList<>(combinedFilters);
+        //Un filtro che sceglie fra le righe già composte (il riquadro) non decide se una riga sta dentro un'altra
+        if (table.getClientProperty(PROP_FILTRO_DOPO) instanceof Integer dopo && !dopo.equals(senza)) altri.remove(filters.get(dopo));
+        combinedFilters.add(new RowFilter<>() {
+            @Override
+            public boolean include(RowFilter.Entry<? extends DefaultTableModel, ? extends Integer> entry) {
+                if (!(nascoste.get(entry.getIdentifier()) instanceof int[] righe)) return true;
+                for (int r : righe) if (PassaTutti(altri, new VoceRiga(entry.getModel(), r))) return false;
+                return true;
+            }
+        });
+    }
     return combinedFilters;
 }
+
+    /**
+     * Client property {@code Map<Integer, int[]>}: per una riga del model, le righe che ne mostrano già il contenuto. Finché una di loro passa gli altri filtri
+     * la riga non si vede, altrimenti torna una riga come le altre (le commissioni di Transazioni Crypto, {@link Principale_CommissioniInRiga}).
+     */
+    static final String PROP_RIGHE_NASCOSTE_DA = "RigheNascosteDa";
+
+    /** Client property {@code Integer}: la chiave in {@link #tableFilters} del filtro che sceglie fra le righe già composte. */
+    static final String PROP_FILTRO_DOPO = "FiltroDopo";
+
+    /** Una riga qualunque del model, per chiedere a un filtro se la mostrerebbe. */
+    private static final class VoceRiga extends RowFilter.Entry<DefaultTableModel, Integer> {
+        private final DefaultTableModel model;
+        private final int riga;
+
+        VoceRiga(DefaultTableModel model, int riga) {
+            this.model = model;
+            this.riga = riga;
+        }
+
+        @Override
+        public DefaultTableModel getModel() {
+            return model;
+        }
+
+        @Override
+        public int getValueCount() {
+            return model.getColumnCount();
+        }
+
+        @Override
+        public Object getValue(int indice) {
+            return model.getValueAt(riga, indice);
+        }
+
+        @Override
+        public Integer getIdentifier() {
+            return riga;
+        }
+    }
+
+    private static boolean PassaTutti(List<RowFilter<DefaultTableModel, Integer>> filtri, VoceRiga voce) {
+        for (RowFilter<DefaultTableModel, Integer> f : filtri) if (!f.include(voce)) return false;
+        return true;
+    }
 
     /**
      * Le righe del model che passano tutti i filtri tranne uno: serve a contare che cosa mostrerebbe quel filtro con un'altra scelta, senza
@@ -2169,33 +2229,7 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
         DefaultTableModel model = (DefaultTableModel) table.getModel();
         List<RowFilter<DefaultTableModel, Integer>> filtri = FiltriCombinati(table, testoRicerca, senza);
         List<Integer> righe = new ArrayList<>();
-        final int[] riga = {0};
-        RowFilter.Entry<DefaultTableModel, Integer> voce = new RowFilter.Entry<>() {
-            @Override
-            public DefaultTableModel getModel() {
-                return model;
-            }
-
-            @Override
-            public int getValueCount() {
-                return model.getColumnCount();
-            }
-
-            @Override
-            public Object getValue(int indice) {
-                return model.getValueAt(riga[0], indice);
-            }
-
-            @Override
-            public Integer getIdentifier() {
-                return riga[0];
-            }
-        };
-        for (riga[0] = 0; riga[0] < model.getRowCount(); riga[0]++) {
-            boolean passa = true;
-            for (int i = 0; passa && i < filtri.size(); i++) passa = filtri.get(i).include(voce);
-            if (passa) righe.add(riga[0]);
-        }
+        for (int r = 0; r < model.getRowCount(); r++) if (PassaTutti(filtri, new VoceRiga(model, r))) righe.add(r);
         return righe;
     }
 

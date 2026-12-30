@@ -129,6 +129,9 @@ public final class Principale_DichiarazioneAnno {
     static void OpzioniDellImpronta(Dichiarazioni.Famiglia fam, Map<String, String> opzioni) {
         //La soglia sta nel manifest solo quando azzera l'anno, e per saperlo bisogna calcolare
         if (fam == Dichiarazioni.Famiglia.RT) opzioni.put("Soglia", String.valueOf(Principale_RT_Soglia.attiva()));
+        //Le voci aggiunte dopo, e quella corretta, come le aveva chi ha preparato la dichiarazione prima: il loro effetto è già nelle plusvalenze dei movimenti
+        opzioni.keySet().removeAll(Principale_RT_Opzioni.VOCI);
+        if (opzioni.containsKey(Principale_RT_Opzioni.SCAMBI)) opzioni.put(Principale_RT_Opzioni.SCAMBI, Principale_RT_Opzioni.ScambiRilevanti(2023) ? Principale_RT_Opzioni.RILEVANTI : Principale_RT_Opzioni.NON_RILEVANTI);
         //Le pool DEX solo se la cache ha un loro prezzo dell'anno: ce lo può mettere il W/RW calcolato subito dopo il T/RT, o un'altra scheda
         if (PrezziPoolDex.Attiva()) opzioni.put(Principale.NOME_OPZIONE_POOL_DEX, "Sì");
         else opzioni.remove(Principale.NOME_OPZIONE_POOL_DEX);

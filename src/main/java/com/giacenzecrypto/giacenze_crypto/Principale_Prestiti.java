@@ -48,11 +48,16 @@ final class Principale_Prestiti {
      * Una restituzione, una liquidazione o un rinnovo, con quello che chiude.
      *
      * @param Corrispettivo {@code null} se escono euro
-     * @param CostoCarico {@code null} se il motore non l'ha calcolato, o non lo calcola (euro, rinnovo). Lo stesso per la plusvalenza
+     * @param CostoCarico la somma dei lotti usciti, {@code null} se il motore non l'ha calcolato, o non lo calcola (euro, rinnovo). Lo stesso per la plusvalenza
+     * @param Dedotte le commissioni tolte dalla plusvalenza ({@link DeduzioneCommissioni}), zero se nessuna
      */
     record RigaChiusura(String Id, String Data, String Gruppo, String Piattaforma, String Tipo, BigDecimal QtaEsce, String MonetaEsce,
             String Moneta, BigDecimal Debito, BigDecimal Capitale, BigDecimal ValorePrestiti, BigDecimal Corrispettivo, BigDecimal Mercato,
-            List<Prestiti.Quota> Quote, Prestiti.Esito Esito, BigDecimal CostoCarico, BigDecimal Plusvalenza) {
+            List<Prestiti.Quota> Quote, Prestiti.Esito Esito, BigDecimal CostoCarico, BigDecimal Dedotte, BigDecimal Plusvalenza) {
+        /** Il costo da mettere accanto alla plusvalenza: corrispettivo meno questo deve dare quella. */
+        BigDecimal CostoFiscale() {
+            return CostoCarico == null ? null : CostoCarico.add(Dedotte);
+        }
     }
 
     /** Un problema da guardare: chiusura senza prestito, scelta non valida o avviso. */
@@ -106,7 +111,7 @@ final class Principale_Prestiti {
                     BigDecimal Val = r.ValoriRinnovo.getOrDefault(v[0], BigDecimal.ZERO);
                     LC.add(new RigaChiusura(v[0], v[1], Gr, T(v[3]), RINNOVO, Num(d.get(Prestiti.CHIAVE_CHIUDE_QTA)).abs(),
                             d.getOrDefault(Prestiti.CHIAVE_CHIUDE_DEBITO, ""), e.Moneta, e.Base, e.Chiusa, e.ValorePrestiti,
-                            Val, Num(d.get(Prestiti.CHIAVE_RINNOVO_VALORE)), e.Quote, e, null, null));
+                            Val, Num(d.get(Prestiti.CHIAVE_RINNOVO_VALORE)), e.Quote, e, null, BigDecimal.ZERO, null));
                 }
             }
             Prestiti.Esito e = r.Chiusure.get(v[0]);
@@ -117,6 +122,7 @@ final class Principale_Prestiti {
                         Num(v[10]).abs(), T(v[8]), e.Moneta, e.Base, e.Chiusa, e.ValorePrestiti,
                         e.InValuta ? null : e.Abbinata() ? e.Corrispettivo(M) : M, M, e.Quote, e,
                         !e.InValuta && v.length > 19 && !T(v[16]).isEmpty() ? Num(v[16]) : null,
+                        !e.InValuta && v.length > 33 ? DeduzioneCommissioni.Dedotte(v) : BigDecimal.ZERO,
                         !e.InValuta && v.length > 19 && !T(v[19]).isEmpty() ? Num(v[19]) : null));
             }
         }

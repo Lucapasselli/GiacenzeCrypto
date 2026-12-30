@@ -229,7 +229,7 @@ final class Principale_ReportHtml_Dati {
             String[] v = voce.movimento();
             boolean calcolata = "S".equals(v[33]);
             m.riga(FunzioniDate.DataOraAlSecondo(v), (v[3] + " " + v[4]).trim(), v[5], v[8], Qta(Numero(v[10])), v[11], Qta(Numero(v[13])),
-                    calcolata ? Euro(Numero(Prestiti.CorrispettivoFiscale(v))) : "", calcolata ? Euro(Numero(v[16])) : "", Euro(Numero(v[19])),
+                    calcolata ? Euro(Numero(Prestiti.CorrispettivoFiscale(v))) : "", calcolata ? Euro(Numero(DeduzioneCommissioni.CostoFiscale(v))) : "", Euro(Numero(v[19])),
                     voce.categoria().aliquota + "%", v[0]);
         }
         s.tabella(m);

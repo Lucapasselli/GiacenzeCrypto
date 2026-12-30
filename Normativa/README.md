@@ -16,14 +16,14 @@ colonna `tipo` di `fonti.csv`.
 
 | tipo | che cos'è | dove sta |
 |---|---|---|
-| **ufficiale** | scaricato tale e quale da chi lo pubblica: Normattiva, Agenzia delle entrate, Ministero del lavoro, Ufficio delle pubblicazioni dell'Unione europea | `Leggi/Originale/`, `Prassi_AgenziaEntrate/`, `Istruzioni_Dichiarazioni/`, `ISEE_DSU/` |
-| **derivato** | prodotto dagli strumenti di `Strumenti/` a partire dai file ufficiali: estratti riformattati e testi accostati. **Non ha valore ufficiale** | `Leggi/Estratti/`, `Leggi/Consolidato/` |
+| **ufficiale** | scaricato tale e quale da chi lo pubblica: Normattiva, Gazzetta Ufficiale, Agenzia delle entrate, Ministero del lavoro, Ufficio delle pubblicazioni dell'Unione europea | `Leggi/Originale/`, `Prassi_AgenziaEntrate/`, `Istruzioni_Dichiarazioni/`, `ISEE_DSU/` |
+| **derivato** | prodotto dagli strumenti di `Strumenti/` a partire dai file ufficiali: estratti riformattati e testi accostati. **Non ha valore ufficiale** | `Leggi/Estratti/`, `Leggi/Consolidato/`, `Prassi_AgenziaEntrate/Testo/` |
 
 Un derivato non contiene mai parole che non stiano già in un testo ufficiale: gli estratti
 riformattano, i consolidati accostano. Ma un testo accostato **non è un testo promulgato**,
 e in caso di dubbio fa fede Normattiva. Ogni file derivato lo dichiara nelle prime righe.
 
-`fonti.csv` è l'indice di provenienza di **tutti** i 128 file dell'archivio (tutto
+`fonti.csv` è l'indice di provenienza di **tutti** i 131 file dell'archivio (tutto
 quello che sta nelle quattro cartelle di documenti; non se stesso, non il README, non gli
 strumenti): chi lo pubblica, con quale
 identificativo ufficiale, da quale indirizzo, quando, e l'impronta SHA-256. È quello che
@@ -44,6 +44,7 @@ Normativa/
 │   ├── Estratti/                  le sole parti che riguardano le cripto-attività, in Markdown
 │   └── Consolidato/               ogni articolo modificato, com'era e com'è diventato
 ├── Prassi_AgenziaEntrate/         circolari, risoluzioni, provvedimenti, risposte a interpello
+│   └── Testo/                     il testo leggibile dei documenti che sono solo una scansione
 ├── Istruzioni_Dichiarazioni/      istruzioni Redditi PF (3 fascicoli) e 730, dal 2023 al 2026
 ├── ISEE_DSU/                      modello DSU, istruzioni e decreto che le approva
 └── Strumenti/                     gli script che hanno scaricato e prodotto tutto questo
@@ -59,6 +60,11 @@ Normativa/
   **fascicolo 2** di Redditi PF, non nel primo.
 - **Come l'Agenzia interpreta una norma** → `Prassi_AgenziaEntrate/`. Il documento di
   riferimento resta la **circolare 30/E del 27 ottobre 2023**, 118 pagine.
+- **Le regole dei redditi finanziari, che valgono per le cripto-attività fino al 2022** →
+  **circolare 165/E del 24 giugno 1998** del Ministero delle finanze. Il documento ufficiale è
+  la Gazzetta Ufficiale, una scansione di 192 pagine. Il testo da leggere e cercare è in
+  `Prassi_AgenziaEntrate/Testo/` e viene dalla banca dati del Ministero dell'economia e delle
+  finanze. Sulle commissioni di vendita la richiama la **risposta 344/2020**.
 
 ## Mappa cronologica delle regole sulle cripto-attività
 
@@ -106,6 +112,7 @@ python3 scarica_documenti.py elenco_prassi.json       # prassi dell'Agenzia dell
 python3 scarica_documenti.py elenco_istruzioni.json   # istruzioni Redditi PF e 730
 python3 scarica_documenti.py elenco_isee_dsu.json     # modello e istruzioni DSU
 python3 scarica_documenti.py elenco_norme_ue.json     # MiCA e DAC8
+python3 testo_prassi.py                # Prassi_AgenziaEntrate/Testo (testi_prassi.json)
 python3 genera_estratti.py             # Leggi/Estratti   (estratti.json)
 python3 consolida.py                   # Leggi/Consolidato (consolidato.json)
 python3 genera_fonti.py                # fonti.csv — sempre per ultimo

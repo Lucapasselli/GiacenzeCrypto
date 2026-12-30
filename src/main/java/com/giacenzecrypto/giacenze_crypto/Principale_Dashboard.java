@@ -297,7 +297,7 @@ final class Principale_Dashboard {
         if (v == null || v.length <= 33) return null;
         switch (voce) {
             case COSTI:
-                return "S".equals(v[33]) ? NumeroOZero(v[16]) : null;
+                return "S".equals(v[33]) ? NumeroOZero(DeduzioneCommissioni.CostoFiscale(v)) : null;
             case CORRISPETTIVI:
                 //Restituzioni e liquidazioni dei prestiti: il corrispettivo e' il valore del prestito, non v[15] (Prestiti)
                 return "S".equals(v[33]) ? NumeroOZero(Prestiti.CorrispettivoFiscale(v)) : null;

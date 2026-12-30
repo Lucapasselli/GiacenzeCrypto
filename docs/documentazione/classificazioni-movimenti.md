@@ -586,9 +586,9 @@ Attualmente, a livello di calcoli, non vi è differenza tra commissioni e cashou
 viene calcolata la plusvalenza. Le commissioni vengono infatti equiparate dal programma a un acquisto di
 servizi, e per questo considerate fiscalmente rilevanti.
 
-La differenziazione viene fatta, oltre che per identificare correttamente il movimento, per preparare i
-dati a possibili opzioni future in cui sarà possibile scegliere se le commissioni debbano generare o meno
-plusvalenza.
+In **Opzioni – Opzioni di calcolo** si può scegliere che le commissioni non generino plusvalenza, e se dedurle dalla
+plusvalenza dell'operazione per cui sono pagate, vedi
+[Deduzione delle commissioni](calcolo-plusvalenze-opzioni.html#deduzione-commissioni).
 
 ### Opzione 2 – DONAZIONE, FURTO, BURN di cripto-attività {#opzione-2--donazione-furto-burn-di-cripto-attività}
 

@@ -367,7 +367,7 @@ public class Principale_Normativa {
     // ------------------------------------------------------------------ testo da leggere e da cercare
 
     /** Cambia quando cambia il modo di leggere i file: i testi tenuti prima non valgono più, e si rileggono una volta. */
-    private static final String FORMATO = "p1:";
+    private static final String FORMATO = "p2:";
 
     /** Con quale impronta si tiene il testo: la colonna del database è lunga quanto uno sha256. */
     static String Impronta(DocumentoNormativa d) {
@@ -414,7 +414,12 @@ public class Principale_Normativa {
         if (nome.endsWith(".md") || nome.endsWith(".txt")) return Principale_NormativaVista.DaMarkdown(new String(contenuto, StandardCharsets.UTF_8));
         List<Pezzo> l = new ArrayList<>();
         //Si passa il byte[] e non il percorso: su Windows il file mappato in memoria resterebbe bloccato fino al GC
-        if (nome.endsWith(".pdf")) for (String p : LettorePdf.Pagine(contenuto)) l.add(Principale_NormativaVista.Pagina(l.size() + 1, p));
+        if (nome.endsWith(".pdf")) {
+            List<String> pagine = LettorePdf.Pagine(contenuto);
+            //una scansione ha solo la filigrana, uguale in ogni pagina: non è testo da leggere né da cercare
+            if (pagine.size() > 2 && pagine.stream().map(p -> p.replaceAll("\\s+", "")).distinct().count() == 1) return l;
+            for (String p : pagine) l.add(Principale_NormativaVista.Pagina(l.size() + 1, p));
+        }
         return l;
     }
 

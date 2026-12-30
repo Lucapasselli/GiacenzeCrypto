@@ -3,7 +3,10 @@ package com.giacenzecrypto.giacenze_crypto;
 import static com.giacenzecrypto.giacenze_crypto.SchedaUI.*;
 
 import com.formdev.flatlaf.extras.FlatSVGIcon;
+import com.giacenzecrypto.giacenze_crypto.Principale_CommissioniInRiga.Parte;
+import com.giacenzecrypto.giacenze_crypto.Principale_CommissioniInRiga.Quadro;
 import com.giacenzecrypto.giacenze_crypto.Principale_SituazioneImport.Fatto;
+import com.giacenzecrypto.giacenze_crypto.Principale_ScambiMultipliVista.Costo;
 import com.giacenzecrypto.giacenze_crypto.Principale_TransazioniVista.*;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -57,6 +60,8 @@ import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.event.RowSorterEvent;
+import javax.swing.event.RowSorterListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
@@ -69,7 +74,7 @@ import javax.swing.table.TableColumn;
  * {@code initComponents()}. I pulsanti del {@code .form} non si vedono più: quelli qui sotto li premono ({@code doClick}), così i gestori restano
  * uno solo e le copie della Dashboard non cambiano aspetto.</p>
  *
- * <p>Quattro regole da non rompere:</p>
+ * <p>Sei regole da non rompere:</p>
  * <ul>
  * <li><b>Numeri italiani, nomi dei wallet, quantità con la moneta sotto e pastiglie sono solo disegno</b> ({@link Disegno}): modello, filtri,
  * ordinamento ed esportazione leggono i valori di prima.</li>
@@ -77,6 +82,10 @@ import javax.swing.table.TableColumn;
  * <i>Azzera</i> e gli altri punti che svuotano i filtri non lo lasciano indietro. Contano i movimenti che passano tutti gli altri filtri.</li>
  * <li><b>La selezione si ritrova per ID</b> dopo ogni caricamento, mai per indice di riga.</li>
  * <li><b>Le altre azioni sono il menu del tasto destro</b>: una voce nuova va lì, non qui.</li>
+ * <li><b>L'intestazione di uno scambio con più monete non è una riga</b>: è la prima riga dello scambio, più alta ({@link #Intestazioni}). Somme, conteggi e
+ * selezione vedono le righe di sempre, e chi legge la cella che la contiene usa {@link SchedaUI.CellaConIntestazione#Dentro}.</li>
+ * <li><b>Con le commissioni nella riga</b> ({@link Principale_CommissioniInRiga}) il movimento della scheda può non essere quello della riga: si legge da
+ * {@link #IdScelti}, mai dalla selezione della tabella.</li>
  * </ul>
  */
 final class Principale_Transazioni_Maschera {
@@ -144,6 +153,11 @@ final class Principale_Transazioni_Maschera {
 
         /** L'operazione di ogni movimento, vedi {@link OperazioniCalcolate}. */
         Map<String, String> Operazioni();
+
+        /** Le due scelte accanto ai filtri, che restano anche al prossimo avvio. */
+        void NascondiScam(boolean si);
+
+        void CommissioniInRiga(boolean si);
     }
 
     enum Posizione { DESTRA, BASSO }
@@ -159,10 +173,12 @@ final class Principale_Transazioni_Maschera {
     /** Sotto questa altezza della pagina i riquadri stanno su una riga sola: ci rientra una finestra a tutto schermo su un monitor da 768. */
     private static final int PAGINA_BASSA = 745;
     private static final int MASSIMO_OPERAZIONE = 5, MASSIMO_MONETE = 12;
-    private static final Set<Integer> QUANTITA = Set.of(10, 13), EURO = Set.of(14, 15, 16, 17, 46), RISULTATO = Set.of(19, 44, 45);
+    private static final Set<Integer> QUANTITA = Set.of(10, 13), EURO = Set.of(14, 15, 16, 17, 46, LayoutColonneMovimenti.COLONNA_COMMISSIONI), RISULTATO = Set.of(19, 44, 45);
     /** La quantità e la colonna della sua moneta. */
     static final Map<Integer, Integer> MONETA_DI = Map.of(10, 8, 13, 11);
     private static final String DATI = "dati", VUOTO = "vuoto";
+    /** Il testo di un pulsante della tabella, che a video si vede solo se c'è posto. */
+    private static final String TESTO = "testo";
 
     private final Componenti c;
     private final Azioni azioni;
@@ -185,6 +201,10 @@ final class Principale_Transazioni_Maschera {
     private final JButton colonne = SezioniUI.Bottone("Colonne", "Tabella", "Scegli quali colonne mostrare nella tabella dei movimenti"),
             posizione = SezioniUI.Bottone("Scheda in basso", "SchedaSotto", null), allarga = SezioniUI.Bottone("Allarga la tabella", "FrecceContrapposte", null),
             filtri = SezioniUI.Bottone("Altri filtri", "Imbuto", null);
+    private final JToggleButton scam = Scelta("Nascondi SCAM", "Toglie dalla tabella i movimenti dei token segnati come SCAM"),
+            commissioniInRiga = Scelta("Commissioni nella riga", "Mette le commissioni nella riga del loro movimento, con una colonna in più, e toglie le loro righe");
+    /** Le due parti della riga dei filtri, vedi {@link #AdattaBarra}. */
+    private JPanel comandi, vista;
     private final JButton mostraDaSalvare = SezioniUI.Bottone("Mostrali", "Occhio", "Mostra nella tabella solo i movimenti nuovi e quelli modificati"), annulla = SezioniUI.Bottone("Annulla", "Annulla", "Torna ai movimenti dell'ultimo salvataggio"),
             salva = SezioniUI.Bottone("Salva", "Salva", null), ricalcola = SezioniUI.Bottone("Ricalcola", "Calcolatrice", null);
     private final Striscia daSalvare = new Striscia(SezioniUI.Colore.ARANCIO, mostraDaSalvare, annulla, salva), daRicalcolare = new Striscia(SezioniUI.Colore.ARANCIO, ricalcola);
@@ -199,7 +219,8 @@ final class Principale_Transazioni_Maschera {
     private final JButton classifica = SezioniUI.Bottone("Classifica", "Classifica", null), prezzo = SezioniUI.Bottone("Scrivi il prezzo", "Prezzo", null), modifica = SezioniUI.Bottone("Modifica", "Modifica", null),
             elimina = SezioniUI.Bottone("Elimina", "Cestino", null), altre = SezioniUI.Bottone("Altre azioni", "FrecciaGiu", null), saldi = SezioniUI.Bottone("Verifica i saldi negativi", "Cerca", null);
 
-    private Posizione dove = Posizione.DESTRA;
+    /** Di norma in basso, così la tabella è larga quanto la finestra (scelta dell'utente, 29/12/2026). */
+    private Posizione dove = Posizione.BASSO;
     private boolean nascosta;
     /** Quanto è grande la scheda, 0 finché l'utente non la ridimensiona. */
     private int larghezza, altezza;
@@ -214,6 +235,20 @@ final class Principale_Transazioni_Maschera {
     private boolean inSospeso;
     /** Le larghezze delle colonne che ora non ci stanno, vedi {@link #Comprimi}. */
     private final Map<Integer, int[]> compresse = new HashMap<>();
+    /** Gli scambi con più monete dell'archivio, per ID di ogni loro riga ({@link ScambiMultipli#DellArchivio}): si rileggono a ogni caricamento. */
+    private Map<String, List<String[]>> multipli = Map.of();
+    /** Le righe degli scambi che si vedono per intero e una sotto l'altra, e fra queste la prima di ognuno, che porta l'intestazione. */
+    private Set<String> intere = Set.of(), prime = Set.of();
+    private boolean intestazioniInCoda;
+    /** Le commissioni che stanno nella riga del loro movimento, vuoto se la scelta è spenta o la tabella non è costruita. */
+    private Quadro commissioni = Quadro.VUOTO;
+    /** La commissione di cui si legge la scheda, al posto del movimento della riga scelta. {@code null} se non ce n'è una. */
+    private String aperta;
+    /** Com'è disposto il costo di uno scambio nella scheda di adesso, {@code null} se la scheda non ne ha uno. */
+    private Boolean costoAccanto;
+    private final RowSorterListener ordine = e -> {
+        if (e.getType() == RowSorterEvent.Type.SORTED) IntestazioniInCoda();
+    };
     private MovimentiDaSalvare.Differenze differenze = new MovimentiDaSalvare.Differenze(Set.of(), Set.of(), 0);
 
     private Principale_Transazioni_Maschera(Componenti c, Azioni azioni) {
@@ -260,6 +295,60 @@ final class Principale_Transazioni_Maschera {
         public boolean include(RowFilter.Entry<? extends DefaultTableModel, ? extends Integer> riga) {
             return id.contains(riga.getStringValue(0));
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------ le commissioni nella riga
+
+    /**
+     * Da chiamare con le righe nel modello, prima di riapplicare i filtri: quali commissioni stanno dentro un'altra riga lo decidono i filtri, a ogni cambio.
+     *
+     * @param quadro di chi è ogni commissione, calcolato anche con la scelta spenta: serve a dire quante sono
+     * @param accesa se stanno nella riga del loro movimento
+     * @param quantiScam quanti movimenti di soli token SCAM ci sono, negativo per lasciare il numero di prima
+     */
+    void RighePronte(Quadro quadro, boolean accesa, int quantiScam) {
+        var modello = c.elenco.getModel();
+        Map<String, Integer> righe = new HashMap<>();
+        for (int r = 0; r < modello.getRowCount(); r++) righe.put(String.valueOf(modello.getValueAt(r, 0)), r);
+        Map<Integer, int[]> dentro = new HashMap<>();
+        quadro.movimenti().forEach((id, suoi) -> {
+            Integer riga = righe.get(id);
+            int[] di = riga == null ? new int[0] : suoi.stream().filter(righe::containsKey).mapToInt(righe::get).toArray();
+            if (di.length > 0) dentro.put(riga, di);
+        });
+        commissioni = accesa ? quadro : Quadro.VUOTO;
+        commissioniInRiga.setSelected(accesa);
+        c.elenco.putClientProperty(Tabelle.PROP_RIGHE_NASCOSTE_DA, accesa ? dentro : null);
+        Conta(commissioniInRiga, "Commissioni nella riga", dentro.size());
+        if (quantiScam >= 0) Conta(scam, "Nascondi SCAM", quantiScam);
+        Misure();
+    }
+
+    private static void Conta(JToggleButton b, String testo, int quanti) {
+        b.setText(quanti == 0 ? testo : testo + " (" + Principale_TransazioniVista.Numero(quanti) + ")");
+    }
+
+    Quadro Commissioni() {
+        return commissioni;
+    }
+
+    /** L'ID della commissione di cui si legge la scheda, {@code null} se è quella del movimento della riga. */
+    String CommissioneAperta() {
+        return aperta;
+    }
+
+    /** La riga del modello di un movimento, -1 se non c'è. */
+    int RigaDelModello(String id) {
+        for (int r = 0; r < c.elenco.getModel().getRowCount(); r++) if (id.equals(String.valueOf(c.elenco.getModel().getValueAt(r, 0)))) return r;
+        return -1;
+    }
+
+    /** Una scelta che resta accesa, accanto ai filtri. */
+    private static JToggleButton Scelta(String testo, String suggerimento) {
+        JToggleButton b = new JToggleButton(testo);
+        Principale_GiacenzeaData_Maschera.StilePillola(b);
+        b.setToolTipText(suggerimento);
+        return b;
     }
 
     private Map<Integer, RowFilter<DefaultTableModel, Integer>> Filtri() {
@@ -399,7 +488,13 @@ final class Principale_Transazioni_Maschera {
         Piatto(colonne, "Colonne", "Scegli quali colonne mostrare nella tabella dei movimenti");
         Piatto(posizione, "Scheda in basso", null);
         Piatto(allarga, "Allarga la tabella", null);
-        return new DueEstremi(InFila(8, c.periodo, c.cerca, walletCombo, monetaCombo, filtri), Fila(4, colonne, posizione, allarga));
+        comandi = InFila(8, c.periodo, c.cerca, walletCombo, monetaCombo, filtri, scam, commissioniInRiga);
+        //il loro testo cambia: la larghezza non si fissa
+        for (JComponent b : List.of(filtri, scam, commissioniInRiga)) b.setMaximumSize(null);
+        colonne.putClientProperty(TESTO, "Colonne");
+        filtri.putClientProperty(TESTO, "Altri filtri");
+        vista = Fila(4, colonne, posizione, allarga);
+        return new DueEstremi(comandi, vista);
     }
 
     private void PreparaTendina(JComboBox<String> k, int larga, String tutti, String suggerimento) {
@@ -483,6 +578,8 @@ final class Principale_Transazioni_Maschera {
     private void Azioni() {
         filtri.addActionListener(e -> c.filtri.doClick(0));
         colonne.addActionListener(e -> c.colonne.doClick(0));
+        scam.addActionListener(e -> azioni.NascondiScam(scam.isSelected()));
+        commissioniInRiga.addActionListener(e -> azioni.CommissioniInRiga(commissioniInRiga.isSelected()));
         posizione.addActionListener(e -> Sposta(dove == Posizione.DESTRA ? Posizione.BASSO : Posizione.DESTRA));
         allarga.addActionListener(e -> Nascondi(!nascosta));
         salva.addActionListener(e -> c.salva.doClick(0));
@@ -514,7 +611,7 @@ final class Principale_Transazioni_Maschera {
 
     private void LeggiPreferenze() {
         if (DatabaseH2.connectionPersonale == null) return;
-        dove = Posizione.BASSO.name().equals(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_POSIZIONE)) ? Posizione.BASSO : Posizione.DESTRA;
+        dove = Posizione.DESTRA.name().equals(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_POSIZIONE)) ? Posizione.DESTRA : Posizione.BASSO;
         nascosta = "SI".equals(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_NASCOSTA));
         larghezza = Misura(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_LARGHEZZA));
         altezza = Misura(DatabaseH2.Pers_Opzioni_Leggi(OPZIONE_ALTEZZA));
@@ -622,6 +719,7 @@ final class Principale_Transazioni_Maschera {
 
     private static void Pulsante(JButton b, String testo, String icona, String suggerimento) {
         b.setText(testo);
+        b.putClientProperty(TESTO, testo);
         Icone.Imposta(b, icona);
         b.setToolTipText(suggerimento);
         Icone.AdattaIconeAlTema(b);
@@ -633,11 +731,7 @@ final class Principale_Transazioni_Maschera {
         if (w <= 0 || h <= 0) return;
         boolean compatta = h < PAGINA_BASSA && dove == Posizione.BASSO && !nascosta, corta = w < (compatta ? 1500 : 1250);
         for (Carta k : carte.values()) k.Misura(compatta, corta);
-        //su una pagina stretta i filtri si accorciano, così la riga non va a capo e la tabella tiene la sua altezza
-        boolean stretti = w < 1250;
-        Largo(c.cerca, stretti ? 130 : 210);
-        Largo(walletCombo, stretti ? 145 : 180);
-        Largo(monetaCombo, stretti ? 125 : 150);
+        AdattaBarra(w - c.pannello.getInsets().left - c.pannello.getInsets().right);
         if (!nascosta && Spazio() > 0) {
             int voluta = dove == Posizione.DESTRA ? larghezza > 0 ? larghezza : w < 1450 ? STRETTA : LARGA : altezza > 0 ? altezza : h < PAGINA_BASSA ? BASSA : ALTA;
             int minimo = dove == Posizione.DESTRA ? sinistra.getMinimumSize().width : sinistra.getMinimumSize().height;
@@ -645,6 +739,27 @@ final class Principale_Transazioni_Maschera {
             if (divisore.getDividerLocation() != punto) divisore.setDividerLocation(punto);
         }
         AdattaScorrimento();
+        if (costoAccanto != null && costoAccanto != CostoAccanto()) AggiornaScheda();
+    }
+
+    /**
+     * La riga dei filtri non va a capo finché può, così la tabella tiene la sua altezza: prima i tre pulsanti della tabella restano con la sola icona (il
+     * suggerimento dice che cosa fanno), poi si accorciano i filtri, poi resta con l'icona anche <i>Altri filtri</i>.
+     */
+    private void AdattaBarra(int spazio) {
+        for (int passo = 0; passo < 4; passo++) {
+            for (JButton b : List.of(colonne, posizione, allarga, filtri)) {
+                String testo = String.valueOf(b.getClientProperty(TESTO));
+                b.setText(passo < (b == filtri ? 3 : 1) ? testo : "");
+                b.getAccessibleContext().setAccessibleName(testo);
+            }
+            Largo(c.cerca, passo == 3 ? 100 : passo == 2 ? 130 : 210);
+            Largo(walletCombo, passo >= 2 ? 145 : 180);
+            Largo(monetaCombo, passo >= 2 ? 125 : 150);
+            //un BoxLayout si ricorda le misure finché il suo pannello non è di nuovo valido, e qui cambiano prima
+            comandi.invalidate();
+            if (DueEstremi.Insieme(comandi, vista) <= spazio) return;
+        }
     }
 
     Posizione Dove() {
@@ -764,17 +879,18 @@ final class Principale_Transazioni_Maschera {
      * Conteggi, totali e filtri attivi, dopo ogni cambio di filtro.
      *
      * @param base i movimenti che passano tutti i filtri tranne il riquadro
-     * @param mostrati quelli della tabella
+     * @param mostrati quelli della tabella, senza le commissioni che stanno nella loro riga
      * @param righe il testo a sinistra dei totali
      * @param attivi i filtri attivi, tranne il riquadro
      */
     void Aggiorna(Collection<String[]> base, Collection<String[]> mostrati, String righe, List<Principale_FiltriMovimenti.RigaFiltro> attivi) {
-        Map<Famiglia, Conteggio> conti = Principale_TransazioniVista.Conta(base);
+        Map<Famiglia, Conteggio> conti = Principale_TransazioniVista.Conta(base, commissioni);
+        List<String[]> sommati = commissioni.Con(mostrati);
         conti.forEach((f, k) -> carte.get(f).Mostra(k));
         Carta accesa = carte.get(FamigliaScelta());
         if (!accesa.isSelected()) accesa.setSelected(true);
-        Importo(plusvalenza, Principale_TransazioniVista.Plusvalenza(mostrati));
-        BigDecimal der = Principale_TransazioniVista.RedditoDerivati(mostrati);
+        Importo(plusvalenza, Principale_TransazioniVista.Plusvalenza(sommati));
+        BigDecimal der = Principale_TransazioniVista.RedditoDerivati(sommati);
         Importo(derivati, der);
         boolean conDerivati = der.signum() != 0 || conti.get(Famiglia.DERIVATI).quanti() > 0;
         derivati.setVisible(conDerivati);
@@ -831,6 +947,7 @@ final class Principale_Transazioni_Maschera {
     void ImpostaFiltri(Principale_FiltriMovimenti.FiltriMovimenti f) {
         Riempi(walletCombo, azioni.VociWallet(), f.Wallet());
         Riempi(monetaCombo, List.of(Principale_FiltriMovimenti.TUTTI), f.Token());
+        scam.setSelected(f.NascondiTokenScam());
     }
 
     // ------------------------------------------------------------------------------------------------ da salvare e da ricalcolare
@@ -869,6 +986,7 @@ final class Principale_Transazioni_Maschera {
         SchedaUI.PreparaElenco(t, ALTEZZA_INTESTAZIONE);
         AdattaAltezza();
         t.putClientProperty(Tabelle.PROP_FILTRO_SU_ALTRA_COLONNA, MONETA_DI);
+        t.putClientProperty(Tabelle.PROP_FILTRO_DOPO, FILTRO_FAMIGLIA);
         Tabelle.Tabelle_ImpostaEtichettaFiltro(t, 3, this::Wallet);
         Tabelle.Tabelle_ImpostaEtichettaFiltro(t, 5, Principale_TransazioniVista::Tipo);
         TableCellRenderer base = t.getDefaultRenderer(Object.class), testa = t.getTableHeader().getDefaultRenderer();
@@ -881,9 +999,13 @@ final class Principale_Transazioni_Maschera {
             return x;
         });
         t.setTransferHandler(new Copia());
+        t.addPropertyChangeListener("rowSorter", e -> SeguiOrdine());
+        SeguiOrdine();
         //anche una selezione fatta dal programma o persa con un filtro deve arrivare alla scheda, non solo il clic
         t.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) AggiornaScheda();
+            if (e.getValueIsAdjusting()) return;
+            aperta = null;
+            AggiornaScheda();
         });
         c.scrollElenco.getViewport().addComponentListener(new ComponentAdapter() {
             @Override
@@ -931,16 +1053,99 @@ final class Principale_Transazioni_Maschera {
         int alta = sotto ? Math.max(SchedaUI.AltezzaRiga(c.elenco), CellaQuantita.Altezza(c.elenco)) : SchedaUI.AltezzaRiga(c.elenco);
         if (c.elenco.getRowHeight() == alta) return;
         c.elenco.setRowHeight(alta);
+        Intestazioni();
         MostraScelta();
+    }
+
+    private boolean RigheAlte() {
+        return c.elenco.getRowHeight() >= CellaQuantita.Altezza(c.elenco);
+    }
+
+    // ------------------------------------------------------------------------------------------------ gli scambi con più monete
+
+    private void SeguiOrdine() {
+        var o = c.elenco.getRowSorter();
+        if (o == null) return;
+        o.removeRowSorterListener(ordine);
+        o.addRowSorterListener(ordine);
+    }
+
+    /** Un filtro o un altro ordine cambiano le righe vicine. La tabella riceve l'evento dopo di noi, quindi le sue righe si guardano quando ha finito. */
+    private void IntestazioniInCoda() {
+        if (caricamento || intestazioniInCoda || multipli.isEmpty()) return;
+        intestazioniInCoda = true;
+        SwingUtilities.invokeLater(() -> {
+            intestazioniInCoda = false;
+            Intestazioni();
+        });
+    }
+
+    /**
+     * L'intestazione sta sopra uno scambio solo se le sue righe si vedono tutte e una sotto l'altra: con un filtro che ne nasconde una, o un altro ordine, direbbe
+     * qualcosa che lì sotto non c'è. Resta scritto su ogni riga che è una parte. Non è una riga in più: è la prima dello scambio che diventa più alta.
+     */
+    private void Intestazioni() {
+        if (caricamento || multipli.isEmpty() && prime.isEmpty()) return;
+        JTable t = c.elenco;
+        int righe = t.getRowCount();
+        Set<String> tutte = new HashSet<>(), prima = new HashSet<>();
+        for (int r = 0; r < righe;) {
+            List<String[]> l = multipli.get(Id(r));
+            int fine = r + 1;
+            while (l != null && fine < righe && multipli.get(Id(fine)) == l) fine++;
+            if (l != null && fine - r == l.size()) {
+                prima.add(Id(r));
+                for (int k = r; k < fine; k++) tutte.add(Id(k));
+            }
+            r = fine;
+        }
+        intere = tutte;
+        prime = prima;
+        int bassa = t.getRowHeight(), alta = bassa + CellaConIntestazione.Altezza(t);
+        for (int r = 0; r < righe; r++) {
+            int h = prima.contains(Id(r)) ? alta : bassa;
+            if (t.getRowHeight(r) != h) t.setRowHeight(r, h);
+        }
+        t.repaint();
+    }
+
+    /**
+     * Prima di svuotare la tabella. Con righe di altezza diversa Swing sposta tutte le altezze a ogni riga aggiunta: 28.000 righe impiegavano più di un minuto. Con
+     * l'altezza uguale per tutte non ne tiene nessuna.
+     */
+    private void TogliIntestazioni() {
+        if (prime.isEmpty()) return;
+        intere = prime = Set.of();
+        c.elenco.setRowHeight(c.elenco.getRowHeight());
+    }
+
+    /** Dove sta il testo dell'intestazione: il tratto più largo di colonne vicine che non hanno un totale. @return la prima colonna e quella dopo l'ultima */
+    private int[] TrattoDelTesto() {
+        var k = c.elenco.getColumnModel();
+        int[] meglio = {0, 0};
+        int larga = -1;
+        for (int i = 0; i < k.getColumnCount();) {
+            int fine = i, w = 0;
+            while (fine < k.getColumnCount() && !Principale_ScambiMultipliVista.ConTotale(k.getColumn(fine).getModelIndex())) w += k.getColumn(fine++).getWidth();
+            if (w > larga && fine > i) {
+                larga = w;
+                meglio = new int[] {i, fine};
+            }
+            i = Math.max(fine, i + 1);
+        }
+        return meglio;
     }
 
     /** Se le colonne scelte non stanno nemmeno alle larghezze minime la tabella scorre in orizzontale, invece di nascondere le ultime. */
     private void AdattaScorrimento() {
         int spazio = c.scrollElenco.getViewport().getWidth();
         if (spazio > 0) {
-            boolean predefinite = LayoutColonneMovimenti.daTabella(c.elenco).ordine().equals(LayoutColonneMovimenti.ORDINE_DEFAULT);
-            Comprimi(17, predefinite && spazio < 1080);
-            Comprimi(44, predefinite && spazio < 990);
+            boolean predefinite = LayoutColonneMovimenti.daTabella(c.elenco).Predefinito();
+            boolean inPiu = InVista(LayoutColonneMovimenti.COLONNA_COMMISSIONI);
+            //con una colonna in più i caratteri grandi stringerebbero anche la data
+            double scala = inPiu ? Math.max(1, c.elenco.getFont().getSize2D() / 12) : 1;
+            Comprimi(17, predefinite && spazio < (1080 + (inPiu ? 106 : 0)) * scala);
+            Comprimi(44, predefinite && spazio < (990 + (inPiu ? 106 : 0)) * scala);
         }
         SchedaUI.AdattaScorrimento(c.elenco, c.scrollElenco, ALTEZZA_INTESTAZIONE);
     }
@@ -973,7 +1178,9 @@ final class Principale_Transazioni_Maschera {
         return String.valueOf(c.elenco.getModel().getValueAt(c.elenco.convertRowIndexToModel(rigaVista), 0));
     }
 
-    private List<String> IdScelti() {
+    /** I movimenti della scheda: quelli delle righe scelte, oppure la commissione aperta. */
+    List<String> IdScelti() {
+        if (aperta != null) return List.of(aperta);
         List<String> l = new ArrayList<>();
         for (int r : c.elenco.getSelectedRows()) l.add(Id(r));
         return l;
@@ -988,9 +1195,16 @@ final class Principale_Transazioni_Maschera {
         caricamento = costruisce;
         boolean giaRicordata = inSospeso;
         inSospeso = !costruisce;
-        if (giaRicordata) return;
+        List<String> scelti = IdScelti();
+        aperta = null;
+        commissioni = Quadro.VUOTO;
+        c.elenco.putClientProperty(Tabelle.PROP_RIGHE_NASCOSTE_DA, null);
+        if (giaRicordata) {
+            TogliIntestazioni();
+            return;
+        }
         sceltiPrima.clear();
-        sceltiPrima.addAll(IdScelti());
+        sceltiPrima.addAll(scelti);
         JViewport v = c.scrollElenco.getViewport();
         posizionePrima = new Point(v.getViewPosition());
         int prima = c.elenco.getSelectedRow();
@@ -1004,6 +1218,7 @@ final class Principale_Transazioni_Maschera {
             posizionePrima = new Point();
             if (prima >= 0 && distanzaPrima == null) distanzaPrima = v.getExtentSize().height / 3;
         }
+        TogliIntestazioni();
     }
 
     /** Da chiamare sempre alla fine: se il caricamento si è interrotto con un errore, la scheda torna a seguire la tabella. */
@@ -1024,6 +1239,8 @@ final class Principale_Transazioni_Maschera {
         } finally {
             caricamento = false;
         }
+        multipli = ScambiMultipli.DellArchivio();
+        Intestazioni();
         AggiornaDaSalvare();
         AggiornaScheda();
         SwingUtilities.invokeLater(() -> {
@@ -1044,18 +1261,43 @@ final class Principale_Transazioni_Maschera {
         var selezione = c.elenco.getSelectionModel();
         selezione.setValueIsAdjusting(true);
         for (int r = 0; r < c.elenco.getRowCount(); r++) if (cercati.contains(Id(r))) selezione.addSelectionInterval(r, r);
+        String commissione = null;
+        //una commissione che ora sta nella riga del suo movimento: si sceglie quello, e se era la sola resta aperta lei
+        for (String x : cercati) {
+            int riga = RigaDi(x);
+            if (riga < 0) continue;
+            selezione.addSelectionInterval(riga, riga);
+            commissione = x;
+        }
         selezione.setValueIsAdjusting(false);
+        if (id.size() == 1 && c.elenco.getSelectedRowCount() == 1) aperta = commissione;
     }
 
-    /** Sceglie un movimento della tabella e lo porta a video. Falso se i filtri lo nascondono. */
+    /** La riga a video che porta una commissione, -1 se non ce n'è una. */
+    private int RigaDi(String commissione) {
+        List<String> suoi = commissioni.MovimentiDi(commissione);
+        if (!suoi.isEmpty()) for (int r = 0; r < c.elenco.getRowCount(); r++) if (suoi.contains(Id(r))) return r;
+        return -1;
+    }
+
+    /** Sceglie un movimento della tabella e lo porta a video, una commissione anche se sta nella riga di un altro. Falso se i filtri lo nascondono. */
     boolean Mostra(String id) {
-        for (int r = 0; r < c.elenco.getRowCount(); r++) {
-            if (!Id(r).equals(id)) continue;
-            c.elenco.setRowSelectionInterval(r, r);
-            MostraScelta();
-            return true;
-        }
-        return false;
+        for (int r = 0; r < c.elenco.getRowCount(); r++) if (Id(r).equals(id)) return Mostra(r, null);
+        int riga = RigaDi(id);
+        return riga >= 0 && Mostra(riga, id);
+    }
+
+    private boolean Mostra(int riga, String commissione) {
+        c.elenco.setRowSelectionInterval(riga, riga);
+        if (aperta != null || commissione != null) Apri(commissione);
+        MostraScelta();
+        return true;
+    }
+
+    /** Apre la scheda di una commissione della riga scelta, {@code null} per tornare a quella del movimento. */
+    private void Apri(String commissione) {
+        aperta = commissione;
+        AggiornaScheda();
     }
 
     private void MostraScelta() {
@@ -1073,7 +1315,8 @@ final class Principale_Transazioni_Maschera {
     final class Disegno implements TableCellRenderer {
         private final TableCellRenderer base;
         private final CellaPastiglia cella = new CellaPastiglia();
-        private final CellaQuantita quantita = new CellaQuantita();
+        private final CellaQuantita quantita = new CellaQuantita(), tipo = new CellaQuantita(true), due = new CellaQuantita();
+        private final CellaConIntestazione insieme = new CellaConIntestazione();
 
         Disegno(TableCellRenderer base) {
             this.base = base;
@@ -1081,6 +1324,91 @@ final class Principale_Transazioni_Maschera {
 
         @Override
         public Component getTableCellRendererComponent(JTable t, Object valore, boolean scelta, boolean fuoco, int riga, int colonna) {
+            Component x = Cella(t, valore, scelta, riga, colonna);
+            if (multipli.isEmpty() && commissioni.parti().isEmpty()) return x;
+            String id = Id(riga);
+            x = ConCommissioni(t, x, scelta, id, t.convertColumnIndexToModel(colonna));
+            List<String[]> l = multipli.get(id);
+            String[] v = l == null ? null : Principale.MappaCryptoWallet.get(id);
+            return v == null ? x : NelloScambio(t, x, l, v, scelta, riga, colonna);
+        }
+
+        /** La colonna delle commissioni, e nei risultati quanto viene da loro: sotto il numero, come la moneta sotto la quantità. */
+        private Component ConCommissioni(JTable t, Component x, boolean scelta, String id, int m) {
+            boolean loro = m == LayoutColonneMovimenti.COLONNA_COMMISSIONI;
+            List<Parte> l = loro || RISULTATO.contains(m) ? commissioni.Di(id) : List.of();
+            if (l.isEmpty() || !(x instanceof JLabel y) || y.getIcon() != null) return x;
+            String sotto;
+            if (loro) {
+                sotto = Principale_CommissioniInRiga.InBreve(l);
+                y.setToolTipText("<html>" + Principale_ReportHtml.Html(Principale_CommissioniInRiga.PerEsteso(l)).replace("\n", "<br>") + "</html>");
+            } else {
+                BigDecimal sue = (m == 44 ? BigDecimal.ZERO : commissioni.Plusvalenza(id)).add(m == 19 ? BigDecimal.ZERO : commissioni.RedditoDerivati(id));
+                if (sue.signum() == 0) return x;
+                sotto = "comm. " + Principale_TransazioniVista.Euro(sue);
+                y.setToolTipText(l.size() == 1 ? "Con la commissione, " + Principale_TransazioniVista.Euro(sue) : "Con le commissioni, " + Principale_TransazioniVista.Euro(sue));
+            }
+            if (!RigheAlte()) return x;
+            due.Di(y.getText(), sotto, t.getFont(), y.getForeground(), scelta ? y.getForeground() : loro ? UIManager.getColor("Label.foreground") : MascheraUI.ColoreSecondario());
+            due.setBackground(y.getBackground());
+            due.setToolTipText(y.getToolTipText());
+            return due;
+        }
+
+        /** La cella di una riga che è una parte di uno scambio con più monete: dice quale, e se lo scambio si vede per intero sta sotto la sua intestazione. */
+        private Component NelloScambio(JTable t, Component x, List<String[]> l, String[] v, boolean scelta, int riga, int colonna) {
+            int m = t.convertColumnIndexToModel(colonna);
+            Color accento = scelta ? t.getSelectionForeground() : SezioniUI.Colore.BLU.Da();
+            if (m == 5 && x instanceof JLabel y) {
+                String parte = Principale_ScambiMultipliVista.Parte(l, v[0]);
+                if (y.getIcon() == null && RigheAlte()) {
+                    tipo.Di(y.getText(), parte, t.getFont(), y.getForeground(), accento);
+                    tipo.setBackground(y.getBackground());
+                    tipo.setToolTipText(y.getToolTipText());
+                    x = tipo;
+                } else y.setText(y.getText() + ", " + parte);
+            } else if (QUANTITA.contains(m) && x instanceof JComponent y) {
+                String tutto = Principale_ScambiMultipliVista.InTutto(l, v, m == 10, true);
+                if (!tutto.isEmpty()) {
+                    if (x == quantita) {
+                        quantita.moneta.setText(tutto);
+                        quantita.moneta.setForeground(accento);
+                    }
+                    y.setToolTipText(Suggerimento(Principale_TransazioniVista.Gamba(v, m == 10, true) + ", " + Principale_ScambiMultipliVista.InTutto(l, v, m == 10, false) + " in tutto lo scambio"));
+                }
+            }
+            if (!intere.contains(v[0])) return x;
+            if (!scelta) x.setBackground(SchedaUI.Sfuma(accento, 0.055));
+            //l'altezza della riga arriva un attimo dopo il nuovo ordine: senza spazio l'intestazione coprirebbe la cella
+            boolean prima = prime.contains(v[0]) && t.getRowHeight(riga) > t.getRowHeight();
+            if (!prima && colonna != 0) return x;
+            insieme.Di(x, colonna == 0 ? accento : null);
+            if (prima) Intestazione(t, l, m, colonna);
+            return insieme;
+        }
+
+        private void Intestazione(JTable t, List<String[]> l, int m, int colonna) {
+            var k = t.getColumnModel();
+            int larga = k.getColumn(colonna).getWidth(), da = 0;
+            Color testo = UIManager.getColor("Label.foreground"), sfondo = SchedaUI.Sfuma(SezioniUI.Colore.BLU.Da(), com.formdev.flatlaf.FlatLaf.isLafDark() ? 0.27 : 0.15);
+            java.awt.Font f = t.getFont().deriveFont(java.awt.Font.BOLD);
+            int alta = CellaConIntestazione.Altezza(t);
+            if (Principale_ScambiMultipliVista.ConTotale(m)) {
+                Principale_ScambiMultipliVista.Totale x = Principale_ScambiMultipliVista.Totale(l, m, commissioni);
+                insieme.Intestazione(x.testo(), true, f, x.segno() < 0 ? Principale_GiacenzeaData_Maschera.Rosso() : x.segno() > 0 ? Principale_GiacenzeaData_Maschera.Verde() : testo, sfondo, alta, 0, larga - 8);
+                return;
+            }
+            int[] tratto = TrattoDelTesto();
+            boolean qui = colonna >= tratto[0] && colonna < tratto[1];
+            int tutto = 0;
+            for (int i = tratto[0]; i < tratto[1]; i++) {
+                if (i < colonna) da += k.getColumn(i).getWidth();
+                tutto += k.getColumn(i).getWidth();
+            }
+            insieme.Intestazione(qui ? Principale_ScambiMultipliVista.Titolo(l, true) : "", false, f, testo, sfondo, alta, 10 - da, tutto - 18);
+        }
+
+        private Component Cella(JTable t, Object valore, boolean scelta, int riga, int colonna) {
             int m = t.convertColumnIndexToModel(colonna), r = t.convertRowIndexToModel(riga);
             String grezzo = valore == null ? "" : valore.toString();
             if (m == LayoutColonneMovimenti.COLONNA_DA_SISTEMARE) {
@@ -1100,8 +1428,10 @@ final class Principale_Transazioni_Maschera {
             BigDecimal n = destra ? Principale_TransazioniVista.NumeroDi(grezzo) : null;
             String testo = l.getText(), intero = grezzo;
             Quanto due = null;
+            boolean nft = false;
             if (QUANTITA.contains(m)) {
                 String[] v = Principale.MappaCryptoWallet.get(String.valueOf(t.getModel().getValueAt(r, 0)));
+                nft = v != null && "NFT".equalsIgnoreCase(v[m == 10 ? 9 : 12]);
                 boolean conMoneta = !InVista(MONETA_DI.get(m));
                 intero = v == null ? grezzo : Principale_TransazioniVista.Gamba(v, m == 10, true);
                 due = v == null || !conMoneta ? null : Principale_TransazioniVista.InDuePezzi(v, m == 10);
@@ -1109,7 +1439,7 @@ final class Principale_Transazioni_Maschera {
             } else if (destra) {
                 testo = n == null ? grezzo : (n.signum() == 0 ? "-" : Principale_TransazioniVista.Euro(n)) + (testo.endsWith(" *") ? " *" : "");
                 intero = testo;
-            } else if (m == 8 || m == 11) testo = Principale_TransazioniVista.Moneta(grezzo);
+            } else if (m == 8 || m == 11) testo = Principale_TransazioniVista.NomeInTabella(Principale_TransazioniVista.Moneta(grezzo), !grezzo.isBlank() && "NFT".equalsIgnoreCase(String.valueOf(t.getModel().getValueAt(r, m + 1))));
             //un nome di token che comincia con <html> resta testo: lo spazio davanti basta a non farlo interpretare
             l.setText(testo.regionMatches(true, 0, "<html", 0, 5) ? " " + testo : testo);
             l.setFont(FontApplicazione.PerTesto(l.getFont(), l.getText()));
@@ -1121,7 +1451,8 @@ final class Principale_Transazioni_Maschera {
                         : testo.equals("-") ? MascheraUI.ColoreSecondario() : UIManager.getColor("Label.foreground"));
             }
             if (due != null) {
-                quantita.Di(CheCiSta(l, due, t.getColumnModel().getColumn(colonna).getWidth() - 18), due.moneta(), t.getFont(), l.getForeground(), scelta ? l.getForeground() : UIManager.getColor("Label.foreground"));
+                quantita.Di(CheCiSta(l, due, t.getColumnModel().getColumn(colonna).getWidth() - 18), Principale_TransazioniVista.NomeInTabella(due.moneta(), nft), t.getFont(), l.getForeground(),
+                        scelta ? l.getForeground() : nft ? SezioniUI.Colore.BLU.Da() : UIManager.getColor("Label.foreground"));
                 quantita.setBackground(l.getBackground());
                 quantita.setToolTipText(l.getToolTipText());
                 return quantita;
@@ -1252,14 +1583,15 @@ final class Principale_Transazioni_Maschera {
     void AggiornaScheda() {
         if (caricamento) return;
         List<String[]> scelti = new ArrayList<>();
-        for (int r : c.elenco.getSelectedRows()) {
-            String[] v = Principale.MappaCryptoWallet.get(Id(r));
+        for (String id : IdScelti()) {
+            String[] v = Principale.MappaCryptoWallet.get(id);
             if (v != null) scelti.add(v);
         }
         c.modifica.setEnabled(scelti.size() == 1);
         c.elimina.setEnabled(!scelti.isEmpty());
         c.blockchain.setEnabled(scelti.size() == 1 && SullaBlockchain(scelti.get(0)));
         if (nascosta) return;
+        costoAccanto = null;
         List<JComponent> l = scelti.isEmpty() ? Nessuno() : scelti.size() == 1 ? Uno(scelti.get(0)) : Piu(scelti);
         schede.removeAll();
         for (JComponent x : l) schede.add(x);
@@ -1300,18 +1632,47 @@ final class Principale_Transazioni_Maschera {
         return p;
     }
 
-    private static JComponent Gamba(String nome, String testo, Color colore) {
+    /** @param tipo che cos'è la moneta: quelle che il calcolo tratta in modo diverso da una cripto si vedono di più */
+    private static JComponent Gamba(String nome, String[] v, boolean esce, String tipo, Color colore) {
+        String testo = Principale_TransazioniVista.Gamba(v, esce, false);
+        Principale_TransazioniVista.Quanto q = Principale_TransazioniVista.InDuePezzi(v, esce);
         JPanel p = Bordo(8, 0);
-        JLabel n = MascheraUI.EtichettaPiccola(nome), g = Testuale(Grande(" ", testo.length() > 26 ? 2f : 6f));
+        JLabel n = MascheraUI.EtichettaPiccola(nome), g = Testuale(new Quantita(testo, q == null || q.valore() == null ? testo : Principale_PrestitiVista.QtaBreve(q.valore().abs(), q.moneta())));
+        g.setFont(Grande("", testo.length() > 26 ? 2f : 6f).getFont());
         n.setPreferredSize(new Dimension(40, n.getPreferredSize().height));
-        g.setText(testo);
         g.setForeground(colore);
         g.setFont(FontApplicazione.PerTesto(g.getFont(), testo));
         g.setToolTipText(Suggerimento(testo));
         g.setMinimumSize(new Dimension(20, g.getPreferredSize().height));
         p.add(n, BorderLayout.WEST);
-        p.add(g, BorderLayout.CENTER);
+        //la quantità viene prima: se non ci stanno insieme il tipo va sotto
+        p.add(tipo.isEmpty() ? g : new DueEstremi(g, tipo.equals("Cripto") || tipo.equals("Valuta") ? MascheraUI.EtichettaPiccola(tipo) : SezioniUI.Pillola(tipo, SezioniUI.Colore.BLU)), BorderLayout.CENTER);
         return p;
+    }
+
+    /** La quantità per intero se ci sta, altrimenti più corta: su una blockchain ha fino a diciotto decimali, e tagliata in fondo nasconderebbe la moneta. */
+    private static final class Quantita extends JLabel {
+        private static final long serialVersionUID = 1L;
+        private final String intera, breve;
+
+        Quantita(String intera, String breve) {
+            super(intera);
+            this.intera = intera;
+            this.breve = breve;
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            //sempre quella intera, o una volta accorciata non tornerebbe più lunga
+            return intera == null ? super.getPreferredSize() : new Dimension(getFontMetrics(getFont()).stringWidth(intera) + 2, super.getPreferredSize().height);
+        }
+
+        @Override
+        public void setBounds(int x, int y, int larghezza, int altezza) {
+            super.setBounds(x, y, larghezza, altezza);
+            String t = getPreferredSize().width <= larghezza ? intera : breve;
+            if (larghezza > 0 && !t.equals(getText())) setText(t);
+        }
     }
 
     private static JComponent DatoDi(String nome, String valore, int segno) {
@@ -1336,11 +1697,64 @@ final class Principale_Transazioni_Maschera {
     }
 
     private static JPanel InDue(JButton a, JButton b) {
-        JPanel g = new JPanel(new GridLayout(1, 2, 8, 0));
-        g.setOpaque(false);
-        g.add(a);
-        g.add(b);
-        return g;
+        return new Coppia(a, b);
+    }
+
+    /** Due pulsanti larghi uguali, uno sotto l'altro quando il testo si taglierebbe: con la scheda in basso su una finestra stretta la colonna è di duecento pixel. */
+    private static final class Coppia extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private static final int SPAZIO = 8;
+        private final JButton uno, due;
+
+        Coppia(JButton uno, JButton due) {
+            super(null);
+            setOpaque(false);
+            this.uno = uno;
+            this.due = due;
+            add(uno);
+            add(due);
+        }
+
+        private boolean Impilati(int larghezza) {
+            return larghezza > 0 && Math.max(Largo(uno), Largo(due)) > (larghezza - SPAZIO) / 2;
+        }
+
+        /** Quanto serve al testo: la larghezza preferita di questi pulsanti è scritta a mano, piccola, perché si adattino. */
+        private static int Largo(JButton b) {
+            return b.getUI().getPreferredSize(b).width;
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension a = uno.getPreferredSize(), b = due.getPreferredSize();
+            if (Impilati(getWidth())) return new Dimension(Math.max(a.width, b.width), a.height + SPAZIO + b.height);
+            return new Dimension(a.width + SPAZIO + b.width, Math.max(a.height, b.height));
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return new Dimension(60, getPreferredSize().height);
+        }
+
+        @Override
+        public void setBounds(int x, int y, int larghezza, int altezza) {
+            boolean cambiata = larghezza != getWidth();
+            super.setBounds(x, y, larghezza, altezza);
+            //come DueEstremi: l'altezza che serve si sa solo adesso
+            if (cambiata && getPreferredSize().height != altezza) SwingUtilities.invokeLater(this::revalidate);
+        }
+
+        @Override
+        public void doLayout() {
+            int w = getWidth(), h = getHeight(), meta = (w - SPAZIO) / 2, alto = uno.getPreferredSize().height;
+            if (Impilati(w)) {
+                uno.setBounds(0, 0, w, alto);
+                due.setBounds(0, alto + SPAZIO, w, due.getPreferredSize().height);
+            } else {
+                uno.setBounds(0, 0, meta, h);
+                due.setBounds(w - meta, 0, meta, h);
+            }
+        }
     }
 
     private List<JComponent> Uno(String[] v) {
@@ -1348,10 +1762,11 @@ final class Principale_Transazioni_Maschera {
         List<JComponent> m = new ArrayList<>();
         m.add(Pastiglie(Principale_TransazioniVista.Tipo(v[5]), manca));
         String esce = Principale_TransazioniVista.Gamba(v, true, false), entra = Principale_TransazioniVista.Gamba(v, false, false);
-        if (!esce.isEmpty()) m.add(Gamba("Esce", esce, Principale_GiacenzeaData_Maschera.Rosso()));
-        if (!entra.isEmpty()) m.add(Gamba("Entra", entra, Principale_GiacenzeaData_Maschera.Verde()));
+        if (!esce.isEmpty()) m.add(Gamba("Esce", v, true, Principale_TransazioniVista.TipoMoneta(v, true), Principale_GiacenzeaData_Maschera.Rosso()));
+        if (!entra.isEmpty()) m.add(Gamba("Entra", v, false, Principale_TransazioniVista.TipoMoneta(v, false), Principale_GiacenzeaData_Maschera.Verde()));
         m.add(Dove(v));
-        m.add(Griglia(Principale_TransazioniVista.Dati(v)));
+        List<Parte> parti = aperta != null ? List.of() : commissioni.Di(v[0]);
+        m.add(Griglia(Principale_TransazioniVista.Dati(v, parti)));
         List<JComponent> p = PulsantiDi(manca);
         boolean tutti = viste[1].isSelected();
         List<JComponent> l = new ArrayList<>();
@@ -1370,11 +1785,15 @@ final class Principale_Transazioni_Maschera {
             campi.putClientProperty("peso", 2);
             azioni.RiempiCampi();
             AltezzeCampi();
+            if (dove == Posizione.DESTRA) l.addAll(DelleCommissioni(v, parti));
             l.add(campi);
         } else {
-            JComponent operazione = Operazione(v), conto = Conto(Principale_TransazioniVista.Conto(v), v), provenienza = Provenienza(v);
+            JComponent conto = Conto(Principale_TransazioniVista.Conto(v, parti), v, parti), provenienza = Provenienza(v);
+            List<JComponent> operazione = DelleCommissioni(v, parti);
+            JComponent stessa = aperta != null ? null : Operazione(v);
+            if (stessa != null) operazione.add(stessa);
             if (dove == Posizione.DESTRA) {
-                if (operazione != null) l.add(operazione);
+                l.addAll(operazione);
                 l.add(conto);
                 l.add(provenienza);
             } else {
@@ -1382,16 +1801,68 @@ final class Principale_Transazioni_Maschera {
                 //in basso conta l'altezza: le due schede brevi stanno una sopra l'altra
                 JPanel due = new JPanel(new Pila(10));
                 due.setOpaque(false);
-                if (operazione != null) due.add(operazione);
+                operazione.forEach(due::add);
                 due.add(provenienza);
                 l.add(due);
             }
         }
         if (dove == Posizione.BASSO) {
             p.add(0, selettore);
-            l.add(Riquadro(MascheraUI.Colonna(8, p.toArray(JComponent[]::new)), 10));
+            JComponent pulsanti = Riquadro(MascheraUI.Colonna(8, p.toArray(JComponent[]::new)), 10);
+            List<JComponent> sue = tutti ? DelleCommissioni(v, parti) : List.of();
+            if (!sue.isEmpty()) {
+                JPanel due = new JPanel(new Pila(10));
+                due.setOpaque(false);
+                due.add(pulsanti);
+                sue.forEach(due::add);
+                pulsanti = due;
+            }
+            l.add(pulsanti);
         }
         return l;
+    }
+
+    /** Le commissioni che stanno nella riga, ognuna apre la sua scheda. Nella scheda di una commissione, i movimenti a cui appartiene. */
+    private List<JComponent> DelleCommissioni(String[] v, List<Parte> parti) {
+        List<JComponent> l = new ArrayList<>();
+        if (aperta != null) {
+            List<String> suoi = commissioni.MovimentiDi(aperta);
+            for (String id : suoi.subList(0, Math.min(dove == Posizione.DESTRA ? MASSIMO_OPERAZIONE : 2, suoi.size()))) {
+                String[] x = Principale.MappaCryptoWallet.get(id);
+                if (x == null) continue;
+                String testo = Principale_TransazioniVista.Titolo(x);
+                l.add(MascheraUI.Colonna(2, Voce(testo, "FrecceContrapposte", "Torna a questo movimento: " + testo, () -> {
+                    if (!Mostra(id)) azioni.MostraMovimento(id);
+                }), Dove(x)));
+            }
+            return Elenco(suoi.size() == 1 ? "È la commissione di questo movimento" : "È la commissione di questi movimenti", l);
+        }
+        for (Parte p : parti) {
+            String testo = Principale_CommissioniInRiga.Titolo(p);
+            JTextArea nota = GUI_Dashboard.TestoACapo(Principale_CommissioniInRiga.Nota(p));
+            nota.setFont(MascheraUI.EtichettaPiccola(" ").getFont());
+            nota.setForeground(MascheraUI.ColoreSecondario());
+            l.add(MascheraUI.Colonna(2, Voce(testo, "Prezzo", "Apre la scheda di questa commissione, per modificarla o eliminarla", () -> Apri(p.commissione()[0])), nota));
+        }
+        return Elenco(parti.size() == 1 ? "La commissione" : "Le commissioni", l);
+    }
+
+    private static List<JComponent> Elenco(String titolo, List<JComponent> voci) {
+        return voci.isEmpty() ? new ArrayList<>() : new ArrayList<>(List.of(MascheraUI.Scheda(titolo, MascheraUI.Colonna(8, voci.toArray(JComponent[]::new)), null)));
+    }
+
+    /** Un pulsante largo quanto la scheda che porta a un altro movimento. */
+    private static JButton Voce(String testo, String icona, String suggerimento, Runnable azione) {
+        JButton b = SezioniUI.Bottone("", icona, null);
+        b.putClientProperty("html.disable", Boolean.TRUE);
+        b.setText(testo);
+        b.setToolTipText(Suggerimento(suggerimento));
+        b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.setPreferredSize(new Dimension(10, 32));
+        b.setMinimumSize(new Dimension(10, 32));
+        //dopo l'evento: la scheda si rifà mentre il clic è ancora in corso
+        b.addActionListener(e -> SwingUtilities.invokeLater(azione));
+        return b;
     }
 
     private JComponent Dove(String[] v) {
@@ -1426,7 +1897,7 @@ final class Principale_Transazioni_Maschera {
         return l;
     }
 
-    private JComponent Conto(Conto k, String[] v) {
+    private JComponent Conto(Conto k, String[] v, List<Parte> parti) {
         List<JComponent> l = new ArrayList<>();
         for (Riga r : k.righe()) {
             JPanel x = Bordo(8, 0);
@@ -1437,9 +1908,69 @@ final class Principale_Transazioni_Maschera {
             x.add(q, BorderLayout.EAST);
             l.add(x);
         }
+        for (GUI_OrigineCommissioni.Vista vista : GUI_OrigineCommissioni.Vista.values()) {
+            if (!vista.Serve(v)) continue;
+            JPanel x = Bordo(8, 0);
+            x.add(SezioniUI.Leggero(vista.pulsante, "Cerca", vista.suggerimento, () -> GUI_OrigineCommissioni.Apri(vista, v[0], SwingUtilities.getWindowAncestor(x))), BorderLayout.EAST);
+            l.add(x);
+        }
         for (Fatto f : k.fatti()) l.add(FattoDi(f));
-        if (k.lotti()) Lotti(l, v);
-        return MascheraUI.Scheda(k.titolo(), MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), null);
+        Costo costo = Principale_ScambiMultipliVista.Costo(v, dove == Posizione.DESTRA ? 6 : 4);
+        boolean accanto = CostoAccanto();
+        costoAccanto = costo == null ? null : accanto;
+        if (costo != null) {
+            l.addAll(CostoDi(costo, accanto));
+            JPanel sotto = Bordo(8, 0);
+            sotto.add(BottoneLiFo(v), BorderLayout.EAST);
+            l.add(sotto);
+        } else if (k.lotti()) Lotti(l, v, dove == Posizione.BASSO && !parti.isEmpty());
+        JComponent scheda = MascheraUI.Scheda(k.titolo(), MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), null);
+        if (costo != null && accanto) scheda.putClientProperty("peso", 2);
+        return scheda;
+    }
+
+    /** In basso conta l'altezza: con abbastanza spazio che cosa esce e che cosa entra stanno una accanto all'altra. */
+    private boolean CostoAccanto() {
+        return dove == Posizione.BASSO && c.pannello.getWidth() >= 1200;
+    }
+
+    /** Il costo di uno scambio con più monete: quello che esce, quanto fa, come si divide fra quello che entra e quanto ne va alla riga scelta. */
+    static List<JComponent> CostoDi(Costo k, boolean accanto) {
+        List<JComponent> esce = new ArrayList<>(List.of(MascheraUI.EtichettaPiccola(k.nomeEscono()), Tabellina(k.testaEscono(), k.escono(), null))),
+                entra = new ArrayList<>(List.of(MascheraUI.EtichettaPiccola("Come si divide"), Tabellina(k.testaEntrano(), k.entrano(), null)));
+        for (int i = 0; i < k.conto().size(); i++) esce.add(RigaDelConto(k.conto().get(i), i == 0));
+        entra.add(RigaDelConto(k.questa(), true));
+        if (!accanto) {
+            esce.addAll(entra);
+            return esce;
+        }
+        JPanel due = new JPanel(new GridLayout(1, 2, 24, 0));
+        due.setOpaque(false);
+        for (List<JComponent> l : List.of(esce, entra)) {
+            JPanel p = Bordo(0, 0);
+            p.add(MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), BorderLayout.NORTH);
+            due.add(p);
+        }
+        return List.of(due);
+    }
+
+    private static JComponent RigaDelConto(Riga r, boolean linea) {
+        JPanel x = Bordo(8, 0);
+        JLabel n = Testuale(r.totale() ? Grande(" ", 0f) : new JLabel(" ")), q = r.totale() ? Grande(r.valore(), 1f) : new JLabel(r.valore());
+        n.setText(r.nome());
+        n.setFont(FontApplicazione.PerTesto(n.getFont(), r.nome()));
+        n.setToolTipText(Suggerimento(r.nome()));
+        n.setMinimumSize(new Dimension(20, n.getPreferredSize().height));
+        n.setPreferredSize(new Dimension(20, n.getPreferredSize().height));
+        if (r.segno() != 0) q.setForeground(r.segno() < 0 ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde());
+        if (linea) x.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, MascheraUI.ColoreBordo()), BorderFactory.createEmptyBorder(5, 0, 0, 0)));
+        x.add(n, BorderLayout.CENTER);
+        x.add(q, BorderLayout.EAST);
+        return x;
+    }
+
+    private JButton BottoneLiFo(String[] v) {
+        return SezioniUI.Leggero("Dettaglio LiFo", "Stack", "Apre la finestra con tutti i lotti, quelli usati e quelli rimasti", () -> azioni.LiFo(v[0]));
     }
 
     static JComponent FattoDi(Fatto f) {
@@ -1452,19 +1983,28 @@ final class Principale_Transazioni_Maschera {
     }
 
     /** I lotti usati, pochi: l'elenco intero è nella finestra del LiFo. */
-    private void Lotti(List<JComponent> l, String[] v) {
+    private void Lotti(List<JComponent> l, String[] v, boolean pochi) {
         List<Lotto> lotti = Principale_TransazioniVista.Lotti(v);
         if (lotti.isEmpty()) return;
-        int massimo = dove == Posizione.DESTRA ? 5 : 2;
+        int massimo = dove == Posizione.DESTRA ? 5 : pochi ? 1 : 2;
         List<String[]> righe = new ArrayList<>();
         for (Lotto x : lotti.subList(0, Math.min(massimo, lotti.size())))
             righe.add(new String[] {x.data().isEmpty() ? "non trovato" : Principale_PrestitiVista.Giorno(x.data()), x.quantita(), x.costo()});
+        if (pochi) {
+            //in basso conta l'altezza, e il conto con le commissioni ha due righe in più
+            JPanel sopra = Bordo(8, 0);
+            sopra.add(MascheraUI.EtichettaPiccola(lotti.size() == 1 ? "Il lotto usato" : "Il più recente dei " + Principale_TransazioniVista.Numero(lotti.size()) + " lotti usati"), BorderLayout.CENTER);
+            sopra.add(BottoneLiFo(v), BorderLayout.EAST);
+            l.add(sopra);
+            l.add(Tabellina(new String[] {"Arrivato il", "Quantità", "Costo"}, righe, null));
+            return;
+        }
         l.add(MascheraUI.EtichettaPiccola(lotti.size() == 1 ? "Il lotto usato" : "I lotti usati, dal più recente"));
         l.add(Tabellina(new String[] {"Arrivato il", "Quantità", "Costo"}, righe, null));
         int altri = lotti.size() - righe.size();
         JPanel sotto = Bordo(8, 0);
         sotto.add(MascheraUI.EtichettaPiccola(altri > 0 ? "e altri " + Principale_TransazioniVista.Numero(altri) : " "), BorderLayout.CENTER);
-        sotto.add(SezioniUI.Leggero("Dettaglio LiFo", "Stack", "Apre la finestra con tutti i lotti, quelli usati e quelli rimasti", () -> azioni.LiFo(v[0])), BorderLayout.EAST);
+        sotto.add(BottoneLiFo(v), BorderLayout.EAST);
         l.add(sotto);
     }
 
@@ -1481,8 +2021,10 @@ final class Principale_Transazioni_Maschera {
                 x.setHorizontalAlignment(k == 0 ? SwingConstants.LEFT : SwingConstants.RIGHT);
                 x.setToolTipText(Suggerimento(x.getText()));
                 if (r >= 0 && colori != null && colori[k] != null) x.setForeground(colori[k]);
-                x.setPreferredSize(new Dimension(k == 0 ? 74 : 60, x.getPreferredSize().height + 4));
-                x.setMinimumSize(new Dimension(40, x.getPreferredSize().height));
+                //nella prima colonna c'è quasi sempre un giorno: su una scheda stretta si accorciano le altre
+                int larga = k == 0 ? Math.max(74, x.getFontMetrics(x.getFont()).stringWidth("00/00/0000") + 4) : 60;
+                x.setPreferredSize(new Dimension(larga, x.getPreferredSize().height + 4));
+                x.setMinimumSize(new Dimension(k == 0 ? larga : 40, x.getPreferredSize().height));
                 b.gridx = k;
                 b.gridy = r + 1;
                 b.weightx = k == 0 ? 0.6 : 1;
@@ -1494,23 +2036,19 @@ final class Principale_Transazioni_Maschera {
     }
 
     private JComponent Operazione(String[] v) {
-        List<String[]> altri = Principale_TransazioniVista.StessaOperazione(v, azioni.Operazioni());
+        List<String[]> altri = new ArrayList<>(Principale_TransazioniVista.StessaOperazione(v, azioni.Operazioni()));
+        //le commissioni di questa riga hanno la loro scheda, qui accanto
+        Set<String> dentro = new HashSet<>();
+        for (Parte p : commissioni.Di(v[0])) dentro.add(p.commissione()[0]);
+        altri.removeIf(x -> dentro.contains(x[0]));
         if (altri.isEmpty()) return null;
         List<JComponent> l = new ArrayList<>();
         int massimo = dove == Posizione.DESTRA ? MASSIMO_OPERAZIONE : 2;
         for (String[] x : altri.subList(0, Math.min(massimo, altri.size()))) {
-            JButton b = SezioniUI.Bottone("", "FrecceContrapposte", null);
-            b.putClientProperty("html.disable", Boolean.TRUE);
-            b.setText(Principale_TransazioniVista.Titolo(x));
-            b.setToolTipText(Suggerimento("Va a questo movimento: " + b.getText()));
-            b.setHorizontalAlignment(SwingConstants.LEFT);
-            b.setPreferredSize(new Dimension(10, 32));
-            b.setMinimumSize(new Dimension(10, 32));
-            String id = x[0];
-            b.addActionListener(e -> SwingUtilities.invokeLater(() -> {
+            String id = x[0], testo = Principale_TransazioniVista.Titolo(x);
+            l.add(MascheraUI.Colonna(2, Voce(testo, "FrecceContrapposte", "Va a questo movimento: " + testo, () -> {
                 if (!Mostra(id)) azioni.MostraMovimento(id);
-            }));
-            l.add(MascheraUI.Colonna(2, b, Dove(x)));
+            }), Dove(x)));
         }
         int resto = altri.size() - l.size();
         if (resto > 0) l.add(MascheraUI.EtichettaPiccola("e altri " + Principale_TransazioniVista.Numero(resto) + " movimenti"));
@@ -1531,16 +2069,18 @@ final class Principale_Transazioni_Maschera {
             if (v[1].compareTo(al) > 0) al = v[1];
         }
         String quanti = Principale_TransazioniVista.Numero(scelti.size()), giornoDal = Principale_PrestitiVista.Giorno(dal), giornoAl = Principale_PrestitiVista.Giorno(al);
-        BigDecimal plus = Principale_TransazioniVista.Plusvalenza(scelti), der = Principale_TransazioniVista.RedditoDerivati(scelti);
+        List<String[]> sommati = commissioni.Con(scelti);
+        BigDecimal plus = Principale_TransazioniVista.Plusvalenza(sommati), der = Principale_TransazioniVista.RedditoDerivati(sommati), costano = scelti.stream().map(v -> commissioni.Euro(v[0])).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<Dato> dati = new ArrayList<>(List.of(new Dato("Valore", Principale_TransazioniVista.Euro(Principale_TransazioniVista.Valore(scelti)), 0), new Dato("Plusvalenza", Principale_TransazioniVista.Euro(plus), plus.signum())));
         if (der.signum() != 0) dati.add(new Dato("Redditi da derivati", Principale_TransazioniVista.Euro(der), der.signum()));
+        if (costano.signum() != 0) dati.add(new Dato("Commissioni", Principale_TransazioniVista.Euro(costano), 0));
         List<JComponent> m = new ArrayList<>(List.of(Grande(quanti + " movimenti scelti", 6f), MascheraUI.EtichettaPiccola(giornoDal.equals(giornoAl) ? "Tutti del " + giornoDal : "Dal " + giornoDal + " al " + giornoAl), Griglia(dati)));
         Primario(altre, "Altre azioni", "FrecciaGiu", "Le stesse voci del tasto destro sulle righe scelte");
         Secondario(elimina, "Elimina i " + quanti + " movimenti", "Cestino", null);
         List<JComponent> p = new ArrayList<>(List.of(altre, elimina)), l = new ArrayList<>();
         if (dove == Posizione.DESTRA) m.addAll(p);
         l.add(Riquadro(MascheraUI.Colonna(8, m.toArray(JComponent[]::new)), 12));
-        List<Somma> somme = Principale_TransazioniVista.PerMoneta(scelti);
+        List<Somma> somme = Principale_TransazioniVista.PerMoneta(sommati);
         List<String[]> righe = new ArrayList<>();
         for (Somma s : somme.subList(0, Math.min(MASSIMO_MONETE, somme.size())))
             righe.add(new String[] {Principale_TransazioniVista.Moneta(s.moneta()), s.esce().signum() == 0 ? "" : Principale_RW_Vista.Quantita(s.esce()), s.entra().signum() == 0 ? "" : Principale_RW_Vista.Quantita(s.entra())});
@@ -1591,6 +2131,14 @@ final class Principale_Transazioni_Maschera {
 
     JPanel Schede() {
         return schede;
+    }
+
+    JToggleButton SceltaScam() {
+        return scam;
+    }
+
+    JToggleButton SceltaCommissioni() {
+        return commissioniInRiga;
     }
 
     JPanel Gettoni() {

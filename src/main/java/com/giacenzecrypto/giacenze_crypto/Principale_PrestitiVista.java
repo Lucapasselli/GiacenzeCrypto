@@ -509,8 +509,15 @@ final class Principale_PrestitiVista {
 
     // ------------------------------------------------------------------------------------------------ fatti: una chiusura
 
-    /** Da dove viene la differenza fra corrispettivo e costo. Vuota per una chiusura da correggere. */
+    /** Da dove viene la differenza fra corrispettivo e costo, con le commissioni dedotte dette a parte. Vuota per una chiusura da correggere. */
     static List<Fatto> Differenza(Vista vista, Chiusura c, List<Lotto> lotti) {
+        List<Fatto> l = new ArrayList<>(DaiLotti(c, lotti));
+        if (!l.isEmpty() && c.riga.Plusvalenza() != null && c.riga.Dedotte().signum() != 0)
+            l.add(new Fatto("Ci sono commissioni dedotte", "Riducono la plusvalenza di " + Euro(c.riga.Dedotte()) + ".\nIl costo dei lotti non le comprende."));
+        return l;
+    }
+
+    private static List<Fatto> DaiLotti(Chiusura c, List<Lotto> lotti) {
         RigaChiusura r = c.riga;
         if (c.SenzaPrestito()) return List.of();
         if (c.Rinnovo()) return List.of(new Fatto("Nessuna plusvalenza", "Il prestito nuovo prende il valore del capitale chiuso, " + Euro(r.Corrispettivo()) + "."));
@@ -524,7 +531,7 @@ final class Principale_PrestitiVista {
         Set<String> chiusi = new HashSet<>();
         for (Prestiti.Quota x : r.Quote()) chiusi.add(x.IdPrestito());
         List<Lotto> altri = lotti.stream().filter(x -> !chiusi.contains(x.id())).toList();
-        boolean pari = r.Plusvalenza().abs().compareTo(new BigDecimal("0.005")) < 0;
+        boolean pari = r.Plusvalenza().add(r.Dedotte()).abs().compareTo(new BigDecimal("0.005")) < 0;
         if (altri.isEmpty() && !lotti.isEmpty()) {
             return List.of(new Fatto(chiusi.size() == 1 ? "Escono proprio i fondi del prestito" : "Escono proprio i fondi dei prestiti che chiude", pari ? "Costo e corrispettivo sono uguali."
                     : chiusi.size() == 1 ? "La differenza viene dagli interessi, che valgono il prezzo del giorno." : "La differenza viene dagli interessi e da quanto è uscito di ogni prestito."));

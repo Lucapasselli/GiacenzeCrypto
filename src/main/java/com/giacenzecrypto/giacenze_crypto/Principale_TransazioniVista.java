@@ -1,5 +1,7 @@
 package com.giacenzecrypto.giacenze_crypto;
 
+import com.giacenzecrypto.giacenze_crypto.Principale_CommissioniInRiga.Parte;
+import com.giacenzecrypto.giacenze_crypto.Principale_CommissioniInRiga.Quadro;
 import com.giacenzecrypto.giacenze_crypto.Principale_SituazioneImport.Fatto;
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -91,6 +93,11 @@ final class Principale_TransazioniVista {
     }
 
     static Map<Famiglia, Conteggio> Conta(Collection<String[]> movimenti) {
+        return Conta(movimenti, Quadro.VUOTO);
+    }
+
+    /** @param commissioni quelle che stanno dentro queste righe: contano nel riquadro del loro movimento, e i riquadri contano le righe */
+    static Map<Famiglia, Conteggio> Conta(Collection<String[]> movimenti, Quadro commissioni) {
         Map<Famiglia, List<String[]>> gruppi = new EnumMap<>(Famiglia.class);
         for (Famiglia f : Famiglia.values()) gruppi.put(f, new ArrayList<>());
         for (String[] v : movimenti) {
@@ -99,18 +106,30 @@ final class Principale_TransazioniVista {
             if (!DaSistemare(v).isEmpty()) gruppi.get(Famiglia.SISTEMARE).add(v);
         }
         Map<Famiglia, Conteggio> m = new EnumMap<>(Famiglia.class);
-        gruppi.forEach((f, l) -> m.put(f, Conteggio(l)));
+        gruppi.forEach((f, l) -> m.put(f, Conteggio(l, commissioni.Con(l))));
         return m;
     }
 
-    private static Conteggio Conteggio(List<String[]> l) {
+    private static Conteggio Conteggio(List<String[]> l, List<String[]> conCommissioni) {
         int trasferimenti = 0, daClassificare = 0, senzaPrezzo = 0;
         for (String[] v : l) {
             if (Trasferimento(v)) trasferimenti++;
             if (Principale_Errori.NonClassificato(v)) daClassificare++;
             else if (Principale_Errori.SenzaPrezzo(v)) senzaPrezzo++;
         }
-        return new Conteggio(l.size(), Plusvalenza(l), RedditoDerivati(l), trasferimenti, daClassificare, senzaPrezzo);
+        return new Conteggio(l.size(), Plusvalenza(conCommissioni), RedditoDerivati(conCommissioni), trasferimenti, daClassificare, senzaPrezzo);
+    }
+
+    /**
+     * Quanti movimenti mostra la tabella.
+     *
+     * @param dentro le commissioni che stanno in quelle righe
+     * @param archivio quanti ce ne sono in tutto, zero se si vedono tutti quelli del periodo
+     */
+    static String Quanti(int righe, int dentro, int archivio) {
+        int tutti = righe + dentro;
+        return Numero(tutti) + (tutti == 1 ? " movimento" : " movimenti") + (dentro == 0 ? "" : " in " + Numero(righe) + (righe == 1 ? " riga" : " righe"))
+                + (archivio == 0 ? "" : (dentro == 0 ? " su " : ", su ") + Numero(archivio) + " in archivio");
     }
 
     static BigDecimal Plusvalenza(Collection<String[]> l) {
@@ -192,6 +211,25 @@ final class Principale_TransazioniVista {
         return Principale_PrestitiVista.Qta(conSegno ? q : q.abs(), Moneta(moneta));
     }
 
+    /**
+     * Che cos'è la moneta di una gamba, come la guarda il calcolo in quel giorno: un E-Money token lo è solo dalla sua data.
+     *
+     * @return vuoto se la gamba non c'è
+     */
+    static String TipoMoneta(String[] v, boolean esce) {
+        String moneta = v[esce ? 8 : 11], tipo = v[esce ? 9 : 12];
+        if (moneta == null || moneta.isBlank() || tipo == null || tipo.isBlank()) return "";
+        if (tipo.equalsIgnoreCase("FIAT")) return "Valuta";
+        if (tipo.equalsIgnoreCase("NFT")) return "NFT";
+        if (Derivati.IsTipologiaDerivato(tipo)) return "Derivato";
+        return Funzioni.RitornaTipoCrypto(moneta, v[1], tipo).equalsIgnoreCase("EMoney") ? "E-Money token" : "Cripto";
+    }
+
+    /** Il nome di una moneta nella tabella: un NFT lo dice davanti, così si legge anche quando il nome non ci sta tutto. */
+    static String NomeInTabella(String nome, boolean nft) {
+        return nft && !nome.toUpperCase(java.util.Locale.ROOT).matches(".*\\bNFT\\b.*") ? "NFT " + nome : nome;
+    }
+
     /** Una gamba in due pezzi, per la cella con la moneta sotto la quantità. {@code valore} è {@code null} se il numero non si può accorciare. */
     record Quanto(String numero, String moneta, BigDecimal valore) {
     }
@@ -241,14 +279,64 @@ final class Principale_TransazioniVista {
         return l;
     }
 
+    /** I dati di una riga che porta anche delle commissioni: la plusvalenza è quella che si legge in tabella. */
+    static List<Dato> Dati(String[] v, List<Parte> commissioni) {
+        List<Dato> l = Dati(v);
+        if (commissioni.isEmpty()) return l;
+        BigDecimal plus = Somma(commissioni, 19), derivati = Somma(commissioni, Derivati.CAMPO_RISULTATO), suoi = Derivati.Risultato(v);
+        if (suoi != null || derivati.signum() != 0) {
+            BigDecimal t = suoi == null ? derivati : suoi.add(derivati);
+            l.set(1, new Dato("Reddito da derivati totale", Euro(t), t.signum()));
+        } else if (plus.signum() != 0) {
+            BigDecimal t = plus.add(OZero(v[19]));
+            l.set(1, new Dato(t.signum() < 0 ? "Minusvalenza totale" : "Plusvalenza totale", t.signum() == 0 ? "nessuna" : Euro(t), t.signum()));
+        }
+        l.add(2, new Dato(commissioni.size() == 1 ? "Commissione" : "Commissioni", Euro(commissioni.stream().map(Parte::Euro).reduce(BigDecimal.ZERO, BigDecimal::add)), 0));
+        return l;
+    }
+
+    private static BigDecimal Somma(List<Parte> commissioni, int campo) {
+        return commissioni.stream().map(p -> p.Di(campo)).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal OZero(String s) {
+        BigDecimal n = NumeroDi(s);
+        return n == null ? BigDecimal.ZERO : n;
+    }
+
     // ------------------------------------------------------------------------------------------------ da dove viene la plusvalenza
+
+    private static final String COSTO = "Da dove viene il costo";
 
     /** Una riga del conto. */
     record Riga(String nome, String valore, int segno, boolean totale) {
     }
 
-    /** @param lotti vero se ha senso mostrare i lotti che il LiFo ha scaricato */
+    /** @param lotti vero se ha senso mostrare i lotti che il LiFo ha scaricato. Chi li mostra guarda prima {@link Principale_ScambiMultipliVista#Costo} */
     record Conto(String titolo, List<Riga> righe, List<Fatto> fatti, boolean lotti) {
+    }
+
+    /** Il conto di una riga che porta anche delle commissioni: prima il movimento, poi loro, poi il totale che si legge in tabella. */
+    static Conto Conto(String[] v, List<Parte> commissioni) {
+        Conto k = Conto(v);
+        BigDecimal plus = Somma(commissioni, 19), derivati = Somma(commissioni, Derivati.CAMPO_RISULTATO);
+        if (plus.signum() == 0 && derivati.signum() == 0) return k;
+        //uno scambio con più monete che non realizza racconta il costo: la plusvalenza delle commissioni è già scritta accanto a loro
+        if (k.righe().isEmpty() && k.titolo().equals(COSTO)) return k;
+        BigDecimal sua = OZero(v[19]), suoi = Derivati.Risultato(v), tutto = sua.add(plus);
+        List<Riga> righe = new ArrayList<>();
+        for (Riga r : k.righe()) righe.add(r.totale() ? new Riga(r.nome() + " del movimento", r.valore(), r.segno(), false) : r);
+        if (plus.signum() != 0 && k.righe().stream().noneMatch(r -> r.totale() && r.nome().contains("valenza"))) righe.add(new Riga("Plusvalenza del movimento", "nessuna", 0, false));
+        String di = commissioni.size() == 1 ? " della commissione" : " delle commissioni";
+        if (derivati.signum() != 0) righe.add(new Riga("Reddito da derivati" + di, Euro(derivati), derivati.signum(), false));
+        if (plus.signum() != 0) righe.add(new Riga((plus.signum() < 0 ? "Minusvalenza" : "Plusvalenza") + di, Euro(plus), plus.signum(), false));
+        if (derivati.signum() != 0) {
+            BigDecimal t = suoi == null ? derivati : suoi.add(derivati);
+            righe.add(new Riga("In tutto, derivati", Euro(t), t.signum(), true));
+        }
+        if (plus.signum() != 0) righe.add(new Riga(derivati.signum() != 0 ? "In tutto, cripto" : "In tutto", Euro(tutto), tutto.signum(), true));
+        String titolo = k.titolo().startsWith("Perché non c'è") || k.titolo().startsWith("Come nasce") ? tutto.signum() < 0 ? "Come nasce la minusvalenza" : "Come nasce la plusvalenza" : k.titolo();
+        return new Conto(titolo, righe, k.fatti(), k.lotti());
     }
 
     static Conto Conto(String[] v) {
@@ -285,6 +373,8 @@ final class Principale_TransazioniVista {
         if (esceCripto && (rilevante || segno != 0)) {
             Realizzo(v, righe, plus);
             if (manca.equals(MANCA_COSTO)) fatti.add(CostoMancante(v));
+            String insieme = Principale_ScambiMultipliVista.Frase(v);
+            if (!insieme.isEmpty()) fatti.add(new Fatto("È uno scambio con più monete", insieme));
             if (Prestiti.CorrispettivoDiverso(v)) {
                 List<String> l = new ArrayList<>();
                 for (String r : Prestiti.Spiegazione(v[0])) l.add(Punto(FunzioniDate.DataItaliana(r)));
@@ -302,7 +392,7 @@ final class Principale_TransazioniVista {
         }
         fatti.add(Nessuna(v, esceCripto, entra));
         if (manca.equals(MANCA_COSTO)) fatti.add(CostoMancante(v));
-        return new Conto("Perché non c'è plusvalenza", righe, fatti, esceCripto);
+        return new Conto(ScambiMultipli.Righe(v[0]) != null ? COSTO : "Perché non c'è plusvalenza", righe, fatti, esceCripto);
     }
 
     /** Il conto del motore. Se non torna con i soli numeri della riga (un'opzione, un arrotondamento) restano gli importi, senza farne una sottrazione. */
@@ -310,9 +400,11 @@ final class Principale_TransazioniVista {
         BigDecimal corrispettivo = NumeroDi(Prestiti.CorrispettivoFiscale(v)), costo = NumeroDi(v[16]);
         if (plus == null) return;
         BigDecimal c = costo == null ? BigDecimal.ZERO : costo;
-        boolean torna = corrispettivo != null && corrispettivo.subtract(c).subtract(plus).abs().compareTo(new BigDecimal("0.02")) <= 0;
+        BigDecimal commissioni = DeduzioneCommissioni.Dedotte(v);
+        boolean torna = corrispettivo != null && corrispettivo.subtract(c).subtract(commissioni).subtract(plus).abs().compareTo(new BigDecimal("0.02")) <= 0;
         if (corrispettivo != null) righe.add(new Riga("Corrispettivo", Euro(corrispettivo), 0, false));
         righe.add(new Riga("Costo dei lotti usati", Euro(torna ? c.negate() : c), 0, false));
+        if (commissioni.signum() != 0) righe.add(new Riga("Commissioni dedotte", Euro(torna ? commissioni.negate() : commissioni), 0, false));
         righe.add(new Riga(plus.signum() < 0 ? "Minusvalenza" : "Plusvalenza", Euro(plus), plus.signum(), true));
     }
 
@@ -330,8 +422,11 @@ final class Principale_TransazioniVista {
         BigDecimal costoEntra = NumeroDi(v[17]), costoEsce = NumeroDi(v[16]);
         if (Trasferimento(v)) return new Fatto("È un trasferimento", classe.isEmpty() ? "Il costo di carico segue la moneta." : Punto(classe) + "\nIl costo di carico segue la moneta.");
         if (esceCripto && entra) {
+            String insieme = Principale_ScambiMultipliVista.Frase(v);
+            if (ScambiMultipli.Righe(v[0]) != null) return new Fatto("È uno scambio che non realizza", insieme);
             boolean passa = costoEsce != null && costoEntra != null && costoEsce.compareTo(costoEntra) == 0;
-            return new Fatto("È uno scambio che non realizza", passa ? "Il costo di carico, " + Euro(costoEsce) + ", passa da " + Moneta(v[8]) + " a " + Moneta(v[11]) + "." : "Il costo di carico passa dalla moneta che esce a quella che entra.");
+            return new Fatto("È uno scambio che non realizza", (insieme.isEmpty() ? "" : insieme + "\n") + (passa ? "Il costo di carico, " + Euro(costoEsce) + ", passa da " + Moneta(v[8]) + " a " + Moneta(v[11]) + "."
+                    : "Il costo di carico passa dalla moneta che esce a quella che entra."));
         }
         if (esceCripto) return new Fatto("Esce senza plusvalenza", classe.isEmpty() ? "" : Punto(classe));
         boolean valuta = "FIAT".equalsIgnoreCase(v[12]);

@@ -639,6 +639,11 @@ public final class Dichiarazioni {
         Map<String, String> oa = new LinkedHashMap<>(A.Opzioni);
         Map<String, String> ob = new LinkedHashMap<>(B.Opzioni);
         OPZIONI_TOLTE.forEach(k -> { oa.remove(k); ob.remove(k); });
+        //Fino al 2022 le versioni prima della 1.0.68 scrivevano qui la regola degli anni dopo (B76): quella vera è in Principale_RT_Opzioni.SCAMBI_2022
+        if (A.Fam == Famiglia.RT && A.Anno.trim().compareTo("2023") < 0) {
+            oa.remove(Principale_RT_Opzioni.SCAMBI);
+            ob.remove(Principale_RT_Opzioni.SCAMBI);
+        }
         //diff ha solo i valori, a questo punto: totali, righi ed errori
         if (diff.isEmpty()) {
             OPZIONI_SOLO_CON_I_VALORI.forEach(k -> { oa.remove(k); ob.remove(k); });
@@ -656,9 +661,11 @@ public final class Dichiarazioni {
     /**
      * Voci che dipendono anche dalla cache dei prezzi e non solo da quello che ha scelto l'utente: {@code PrezziPoolDex.InfluisceSullAnno}
      * diventa vero al primo prezzo delle pool scaricato per l'anno, da qualunque scheda e anche se il quadro non lo usa. Si riportano solo
-     * accanto a dei valori cambiati, che possono spiegare: da sole direbbero diversa una definitiva con gli stessi numeri.
+     * accanto a dei valori cambiati, che possono spiegare: da sole direbbero diversa una definitiva con gli stessi numeri. Ci sono anche le voci
+     * aggiunte dopo per opzioni che esistevano già ({@link Principale_RT_Opzioni#VOCI}), che le dichiarazioni archiviate prima non hanno.
      */
-    static final java.util.Set<String> OPZIONI_SOLO_CON_I_VALORI = java.util.Set.of(Principale.NOME_OPZIONE_POOL_DEX);
+    static final java.util.Set<String> OPZIONI_SOLO_CON_I_VALORI = java.util.stream.Stream.concat(java.util.stream.Stream.of(Principale.NOME_OPZIONE_POOL_DEX),
+            Principale_RT_Opzioni.VOCI.stream()).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     /** I nomi nel manifest di due opzioni che le versioni fino alla {@link #ULTIMA_CON_OPZIONI_SCRITTE_MALE} potevano scrivere sbagliate. */
     static final String OPZIONE_TRASFERIMENTI = "Trasferimenti tra wallet", OPZIONE_CASHBACK_FIAT = "Cashback come FIAT";

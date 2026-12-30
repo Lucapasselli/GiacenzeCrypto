@@ -2136,8 +2136,8 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
      */
     public static final int DETTAGLIO_INIZIO_MOVIMENTI = 19;
 
-    /** Numero di colonne del model del dettaglio: le sue 19 più le 47 della tabella dei movimenti. */
-    public static final int DETTAGLIO_COLONNE = DETTAGLIO_INIZIO_MOVIMENTI + LayoutColonneMovimenti.COLONNA_MASSIMA + 1;
+    /** Numero di colonne del model del dettaglio: le sue 19 più quelle della tabella dei movimenti, tranne le commissioni nella riga: qui ogni movimento ha la sua. */
+    public static final int DETTAGLIO_COLONNE = DETTAGLIO_INIZIO_MOVIMENTI + LayoutColonneMovimenti.COLONNA_DA_SISTEMARE + 1;
 
     /**
      * Il model della tabella dettaglio movimenti con in coda le colonne della tabella dei movimenti, tutte non

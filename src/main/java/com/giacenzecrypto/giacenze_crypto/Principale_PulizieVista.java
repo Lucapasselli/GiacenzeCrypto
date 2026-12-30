@@ -223,6 +223,11 @@ final class Principale_PulizieVista {
             this.stato = stato;
             this.colore = colore;
         }
+
+        /** Quello che si legge nella tabella: collegare le commissioni cambia i calcoli solo se si deducono. */
+        String Stato() {
+            return this == COMMISSIONI && DeduzioneCommissioni.Attiva() ? "Da collegare" : stato;
+        }
     }
 
     /** @param prezzi per moneta: quante volte il prezzo non si è trovato, dalla data alla data */
@@ -245,7 +250,7 @@ final class Principale_PulizieVista {
         String Effetto(Genere g) {
             return switch (g) {
                 case BONUS -> bonus.isEmpty() ? "Non ce ne sono" : SezioniUI.ConSimbolo(RicompenseEarnDoppie.Valore(bonus)) + " contati due volte";
-                case COMMISSIONI -> collegabili.isEmpty() ? "Non ce ne sono" : "Nessun calcolo cambia";
+                case COMMISSIONI -> collegabili.isEmpty() ? "Non ce ne sono" : DeduzioneCommissioni.Attiva() ? "Può cambiare la plusvalenza" : "Nessun calcolo cambia";
                 case PREZZI -> prezzi.isEmpty() ? "Non ce ne sono" : "Il programma non li richiede più";
             };
         }

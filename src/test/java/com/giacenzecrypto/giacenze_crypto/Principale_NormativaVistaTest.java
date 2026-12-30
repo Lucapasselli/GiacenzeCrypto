@@ -43,12 +43,7 @@ class Principale_NormativaVistaTest {
     /** Dal file, senza database: di un estratto e di un XML non serve la cache. */
     private static List<Pezzo> pezzi(Testo t) throws Exception {
         Path f = Path.of("Normativa", t.d().percorso());
-        if (f.toString().endsWith(".md")) return Principale_NormativaVista.DaMarkdown(Files.readString(f));
-        if (f.toString().endsWith(".xml")) return Principale_NormativaVista.DaHtml(Principale_Normativa.EstraiXmlLeggibile(f.toFile()));
-        List<String> p = LettorePdf.Pagine(Files.readAllBytes(f));
-        List<Pezzo> l = new java.util.ArrayList<>();
-        for (String s : p) l.add(Principale_NormativaVista.Pagina(l.size() + 1, s));
-        return l;
+        return Principale_Normativa.Leggi(t.d().percorso(), Files.readAllBytes(f), f.toFile());
     }
 
     // ------------------------------------------------------------------------------------------------ atti
@@ -282,6 +277,25 @@ class Principale_NormativaVistaTest {
             }
         }
         assertEquals(Map.of("RT", "Pagina 31", "RW", "Pagina 48", "T", "Pagina 119", "W", "Pagina 110"), m);
+    }
+
+    /** La circolare del 1998 è una scansione della Gazzetta: si legge, si cerca e si cita dal testo della banca dati del Ministero, che le sta accanto nello stesso atto. */
+    @Test
+    void laScansioneConIlSuoTesto() throws Exception {
+        Atto a = atto("Circolare 165/E");
+        assertEquals("24/06/1998", a.quando());
+        assertEquals(List.of("Testo", "Gazzetta Ufficiale"), a.Versioni(false).stream().map(Testo::versione).toList());
+        Testo t = a.Primo(), scansione = testo(a, "Gazzetta Ufficiale", false);
+        assertEquals(List.of(t), a.Cercabili(), "le parole della filigrana non si cercano");
+        assertTrue(!t.d().ufficiale() && scansione.d().ufficiale());
+        assertTrue(pezzi(scansione).isEmpty(), "la filigrana non è testo");
+        List<Pezzo> p = pezzi(t);
+        Pezzo costo = p.stream().filter(x -> x.nome().startsWith("2.3.2 ")).findFirst().orElseThrow(), custodia = p.stream().filter(x -> x.nome().startsWith("3.3.4 ")).findFirst().orElseThrow();
+        assertTrue(costo.Testo().contains("le commissioni d'intermediazione") && custodia.Testo().contains("rapporto di custodia ed amministrazione dei titoli"));
+        assertEquals("Circolare n. 165/E del 24 giugno 1998, paragrafo 2.3.2", Principale_NormativaVista.Citazione(a, t, costo, 0));
+        assertEquals("Il testo viene dalla banca dati del Ministero", Principale_NormativaVista.DaSapere(a, t, false).get(0)[0]);
+        Atto r = atto("Interpello 344");
+        assertTrue(pezzi(r.Primo()).get(5).Testo().contains("costi inerenti all'operazione"), "la pagina citata nel manuale");
     }
 
     @Test

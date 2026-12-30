@@ -826,7 +826,8 @@ public class GUI_Normativa_Pannello extends JPanel {
     private int Scrivi(int dove) {
         DefaultStyledDocument d = new DefaultStyledDocument();
         if (pezzi.isEmpty()) {
-            Aggiungi(d, "Il testo non è su questo computer, o non si riesce a leggere.\nSi scarica con «Aggiorna da GitHub».", Stile(false, null, MascheraUI.ColoreSecondario(), false));
+            Aggiungi(d, testo != null && testo.nota().equals(Principale_NormativaVista.SCANSIONE) ? "È una scansione: si legge aprendo il file.\nLo stesso testo, da leggere e cercare qui, è nell'altra versione."
+                    : "Il testo non è su questo computer, o non si riesce a leggere.\nSi scarica con «Aggiorna da GitHub».", Stile(false, null, MascheraUI.ColoreSecondario(), false));
             Distanze(d);
             foglio.setDocument(d);
             return 0;

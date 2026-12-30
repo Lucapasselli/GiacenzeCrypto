@@ -376,7 +376,7 @@ public class GUI_PlusvalenzeAliquote extends JDialog {
             modelloMovimenti.addRow(new Object[] {
                 FunzioniDate.DataOraAlSecondo(v), (v[3] + " " + v[4]).trim(), v[5],
                 v[8], Numero(v[10]), v[11], Numero(v[13]),
-                calcolata ? Numero(Prestiti.CorrispettivoFiscale(v)) : null, calcolata ? Numero(v[16]) : null, Numero(v[19]),
+                calcolata ? Numero(Prestiti.CorrispettivoFiscale(v)) : null, calcolata ? Numero(DeduzioneCommissioni.CostoFiscale(v)) : null, Numero(v[19]),
                 voce.categoria().aliquota + "%", voce.categoria().etichetta, v[0]});
         }
         ordineMovimenti.setSortKeys(ordine);

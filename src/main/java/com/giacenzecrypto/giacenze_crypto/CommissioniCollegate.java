@@ -21,9 +21,10 @@ import java.util.UUID;
  * La chiave invece viaggia con la riga, e copre da sola i casi 1:1, una commissione su più movimenti (il
  * gas di una transazione DeFi con più token) e più commissioni su un movimento.
  *
- * <p><b>È un dato solo informativo.</b> Nessun motore di calcolo lo legge, e per questo il campo resta
- * fuori da {@code Calcoli_PlusvalenzeNew.Impronta} e dal golden master. Servirà per i derivati, dove le
- * commissioni vanno dedotte; per lo spot non si deducono e il {@code CM} resta una cessione a sé.
+ * <p><b>Di norma è un dato solo informativo</b>: il {@code CM} è una cessione a sé e non riduce la plusvalenza dell'operazione.
+ * Lo legge il motore solo se l'utente sceglie di dedurre le commissioni ({@link DeduzioneCommissioni}, dal 28/12/2026). Il campo resta
+ * comunque fuori da {@code Calcoli_PlusvalenzeNew.Impronta}, che contiene invece gli euro da dedurre in ogni operazione. Chi collega o
+ * scollega deve quindi far ripartire il calcolo quando {@link DeduzioneCommissioni#Attiva}.
  *
  * <p>Una commissione è un movimento di categoria {@code CM}. Le commissioni sui trasferimenti create dalla
  * classificazione ({@code CM} marcato {@code AU}, legato al prelievo via {@code [20]}) non ricevono la

@@ -759,7 +759,8 @@ final class ProfiliUtente {
             "Plusvalenze_Pre2023EarnCostoZero", "Plusvalenze_Pre2023ScambiRilevanti", "Plusvalenze_ScambiSempreRilevanti",
             "RT_EscludiAnnoCorrente", Calcoli_PlusvalenzeNew.OPZIONE_INCREMENTALE, Principale_RT_Soglia.OPZIONE,
             Principale_RT_Soglia.OPZIONE_CONTO_DERIVATI, ContoDerivati.OPZIONE, FallimentiPiattaforme.OPZIONE_RIMBORSO_PERMUTA,
-            PosizioniLiquidita.OPZIONE_COME_CRIPTO,
+            PosizioniLiquidita.OPZIONE_COME_CRIPTO, DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.OPZIONE_TRASFERIMENTI,
+            ScambiMultipli.OPZIONE,
             //rewards
             "PDD_Airdrop", "PDD_CashBack", "PDD_Earn", "PDD_Interessi", "PDD_Reward", "PDD_Staking",
             "CashBackComeFIAT", "CashBackComeFIATAnno",
@@ -815,6 +816,8 @@ final class ProfiliUtente {
                     per.put(k, v);
                 }
             }
+            //qui «mai scelta» e «di norma» non sono la stessa cosa: senza dirlo il profilo nuovo partirebbe da un'altra scelta
+            per.putIfAbsent(DeduzioneCommissioni.OPZIONE, DeduzioneCommissioni.Scelta());
         }
         if (Emoney) {
             for (Map.Entry<String, String> e : Principale.Mappa_EMoney.entrySet()) {

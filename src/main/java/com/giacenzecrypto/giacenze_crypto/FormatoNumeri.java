@@ -34,6 +34,9 @@ final class FormatoNumeri {
     static final Map<Integer, Tipo> DETTAGLIO = Map.of(5, Tipo.QUANTITA, 6, Tipo.EURO, 7, Tipo.QUANTITA, 13, Tipo.EURO,
             14, Tipo.EURO, 15, Tipo.EURO, 16, Tipo.EURO, 17, Tipo.EURO, 18, Tipo.QUANTITA);
 
+    /** Colonne di model dei lotti nel dettaglio LiFo (5 quantità, 6 costo di carico, 8 costo unitario). */
+    static final Map<Integer, Tipo> LOTTI = Map.of(5, Tipo.QUANTITA, 6, Tipo.EURO, 8, Tipo.EURO);
+
     private FormatoNumeri() {
     }
 

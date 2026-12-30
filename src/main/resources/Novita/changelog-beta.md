@@ -5,6 +5,38 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.04
+
+*Pubblicata il 30 dicembre 2026*
+
+Questa versione permette di dedurre le commissioni dalla plusvalenza e di dare un costo unico agli scambi con più monete. Sono due scelte in *Opzioni di calcolo*: chi usa già il programma le trova spente, e nessun numero cambia finché non le attiva. Il resto riguarda la pagina *Transazioni*. È una versione di prova, meglio fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati.
+
+**Nuove implementazioni**
+
+- **Deduzione delle commissioni, a scelta**: le commissioni di acquisti, vendite e scambi possono ridurre la plusvalenza mai, fino al 2022, fino al 2022 anche se vendi dopo, sempre, o solo per gli scambi che non generano plusvalenza. Prima di scegliere vedi come cambia ogni anno. Di ogni vendita si può vedere da quali commissioni arriva la deduzione. Una scelta a parte aggiunge quelle dei trasferimenti fra i propri wallet. Un'installazione nuova parte da *Fino al 2022*, chi usa già il programma resta su *Mai*.
+
+- **Opzioni, che cosa dicono le fonti**: in *Opzioni di calcolo* e *Rewards* un riquadro avvisa quando una scelta non è conforme alla Circolare 30/E del 2023, con la pagina da leggere. Dove le fonti non si pronunciano, una riga lo dice. Nessun numero cambia.
+
+- **Scambi con più monete, costo unico a scelta**: quando cedi o ricevi più monete insieme, per esempio entrando e uscendo da una pool, le unità ricevute potevano avere costi diversi. Con la nuova opzione ogni unità ha lo stesso costo. Il totale delle plusvalenze non cambia, può cambiare in quale vendita si vede. Di norma è spenta. La scheda del movimento, il suo dettaglio e il *Dettaglio LiFo* dicono da dove viene il costo.
+
+- **Scambi con più monete, riconoscibili in tabella**: in *Transazioni* le righe di uno stesso scambio hanno sopra un'intestazione con lo scambio intero e i totali in euro. Prima sembravano scambi diversi nello stesso secondo.
+
+- **Commissioni nella riga del loro movimento**: un nuovo pulsante in *Transazioni* toglie le righe delle commissioni collegate a un movimento e le mette nella sua riga, con una colonna in più. La plusvalenza della riga le comprende, con scritto sotto quanto viene da loro. Di norma è spento, e calcoli e dichiarazioni non cambiano.
+
+- **Token SCAM nascosti con un clic**: il pulsante *Nascondi SCAM* sta accanto ai filtri di *Transazioni*, dice quanti movimenti toglie e resta acceso anche al prossimo avvio. Prima era una casella dentro *Altri filtri*.
+
+- **Scheda Transazioni Crypto, rinnovata**: la scheda del movimento sta ora in basso, così la tabella mostra più colonne. Chi l'aveva spostata a destra la ritrova lì. Dice anche se una moneta è una cripto, un NFT, un E-Money token, un derivato o una valuta, e un NFT si riconosce già nella tabella.
+
+- **Dettaglio LiFo, riquadri più leggibili**: la moneta sta su una riga sua, con il suo tipo. Prima una quantità con molti decimali la nascondeva. Anche i numeri delle tabelle dei lotti sono in formato italiano.
+
+- **Quadri T e RT, più opzioni scritte nel PDF**: la pagina delle opzioni dice anche se le commissioni non generano plusvalenza, se i premi fino al 2022 hanno costo di carico zero e se i movimenti non classificati sono rimasti fuori. Le dichiarazioni già presentate non risultano diverse.
+
+- **Normative, due documenti in più**: la circolare 165/E del 1998 sul calcolo dei redditi finanziari e la risposta 344 del 2020 sulle commissioni di vendita. Arrivano con *Aggiorna da GitHub*.
+
+**Correzione di bug**
+
+- **Quadri T e RT fino al 2022, frase sugli scambi**: il PDF diceva che gli scambi fra cripto con le stesse caratteristiche non erano rilevanti, anche quando il calcolo li contava. I numeri erano giusti. Una dichiarazione già presentata resta com'è, per una ancora in preparazione si preme *Ricalcola*.
+
 ## Versione 1.0.67.03
 
 *Pubblicata il 28 dicembre 2026*

@@ -831,7 +831,7 @@ public final class GUI_Prestiti_Pannello extends JPanel {
             });
             GUI_CoperturaRapporti.Riempi(ordineChiusure, modelloChiusure, () -> {
                 for (Chiusura c : righeChiusure) {
-                    modelloChiusure.addRow(new Object[] {c.riga.Data(), c.nome, c.riga.Tipo(), c.riga.QtaEsce(), c.riga.Capitale().signum() == 0 ? null : c.riga.Capitale(), c.riga.Corrispettivo(), c.riga.CostoCarico(), c.riga.Plusvalenza(),
+                    modelloChiusure.addRow(new Object[] {c.riga.Data(), c.nome, c.riga.Tipo(), c.riga.QtaEsce(), c.riga.Capitale().signum() == 0 ? null : c.riga.Capitale(), c.riga.Corrispettivo(), c.riga.CostoFiscale(), c.riga.Plusvalenza(),
                         Principale_PrestitiVista.Stato(c).testo(), c.riga.Id()});
                 }
             });
@@ -1034,6 +1034,7 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         Dato(dati, "Corrispettivo", c.riga.Corrispettivo() == null ? "nessuno" : Euro(c.riga.Corrispettivo()), null);
         Dato(dati, "Valore di mercato", Euro(c.riga.Mercato()), null);
         Dato(dati, "Costo di carico", Euro(c.riga.CostoCarico()), null);
+        if (c.riga.Dedotte().signum() != 0) Dato(dati, "Commissioni dedotte", Euro(c.riga.Dedotte()), null);
         Dato(dati, "Plusvalenza", Euro(plus), plus == null || plus.signum() == 0 ? null : plus.signum() > 0 ? Principale_GiacenzeaData_Maschera.Verde() : Principale_GiacenzeaData_Maschera.Rosso());
         String testo = c.riga.Esito().SenzaDebito ? "Indica il debito estinto" : "Correggi la chiusura";
         if (c.correggibile) Primario(correggi, testo, "Modifica", "Riapre la finestra con il debito estinto, gli interessi e i prestiti da chiudere");

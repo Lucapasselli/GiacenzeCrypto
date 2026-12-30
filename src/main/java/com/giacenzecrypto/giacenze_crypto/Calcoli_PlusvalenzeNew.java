@@ -8,7 +8,10 @@ import static com.giacenzecrypto.giacenze_crypto.Principale.MappaCryptoWallet;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
@@ -118,6 +121,33 @@ public class Calcoli_PlusvalenzeNew {
  * movimenti, e sostituirla romperebbe il LIFO.
  */
 private static final Map<String, LifoXID> MappaIDTrans_LifoxID = new ConcurrentHashMap<>();
+
+/**
+ * A quali lotti entrati prima si è legata una commissione, per ID della sua operazione: quella di un trasferimento che non muove le pile ({@link #LegaAiLotti}) e, quando si
+ * deduce il costo, quella che viene dopo la sua operazione. Non sta in {@link LifoXID}: la finestra del dettaglio LiFo si fermerebbe su movimenti che di LiFo non hanno
+ * niente. Si svuota insieme a {@link #MappaIDTrans_LifoxID}.
+ */
+private static final Map<String, List<Legata>> CommissioniLegate = new ConcurrentHashMap<>();
+
+/**
+ * @param commissione quella che si è legata, vuota se vale per tutte quelle dell'operazione
+ * @param lotto vuoto se non c'era più niente a cui legarla
+ * @param da a inizio e fine del tratto dalla cima del lotto com'era entrato
+ * @param parte quanta della commissione è andata lì, fra zero e uno
+ */
+record Legata(String commissione, String lotto, BigDecimal da, BigDecimal a, BigDecimal parte) {
+}
+
+/** @return a quali lotti si è legata questa commissione della sua operazione, vuoto se è andata con il lotto che l'operazione ha fatto entrare o se si è dedotta subito */
+static List<Legata> CommissioniLegate(DeduzioneCommissioni.Parte p) {
+    List<Legata> l = CommissioniLegate.get(p.operazione());
+    return l == null ? List.of() : l.stream().filter(x -> x.commissione.isEmpty() || x.commissione.equals(p.commissione())).toList();
+}
+
+/** @return vero se una commissione di questa operazione è arrivata quando le sue monete erano già uscite */
+static boolean MoneteGiaUscite(String Operazione) {
+    return CommissioniLegate.getOrDefault(Operazione, List.of()).stream().anyMatch(x -> x.lotto.isEmpty());
+}
 
 /**
  * Opzione personale che disattiva il ricalcolo incrementale ("NO" = sempre passata completa).
@@ -348,6 +378,10 @@ public static String StackLIFO_TogliQta(Map<String, ArrayDeque<String[]>> Crypto
         return "";
     }
 
+    //Scambio con più monete: il costo di tutta l'uscita è già stato diviso fra le righe (ElaboraScambioMultiplo)
+    UscitaDivisa Divisa = toglidaStack ? UsciteDivise.remove(IDTransazione) : null;
+    if (Divisa != null) return Divisa.Scrivi(lifoID, mov, Moneta);
+
     //Uscita dell'NFT di una posizione di liquidità con le quote della posizione (ritiro parziale, chiusura dopo aggiunte o ritiri):
     //la pila dell'NFT si scarica in LIFO sulle quote, non sulla quantità (PosizioniLiquidita, decisione del 09/12/2026)
     BigDecimal QuotePosizione = PosizioniLiquidita.Quote(mov, Moneta, true);
@@ -378,6 +412,7 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             qtaRimanente = qtaRimanente.subtract(qtaEstratta);
             //recupero il valore di quella transazione e la aggiungo al costoTransazione
             costoTransazione = costoTransazione.add(costoEstratto);
+            if (toglidaStack && ultimoRecupero.length > 4) lifoID.AggiungiCommissioni(CommissioniDelLotto.Tutte(ultimoRecupero[4]));
             
             //Inserisco nello stack lifo della transazione i dati relativi alla moneta uscente
             //per riproporli poi nella maschera di dettaglio del Lifo
@@ -413,6 +448,12 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
                 valoreRimanenteStack.toPlainString(),
                 ultimoRecupero[3]
             };
+            //La commissione che il lotto porta con sé (DeduzioneCommissioni) si divide come la quantità
+            if (ultimoRecupero.length > 4) {
+                CommissioniDelLotto.Divise commissioni = CommissioniDelLotto.Dividi(ultimoRecupero[4], qtaEstratta, qtaRimanente);
+                if (commissioni.restano() != null) valori = new String[] {valori[0], valori[1], valori[2], valori[3], commissioni.restano()};
+                if (toglidaStack) lifoID.AggiungiCommissioni(commissioni.uscite());
+            }
            // lifoID.StackEntrato.push(valori);
             stack.push(valori);
 
@@ -626,6 +667,7 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             if (Ripartenza == null) {
                 //Passata completa: si riparte da zero e si buttano gli stati precedenti
                 MappaIDTrans_LifoxID.clear();
+                CommissioniLegate.clear();
                 Checkpoint.clear();
                 MappaGrWallet_CryptoStack = new TreeMap<>();
                 DaDove = MappaCryptoWallet.isEmpty() ? null : MappaCryptoWallet.firstKey();
@@ -649,6 +691,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
                 final String Da = DaDove;
                 MappaIDTrans_LifoxID.keySet().removeIf(id -> !MappaCryptoWallet.containsKey(id)
                         || String.CASE_INSENSITIVE_ORDER.compare(id, Da) >= 0);
+                CommissioniLegate.keySet().removeIf(id -> !MappaCryptoWallet.containsKey(id)
+                        || String.CASE_INSENSITIVE_ORDER.compare(id, Da) >= 0);
             }
 
             int Elaborati = 0;
@@ -660,15 +704,26 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
                 final double DaElaborare = SplashAvvio.attivo()
                         ? Math.max(1, MappaCryptoWallet.tailMap(DaDove, true).size()) : 1;
 
+                boolean DaFotografare = false;
+                String FineScambio = "";
                 for (String[] v : MappaCryptoWallet.tailMap(DaDove, true).values()) {
                     if (Elaborati % 2000 == 0) {
                         SplashAvvio.avanzamentoFase(Elaborati / DaElaborare);
                     }
-                    //Il checkpoint fotografa lo stato PRIMA del movimento che gli fa da chiave
-                    if (Elaborati % MOVIMENTI_PER_CHECKPOINT == 0) {
+                    //Il checkpoint fotografa lo stato PRIMA del movimento che gli fa da chiave. Mai fra la prima e l'ultima riga di uno scambio con più
+                    //monete (ScambiMultipli), che si elabora tutto alla prima: da lì in mezzo non si potrebbe ripartire
+                    if (Elaborati % MOVIMENTI_PER_CHECKPOINT == 0) DaFotografare = true;
+                    if (DaFotografare && String.CASE_INSENSITIVE_ORDER.compare(v[0], FineScambio) > 0) {
                         Checkpoint.put(v[0], CopiaStatoLifo(MappaGrWallet_CryptoStack));
+                        DaFotografare = false;
                     }
-                    ElaboraMovimento(v, MappaGrWallet_CryptoStack, Opzioni);
+                    List<String[]> Scambio = ScambiMultipli.Righe(v[0]);
+                    if (Scambio == null) ElaboraMovimento(v, MappaGrWallet_CryptoStack, Opzioni);
+                    else if (Scambio.get(0) == v) {
+                        ElaboraScambioMultiplo(Scambio, MappaGrWallet_CryptoStack, Opzioni);
+                        String Fine = Scambio.get(Scambio.size() - 1)[0];
+                        if (String.CASE_INSENSITIVE_ORDER.compare(Fine, FineScambio) > 0) FineScambio = Fine;
+                    }
                     Elaborati++;
                 }
                 //Le impronte dei movimenti rielaborati vanno riprese DOPO le scritture del motore
@@ -934,6 +989,8 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
     /** Impronta di ogni movimento della mappa, nell'ordine della mappa. */
     private static Map<String, Long> CalcolaImpronte() {
         RiservePrestiti = Prestiti.RiservePerRif(MappaCryptoWallet.values());
+        ScambiMultipli.Prepara(MappaCryptoWallet.values());
+        DeduzioneCommissioni.Prepara(MappaCryptoWallet.values());
         Map<String, Long> Impronte = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (String[] v : MappaCryptoWallet.values()) Impronte.put(v[0], Impronta(v));
         return Impronte;
@@ -974,6 +1031,10 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         //Prestito riservato dalle scelte di restituzioni anche successive: cambiarle cambia il corrispettivo delle restituzioni
         //fra il prestito e la scelta, quindi si riparte dal prestito
         h = Mescola(h, Prestiti.RiservaImpronta(RiservePrestiti, v));
+        //Commissioni da dedurre in questa operazione: vengono da altre righe, quelle collegate (DeduzioneCommissioni)
+        h = Mescola(h, DeduzioneCommissioni.DatiImpronta(v[0]));
+        //Le altre righe dello stesso scambio con più monete, che hanno il costo in comune (ScambiMultipli)
+        h = Mescola(h, ScambiMultipli.DatiImpronta(v[0]));
 
         if (!v[20].isBlank()) {
             for (String IdM : v[20].split(",")) {
@@ -1026,6 +1087,101 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             Copia.put(Gruppo.getKey(), PerMoneta);
         }
         return Copia;
+    }
+
+    /** Quello che spetta a una riga dell'uscita comune di uno scambio con più monete. */
+    private record UscitaDivisa(List<String[]> Lotti, BigDecimal Costo, BigDecimal Commissioni, ArrayDeque<String[]> Rimanenze) {
+        String Scrivi(LifoXID Lifo, String[] v, String Moneta) {
+            Lifo.StackUscito.addAll(Lotti);
+            Lifo.StackUscitoRimanenze = Rimanenze.clone();
+            if (Commissioni.signum() > 0) Lifo.AggiungiCommissioni(Commissioni);
+            boolean Manca = Lotti.stream().anyMatch(l -> l[3].isEmpty()) && !Funzioni.isSCAM(Moneta);
+            if (Manca) AggiungiFlagAnomalia(v, "A");
+            else v[38] = v[38].replace("A", "");
+            return Costo.toPlainString();
+        }
+    }
+
+    /** Per ID della riga, solo mentre si elabora il suo scambio. */
+    private static final Map<String, UscitaDivisa> UsciteDivise = new HashMap<>();
+
+    /**
+     * Elabora insieme le righe di uno scambio con più monete ({@link ScambiMultipli}), in modo che ogni unità di una moneta abbia lo stesso costo:
+     * <ol>
+     * <li>ogni moneta ceduta su più righe esce dalla pila una volta sola, e il costo dei suoi lotti si divide fra le righe in base alla quantità;</li>
+     * <li>le righe seguono le regole di sempre, ognuna con le sue due monete: alcune possono realizzare e altre no;</li>
+     * <li>i lotti entrati della stessa moneta si dividono il costo di tutti in base alla quantità, insieme alle commissioni che portano con sé.</li>
+     * </ol>
+     * Il costo comune è scritto sulle righe, quindi chi ricostruisce le pile da lì (quadro RT, <i>Giacenze a data</i>) lo trova già diviso.
+     */
+    private static void ElaboraScambioMultiplo(List<String[]> Righe, Map<String, Map<String, ArrayDeque<String[]>>> MappaGrWallet_CryptoStack, OpzioniRicalcolo Opzioni) {
+        Map<String, ArrayDeque<String[]>> Pile = PileDi(Righe.get(0), MappaGrWallet_CryptoStack, Opzioni);
+        for (List<String[]> Insieme : Insiemi(Righe, 8, 9)) DividiUscita(Insieme, Pile);
+        for (String[] v : Righe) ElaboraMovimento(v, MappaGrWallet_CryptoStack, Opzioni);
+        //se è la prima riga del suo gruppo le pile nascono con lei
+        Pile = PileDi(Righe.get(0), MappaGrWallet_CryptoStack, Opzioni);
+        for (List<String[]> Insieme : Insiemi(Righe, 11, 12)) DividiEntrata(Insieme, Pile.get(Insieme.get(0)[11]));
+        UsciteDivise.clear();
+    }
+
+    /** Le righe con la stessa cripto da un lato, quando sono più d'una. */
+    private static List<List<String[]>> Insiemi(List<String[]> Righe, int Moneta, int Tipo) {
+        Map<String, List<String[]>> m = new TreeMap<>();
+        for (String[] v : Righe) if (!v[Tipo].trim().equalsIgnoreCase("FIAT")) m.computeIfAbsent(v[Moneta], k -> new ArrayList<>()).add(v);
+        return m.values().stream().filter(l -> l.size() > 1).toList();
+    }
+
+    private static void DividiUscita(List<String[]> Righe, Map<String, ArrayDeque<String[]>> Pile) {
+        List<BigDecimal> Quantita = new ArrayList<>();
+        for (String[] v : Righe) Quantita.add(new BigDecimal(PosizioniLiquidita.QtaPila(v, v[8], true, v[10]).trim()).abs());
+        BigDecimal Tutta = Quantita.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (Tutta.signum() == 0) return;
+        //un ID che non è di nessun movimento: i lotti si raccolgono qui e poi vanno alle righe
+        final String Insieme = "SCAMBIO";
+        BigDecimal Costo = new BigDecimal(StackLIFO_TogliQta(Pile, Righe.get(0)[8], Tutta.negate().toPlainString(), true, Insieme));
+        LifoXID Lifo = MappaIDTrans_LifoxID.remove(Insieme);
+        List<BigDecimal> Costi = ScambiMultipli.Dividi(Costo, Quantita, VarStatiche.DecimaliPlus),
+                Commissioni = ScambiMultipli.Dividi(Lifo.CommissioniUscite == null ? BigDecimal.ZERO : Lifo.CommissioniUscite, Quantita, VarStatiche.DecimaliCalcoli);
+        List<List<String[]>> Lotti = new ArrayList<>();
+        for (int i = 0; i < Righe.size(); i++) Lotti.add(new ArrayList<>());
+        for (String[] l : Lifo.StackUscito) {
+            List<BigDecimal> q = ScambiMultipli.Dividi(new BigDecimal(l[1]), Quantita, VarStatiche.DecimaliCalcoli), c = ScambiMultipli.Dividi(new BigDecimal(l[2]), Quantita, VarStatiche.DecimaliCalcoli);
+            for (int i = 0; i < Righe.size(); i++)
+                if (Quantita.get(i).signum() > 0) Lotti.get(i).add(new String[] {l[0], q.get(i).stripTrailingZeros().toPlainString(), c.get(i).stripTrailingZeros().toPlainString(), l[3]});
+        }
+        for (int i = 0; i < Righe.size(); i++) UsciteDivise.put(Righe.get(i)[0], new UscitaDivisa(Lotti.get(i), Costi.get(i), Commissioni.get(i), Lifo.StackUscitoRimanenze));
+    }
+
+    private static void DividiEntrata(List<String[]> Righe, ArrayDeque<String[]> Pila) {
+        if (Pila == null) return;
+        //sono gli ultimi entrati, uno per riga
+        List<String[]> Lotti = new ArrayList<>();
+        while (Lotti.size() < Righe.size() && !Pila.isEmpty() && Pila.peek()[3].equals(Righe.get(Righe.size() - 1 - Lotti.size())[0])) Lotti.add(0, Pila.pop());
+        List<BigDecimal> Quantita = Lotti.stream().map(l -> new BigDecimal(l[1])).toList();
+        if (Lotti.size() < Righe.size() || Quantita.stream().allMatch(q -> q.signum() == 0)) {
+            Lotti.forEach(Pila::push);
+            return;
+        }
+        BigDecimal Costo = BigDecimal.ZERO, Portano = BigDecimal.ZERO;
+        for (String[] l : Lotti) {
+            Costo = Costo.add(toBigDecimalSicuro(l[2], l[3]));
+            if (l.length > 4) Portano = Portano.add(CommissioniDelLotto.Tutte(l[4]));
+        }
+        List<BigDecimal> Costi = ScambiMultipli.Dividi(Costo, Quantita, VarStatiche.DecimaliPlus), Commissioni = ScambiMultipli.Dividi(Portano, Quantita, VarStatiche.DecimaliCalcoli);
+        ArrayDeque<String[]> Prima = MappaIDTrans_LifoxID.get(Righe.get(0)[0]).StackEntratoPreMovimento;
+        for (int i = 0; i < Righe.size(); i++) {
+            String[] v = Righe.get(i), l = Lotti.get(i), Solo = {l[0], l[1], Costi.get(i).toPlainString(), l[3]};
+            v[17] = Solo[2];
+            LifoXID Lifo = MappaIDTrans_LifoxID.get(v[0]);
+            Lifo.StackEntrato.clear();
+            Lifo.StackEntrato.push(Solo);
+            if (DettagliLifoCompleti) {
+                Lifo.StackEntratoPreMovimento = Prima.clone();
+                Prima = Prima.clone();
+                Prima.push(Solo);
+            }
+            Pila.push(Commissioni.get(i).signum() == 0 ? Solo : new String[] {Solo[0], Solo[1], Solo[2], Solo[3], Commissioni.get(i).stripTrailingZeros().toPlainString()});
+        }
     }
 
     /**
@@ -1622,10 +1778,204 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
                 v[17]=NuovoPrezzoCarico;
                 v[19]=Plusvalenza;
                 v[33]=CalcoloPlusvalenza;
+                if (!Opzioni.Deduzione.equals(DeduzioneCommissioni.MAI)) DeduciCommissioni(v, CryptoStack, MappaGrWallet_CryptoStack, Opzioni);
                 //Righe piu' corte della dimensione attuale (movimenti sintetici dei test): il risultato dei derivati non c'e'
                 if (v.length > Derivati.CAMPO_RISULTATO) v[Derivati.CAMPO_RISULTATO]=RisultatoDerivati;
 
 
+    }
+
+    /**
+     * Toglie dalla plusvalenza di una riga le commissioni che le spettano e attacca al lotto entrato quelle che si dedurranno quando uscirà
+     * ({@link DeduzioneCommissioni}). I costi di carico non si toccano. Si chiama dopo che la riga ha movimentato le pile e scritto i suoi risultati.
+     * <p>
+     * Il valore di una commissione è scritto sulla sua riga, quindi si usa quando passa l'operazione. Il costo no: lo si sa quando passa la commissione. Allora si applica
+     * alla seconda delle due, per questo una commissione può cambiare la plusvalenza di un'operazione già elaborata.
+     */
+    private static void DeduciCommissioni(String[] v, Map<String, ArrayDeque<String[]>> CryptoStack, Map<String, Map<String, ArrayDeque<String[]>>> MappaGrWallet_CryptoStack,
+            OpzioniRicalcolo Opzioni) {
+        boolean AlCosto = DeduzioneCommissioni.PassataAlCosto();
+        LifoXID Lifo = MappaIDTrans_LifoxID.get(v[0]);
+        if (Lifo != null) Lifo.PlusvalenzaPiena = v[19];
+        DeduzioneCommissioni.Quota q = AlCosto ? null : DeduzioneCommissioni.Quota(v[0]);
+        //Le quote delle operazioni fuori dalla scelta non ci sono già (DeduzioneCommissioni.Calcola): qui si guarda se contano quelle dei lotti
+        if (Lifo != null || q != null) {
+            //Quello che portavano i lotti usciti per pagare una commissione è nel suo costo, non si perde con lei
+            BigDecimal DaiLotti = Lifo == null || Lifo.CommissioniUscite == null || !DeduzioneCommissioni.ValgonoQuelleDeiLotti(Opzioni.Deduzione, v[1])
+                    || DeduzioneCommissioni.PrendeIlCosto(v) ? BigDecimal.ZERO : Lifo.CommissioniUscite;
+            Applica(v, q, DaiLotti, "", v[0], CryptoStack, MappaGrWallet_CryptoStack, Opzioni);
+        }
+        if (!AlCosto) return;
+        for (DeduzioneCommissioni.Parte p : DeduzioneCommissioni.Pronte(v[0])) {
+            String[] o = MappaCryptoWallet.get(p.operazione());
+            if (o == null) continue;
+            Dimentica(o, p.commissione());
+            Applica(o, DeduzioneCommissioni.AlCosto(p), BigDecimal.ZERO, p.commissione(), v[0], o == v ? CryptoStack : PileDi(o, MappaGrWallet_CryptoStack, Opzioni), MappaGrWallet_CryptoStack, Opzioni);
+        }
+    }
+
+    /**
+     * Mette al loro posto le commissioni di un'operazione.
+     *
+     * @param q quelle da mettere, {@code null} se nessuna
+     * @param DaiLotti quelle che i lotti usciti portavano con sé
+     * @param Commissione l'ID della commissione, vuoto se sono tutte quelle dell'operazione insieme
+     * @param Adesso l'ID del movimento a cui è arrivata la passata
+     */
+    private static void Applica(String[] o, DeduzioneCommissioni.Quota q, BigDecimal DaiLotti, String Commissione, String Adesso, Map<String, ArrayDeque<String[]>> CryptoStack,
+            Map<String, Map<String, ArrayDeque<String[]>>> MappaGrWallet_CryptoStack, OpzioniRicalcolo Opzioni) {
+        boolean EsceCripto = !o[9].isBlank() && !o[9].trim().equalsIgnoreCase("FIAT"), EntraCripto = !o[12].isBlank() && !o[12].trim().equalsIgnoreCase("FIAT");
+        boolean Realizza = o[33].equals("S");
+        //una commissione che la scelta lascia fuori: quelle che i lotti portavano già restano
+        if (q != null && !DeduzioneCommissioni.Conta(Opzioni.Deduzione, o)) q = null;
+        BigDecimal Subito = Realizza ? DaiLotti : BigDecimal.ZERO, ConIlLotto = !Realizza && EntraCripto ? DaiLotti : BigDecimal.ZERO;
+        if (q != null) {
+            Subito = Subito.add(q.Subito(Realizza, EsceCripto, EntraCripto));
+            ConIlLotto = ConIlLotto.add(q.ConIlLotto(Realizza, EsceCripto, EntraCripto));
+        }
+        //Trasferimento: con un lotto suo (fra gruppi diversi) la commissione va lì, altrimenti sui lotti che c'erano già
+        if (q != null && q.trasferite().signum() > 0) {
+            LifoXID Suo = MappaIDTrans_LifoxID.get(o[0]);
+            if (EntraCripto && Suo != null && !Suo.StackEntrato.isEmpty()) ConIlLotto = ConIlLotto.add(q.trasferite());
+            else if (!LegaAlLottoArrivato(o, q.trasferite(), Commissione, Adesso, MappaGrWallet_CryptoStack))
+                LegaAiLotti(o, CryptoStack.get(EsceCripto ? o[8] : o[11]), q, EsceCripto, Commissione);
+        }
+        if (ConIlLotto.signum() > 0 && EntraCripto) {
+            //mentre passa uno scambio con più monete i lotti non hanno ancora il costo comune: la commissione va sul suo, e DividiEntrata la divide con gli altri
+            boolean InCorso = ScambiMultipli.Righe(o[0]) != null && ScambiMultipli.Primo(o[0]).equals(ScambiMultipli.Primo(Adesso));
+            List<Legata> l = LegaAlLotto(CryptoStack.get(o[11]), InCorso ? List.of(o[0]) : ScambiMultipli.StessaEntrata(o).stream().map(x -> x[0]).toList(), ConIlLotto, Commissione);
+            //tutte insieme, sul lotto appena entrato: lo dice già la regola. Una alla volta il lotto può essere già stato usato in parte
+            if (!Commissione.isEmpty() && !InCorso) ScriviLegate(o[0], !l.isEmpty() ? l : List.of(new Legata(Commissione, "", BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
+        }
+        LifoXID Lifo = MappaIDTrans_LifoxID.get(o[0]);
+        if (Subito.signum() > 0 && Lifo != null) Deduci(o, Lifo, Commissione, Subito);
+    }
+
+    /** In un ricalcolo parziale una commissione può passare di nuovo senza la sua operazione, che sta prima del punto di ripartenza e ha ancora quello che era. */
+    private static void Dimentica(String[] o, String Commissione) {
+        List<Legata> l = CommissioniLegate.get(o[0]);
+        if (l != null) CommissioniLegate.put(o[0], l.stream().filter(x -> !x.commissione.equals(Commissione)).toList());
+        LifoXID Lifo = MappaIDTrans_LifoxID.get(o[0]);
+        if (Lifo != null && Lifo.Dedotte != null && Lifo.Dedotte.containsKey(Commissione)) Deduci(o, Lifo, Commissione, BigDecimal.ZERO);
+    }
+
+    /** Toglie dalla plusvalenza di una vendita, ripartendo ogni volta da quella piena. */
+    private static void Deduci(String[] o, LifoXID Lifo, String Commissione, BigDecimal Euro) {
+        if (Lifo.Dedotte == null) Lifo.Dedotte = new HashMap<>();
+        Lifo.Dedotte.put(Commissione, Euro);
+        BigDecimal Tutte = BigDecimal.ZERO;
+        for (BigDecimal b : Lifo.Dedotte.values()) Tutte = Tutte.add(b);
+        Tutte = Tutte.setScale(VarStatiche.DecimaliPlus, RoundingMode.HALF_UP);
+        Lifo.CommissioniDedotte = Tutte.signum() == 0 ? null : Tutte;
+        o[19] = Tutte.signum() == 0 ? Lifo.PlusvalenzaPiena : toBigDecimalSicuro(Lifo.PlusvalenzaPiena, o[0]).subtract(Tutte).toPlainString();
+    }
+
+    /** Le pile di una riga, con la stessa scelta di {@link #ElaboraMovimento}. */
+    private static Map<String, ArrayDeque<String[]>> PileDi(String[] v, Map<String, Map<String, ArrayDeque<String[]>>> MappaGrWallet_CryptoStack, OpzioniRicalcolo Opzioni) {
+        String Gruppo = Opzioni.PlusXWallet ? DatabaseH2.Pers_GruppoWallet_Leggi(v[3], true) : "Wallet 01";
+        if (Opzioni.ContoDerivatiRilevante && ContoDerivati.SulContoP2(v, MappaCryptoWallet)) Gruppo = ContoDerivati.ChiavePila(Gruppo);
+        return MappaGrWallet_CryptoStack.getOrDefault(Gruppo, Map.of());
+    }
+
+    private static void ScriviLegate(String Operazione, List<Legata> Nuove) {
+        List<Legata> l = new ArrayList<>(CommissioniLegate.getOrDefault(Operazione, List.of()));
+        l.addAll(Nuove);
+        CommissioniLegate.put(Operazione, l);
+    }
+
+    /**
+     * Aggiunge degli euro da dedurre a quello che resta di un lotto, o dei lotti che uno scambio con più monete ha fatto entrare insieme.
+     *
+     * @return dove sono andati, vuoto se di quei lotti non resta niente
+     */
+    private static List<Legata> LegaAlLotto(ArrayDeque<String[]> Pila, List<String> Lotti, BigDecimal Euro, String Commissione) {
+        List<BigDecimal> Restano = new ArrayList<>();
+        if (Pila != null) for (String[] l : Pila) {
+            if (!Lotti.contains(l[3])) continue;
+            Restano.add(toBigDecimalSicuro(l[1], l[3]).abs());
+            if (Restano.size() == Lotti.size()) break;
+        }
+        List<Legata> Legate = new ArrayList<>();
+        if (Restano.isEmpty()) return Legate;
+        List<BigDecimal> Parti = ScambiMultipli.Dividi(Euro, Restano, VarStatiche.DecimaliCalcoli);
+        ArrayDeque<String[]> Sopra = new ArrayDeque<>();
+        while (Legate.size() < Restano.size()) {
+            String[] l = Pila.pop();
+            if (Lotti.contains(l[3])) {
+                BigDecimal Resta = Restano.get(Legate.size()), Entrata = Entrata(l[3], Resta), Parte = Parti.get(Legate.size());
+                //Il lotto si sostituisce con uno nuovo, mai scritto in place: i checkpoint condividono gli array (CopiaStatoLifo)
+                l = new String[] {l[0], l[1], l[2], l[3], CommissioniDelLotto.Lega(l.length > 4 ? l[4] : null, Resta, BigDecimal.ZERO, Resta, Parte)};
+                Legate.add(new Legata(Commissione, l[3], Entrata.subtract(Resta), Entrata, Restano.size() == 1 ? BigDecimal.ONE : Parte.divide(Euro, java.math.MathContext.DECIMAL128)));
+            }
+            Sopra.push(l);
+        }
+        while (!Sopra.isEmpty()) Pila.push(Sopra.pop());
+        return Legate;
+    }
+
+    /** La quantità di un lotto com'era entrato. */
+    private static BigDecimal Entrata(String Lotto, BigDecimal SeNonSiSa) {
+        LifoXID l = MappaIDTrans_LifoxID.get(Lotto);
+        return l == null || l.StackEntrato.isEmpty() ? SeNonSiSa : toBigDecimalSicuro(l.StackEntrato.peek()[1], Lotto).abs();
+    }
+
+    /**
+     * Il deposito dello stesso trasferimento può essere scritto prima del prelievo o della commissione. Fra gruppi diversi le monete sono già passate di là, e nella pila di
+     * partenza la commissione non troverebbe niente o andrebbe ad altre monete: il suo lotto è quello arrivato. Se nel frattempo è uscito anche quello la commissione è persa.
+     *
+     * @return vero se il deposito è già passato, quindi la pila di partenza non c'entra più
+     */
+    private static boolean LegaAlLottoArrivato(String[] o, BigDecimal Euro, String Commissione, String Adesso, Map<String, Map<String, ArrayDeque<String[]>>> MappaGrWallet_CryptoStack) {
+        String[] Controparte = o[8].isBlank() ? new String[2] : RitornaIDeGruppoControparteSeGruppoDiverso(o);
+        String[] d = Controparte[0] == null ? null : MappaCryptoWallet.get(Controparte[0]);
+        if (d == null || String.CASE_INSENSITIVE_ORDER.compare(d[0], Adesso) > 0) return false;
+        Map<String, ArrayDeque<String[]>> Pile = MappaGrWallet_CryptoStack.get(Controparte[1]);
+        List<Legata> l = Pile == null ? List.of() : LegaAlLotto(Pile.get(d[11]), List.of(d[0]), Euro, Commissione);
+        ScriviLegate(o[0], !l.isEmpty() ? l : List.of(new Legata(Commissione, "", BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
+        return true;
+    }
+
+    /**
+     * Lega la commissione di un trasferimento ai lotti spostati, quando il motore non li muove: sono quelli in cima alla pila per la quantità del movimento, gli
+     * stessi che passerebbero a un altro gruppo. Prima si salta quello che esce subito dopo per pagare la commissione. Quantità e costi dei lotti non cambiano.
+     * Senza lotti la commissione è persa, come un costo di carico che manca.
+     */
+    private static void LegaAiLotti(String[] v, ArrayDeque<String[]> Pila, DeduzioneCommissioni.Quota q, boolean Esce, String Commissione) {
+        if (Pila == null || Pila.isEmpty()) return;
+        String Moneta = Esce ? v[8] : v[11];
+        BigDecimal Qta = toBigDecimalSicuro(PosizioniLiquidita.QtaPila(v, Moneta, Esce, Esce ? v[10] : v[13]), v[0]).abs(), Dal = q.salta(), Al = Dal.add(Qta), In = BigDecimal.ZERO;
+        List<String[]> Toccati = new ArrayList<>();
+        for (String[] l : Pila) {
+            if (In.compareTo(Al) >= 0) break;
+            Toccati.add(l);
+            In = In.add(toBigDecimalSicuro(l[1], v[0]).abs());
+        }
+        Al = Al.min(In);
+        //mancano gli acquisti: si lega a quello che c'è
+        if (Al.compareTo(Dal) <= 0) Dal = BigDecimal.ZERO;
+        BigDecimal Tutta = Al.subtract(Dal);
+        if (Tutta.signum() <= 0) return;
+        List<Legata> Legate = new ArrayList<>();
+        List<String[]> Nuovi = new ArrayList<>();
+        BigDecimal Restano = q.trasferite(), Inizio = BigDecimal.ZERO;
+        for (String[] l : Toccati) {
+            Pila.pop();
+            BigDecimal Lotto = toBigDecimalSicuro(l[1], v[0]).abs(), Fine = Inizio.add(Lotto), Da = Dal.max(Inizio), A = Al.min(Fine);
+            if (A.compareTo(Da) > 0) {
+                //l'ultimo prende quello che resta, così la somma è esatta
+                BigDecimal Euro = A.compareTo(Al) == 0 ? Restano : q.trasferite().multiply(A.subtract(Da)).divide(Tutta, VarStatiche.DecimaliCalcoli, RoundingMode.HALF_UP);
+                Restano = Restano.subtract(Euro);
+                BigDecimal Usato = Entrata(l[3], Lotto).subtract(Lotto);
+                Da = Da.subtract(Inizio);
+                A = A.subtract(Inizio);
+                Legate.add(new Legata(Commissione, l[3], Usato.add(Da), Usato.add(A), Euro.divide(q.trasferite(), java.math.MathContext.DECIMAL128)));
+                l = new String[] {l[0], l[1], l[2], l[3], CommissioniDelLotto.Lega(l.length > 4 ? l[4] : null, Lotto, Da, A, Euro)};
+            }
+            Nuovi.add(l);
+            Inizio = Fine;
+        }
+        for (int i = Nuovi.size() - 1; i >= 0; i--) Pila.push(Nuovi.get(i));
+        ScriviLegate(v[0], Legate);
     }
 
     /**
@@ -1647,6 +1997,12 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
         final boolean PlusXWallet;
         /** Se {@code true} le commissioni non generano plusvalenza ({@code Plusvalenze_NoPlusvalenzeCommissioni}). */
         final boolean NoPlusCommissioni;
+        /** Quali commissioni si tolgono dalla plusvalenza ({@link DeduzioneCommissioni#OPZIONE}). */
+        final String Deduzione;
+        /** Se {@code true} anche quelle dei trasferimenti ({@link DeduzioneCommissioni#OPZIONE_TRASFERIMENTI}). La legge {@code DeduzioneCommissioni.Prepara}, qui serve all'epoca. */
+        final boolean DeduzioneTrasferimenti;
+        /** Se {@code true} negli scambi con più monete ogni unità ha lo stesso costo ({@link ScambiMultipli#OPZIONE}). La legge {@code ScambiMultipli.Prepara}, qui serve all'epoca. */
+        final boolean CostoUnicoScambiMultipli;
         /** Se {@code true} le reward precedenti al 2023 entrano nel LIFO a costo zero ({@code Plusvalenze_Pre2023EarnCostoZero}). */
         final boolean Pre2023EarnCostoZero;
         /** Se {@code true} gli scambi fra cripto dello stesso tipo sono rilevanti anche prima del 2023 ({@code Plusvalenze_Pre2023ScambiRilevanti}). */
@@ -1672,6 +2028,10 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
 
             String NoPlusCom = DatabaseH2.Pers_Opzioni_Leggi("Plusvalenze_NoPlusvalenzeCommissioni");
             NoPlusCommissioni = (NoPlusCom != null && NoPlusCom.equalsIgnoreCase("SI"));
+
+            Deduzione = DeduzioneCommissioni.Scelta();
+            DeduzioneTrasferimenti = DeduzioneCommissioni.ConTrasferimenti();
+            CostoUnicoScambiMultipli = ScambiMultipli.Attiva();
 
             String Pre2023Earn = DatabaseH2.Pers_Opzioni_Leggi("Plusvalenze_Pre2023EarnCostoZero");
             Pre2023EarnCostoZero = (Pre2023Earn != null && Pre2023Earn.equalsIgnoreCase("SI"));
@@ -1718,6 +2078,10 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
             h = Mescola(h, PosizioniComeCripto ? "1" : "0");
             h = Mescola(h, ContoDerivatiRilevante ? "1" : "0");
             h = Mescola(h, Long.toString(long2023));
+            //Solo se è scelta: l'epoca di un backup fatto prima dell'opzione resta uguale
+            if (!Deduzione.equals(DeduzioneCommissioni.MAI)) h = Mescola(h, Deduzione);
+            if (DeduzioneTrasferimenti) h = Mescola(h, DeduzioneCommissioni.OPZIONE_TRASFERIMENTI);
+            if (CostoUnicoScambiMultipli) h = Mescola(h, ScambiMultipli.OPZIONE);
             //Lette dentro Funzioni.RewardRilevante
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("PDD_CashBack", "SI"));
             h = Mescola(h, DatabaseH2.Pers_Opzioni_Leggi("PDD_Staking", "SI"));
@@ -1864,6 +2228,15 @@ while (qtaRimanente.compareTo(BigDecimal.ZERO) > 0 && !stack.isEmpty()) {
           ArrayDeque<String[]> StackEntratoPreMovimento=new ArrayDeque<>();
           ArrayDeque<String[]> StackUscito=new ArrayDeque<>();
           ArrayDeque<String[]> StackUscitoRimanenze=new ArrayDeque<>();
+          /** Le commissioni che i lotti usciti portavano con sé e quelle tolte dalla plusvalenza, {@code null} se nessuna (DeduzioneCommissioni). */
+          BigDecimal CommissioniUscite, CommissioniDedotte;
+          /** La plusvalenza prima di togliere le commissioni, e quanto toglie ognuna: con la chiave vuota tutte quelle note quando la riga si è elaborata. */
+          String PlusvalenzaPiena;
+          Map<String, BigDecimal> Dedotte;
+
+          void AggiungiCommissioni(BigDecimal c) {
+              CommissioniUscite = CommissioniUscite == null ? c : CommissioniUscite.add(c);
+          }
           
           
           

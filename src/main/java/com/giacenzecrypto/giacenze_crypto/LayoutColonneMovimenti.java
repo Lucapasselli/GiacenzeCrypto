@@ -87,13 +87,19 @@ public final class LayoutColonneMovimenti {
             Map.entry(10, "Esce"), Map.entry(11, "Moneta che entra"), Map.entry(12, "Tipo della moneta che entra"), Map.entry(13, "Entra"), Map.entry(14, "Valore nel CSV"),
             Map.entry(15, "Valore"), Map.entry(16, "Costo che esce"), Map.entry(17, "Costo di carico"), Map.entry(18, "Classificazione"), Map.entry(19, "Plusvalenza"),
             Map.entry(20, "Movimenti collegati"), Map.entry(40, "Fonte del prezzo"), Map.entry(41, "Gruppo wallet"), Map.entry(44, "Derivati"),
-            Map.entry(45, "Plusvalenza e derivati"), Map.entry(46, "Corrispettivo fiscale"), Map.entry(47, "Da sistemare"));
+            Map.entry(45, "Plusvalenza e derivati"), Map.entry(46, "Corrispettivo fiscale"), Map.entry(47, "Da sistemare"), Map.entry(48, "Commissioni"));
 
     /** Indice di model massimo esistente (0-based): 40 = Fonte Prezzi, 41 = Alias Gruppo Wallet, 42 = Operazione, 43 = Derivato (marcatore v[44]), 44 = PnL Derivati in Euro (v[46]), 45 = PnL Crypto e Derivati (v[19] + v[46], solo vista), 46 = Corrispettivo fiscale ({@link Prestiti#ColonnaCorrispettivo}, solo vista). */
-    static final int COLONNA_MASSIMA = 47;
+    static final int COLONNA_MASSIMA = 48;
 
     /** Che cosa manca al movimento ({@link Principale_TransazioniVista#DaSistemare}): derivata, non è {@code v[47]}. */
     static final int COLONNA_DA_SISTEMARE = 47;
+
+    /**
+     * Il valore delle commissioni dentro la riga ({@link Principale_CommissioniInRiga}): derivata, piena solo con quella scelta accesa. Va in vista con lei
+     * ({@link #ConCommissioni}), quindi il dialogo delle colonne non la offre, e il dettaglio di Giacenze a data non ce l'ha.
+     */
+    static final int COLONNA_COMMISSIONI = 48;
 
     /**
      * Ciò che distingue una tabella personalizzabile dall'altra. Gli indici sono sempre quelli del
@@ -155,7 +161,7 @@ public final class LayoutColonneMovimenti {
     public static final Profilo PROFILO_GIACENZE_DETTAGLIO = new Profilo(OPZIONE_GIACENZE_DETTAGLIO,
             interneDettaglio(), List.of(0, 5, 7),
             List.of(0, 1, 2, 3, 4, 5, 6, 13, 7, 14, 15, 16, 17),
-            Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI + COLONNA_MASSIMA,
+            Principale_GiacenzeaData.DETTAGLIO_INIZIO_MOVIMENTI + COLONNA_DA_SISTEMARE,
             cm -> {
                 preferita(cm, 0, 130);   // Data
                 preferita(cm, 1, 110);   // Wallet
@@ -290,7 +296,7 @@ public final class LayoutColonneMovimenti {
     static List<Integer> colonneOffribili(Profilo profilo) {
         List<Integer> l = new ArrayList<>();
         for (int m = 0; m <= profilo.colonnaMassima; m++) {
-            if (!profilo.interne.contains(m)) l.add(m);
+            if (!profilo.interne.contains(m) && !(profilo == PROFILO_MOVIMENTI && m == COLONNA_COMMISSIONI)) l.add(m);
         }
         return l;
     }
@@ -305,6 +311,27 @@ public final class LayoutColonneMovimenti {
         int pos = nuovo.indexOf(dopo);
         nuovo.add(pos >= 0 ? pos + 1 : nuovo.size(), colonna);
         return new LayoutColonneMovimenti(profilo, nuovo, larghezze);
+    }
+
+    /**
+     * Il layout con la colonna delle commissioni, oppure senza: c'è solo mentre la scelta è accesa, e resta dove l'utente l'ha trascinata. La prima volta va
+     * accanto al valore, o davanti ai costi e alla plusvalenza se il valore non è in vista.
+     */
+    LayoutColonneMovimenti ConCommissioni(boolean si) {
+        if (si == ordine.contains(COLONNA_COMMISSIONI)) return this;
+        List<Integer> nuovo = new ArrayList<>(ordine);
+        if (si) {
+            int pos = nuovo.indexOf(15) + 1;
+            for (int m : new int[] {16, 17, 46, 19, 45, 44, COLONNA_DA_SISTEMARE}) if (pos == 0 && nuovo.contains(m)) pos = nuovo.indexOf(m);
+            if (pos == 0) pos = nuovo.size();
+            nuovo.add(pos, COLONNA_COMMISSIONI);
+        } else nuovo.remove((Integer) COLONNA_COMMISSIONI);
+        return new LayoutColonneMovimenti(profilo, nuovo, larghezze);
+    }
+
+    /** @return vero se sono le colonne predefinite, con o senza quella delle commissioni */
+    boolean Predefinito() {
+        return ConCommissioni(false).ordine.equals(profilo.ordineDefault);
     }
 
     static LayoutColonneMovimenti predefinito() {
@@ -480,6 +507,7 @@ public final class LayoutColonneMovimenti {
         preferita(cm, 19, 98, 82);    // Plusvalenza
         preferita(cm, 44, 84, 62);    // Derivati
         preferita(cm, 47, 124, 116);  // Da sistemare
+        preferita(cm, 48, 112, 104);  // Commissioni: ci sta 0,00522 BNB
     }
 
     /** Le larghezze preferite della tabella movimenti, con le colonne a partire dall'indice di model {@code inizio}. */

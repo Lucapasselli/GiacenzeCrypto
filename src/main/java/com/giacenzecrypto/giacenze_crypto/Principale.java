@@ -1666,14 +1666,14 @@ private static final long serialVersionUID = 3L;
 
             },
             new String [] {
-                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>", "<html><center>Corrispettivo<br>fiscale</html>", "Da sistemare"
+                "<html><center>ID<br>Transazione</html>", "<html><center>Data e Ora</html>", "<html><center>Numero<br>movimento<br>su Totale<br>movimenti</html>", "<html><center>Exchange<br>/<br>Wallet</html>", "<html><center>Dettaglio<br>Wallet</html>", "<html><center>Tipo<br>Transazione<br></html>", "<html><center>Dettaglio<br>Movimento<br></html>", "<html><center>Causale<br>originale<br></html>", "<html><center>Moneta<br>Ven./Trasf.</html>", "<html><center>Tipo<br>Moneta<br>Ven./Trasf.</html>", "<html><center>Qta<br>Ven./Trasf.</html>", "<html><center>Moneta<br>Acq./Ric.</html>", "<html><center>Tipo<br>Moneta<br>Acq./Ric.</html>", "<html><center>Qta<br>Acq./Ric.</html>", "<html><center>Valore <br>transazione<br>come da CSV</html>", "<html><center>Valore<br>transazione<br>in EURO</html>", "<html><center>Costo di Carico<br>Moneta Uscente</html>", "<html><center>Costo di Carico<br>Moneta Entrante</html>", "<html><center><html><center>Tipo Trasferimento</html></html>", "<html><center>PnL Crypto<br>in Euro</html>", "<html><center>Riferimento<br>Trasferimento</html>", "Note", "Auto", "Blocco Transazione", "Hash Transazione", "DeFi - Nome Token Uscito", "DeFi - Address Token Uscita", "DeFi - Nome Token Entrato", "DeFi - Address Token Entrato", "Timestamp", "Address Controparte", "Data Fine Trasferimento", "Movimento Valorizzato", "Movimento con Plusvalenza", "Rete", "null", "null", "null", "Errori", "null", "Fonte Prezzi", "Alias Gruppo Wallet", "Operazione", "Natura", "<html><center>PnL Derivati<br>in Euro</html>", "<html><center>PnL Crypto<br>e Derivati</html>", "<html><center>Corrispettivo<br>fiscale</html>", "Da sistemare", "Commissioni"
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
+                java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class
             };
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -5821,6 +5821,8 @@ private void SettaIcone(){
             OpzioniRewards_JCB_PDD_Interessi.setSelected(false);
         }
         
+        //I token SCAM nascosti sono una scelta che resta fra un avvio e l'altro, a differenza degli altri filtri
+        FiltriCorrenti = FiltriCorrenti.ConScam(Principale_FiltriMovimenti.ScamNascosti());
         //Layout colonne personalizzato della tabella movimenti (preferenza utente, personale.mv.db).
         //Va dopo TransazioniCrypto_Funzioni_NascondiColonneTabellaCrypto() del costruttore: applica()
         //riparte comunque dal default e poi sovrappone le scelte salvate. Valore assente o di schema
@@ -5830,7 +5832,7 @@ private void SettaIcone(){
                     DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE),
                     DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_PRECEDENTE),
                     "SI".equals(DatabaseH2.Pers_Opzioni_Leggi(LayoutColonneMovimenti.OPZIONE_MIGRAZIONE_PNL_DERIVATI)));
-            if (layoutColonne != null) Transazioni_ApplicaColonne(layoutColonne);
+            Transazioni_ApplicaColonne(layoutColonne);
         } catch (Exception eLayoutColonne) {
             System.out.println("AggiornaSpunte: layout colonne movimenti non applicato : " + eLayoutColonne.getMessage());
         }
@@ -11728,7 +11730,7 @@ GiacenzeaData_CompilaTabellaToken(true);
     /** Come l'altra, con dei filtri scelti da chi chiama (la scheda Prestiti chiede anche moneta e sotto-wallet). */
     private void Funzioni_ApriTransazioni(Principale_FiltriMovimenti.FiltriMovimenti filtri, java.time.LocalDate dal, java.time.LocalDate al) {
         SchedeAdattabili.Seleziona(CDC, TransazioniCrypto);
-        FiltriCorrenti = filtri;
+        FiltriCorrenti = filtri.ConScam(Principale_FiltriMovimenti.ScamNascosti());
         TransazioniCryptoFiltro_Text.setText("");
         Tabelle.Tabella_RimuoviFiltri(TransazioniCryptoTabella);
         FiltriMovimenti_ImpostaPeriodo(dal.toString(), al.toString());
@@ -12209,20 +12211,25 @@ if (erroreScelto != null) {
     }//GEN-LAST:event_MenuItem_UnisciOmogeneiActionPerformed
 
     private void MenuItem_CollegaCommissioniActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_CollegaCommissioniActionPerformed
-        //Solo informativo: niente ricalcolo, basta rendere salvabile la modifica
         if (Principale_CommissioniCollegate.CollegaSelezione(PopUp_IDTransSelezionati, PopUp_Finestra())) {
-            TransazioniCrypto_AggiornaColonnaGruppoCollegato();
-            TransazioniCrypto_DaSalvare = true;
-            TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+            Commissioni_CollegamentoCambiato();
         }
     }//GEN-LAST:event_MenuItem_CollegaCommissioniActionPerformed
+
+    /** Dopo aver collegato o scollegato delle commissioni: c'è da salvare, e se l'utente le deduce anche da ricalcolare. */
+    private void Commissioni_CollegamentoCambiato() {
+        if (DeduzioneCommissioni.Attiva()) {
+            Funzioni_AggiornaTutto();
+            TabellaCryptodaAggiornare = false;
+        } else TransazioniCrypto_AggiornaColonnaGruppoCollegato();
+        TransazioniCrypto_DaSalvare = true;
+        TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+    }
 
     private void MenuItem_ScollegaCommissioniActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MenuItem_ScollegaCommissioniActionPerformed
         List<String> selezione = PopUp_IDTransSelezionati.isEmpty() ? List.of(PopUp_IDTrans) : PopUp_IDTransSelezionati;
         if (Principale_CommissioniCollegate.ScollegaSelezione(selezione, PopUp_Finestra())) {
-            TransazioniCrypto_AggiornaColonnaGruppoCollegato();
-            TransazioniCrypto_DaSalvare = true;
-            TransazioniCrypto_Funzioni_AbilitaBottoneSalva(TransazioniCrypto_DaSalvare);
+            Commissioni_CollegamentoCambiato();
         }
     }//GEN-LAST:event_MenuItem_ScollegaCommissioniActionPerformed
 
@@ -12256,6 +12263,11 @@ if (erroreScelto != null) {
     private void TransazioniCrypto_AggiornaColonnaGruppoCollegato() {
         DefaultTableModel modello = (DefaultTableModel) TransazioniCryptoTabella.getModel();
         if (modello.getColumnCount() <= 42) return;
+        //Con le commissioni nella riga del loro movimento cambiano le righe, non solo questa colonna
+        if (Principale_CommissioniInRiga.Attiva()) {
+            TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa(false);
+            return;
+        }
         OperazioneDi = OperazioniCalcolate.Calcola(MappaCryptoWallet);
         for (int r = 0; r < modello.getRowCount(); r++) {
             Object id = modello.getValueAt(r, 0);
@@ -12265,6 +12277,7 @@ if (erroreScelto != null) {
             Object attuale = modello.getValueAt(r, 42);
             if (!chiave.equals(attuale == null ? "" : attuale.toString())) modello.setValueAt(chiave, r, 42);
         }
+        Transazioni_Maschera.RighePronte(Principale_CommissioniInRiga.Calcola(MappaCryptoWallet.values()), false, -1);
         FiltriMovimenti_AggiornaIndicatori();
         Transazioni_Maschera.AggiornaScheda();
     }
@@ -13928,23 +13941,15 @@ if (erroreScelto != null) {
     private void TransazioniCrypto_Bottone_MovimentoModificaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_MovimentoModificaActionPerformed
         // TODO add your handling code here:
 
-        if (TransazioniCryptoTabella.getSelectedRow() >= 0) {
-            int rigaselezionata = TransazioniCryptoTabella.getRowSorter().convertRowIndexToModel(TransazioniCryptoTabella.getSelectedRow());
-            String IDTransazione = TransazioniCryptoTabella.getModel().getValueAt(rigaselezionata, 0).toString();
-            Funzione_ModificaMovimento(IDTransazione,this);
-
-        }
+        //Il movimento della scheda: può essere una commissione che sta nella riga di un altro
+        List<String> scelti = Transazioni_Maschera.IdScelti();
+        if (!scelti.isEmpty()) Funzione_ModificaMovimento(scelti.get(0), this);
     }//GEN-LAST:event_TransazioniCrypto_Bottone_MovimentoModificaActionPerformed
 
     private void TransazioniCrypto_Bottone_MovimentoEliminaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_MovimentoEliminaActionPerformed
         //Stessa strada del menu contestuale: Funzione_EliminaMovimenti è l'unica implementazione, e porta con
         //sé ricalcolo, storico e la domanda sulle commissioni collegate che resterebbero orfane
-        int[] righeSelezionate = Tabelle.Funzioni_getRigheSelezionate(TransazioniCryptoTabella);
-        List<String> IDs = new ArrayList<>();
-        for (int riga : righeSelezionate) {
-            IDs.add(TransazioniCryptoTabella.getModel().getValueAt(riga, 0).toString());
-        }
-        Funzione_EliminaMovimenti(IDs, TransazioniCryptoTabella);
+        Funzione_EliminaMovimenti(Transazioni_Maschera.IdScelti(), TransazioniCryptoTabella);
     }//GEN-LAST:event_TransazioniCrypto_Bottone_MovimentoEliminaActionPerformed
 
     private void TransazioniCrypto_Bottone_MovimentoNuovoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_MovimentoNuovoActionPerformed
@@ -13968,13 +13973,8 @@ if (erroreScelto != null) {
     private void TransazioniCrypto_Bottone_DettaglioDefiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_DettaglioDefiActionPerformed
         // TODO add your handling code here:
 
-        if (TransazioniCryptoTabella.getSelectedRow() >= 0) {
-            int rigaselezionata = TransazioniCryptoTabella.getRowSorter().convertRowIndexToModel(TransazioniCryptoTabella.getSelectedRow());
-
-            String ID=TransazioniCryptoTabella.getModel().getValueAt(rigaselezionata, 0).toString();
-
-            Funzioni_WalletDeFi.ApriExplorer(ID);
-        }
+        List<String> scelti = Transazioni_Maschera.IdScelti();
+        if (!scelti.isEmpty()) Funzioni_WalletDeFi.ApriExplorer(scelti.get(0));
     }//GEN-LAST:event_TransazioniCrypto_Bottone_DettaglioDefiActionPerformed
 
     private void TransazioniCrypto_Bottone_InserisciWalletActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TransazioniCrypto_Bottone_InserisciWalletActionPerformed
@@ -13996,7 +13996,7 @@ if (erroreScelto != null) {
      */
     private void TransazioniCrypto_ApriDettaglioAliquote() {
         Principale_PlusvalenzeAliquote.Risultato risultato = Principale_PlusvalenzeAliquote.Calcola(
-                TransazioniCrypto_MovimentiMostrati(), EmoneyToken.Carica());
+                Transazioni_Maschera.Commissioni().Con(TransazioniCrypto_MovimentiMostrati()), EmoneyToken.Carica());
         String periodo = (CDC_DataIniziale == null || CDC_DataIniziale.isBlank()) ? ""
                 : FunzioniDate.DataItaliana(CDC_DataIniziale) + "  »  " + FunzioniDate.DataItaliana(CDC_DataFinale);
         GUI_PlusvalenzeAliquote.Mostra(this, risultato, periodo,
@@ -14008,13 +14008,14 @@ if (erroreScelto != null) {
      * ({@link #TransazioniCrypto_MovimentiVisibili}) e, se ce ne sono, anche i filtri di riga (campo di ricerca e
      * filtri per colonna), letti dalla vista del {@code RowSorter}. Con la tabella non costruita (scheda non a video)
      * non ci sono righe da leggere e valgono i soli filtri di caricamento. Senza filtri di riga restituisce la lista
-     * del caricamento così com'è. Da qui prendono i totali i tre riquadri e il dialogo delle plusvalenze per aliquota,
+     * del caricamento così com'è. Le commissioni dentro la riga del loro movimento non ci sono: chi fa le somme passa da
+     * {@link Principale_CommissioniInRiga.Quadro#Con}. Da qui prendono i totali i riquadri e il dialogo delle plusvalenze per aliquota,
      * così coincidono fra loro e con la somma dell'intestazione della colonna.
      */
     private java.util.List<String[]> TransazioniCrypto_MovimentiMostrati() {
         java.util.List<String[]> caricati = TransazioniCrypto_MovimentiVisibili;
         javax.swing.RowSorter<?> rs = TransazioniCryptoTabella.getRowSorter();
-        if (rs == null || TabellaMovimentiDaRicostruire || FiltriMovimenti_AltriFiltriAttivi().isEmpty()) {
+        if (rs == null || TabellaMovimentiDaRicostruire || FiltriMovimenti_AltriFiltriAttivi().isEmpty() && Transazioni_Maschera.Commissioni().movimenti().isEmpty()) {
             return caricati;
         }
         java.util.List<String> idInVista = new java.util.ArrayList<>(rs.getViewRowCount());
@@ -14271,13 +14272,17 @@ if (erroreScelto != null) {
             o.put(Principale_RT_Soglia.NOME_OPZIONE_CONTO_DERIVATI, "attiva");
         }
         o.put("LiFo", Opzioni_GruppoWallet_CheckBox_PlusXWallet.isSelected() ? "per gruppo wallet" : "sulla totalità dei wallet");
-        o.put("Scambi fra cripto-attività con medesime caratteristiche", Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti.isSelected()
-                ? "fiscalmente rilevanti" : "non rilevanti");
+        int AnnoRT = Integer.parseInt(Anno.trim());
+        o.put(Principale_RT_Opzioni.SCAMBI, Principale_RT_Opzioni.ScambiRilevanti(AnnoRT) ? Principale_RT_Opzioni.RILEVANTI : Principale_RT_Opzioni.NON_RILEVANTI);
+        o.putAll(Principale_RT_Opzioni.Archivio(AnnoRT));
         //Solo con P2 e con movimenti del conto derivati fino all'anno: altrimenti ogni definitiva archiviata risulterebbe diversa
         if (ContoDerivati.InfluisceFinoAllAnno(Anno)) o.put(ContoDerivati.NOME_OPZIONE, ContoDerivati.DESCRIZIONE_OPZIONE);
         if (FallimentiPiattaforme.RimborsiComePermutaNelAnno(Anno)) {
             o.put(FallimentiPiattaforme.NOME_OPZIONE_RIMBORSO, FallimentiPiattaforme.DESCRIZIONE_RIMBORSO_PERMUTA);
         }
+        //Solo negli anni in cui ha tolto qualcosa: scritta sempre farebbe risultare diversa ogni definitiva archiviata prima
+        String Commissioni = DeduzioneCommissioni.DescrizioneNellAnno(Anno);
+        if (Commissioni != null) o.put(DeduzioneCommissioni.NOME_OPZIONE, Commissioni);
         Dichiarazioni_OpzioniComuni(o, Anno);
     }
 
@@ -14406,19 +14411,7 @@ if (erroreScelto != null) {
                                     <br>
                                                     """;
                             }
-                            if(Plusvalenze_Opzioni_CheckBox_ScambiSempreRilevanti.isSelected()){
-                                    testo = testo + """
-                                    \u2022 Tutti gli scambi tra cripto-attività sono considerati fiscalmente rilevanti, compresi quelli tra monete aventi medesime caratteristiche e funzioni<br>
-                                    (ogni scambio genera quindi una plusvalenza o minusvalenza, e il nuovo costo di carico è pari al valore della cripto-attività ricevuta)<br>
-                                    <br>
-                                                    """;
-                            }else{
-                                    testo = testo + """
-                                    \u2022 Gli scambi tra cripto-attività aventi medesime caratteristiche e funzioni non sono considerati fiscalmente rilevanti<br>
-                                    (non generano plusvalenza e il costo di carico della cripto-attività ceduta viene trasferito a quella ricevuta)<br>
-                                    <br>
-                                                    """;
-                            }
+                            testo = testo + "\u2022 " + Principale_RT_Opzioni.FraseScambi(Anno) + "<br><br>";
                             if (Anno < 2023) {
                                 Principale_RT_Soglia.Risultato sogliaAnno = RT_RisultatiSoglia.get(String.valueOf(Anno));
                                 if (sogliaAnno != null && sogliaAnno.stato != Principale_RT_Soglia.Stato.NON_APPLICABILE) {
@@ -14435,6 +14428,15 @@ if (erroreScelto != null) {
                             if (PosizioniLiquidita.InfluisceFinoAllAnno(String.valueOf(Anno))) {
                                     testo = testo + "\u2022 Gli NFT delle posizioni di liquidità sono " + PosizioniLiquidita.DESCRIZIONE_OPZIONE + "<br><br>";
                             }
+                            //Sotto la soglia dei 51.645,69 euro il quadro ha i valori a zero: li' le commissioni non hanno effetto
+                            Principale_RT_Soglia.Risultato sogliaCommissioni = RT_RisultatiSoglia.get(String.valueOf(Anno));
+                            String commissioniDedotte = sogliaCommissioni != null && sogliaCommissioni.azzerato() ? null : DeduzioneCommissioni.DescrizioneNellAnno(String.valueOf(Anno));
+                            if (commissioniDedotte != null) {
+                                    testo = testo + "\u2022 " + DeduzioneCommissioni.FraseNellaStampa(commissioniDedotte) + "<br>"
+                                            + "(quelle dedotte nell'anno sono " + SezioniUI.Euro(OrigineCommissioni.Tolte(String.valueOf(Anno))) + " euro e sono comprese nei costi, l'elenco è nell'Excel allegato alla dichiarazione)<br>"
+                                            + (DeduzioneCommissioni.AlCosto() ? "(di quelle pagate in cripto-attività si deduce il costo di carico, non il valore)<br>" : "") + "<br>";
+                            }
+                            for (String frase : Principale_RT_Opzioni.Frasi(Anno)) testo = testo + "\u2022 " + frase + "<br><br>";
                                 testo = testo + """
                                     \u2022 Le tipologie di Reward scelte come fiscalmente rilevanti sono :<br>                                  
                                     """;
@@ -15747,7 +15749,23 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
             @Override
             public void Menu(java.awt.event.MouseEvent evento) {
-                Funzioni_RichiamaPopUpdaTabella(TransazioniCryptoTabella, evento, 0);
+                String commissione = Transazioni_Maschera.CommissioneAperta();
+                if (commissione == null) Funzioni_RichiamaPopUpdaTabella(TransazioniCryptoTabella, evento, 0);
+                else MenuMovimenti(TransazioniCryptoTabella, evento, riga -> commissione, Funzioni.ProfiloMenuMovimenti.COMPLETO, Principale.this, null);
+            }
+
+            @Override
+            public void NascondiScam(boolean si) {
+                DatabaseH2.Pers_Opzioni_Scrivi(Principale_FiltriMovimenti.OPZIONE_SCAM, si ? "SI" : "NO");
+                Transazioni_Filtra(FiltriCorrenti.ConScam(si));
+            }
+
+            @Override
+            public void CommissioniInRiga(boolean si) {
+                Principale_CommissioniInRiga.Imposta(si);
+                Transazioni_ApplicaColonne(LayoutColonneMovimenti.daTabella(TransazioniCryptoTabella));
+                //Le righe sono altre ma i movimenti gli stessi: saldi e schede collegate non cambiano
+                TransazioniCrypto_Funzioni_CaricaTabellaCryptoDaMappa(false);
             }
 
             @Override
@@ -15832,7 +15850,9 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
     /** Toglie tutti i filtri e, se serve, allarga il periodo finché questi movimenti si vedono. <i>Azzera tutti</i> riporta il periodo di prima. */
     private void Transazioni_MostraSenzaFiltri(List<String[]> movimenti) {
-        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0);
+        //I token SCAM restano come li vuole l'utente, a meno che non sia proprio uno di loro il movimento da vedere: allora si mostrano senza cambiare la scelta
+        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0).ConScam(Principale_FiltriMovimenti.ScamNascosti()
+                && !movimenti.stream().allMatch(Principale_FiltriMovimenti::SoloScam));
         TransazioniCryptoFiltro_Text.setText("");
         Tabelle.Tabella_RimuoviFiltri(TransazioniCryptoTabella);
         String[] periodo = Principale_FiltriMovimenti.PeriodoCheComprendeTutto(movimenti, CDC_DataIniziale, CDC_DataFinale);
@@ -15843,7 +15863,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
     /** @param layout {@code null} per il predefinito */
     private void Transazioni_ApplicaColonne(LayoutColonneMovimenti layout) {
-        LayoutColonneMovimenti.applica(TransazioniCryptoTabella, layout);
+        LayoutColonneMovimenti.applica(TransazioniCryptoTabella, (layout == null ? LayoutColonneMovimenti.predefinito() : layout).ConCommissioni(Principale_CommissioniInRiga.Attiva()));
         Transazioni_Maschera.ColonneCambiate();
     }
 
@@ -16246,6 +16266,11 @@ if (result != null && result.isAction("rename-wallet-token")) {
             Funzioni_AggiornaTutto();
             return;
         }
+        if (Principale_OpzioniVista.SenzaCasella(id)) {
+            DatabaseH2.Pers_Opzioni_Scrivi(id, valore);
+            Funzioni_AggiornaTutto();
+            return;
+        }
         Opzioni_Casella c = Opzioni_Casella(id, valore);
         c.casella.setSelected(c.accesa);
         c.gestore.accept(null);
@@ -16311,7 +16336,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
     private void Opzioni_AllineaCaselle() {
         for (Principale_OpzioniVista.Pagina p : Principale_OpzioniVista.Pagina.values()) {
             for (Principale_OpzioniVista.Voce v : Principale_OpzioniVista.Voci(p)) {
-                if (v.id().equals(Principale_OpzioniVista.CASHBACK)) continue;
+                if (v.id().equals(Principale_OpzioniVista.CASHBACK) || Principale_OpzioniVista.SenzaCasella(v.id())) continue;
                 Opzioni_Casella c = Opzioni_Casella(v.id(), Principale_OpzioniVista.Valore(v.id()));
                 c.casella.setSelected(c.accesa);
             }
@@ -16563,8 +16588,9 @@ if (result != null && result.isAction("rename-wallet-token")) {
             
             
             
-        int rigaselezionata = TransazioniCryptoTabella.getRowSorter().convertRowIndexToModel(TransazioniCryptoTabella.getSelectedRow());
-        String IDTransazione = TransazioniCryptoTabella.getModel().getValueAt(rigaselezionata, 0).toString();
+        String IDTransazione = Transazioni_Maschera.IdScelti().get(0);
+        //-1 se il movimento della scheda non ha una riga nel model: una commissione che sta in quella di un altro, e che i filtri di caricamento lasciano fuori
+        int rigaselezionata = Transazioni_Maschera.RigaDelModello(IDTransazione);
         
         //come prima cosa mi occupo del pulsante defi, deve essere attivo se abbiamo movimenti in defi e disattivo in caso contrario 
         //per controllare verifico di avere il transaction hash e il nome della rete quindi
@@ -16827,7 +16853,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
         //Operazione (OperazioniCalcolate): il model la espone nella colonna derivata 42. Si mostra una descrizione
         //leggibile con il numero dei movimenti, e si filtra sul valore vero della cella, che li fa vedere tutti
-        Valore=String.valueOf(TransazioniCryptoTabella.getModel().getValueAt(rigaselezionata, 42));
+        Valore=OperazioneDi.getOrDefault(IDTransazione, "");
         if (!Valore.isBlank() && !Valore.equals("null")){
             Val=new String[]{"Operazione ",OperazioniCalcolate.Descrizione(Valore, OperazioniCalcolate.Membri(OperazioneDi, Valore).size())};
             RigaDettaglioFiltrabile(ModelloTabellaCrypto, Val, rigaselezionata, 42);
@@ -17179,17 +17205,20 @@ if (result != null && result.isAction("rename-wallet-token")) {
             base = Principale_PlusvalenzeAliquote.InOrdineDiVista(TransazioniCrypto_MovimentiVisibili, id);
         }
         java.util.List<Principale_FiltriMovimenti.RigaFiltro> attivi = new java.util.ArrayList<>(FiltriMovimenti_RigheCaricamento());
-        //Il riquadro scelto si vede già acceso
+        //I token SCAM nascosti e il riquadro scelto si vedono già accesi
+        attivi.removeIf(f -> Principale_FiltriMovimenti.NOME_SCAM.equals(f.Nome()));
         for (Principale_FiltriMovimenti.RigaFiltro f : FiltriMovimenti_RigheDiRiga()) if (!FILTRO_RIQUADRO.equals(f.Nome())) attivi.add(f);
 
-        boolean filtrato = mostrati.size() != TransazioniCrypto_MovimentiVisibili.size() || !attivi.isEmpty();
-        String righe = Principale_TransazioniVista.Numero(mostrati.size()) + (mostrati.size() == 1 ? " movimento" : " movimenti")
-                + (filtrato ? " su " + Principale_TransazioniVista.Numero(MappaCryptoWallet.size()) + " in archivio" : "");
+        Principale_CommissioniInRiga.Quadro commissioni = Transazioni_Maschera.Commissioni();
+        int dentro = commissioni.Quante(mostrati);
+        boolean filtrato = mostrati.size() + dentro != TransazioniCrypto_MovimentiVisibili.size() || !attivi.isEmpty();
+        String righe = Principale_TransazioniVista.Quanti(mostrati.size(), dentro, filtrato ? MappaCryptoWallet.size() : 0);
         if (CDC_DataIniziale != null && !CDC_DataIniziale.isBlank()) {
             righe += ", dal " + FunzioniDate.DataItaliana(CDC_DataIniziale) + " al " + FunzioniDate.DataItaliana(CDC_DataFinale);
         }
         //Il reddito in LIFO sta sulla riga del token, nel sotto-wallet dei derivati: un filtro che lo esclude lo toglie dal totale
-        int fuori = Derivati.TotaleRisultato(mostrati)[0] == null ? 0 : DerivatiLifo.RedditiFuoriVista(mostrati, MappaCryptoWallet);
+        java.util.List<String[]> sommati = commissioni.Con(mostrati);
+        int fuori = Derivati.TotaleRisultato(sommati)[0] == null ? 0 : DerivatiLifo.RedditiFuoriVista(sommati, MappaCryptoWallet);
         TransazioniCrypto_RigheTabella_Label.setToolTipText(fuori == 0 ? null : "I redditi da derivati non comprendono il reddito in LIFO di " + fuori
                 + (fuori == 1 ? " chiusura" : " chiusure") + ", che sta nel sotto-wallet " + OKXDerivati.SOTTOWALLET + ", escluso dai filtri");
         if (fuori > 0) righe += ". Fuori dai filtri il reddito di " + fuori + (fuori == 1 ? " chiusura" : " chiusure") + " di derivati";
@@ -17204,7 +17233,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
      * sulla banda "filtri attivi".
      */
     private void FiltriMovimenti_AzzeraTutti() {
-        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0);
+        FiltriCorrenti = Principale_FiltriMovimenti.Nessuno(0, 0).ConScam(Principale_FiltriMovimenti.ScamNascosti());
         TransazioniCryptoFiltro_Text.setText("");
         Tabelle.Tabella_RimuoviFiltri(TransazioniCryptoTabella);
         if (FiltriMovimenti_DataIniziale_Precedente != null) {
@@ -17445,7 +17474,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
      * @param Colonna colonna di model da filtrare
      */
     private void RigaDettaglioFiltrabile(DefaultTableModel Modello, String[] Val, int RigaModello, int Colonna) {
-        Object cella = TransazioniCryptoTabella.getModel().getValueAt(RigaModello, Colonna);
+        Object cella = RigaModello < 0 ? null : TransazioniCryptoTabella.getModel().getValueAt(RigaModello, Colonna);
         String valore = cella == null ? "" : cella.toString();
         Principale_FiltriMovimenti.FiltroRiga f = valore.isBlank() ? null
                 : new Principale_FiltriMovimenti.FiltroRiga(Colonna, valore,
@@ -17750,12 +17779,13 @@ if (result != null && result.isAction("rename-wallet-token")) {
                 //La riga vera e propria solo se la tabella è a video; i totali dei riquadri non si sommano qui:
                 //li ricava FiltriMovimenti_AggiornaIndicatori dalle righe che la tabella mostra davvero
                 if (costruisciRighe) {
-                    Object[] z = Funzioni.Converti_String_Object(v);
-                    //z ha tanti elementi quanti v[] (48), ma il model ne ha 47: il resto viene
-                    //troncato da DefaultTableModel.justifyRows. Le posizioni 40-42 del *model* non
+                    //v[] ha 48 campi e il model una colonna in più, la 48. Le posizioni 40-42 del *model* non
                     //sono v[40]-v[42] "grezzi": sono state aggiunte in coda apposta (vedi
                     //LayoutColonneMovimenti) per non spostare nessun indice esistente, quindi vanno
                     //sovrascritte qui prima di passare la riga.
+                    Object[] z = java.util.Arrays.copyOf(Funzioni.Converti_String_Object(v), LayoutColonneMovimenti.COLONNA_MASSIMA + 1);
+                    //[48] "Commissioni": si riempie dopo il ciclo, quando si sa che cosa manca a ognuna
+                    z[LayoutColonneMovimenti.COLONNA_COMMISSIONI] = "";
                     //
                     //[40] "Fonte Prezzi": v[40] è il campo composito Moneta|Timestamp|Prezzo|Fonte
                     //(Prezzi.InfoPrezzo.Ritorna40()) - qui si mostra solo la Fonte.
@@ -17793,6 +17823,9 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
 
         }
+        final boolean commissioniInRiga = Principale_CommissioniInRiga.Attiva();
+        final Principale_CommissioniInRiga.Quadro commissioni = costruisciRighe ? Principale_CommissioniInRiga.Calcola(MappaCryptoWallet.values()) : Principale_CommissioniInRiga.Quadro.VUOTO;
+        if (commissioniInRiga) for (int i = 0; i < RigheTabella.size(); i++) Principale_CommissioniInRiga.Completa(RigheTabella.get(i), MappaCryptoWallet.get(String.valueOf(RigheTabella.get(i)[0])), commissioni);
         //I movimenti più recenti in cima: è l'ordine del model, quindi senza ordinare niente
         for (int i = RigheTabella.size() - 1; i >= 0; i--) ModelloTabellaCrypto.addRow(RigheTabella.get(i));
         FiltriMovimenti_Movimenti = MovimentiFiltrabili;
@@ -17814,6 +17847,8 @@ if (result != null && result.isAction("rename-wallet-token")) {
         //Tabelle_FiltroColonne è la porta d'ingresso di Tabelle_getSommeColonne, che da sola
         //costa quasi un secondo di CPU su un thread separato.
         if (costruisciRighe) {
+            //Prima dei filtri: dice quali righe stanno dentro altre
+            Transazioni_Maschera.RighePronte(commissioni, commissioniInRiga, Principale_FiltriMovimenti.QuantiScam(MovimentiFiltrabili, Filtri));
             //Riabilito il sort sul resto
             sorter.sort();
 
@@ -17825,7 +17860,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
             //rimaste visibili invece che su tutte.
             Tabelle.Tabelle_FiltroColonne(TransazioniCryptoTabella,TransazioniCryptoFiltro_Text,popup);
             //Quantità, costi e PnL dei derivati sono testo nel model: si ordinano comunque per valore
-            Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 10, 13, 14, 16, 17, 44, 45, 46);
+            Tabelle.Tabelle_OrdinamentoNumerico(TransazioniCryptoTabella, 10, 13, 14, 16, 17, 44, 45, 46, LayoutColonneMovimenti.COLONNA_COMMISSIONI);
 
            // Ripristino l’ordinamento precedente
             if (sortKeys != null) {

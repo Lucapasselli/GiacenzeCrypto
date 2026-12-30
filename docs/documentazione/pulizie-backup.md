@@ -91,7 +91,8 @@ Dopo può comparire un saldo negativo: alcune ricompense Binance non sono in nes
 casella *Avvisami all'avvio* decide se il programma te lo dice da solo.
 
 **Commissioni da collegare.** Le commissioni importate con le prime versioni non sanno a quale movimento appartengono. Il collegamento si vede
-nel dettaglio del movimento e non cambia nessun calcolo. Quelle che nello stesso secondo hanno più movimenti si collegano a mano, in
+nel dettaglio del movimento. Cambia la plusvalenza solo se hai scelto la
+[deduzione delle commissioni](calcolo-plusvalenze-opzioni.html#deduzione-commissioni). Quelle che nello stesso secondo hanno più movimenti si collegano a mano, in
 *Transazioni*, con il tasto destro.
 
 **Prezzi non trovati.** Quando un prezzo non si trova da nessuna parte il programma lo segna e non lo chiede più. Con *Riprova* il segno si

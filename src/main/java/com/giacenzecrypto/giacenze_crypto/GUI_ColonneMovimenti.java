@@ -67,7 +67,11 @@ public class GUI_ColonneMovimenti extends JDialog {
         //I titoli dei gruppi di colonne, se il profilo ne ha: ognuno prima della prima colonna offerta del suo gruppo
         java.util.Iterator<Map.Entry<Integer, String>> sezioni = new java.util.TreeMap<>(profilo.sezioni).entrySet().iterator();
         Map.Entry<Integer, String> prossimaSezione = sezioni.hasNext() ? sezioni.next() : null;
-        for (int m : LayoutColonneMovimenti.colonneOffribili(profilo)) {
+        //quella delle commissioni c'è finché la scelta è accesa: si vede qui, e si toglie da lì
+        List<Integer> offerte = new ArrayList<>(LayoutColonneMovimenti.colonneOffribili(profilo));
+        boolean commissioni = profilo == LayoutColonneMovimenti.PROFILO_MOVIMENTI && visibiliOra.contains(LayoutColonneMovimenti.COLONNA_COMMISSIONI);
+        if (commissioni) offerte.add(LayoutColonneMovimenti.COLONNA_COMMISSIONI);
+        for (int m : offerte) {
             if (m >= model.getColumnCount()) continue;
             while (prossimaSezione != null && m >= prossimaSezione.getKey()) {
                 JLabel titolo = new JLabel(prossimaSezione.getValue());
@@ -80,8 +84,8 @@ public class GUI_ColonneMovimenti extends JDialog {
             String breve = profilo == LayoutColonneMovimenti.PROFILO_MOVIMENTI ? LayoutColonneMovimenti.TITOLI_MOVIMENTI.get(m) : null;
             String nome = breve != null ? breve : Jsoup.parse(String.valueOf(model.getColumnName(m))).text().trim();
             if (nome.isEmpty() || "null".equalsIgnoreCase(nome)) continue;
-            boolean fissa = profilo.fisse.contains(m);
-            JCheckBox cb = new JCheckBox(fissa ? nome + "  (sempre visibile)" : nome);
+            boolean delleCommissioni = commissioni && m == LayoutColonneMovimenti.COLONNA_COMMISSIONI, fissa = profilo.fisse.contains(m) || delleCommissioni;
+            JCheckBox cb = new JCheckBox(delleCommissioni ? nome + "  (con Commissioni nella riga)" : fissa ? nome + "  (sempre visibile)" : nome);
             cb.setSelected(fissa || visibiliOra.contains(m));
             cb.setEnabled(!fissa);
             caselle.put(m, cb);

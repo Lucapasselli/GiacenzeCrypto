@@ -288,7 +288,7 @@ final class GUI_Pulizie_Pannello extends JPanel implements Principale_Menu.ConOp
             @Override
             StatoAnno Stato(JTable t, int r) {
                 Genere g = Genere.valueOf(String.valueOf(t.getModel().getValueAt(r, S_CHIAVE)));
-                return sistemare.Quanti(g) == 0 ? new StatoAnno("A posto", Colore.VERDE, "") : new StatoAnno(g.stato, g.colore, "");
+                return sistemare.Quanti(g) == 0 ? new StatoAnno("A posto", Colore.VERDE, "") : new StatoAnno(g.Stato(), g.colore, "");
             }
         });
         Tabella(tabellaBonus, modelloBonus, "Bonus", new int[0], (String) null, null, null, null, null, null);
@@ -506,7 +506,7 @@ final class GUI_Pulizie_Pannello extends JPanel implements Principale_Menu.ConOp
 
     private void RiempiSistemare() {
         Riempi(tabellaSistemare, () -> {
-            for (Genere g : Genere.values()) modelloSistemare.addRow(new Object[] {g.nome, sistemare.Quanti(g), g.stato, sistemare.Effetto(g), g.name()});
+            for (Genere g : Genere.values()) modelloSistemare.addRow(new Object[] {g.nome, sistemare.Quanti(g), g.Stato(), sistemare.Effetto(g), g.name()});
         });
         Riseleziona(tabellaSistemare, S_CHIAVE, List.of(genereScelto), true);
     }
@@ -943,8 +943,13 @@ final class GUI_Pulizie_Pannello extends JPanel implements Principale_Menu.ConOp
     private void CollegaCommissioni() {
         Principale_CommissioniCollegate.Esito e = Principale_CommissioniCollegate.AbbinaArchivio();
         LoggerGC.logInfo("Commissioni collegate: " + e.Collegate + " collegate, " + e.GiaCollegate + " già collegate, " + e.Ambigue + " ambigue, " + e.SenzaMovimento + " senza movimento");
+        Map<String, BigDecimal> era = Principale_OpzioniVista.PerAnno(Principale.MappaCryptoWallet.values());
+        boolean dedotte = DeduzioneCommissioni.Attiva();
+        if (dedotte) azioni.MovimentiCambiati();
         azioni.DaSalvare();
-        Dillo(e.Collegate == 1 ? "Collegata una commissione." : "Collegate " + Principale_PulizieVista.Numero(e.Collegate) + " commissioni.", "I calcoli non cambiano.\nDiventa definitivo con il Salva.", true);
+        String numeri = !dedotte ? "I calcoli non cambiano." : "SI".equalsIgnoreCase(DatabaseH2.Pers_Opzioni_Leggi("PlusManuali")) ? "Le plusvalenze cambiano quando premi «Ricalcola Plusvalenze» in Transazioni."
+                : Principale_OpzioniVista.Differenza(era, Principale_OpzioniVista.PerAnno(Principale.MappaCryptoWallet.values()));
+        Dillo(e.Collegate == 1 ? "Collegata una commissione." : "Collegate " + Principale_PulizieVista.Numero(e.Collegate) + " commissioni.", numeri + "\nDiventa definitivo con il Salva.", true);
         Rileggi();
     }
 

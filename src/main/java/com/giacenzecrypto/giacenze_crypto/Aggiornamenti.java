@@ -18,8 +18,8 @@ import org.json.JSONObject;
  * <ul>
  * <li><b>stabile</b>: l'ultima release pubblicata del repository GitHub ({@code releases/latest}, che per
  *     definizione esclude prerelease e bozze);</li>
- * <li><b>beta</b>: anche le prerelease, cioè le versioni intermedie a quattro cifre ({@code 1.0.65.07}). Il canale
- *     vede anche le stabili, così chi è sulla {@code 1.0.65.07} riceve la {@code 1.0.66} appena esce.</li>
+ * <li><b>beta</b>: anche le prerelease, cioè le versioni intermedie ({@link #isVersioneIntermedia}: {@code 2.0.1}). Il canale
+ *     vede anche le stabili, così chi è sulla {@code 2.0.1} riceve la {@code 2.1} appena esce.</li>
  * </ul>
  * Le versioni si confrontano con {@link Funzioni#ConfrontaVersioni}, lo stesso comparatore di
  * {@code versioneMinimaApp}: perché una beta venga prima della stabile che prepara, le intermedie si numerano
@@ -115,7 +115,7 @@ public final class Aggiornamenti {
 
     /**
      * @return il canale scelto, o quello predefinito per la versione in uso se l'utente non ha mai scelto. Un beta
-     *         dedotto si salva subito: altrimenti, passato alla stabile successiva (tre segmenti), il predefinito
+     *         dedotto si salva subito: altrimenti, passato alla stabile successiva, il predefinito
      *         tornerebbe stabile e l'utente non vedrebbe più le intermedie che finora riceveva.
      */
     public static Canale CanaleScelto() {
@@ -131,7 +131,7 @@ public final class Aggiornamenti {
 
     /**
      * Il canale effettivo dati la versione in uso e l'opzione salvata. Chi non ha mai scelto e sta già usando una
-     * versione intermedia (quattro segmenti) è di fatto sul canale beta: lo si lascia lì (e {@link #CanaleScelto}
+     * versione intermedia è di fatto sul canale beta: lo si lascia lì (e {@link #CanaleScelto}
      * lo salva), altrimenti non vedrebbe più le intermedie successive.
      */
     static Canale CanalePredefinito(String VersioneInUso, String Opzione) {
@@ -145,9 +145,15 @@ public final class Aggiornamenti {
         return isVersioneIntermedia(VersioneInUso) ? Canale.BETA : Canale.STABILE;
     }
 
-    /** @return {@code true} per una versione con più di tre segmenti ({@code 1.0.65.07}) */
+    /**
+     * Dalla 2.0 una stabile ha due numeri e una beta tre ({@code 2.0.1}), perché macOS non ne accetta di più. Nella serie 1 erano tre e quattro ({@code 1.0.65.07}). La
+     * stessa regola per chi pubblica è in {@code packaging/tipo_versione.py}.
+     *
+     * @return {@code true} per una beta
+     */
     static boolean isVersioneIntermedia(String Versione) {
-        return isVersioneValida(Versione) && Versione.trim().split("\\.").length > 3;
+        if (!isVersioneValida(Versione)) return false;
+        return Versione.trim().split("\\.").length > (Funzioni.ConfrontaVersioni(Versione, "2") >= 0 ? 2 : 3);
     }
 
     public static boolean ControllaAllAvvio() {

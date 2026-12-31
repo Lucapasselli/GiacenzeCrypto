@@ -497,10 +497,10 @@ class Principale_OpzioniVistaTest {
     @Test
     void leDichiarazioniPresentate() {
         String reward = "Reward fiscalmente rilevanti", fiat = Dichiarazioni.OPZIONE_CASHBACK_FIAT, sposta = Dichiarazioni.OPZIONE_TRASFERIMENTI;
-        List<Dichiarazioni.Dichiarazione> l = new ArrayList<>(List.of(presentata(Famiglia.RT, "2024", "1.0.68", "LiFo", "per gruppo wallet", reward, "Cashback, Earn", fiat, "No"),
-                presentata(Famiglia.RW, "2024", "1.0.68", "LiFo", "per gruppo wallet", reward, "Cashback, Earn", fiat, "No", sposta, Dichiarazioni.TRASFERIMENTI_CHIUDONO, "Metodo", Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE),
+        List<Dichiarazioni.Dichiarazione> l = new ArrayList<>(List.of(presentata(Famiglia.RT, "2024", "2.0", "LiFo", "per gruppo wallet", reward, "Cashback, Earn", fiat, "No"),
+                presentata(Famiglia.RW, "2024", "2.0", "LiFo", "per gruppo wallet", reward, "Cashback, Earn", fiat, "No", sposta, Dichiarazioni.TRASFERIMENTI_CHIUDONO, "Metodo", Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE),
                 presentata(Famiglia.RW, "2023", "1.0.67", reward, "nessuna", fiat, "dal 2010", sposta, Dichiarazioni.TRASFERIMENTI_CHIUDONO, "Metodo", "Media ponderata, periodo chiuso da ogni scambio")));
-        Dichiarazioni.Dichiarazione bozza = presentata(Famiglia.RT, "2025", "1.0.68", "LiFo", "sulla totalità dei wallet");
+        Dichiarazioni.Dichiarazione bozza = presentata(Famiglia.RT, "2025", "2.0", "LiFo", "sulla totalità dei wallet");
         bozza.Definitiva = false;
         l.add(bozza);
         assertEquals(List.of("2024, T/RT: accesa"), Presentate(PER_GRUPPO, l), "nel W/RW la stessa parola è un'altra opzione, le bozze non contano");

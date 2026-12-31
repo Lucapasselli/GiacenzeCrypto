@@ -76,8 +76,8 @@ jobs:
       # release.yml, perche' un lancio a mano di questo workflow quell'"if" non lo attraversa.
       - name: Rifiuta beta e bozze
         run: |
-          if ! [[ "$VERSIONE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::$VERSIONE non e' una versione stabile (tre cifre): le beta non vanno su SourceForge"
+          if [ "$(python3 packaging/tipo_versione.py "$VERSIONE")" != "stabile" ]; then
+            echo "::error::$VERSIONE non e' una versione stabile: le beta non vanno su SourceForge"
             exit 1
           fi
           STATO=$(gh release view "$TAG" --json isPrerelease,isDraft -q '"\(.isPrerelease) \(.isDraft)"')

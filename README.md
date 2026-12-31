@@ -39,7 +39,7 @@ Se preferisci non usare nessuno dei pacchetti sopra, esiste anche un pacchetto `
 
 ## Come aggiornarlo
 
-Il programma stesso avvisa quando è disponibile una nuova versione, con un pulsante ben visibile, e chiede se si vuole aggiornare — non serve controllare manualmente. Dalla finestra *Informazioni* (clic sul titolo), pulsante *Aggiornamenti...*, si può controllare subito, scegliere il canale **stabile** o **beta** (che propone anche le versioni di prova intermedie, per esempio 1.0.65.01) e disattivare il controllo all'avvio.
+Il programma stesso avvisa quando è disponibile una nuova versione, con un pulsante ben visibile, e chiede se si vuole aggiornare — non serve controllare manualmente. Dalla finestra *Informazioni* (clic sul titolo), pulsante *Aggiornamenti...*, si può controllare subito, scegliere il canale **stabile** o **beta** (che propone anche le versioni di prova intermedie, per esempio 2.0.1) e disattivare il controllo all'avvio.
 
 Con l'**installer Windows** e con le **versioni portatili** l'aggiornamento è automatico: il programma scarica la nuova versione, ne verifica l'integrità e, dopo un'ultima conferma, fa un backup dei dati, si chiude, si aggiorna e si riavvia da solo. Negli altri casi apre la pagina da cui scaricarla, e l'aggiornamento si fa a mano come indicato qui sotto.
 

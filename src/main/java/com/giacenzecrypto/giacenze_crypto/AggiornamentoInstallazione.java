@@ -152,7 +152,7 @@ public final class AggiornamentoInstallazione {
 
     /**
      * @return l'allegato della release adatto a questa installazione, o {@code null} se la release non ne ha uno (una
-     *         beta non ha il {@code .deb} né il DMG)
+     *         beta non ha il {@code .deb} né il flatpak)
      */
     static Aggiornamenti.Allegato AllegatoPer(Tipo Tipo, Aggiornamenti.Rilascio Rilascio, String Arch) {
         if (Rilascio == null) return null;

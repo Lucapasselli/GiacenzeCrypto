@@ -568,7 +568,7 @@ final class Principale_OpzioniVista {
         Map<String, String> o = d.Opzioni;
         return switch (id) {
             case PER_GRUPPO -> rt ? SiONo(o.get("LiFo"), "per gruppo wallet", "sulla totalità dei wallet") : null;
-            //fino al 2022 quella voce dice anche l'altra scelta, e nelle versioni prima della 1.0.68 diceva la regola sbagliata
+            //fino al 2022 quella voce dice anche l'altra scelta, e nelle versioni prima della 2.0 diceva la regola sbagliata
             case SCAMBI -> !rt ? null : d.Anno.trim().compareTo("2023") < 0 ? NON_SCRITTA : SiONo(o.get(Principale_RT_Opzioni.SCAMBI), Principale_RT_Opzioni.RILEVANTI, Principale_RT_Opzioni.NON_RILEVANTI);
             case SCAMBI_2022 -> rt ? SiONo(o.get(Principale_RT_Opzioni.SCAMBI_2022), Principale_RT_Opzioni.RILEVANTI, Principale_RT_Opzioni.NON_RILEVANTI) : null;
             case PREMI_2022 -> !rt ? null : o.containsKey(Principale_RT_Opzioni.REWARD_2022) ? "accesa" : NON_SCRITTA;

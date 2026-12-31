@@ -40,7 +40,7 @@ class NovitaVersioneTest {
         List<NovitaVersione.Sezione> s = sezioni();
         assertSame(s.get(0), NovitaVersione.SezionePer("1.0.64.08", s), "una versione di prova mostra le note in preparazione");
         assertEquals("1.0.64", NovitaVersione.SezionePer("1.0.64", s).Versione());
-        assertNull(NovitaVersione.SezionePer("9.9.9", s), "una versione rilasciata senza note non mostra nulla");
+        assertNull(NovitaVersione.SezionePer("9.9", s), "una versione rilasciata senza note non mostra nulla");
         assertTrue(NovitaVersione.Titolo("1.0.64.08", s.get(0)).contains("versione di prova 1.0.64.08"));
         assertEquals("Novità della versione 1.0.64", NovitaVersione.Titolo("1.0.64", NovitaVersione.SezionePer("1.0.64", s)));
     }
@@ -98,13 +98,13 @@ class NovitaVersioneTest {
     }
 
     @Test
-    void leNoteDelleBetaSonoNelJarConVersioniAQuattroNumeri() {
+    void leNoteDelleBetaSonoNelJarConIlNumeroDiUnaBeta() {
         List<NovitaVersione.Sezione> b = sezioniBeta();
         assertFalse(b.isEmpty());
         FontApplicazione.Registra();
         Font f = FontApplicazione.Font(Font.PLAIN, 12);
         for (NovitaVersione.Sezione x : b) {
-            assertTrue(NovitaVersione.isVersioneDiProva(x.Versione()), x.Versione() + ": una beta ha quattro numeri");
+            assertTrue(NovitaVersione.isVersioneDiProva(x.Versione()), x.Versione() + ": non è il numero di una beta");
             assertFalse(x.Markdown().isBlank(), x.Versione() + ": sezione vuota");
             String h = NovitaVersione.Html(x.Markdown());
             String testo = h.replaceAll("<[^>]+>", "");
@@ -213,9 +213,22 @@ class NovitaVersioneTest {
         assertEquals(List.of("1.0.66"), versioni(NovitaVersione.SezioniDaMostrare("1.0.66", "1.0.65.14", principali, beta)));
         assertEquals(List.of("1.0.66", "1.0.65", "1.0.64"), versioni(NovitaVersione.SezioniDaMostrare("1.0.66", "1.0.63", principali, beta)));
         assertEquals(List.of("1.0.65"), versioni(NovitaVersione.SezioniDaMostrare("1.0.65", "", principali, beta)));
-        assertFalse(NovitaVersione.SezioniDaMostrare("9.9.9", "1.0.63", principali, beta).isEmpty(),
+        assertFalse(NovitaVersione.SezioniDaMostrare("9.9", "1.0.63", principali, beta).isEmpty(),
                 "le sezioni saltate si mostrano anche se la versione nuova non ha note");
         assertTrue(NovitaVersione.SezioniDaMostrare("sconosciuta", "", principali, beta).isEmpty());
+    }
+
+    /** Dalla 2.0 una beta ha tre numeri: legge le sue note, e chi arriva dalla serie 1 vede tutte quelle in mezzo. */
+    @Test
+    void sezioniDaMostrareDallaDue() {
+        List<NovitaVersione.Sezione> principali = List.of(s("2.1"), s("2.0"), s("1.0.67"), s("1.0.66"));
+        List<NovitaVersione.Sezione> beta = List.of(s("2.0.2"), s("2.0.1"), s("1.0.67.04"));
+        assertEquals(List.of("2.0"), versioni(NovitaVersione.SezioniDaMostrare("2.0", "1.0.67.04", principali, beta)));
+        assertEquals(List.of("2.0", "1.0.67"), versioni(NovitaVersione.SezioniDaMostrare("2.0", "1.0.66", principali, beta)));
+        assertEquals(List.of("2.0.2", "2.0.1"), versioni(NovitaVersione.SezioniDaMostrare("2.0.2", "2.0", principali, beta)));
+        assertEquals(List.of("2.1"), versioni(NovitaVersione.SezioniDaMostrare("2.0.3", "2.0.2", principali, beta)), "una beta senza note: quelle in preparazione");
+        assertEquals("Novità della versione di prova 2.0.1", NovitaVersione.Titolo("2.0.1", List.of(s("2.0.1"))));
+        assertEquals("Novità della versione 2.0", NovitaVersione.Titolo("2.0", List.of(s("2.0"))));
     }
 
     @Test

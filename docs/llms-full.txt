@@ -2608,7 +2608,7 @@ c'è ancora qualcosa dentro.
 
 ## Letto il: quando il programma lo sa
 
-Dalla versione 1.0.68 il programma ricorda quando uno scarico è **arrivato in fondo**, anche se non ha trovato niente di nuovo. Così un
+Dalla versione 2.0 il programma ricorda quando uno scarico è **arrivato in fondo**, anche se non ha trovato niente di nuovo. Così un
 wallet fermo da mesi ma controllato ieri non sembra da controllare.
 
 - Vale per gli scarichi da **API** e dalla **blockchain**. Un file CSV non dice fin dove arriva, quindi per i CSV non c'è.

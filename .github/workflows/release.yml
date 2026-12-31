@@ -39,12 +39,12 @@ on:
         type: boolean
         required: false
         default: false
-      # Le beta sono le versioni intermedie a quattro cifre (<ultima stabile>.NN): escono come
-      # prerelease nello stesso repository, il controllo aggiornamenti dell'app
+      # Le beta sono le versioni intermedie (<ultima stabile>.N, regola in packaging/tipo_versione.py):
+      # escono come prerelease nello stesso repository, il controllo aggiornamenti dell'app
       # (Aggiornamenti.java) le propone solo a chi ha scelto il canale beta. Si costruiscono solo
-      # installer Windows e portable: AUR, flatpak, winget, .deb e DMG ricevono solo le stabili.
+      # installer Windows, portable e DMG: AUR, flatpak, winget e .deb ricevono solo le stabili.
       canale:
-        description: "stabile = release normale per tutti; beta = prerelease (solo installer e portable)"
+        description: "stabile = release normale per tutti; beta = prerelease (solo installer, portable e DMG)"
         type: choice
         options: [stabile, beta]
         required: true
@@ -54,27 +54,31 @@ permissions:
   contents: write
 
 jobs:
-  # Una versione a quattro cifre pubblicata come stabile diventerebbe "Latest": l'app la
-  # proporrebbe a tutti come stabile e finirebbe su SourceForge, AUR, flatpak e winget. Il
-  # contrario (tre cifre come beta) romperebbe la regola per cui una beta precede la stabile che
-  # prepara. Si ferma tutto qui, prima di costruire qualunque pacchetto.
+  # Una beta pubblicata come stabile diventerebbe "Latest": l'app la proporrebbe a tutti come stabile
+  # e finirebbe su SourceForge, AUR, flatpak e winget. Il contrario romperebbe la regola per cui una
+  # beta precede la stabile che prepara. Un numero con uno zero iniziale (2.01) per l'app e' lo stesso
+  # della 2.1. Si ferma tutto qui, prima di costruire qualunque pacchetto.
   verifica-canale:
     runs-on: ubuntu-latest
+    outputs:
+      mac: ${{ steps.versione.outputs.mac }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Controlla che la versione sia coerente con il canale
+        id: versione
         run: |
           VERSION=$(grep -m1 -oP '(?<=<version>)[^<]+' pom.xml)
-          SEGMENTI=$(echo "$VERSION" | awk -F. '{print NF}')
-          if [ "${{ inputs.canale }}" = "beta" ] && [ "$SEGMENTI" -le 3 ]; then
-            echo "::error::Canale beta con la versione $VERSION a tre cifre: una beta si numera <ultima stabile>.NN"
+          if ! TIPO=$(python3 packaging/tipo_versione.py "$VERSION"); then
+            echo "::error::$VERSION non e' un numero di versione valido (vedi packaging/tipo_versione.py)"
             exit 1
           fi
-          if [ "${{ inputs.canale }}" = "stabile" ] && [ "$SEGMENTI" -gt 3 ]; then
-            echo "::error::Canale stabile con la versione intermedia $VERSION: per pubblicarla scegliere il canale beta"
+          if [ "$TIPO" != "${{ inputs.canale }}" ]; then
+            echo "::error::Canale ${{ inputs.canale }} con la versione $VERSION, che e' una $TIPO"
             exit 1
           fi
+          # jpackage su macOS rifiuta piu' di tre numeri: solo le beta della serie 1 (1.0.67.05) ne hanno quattro
+          if [ "$(echo "$VERSION" | awk -F. '{print NF}')" -le 3 ]; then echo "mac=si"; else echo "mac=no"; fi >> "$GITHUB_OUTPUT"
 
   # Verifica non appena parte il workflow, prima di costruire qualunque pacchetto, che "bozza"
   # non stia per collidere con una release gia' pubblicata sullo stesso tag. Il caso concreto
@@ -338,10 +342,11 @@ jobs:
 
   build-macos:
     needs: [verifica-bozza, verifica-canale]
-    # Niente DMG per le beta. Saltare questo job non salta create-release: il suo guard
-    # "!cancelled() && !failure()" tollera un job di needs saltato. I passi stanno in macos.yml,
-    # che si puo' lanciare anche da solo per provare i DMG senza pubblicare niente.
-    if: ${{ !cancelled() && !failure() && inputs.canale != 'beta' }}
+    # Niente DMG per una versione a quattro numeri (vedi verifica-canale). Saltare questo job non
+    # salta create-release: il suo guard "!cancelled() && !failure()" tollera un job di needs saltato.
+    # I passi stanno in macos.yml, che si puo' lanciare anche da solo per provare i DMG senza
+    # pubblicare niente.
+    if: ${{ !cancelled() && !failure() && needs.verifica-canale.outputs.mac == 'si' }}
     uses: ./.github/workflows/macos.yml
     secrets: inherit
 
@@ -445,7 +450,7 @@ jobs:
         run: |
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --exclude-drafts \
               --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' \
-            | { grep -E '^Giacenze_Crypto_[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || true; } \
+            | { grep -E '^Giacenze_Crypto_[0-9]+(\.[0-9]+){2,3}$' || true; } \
             | sort -Vr | tail -n +$((BETA_DA_TENERE + 1)) \
             | while read -r tag; do
                 echo "Cancello la release beta $tag (il tag git resta)"

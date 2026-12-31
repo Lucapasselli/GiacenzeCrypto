@@ -120,6 +120,14 @@ class SchemaConfigImportTest {
         assertTrue(errori.isEmpty(), String.join("\n", errori));
     }
 
+    /** Il servizio della community controlla le proposte con una copia di questo file: vecchia, rifiuterebbe le opzioni nuove. Il servizio non è nel repository pubblico. */
+    @Test
+    void laCopiaDelServizioELaStessa() throws Exception {
+        Path copia = Path.of("ServizioPrezzi/config/configurazione-import.schema.json");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(copia), "il servizio non c'è in questa copia del progetto");
+        assertEquals(Files.readString(Path.of("docs/schema/configurazione-import.schema.json")), Files.readString(copia), "copiarla in ServizioPrezzi/config e portarla sul server");
+    }
+
     @Test
     void iTipiInterniAmmessiComprendonoQuelliTrattatiDalProgramma() throws Exception {
         JSONArray elenco = schemaGrezzo().getJSONObject("definitions").getJSONObject("tipoInterno").getJSONArray("enum");
@@ -159,6 +167,8 @@ class SchemaConfigImportTest {
         schema.validate(new JSONObject(base + "\"_nota\": \"x\", \"$schema\": \"https://example.org/s.json\","
                 + "\"mappaCausali\": {\"Deposit\": \"TRASFERIMENTO-CRYPTO\"}}"));
 
+        for (String v : List.of("", "2.0", "2.0.1", "1.0.67", "1.0.65.02")) schema.validate(new JSONObject("{\"versioneMinimaApp\": \"" + v + "\"}"));
+
         List<String> sbagliate = List.of(
                 base + "\"mappaCausali\": {\"Interest\": \"reward\"}}",            //tipo in minuscolo: diventerebbe un movimento generico
                 base + "\"mappaCausali\": {\"Deposit\": \"DEPOSITO CRYPTO\"}}",    //tipo inventato
@@ -168,6 +178,8 @@ class SchemaConfigImportTest {
                 "{\"colonne\": {\"importo\": 3}}",                                 //campo inesistente
                 "{\"regoleRiga\": [{\"colonna\": 1, \"uguale\": \"a\", \"contiene\": \"b\", \"scarta\": true}]}",
                 "{\"regoleRiga\": [{\"colonna\": 1, \"uguale\": \"a\", \"scarta\": true, \"imposta\": {\"colonna\": 2, \"valore\": \"x\"}}]}",
+                "{\"versioneMinimaApp\": \"2\"}",
+                "{\"versioneMinimaApp\": \"2.0 beta\"}",
                 "{\"versoForzato\": \"uscita\"}",
                 "{\"oraSeSoloData\": \"0:00\"}");
         for (String json : sbagliate) {

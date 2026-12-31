@@ -154,7 +154,7 @@ public class GUI_Aggiornamento extends JDialog {
 
     private void AggiornaDescrizioneCanale() {
         String testo = CanaleSelezionato() == Aggiornamenti.Canale.BETA
-                ? "Propone anche le versioni di prova intermedie (per esempio 1.0.65.01), pubblicate prima della "
+                ? "Propone anche le versioni di prova intermedie (per esempio 2.0.1), pubblicate prima della "
                 + "versione definitiva per provare le novità. Possono contenere errori."
                 : "Propone solo le versioni definitive.";
         descrizioneCanale.setText(PARAGRAFO + testo

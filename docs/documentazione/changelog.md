@@ -37,10 +37,11 @@ I pacchetti pronti all'uso vengono pubblicati a ogni rilascio:
 In caso di problemi si può chiedere supporto sul
 [gruppo Telegram](https://t.me/giacenzecrypto).
 
-## Versione 1.0.68 (in lavorazione) {#versione-1068}
+## Versione 2.0 (in lavorazione) {#versione-20}
 
 **Nuove implementazioni**
 
+- **Versione 2.0, e versioni di prova anche per Mac**: il programma ha un aspetto tutto nuovo, e per questo cambia anche il numero. Da qui in avanti una versione definitiva ha due numeri (2.0, 2.1) e una versione di prova tre (2.0.1). macOS non accetta numeri più lunghi, quindi finora le versioni di prova per Mac non c'erano. Come prima, su Mac l'applicazione nuova si scarica e si sostituisce a mano.
 - **Menu a sinistra al posto delle linguette**: tutte le pagine sono in un menu solo, divise per gruppi e alcune con un nome più corto. Le due pagine *Crypto.com* stanno sotto *Carte*. Accanto a una voce c'è il numero degli errori che si correggono in quella pagina. In fondo ci sono gli errori da correggere, i movimenti da salvare con *Salva* e *Annulla*, il profilo aperto e l'avviso di una versione nuova, così li hai da qualunque pagina. Il menu si può ridurre alle sole icone. Vedi il [manuale](finestra-principale.html), con la tabella dei nomi di prima.
 - **Periodo in un pulsante, solo dove serve**: le due date in alto non ci sono più. Il periodo sta nella riga dei filtri di *Transazioni* e nelle due pagine *Crypto.com*, le sole che lo usano. Le frecce passano all'anno prima o dopo, e un clic apre la scelta di un anno, un mese, tutto l'archivio o due date. Il periodo decide che cosa si vede, i calcoli non cambiano. Vedi il [manuale](finestra-principale.html#periodo).
 - **Vai a**: con Ctrl+K, o dal menu, si cerca una pagina o una singola opzione scrivendo una parola, per esempio *bollo*. Trova anche i nomi che le schede avevano prima. Vedi il [manuale](finestra-principale.html#vai-a).

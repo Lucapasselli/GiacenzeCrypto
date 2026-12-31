@@ -234,7 +234,7 @@ class DichiarazioniTest {
         String m = Dichiarazioni.METODO_RW_SOLO_VALORI_INIZIO_FINE;
         Dichiarazioni.Dichiarazione a = rw("2025", m, "01 (Binance)", "10", "20"), b = rw("2025", m, "01 (Binance)", "10", "20");
         a.Versione = "1.0.67.02";
-        b.Versione = "1.0.68";
+        b.Versione = "2.0";
         a.Opzioni.put(Dichiarazioni.OPZIONE_TRASFERIMENTI, Dichiarazioni.TRASFERIMENTI_CHIUDONO);
         b.Opzioni.put(Dichiarazioni.OPZIONE_TRASFERIMENTI, Dichiarazioni.TRASFERIMENTI_NON_CONTANO);
         a.Opzioni.put(Dichiarazioni.OPZIONE_CASHBACK_FIAT, "dal 2010");
@@ -245,7 +245,7 @@ class DichiarazioniTest {
         assertEquals(3, Dichiarazioni.Confronta(a, b).size(), "con un valore cambiato le due voci si riportano");
         b.Totali.remove("Totale");
         //una versione senza il difetto scrive la scelta vera
-        a.Versione = "1.0.68";
+        a.Versione = "2.0";
         assertEquals(2, Dichiarazioni.Confronta(a, b).size());
         //e una scelta diversa da quella con cui nasceva la pagina era vera anche prima
         a.Versione = "1.0.67.02";

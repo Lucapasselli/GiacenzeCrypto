@@ -639,7 +639,7 @@ public final class Dichiarazioni {
         Map<String, String> oa = new LinkedHashMap<>(A.Opzioni);
         Map<String, String> ob = new LinkedHashMap<>(B.Opzioni);
         OPZIONI_TOLTE.forEach(k -> { oa.remove(k); ob.remove(k); });
-        //Fino al 2022 le versioni prima della 1.0.68 scrivevano qui la regola degli anni dopo (B76): quella vera è in Principale_RT_Opzioni.SCAMBI_2022
+        //Fino al 2022 le versioni prima della 2.0 scrivevano qui la regola degli anni dopo (B76): quella vera è in Principale_RT_Opzioni.SCAMBI_2022
         if (A.Fam == Famiglia.RT && A.Anno.trim().compareTo("2023") < 0) {
             oa.remove(Principale_RT_Opzioni.SCAMBI);
             ob.remove(Principale_RT_Opzioni.SCAMBI);

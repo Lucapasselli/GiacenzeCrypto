@@ -124,6 +124,30 @@ class AggiornamentiTest {
         assertEquals(Aggiornamenti.Canale.STABILE, Aggiornamenti.CanalePredefinito("sconosciuta", ""));
     }
 
+    /** Dalla 2.0 una stabile ha due numeri e una beta tre: sul Mac non ne passano di più. */
+    @Test
+    void dallaDueUnaBetaHaTreNumeri() {
+        for (String beta : List.of("2.0.1", "2.0.12", "2.10.3", "10.0.1", "1.0.67.04")) {
+            assertTrue(Aggiornamenti.isVersioneIntermedia(beta), beta);
+            assertEquals(Aggiornamenti.Canale.BETA, Aggiornamenti.CanalePredefinito(beta, null), beta);
+        }
+        for (String stabile : List.of("2.0", "2.1", "2.10", "10.0", "1.0.67", "sconosciuta", "${project.version}")) assertFalse(Aggiornamenti.isVersioneIntermedia(stabile), stabile);
+        assertFalse(Aggiornamenti.isVersioneIntermedia(null));
+    }
+
+    /** Il passaggio: chi ha la serie 1 riceve la 2.0, poi le sue beta e la 2.1. */
+    @Test
+    void dallaSerieUnoAllaDue() {
+        List<Aggiornamenti.Rilascio> l = List.of(rilascio("1.0.67.04", true), rilascio("2.0", false), rilascio("1.0.67", false));
+        for (Aggiornamenti.Canale c : Aggiornamenti.Canale.values()) assertEquals("2.0", Aggiornamenti.Migliore(l, c).Versione());
+        for (String uso : List.of("1.0.66", "1.0.67", "1.0.67.04", "1.0.67.99")) assertEquals(Aggiornamenti.Stato.DISPONIBILE, Aggiornamenti.Valuta(uso, rilascio("2.0", false), "").Stato(), uso);
+        l = List.of(rilascio("2.0", false), rilascio("2.0.9", true), rilascio("2.0.10", true), rilascio("1.0.67.04", true));
+        assertEquals("2.0.10", Aggiornamenti.Migliore(l, Aggiornamenti.Canale.BETA).Versione());
+        assertEquals("2.0", Aggiornamenti.Migliore(l, Aggiornamenti.Canale.STABILE).Versione());
+        assertEquals(Aggiornamenti.Stato.DISPONIBILE, Aggiornamenti.Valuta("2.0.10", rilascio("2.1", false), "").Stato());
+        assertEquals(Aggiornamenti.Stato.AGGIORNATO, Aggiornamenti.Valuta("2.0.1", rilascio("2.0", false), "").Stato(), "dalla beta non si torna indietro");
+    }
+
     @Test
     void canalePredefinito_sceltaSalvataVince() {
         assertEquals(Aggiornamenti.Canale.STABILE, Aggiornamenti.CanalePredefinito("1.0.65.07", "STABILE"));

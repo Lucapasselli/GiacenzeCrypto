@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * note fanno da descrizione della prerelease su GitHub ({@code release.yml}).</p>
  *
  * <p><b>Quali sezioni.</b> {@link #SezioniDaMostrare}: una versione rilasciata ({@code 1.0.65}) mostra le sezioni del
- * changelog, una beta ({@code 1.0.65.12}, quattro numeri) quelle del file delle beta. All'avvio dopo un aggiornamento
+ * changelog, una beta ({@code 2.0.1}) quelle del file delle beta. All'avvio dopo un aggiornamento
  * tutte quelle uscite dopo l'ultima versione vista, così chi salta una beta non perde le sue novità. Una beta senza note
  * proprie (una build locale) mostra la sezione più in alto del changelog, come prima che esistesse il file delle beta.</p>
  *
@@ -99,9 +99,9 @@ public final class NovitaVersione {
         return !Funzioni.noData(Versione) && !Versione.startsWith("${") && !Versione.equalsIgnoreCase("sconosciuta");
     }
 
-    /** Una versione di prova ha quattro numeri (1.0.64.08). */
+    /** Una versione di prova è una beta, {@link Aggiornamenti#isVersioneIntermedia}. */
     static boolean isVersioneDiProva(String Versione) {
-        return Versione != null && Versione.split("\\.").length >= 4;
+        return Aggiornamenti.isVersioneIntermedia(Versione);
     }
 
     /**

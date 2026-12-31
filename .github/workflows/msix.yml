@@ -68,12 +68,14 @@ jobs:
           if (-not $versione) { Write-Error "Versione non trovata nel pom.xml"; exit 1 }
 
           # MSIX vuole quattro parti numeriche senza zeri iniziali, e lo Store pretende che la quarta
-          # sia 0 (se la riserva lui). La versione del progetto e' A.B.C.D con D a due cifre, quindi
-          # 1.0.58.03 -> 1.0.5803.0 : cresce sia quando cresce C sia quando cresce D, che e' la sola
-          # cosa che conta perche' Partner Center rifiuta un pacchetto non piu' recente del precedente.
+          # sia 0 (se la riserva lui). La versione del progetto e' A.B o A.B.C dalla 2.0 in poi
+          # (2.0 -> 2.0.0.0, 2.0.1 -> 2.0.100.0), A.B.C.D con D a due cifre nella serie 1
+          # (1.0.58.03 -> 1.0.5803.0) : cresce sempre con la versione, che e' la sola cosa che conta
+          # perche' Partner Center rifiuta un pacchetto non piu' recente del precedente.
           $p = $versione.Split('.')
-          if ($p.Count -lt 3) { Write-Error "Versione '$versione' inattesa: servono almeno A.B.C"; exit 1 }
-          $A = [int]$p[0]; $B = [int]$p[1]; $C = [int]$p[2]
+          if ($p.Count -lt 2) { Write-Error "Versione '$versione' inattesa: servono almeno A.B"; exit 1 }
+          $A = [int]$p[0]; $B = [int]$p[1]
+          $C = if ($p.Count -ge 3) { [int]$p[2] } else { 0 }
           $D = if ($p.Count -ge 4) { [int]$p[3] } else { 0 }
           if ($D -ge 100) { Write-Error "La quarta parte della versione ($D) non puo' superare 99 : la regola A.B.(C*100+D).0 non sarebbe piu' crescente"; exit 1 }
           $versioneMsix = "$A.$B.$($C * 100 + $D).0"

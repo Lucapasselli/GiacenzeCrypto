@@ -408,6 +408,7 @@ public class Backup_Restore {
             Map.entry("principale/GESTITICOINMARKETCAP", "listino riscaricato in blocco"),
             Map.entry("principale/GESTITICRYPTOHISTORY", "listino riscaricato in blocco"),
             Map.entry("principale/NORMATIVA_TESTO", "testo estratto da Normativa/, ricostruibile dai file"),
+            Map.entry("prezzi/POOLDEXSENZAPOOL", "token senza una pool utile, memoria di 7 giorni: cache"),
             Map.entry("prezzi/PREZZIGIORNALIERI", "prezzi del grafico delle giacenze, non fiscali, riscaricabili"),
             Map.entry("prezzi/PREZZIGIORNICCXT", "marcatore storico non più letto (sostituito da PrezziOraCCXT)"),
             Map.entry("prezzi/PREZZIORACCXT", "marcatore delle ore già chieste agli exchange: cache"),

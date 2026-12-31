@@ -5,6 +5,30 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.05
+
+*Pubblicata il 31 dicembre 2026*
+
+Questa versione aggiunge una spiegazione dell'anno in parole semplici e rende molto più veloci i prezzi dalle pool DEX. È una versione di prova, meglio fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati. La prossima versione definitiva sarà la 2.0.
+
+**Nuove implementazioni**
+
+- **L'anno in breve**: il riepilogo per la compilazione comincia con una parte per chi non conosce i righi. Dice da dove viene il guadagno dell'anno, quanto valevano le cripto in ogni wallet a inizio e a fine anno, quanto hai investito e quanto cashout hai fatto, e che cosa manca prima di presentare la dichiarazione. Si apre anche a video, con *Da dove viene* nella scheda *Le mie dichiarazioni*.
+
+**Correzione di bug**
+
+- **Prezzi dalle pool DEX, calcoli lentissimi con gli NFT**: con l'opzione accesa il programma cercava nelle pool anche gli NFT, che lì non ci sono, e *Giacenze a data* poteva restare ferma a lungo. Ora gli NFT si saltano. La ricerca è più veloce anche per gli altri token, e i valori non cambiano.
+
+- **Prezzi dalle pool DEX, primo calcolo di ogni giorno lento**: con la data di oggi i token senza una pool utile si cercavano di nuovo ogni giorno. Ora il programma ricorda per 7 giorni che non ce l'hanno. Vale solo per il valore di oggi. Il primo calcolo con questa versione può essere ancora lento.
+
+- **Giacenze a data, prezzo scritto a mano con la data di oggi**: valeva solo per quel giorno, e il giorno dopo un NFT tornava a zero. Ora con la data di oggi il prezzo non si può scrivere, e il programma dice di scegliere un giorno passato. Lì il prezzo resta.
+
+- **Bitget, depositi in euro**: le righe "Fiat balance increase from deposit" venivano scartate, e gli euro mancavano dal saldo. Ora sono depositi in euro. Chi ha già importato il file lo ricarica: entrano solo le righe che mancavano.
+
+- **Deduzione delle commissioni, a scelta**: reinstallando il programma e rimettendo un backup di prima, la deduzione restava su *Fino al 2022* e cambiavano gli anni già calcolati. Ora torna com'era nel backup.
+
+- **Che cosa c'è da salvare**: con *Nascondi SCAM* acceso, *Mostrali* non faceva vedere i token SCAM fra le modifiche da salvare. Ora ci sono.
+
 ## Versione 1.0.67.04
 
 *Pubblicata il 30 dicembre 2026*

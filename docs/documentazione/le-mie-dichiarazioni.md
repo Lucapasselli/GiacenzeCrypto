@@ -13,6 +13,7 @@ title: Le mie dichiarazioni
 - [Modificare le risposte](#modifica)
 - [Che cosa risulta](#risultato)
 - [Quando una risposta cambia gli anni dopo](#cascata)
+- [L'anno in breve](#anno-in-breve)
 - [Il riepilogo per la compilazione](#riepilogo)
 - [I righi nei PDF dei quadri](#pdf)
 - [I PDF seguono le risposte](#archiviare)
@@ -146,15 +147,37 @@ Una risposta di un anno può cambiare i numeri degli anni dopo: un credito chies
 
 Per lo stesso motivo, finché un anno ha domande da cui dipendono i numeri degli anni dopo, quelli dopo aspettano. La loro sezione ha lo stato *In attesa del 2024*, mostra i numeri di adesso e non chiede ancora di confermare l'imposta, che con le risposte del 2024 può cambiare.
 
+## L'anno in breve {#anno-in-breve}
+
+Accanto alla plusvalenza (o alla perdita) dell'anno, il pulsante **Da dove viene** apre una finestra che racconta l'anno in parole semplici, senza i nomi dei righi. Le stesse cose sono all'inizio del [riepilogo per la compilazione](#riepilogo), quindi le legge anche chi riceve il PDF.
+
+In alto ci sono tre numeri: il guadagno dell'anno, il valore delle cripto al 31 dicembre e le imposte. Sotto:
+
+- **Da dove viene il guadagno**: vendite e scambi, spese, reward, commissioni pagate in cripto. Per ognuna quanto valeva, quanto ti era costata e la differenza, con una riga che dice perché conta. Il totale è quello del T/RT.
+- **Dal guadagno all'imposta**: compare quando in mezzo c'è qualcosa, cioè i primi 2.000 euro senza imposta del 2023 e del 2024, una perdita degli anni prima o un credito.
+- **Che cosa succede alla perdita**: solo in un anno in perdita, con la parte che si può usare negli anni dopo e fino a quando.
+- **I contratti derivati**: solo se l'anno ne ha. Il loro risultato è un reddito diverso e non è mai sommato al guadagno sulle cripto.
+- **Dove sono le tue cripto e quanto valevano**: ogni wallet o exchange con il valore del 1° gennaio e quello del 31 dicembre. Quelli sotto 1 euro sono insieme in una riga.
+- **Quanti euro hai messo e quanti ne hai tolti**: la nuova liquidità investita nell'anno, il cashout con le spese, e la differenza. Sono gli stessi numeri delle schede *Capitale investito* e *Cashout e spese* della *Dashboard*. È un dato informativo e nella dichiarazione non si scrive. Se ci sono depositi o prelievi non classificati, che restano fuori, la pagina dice quanti sono.
+- **Perché c'è un guadagno se il valore è sceso** (o una perdita se è salito): compare solo quando succede.
+- **Che cosa manca prima di presentarla**: le risposte da dare, i quadri da preparare e gli errori.
+- **Le parole usate qui**: guadagno, costo, moneta elettronica, reward e bollo in una frase.
+
+Per esempio, con numeri inventati, un anno può avere un guadagno di 1.200 euro e un valore sceso da 8.000 a 6.500 euro. Le due cose stanno insieme: il guadagno viene da quello che hai venduto, scambiato o ricevuto, il calo da quello che hai ancora, che non conta finché non lo vendi.
+
+Il valore del 1° gennaio può essere diverso dal valore iniziale del quadro W/RW. Il quadro comprende anche i wallet aperti durante l'anno, contati dal giorno in cui li hai aperti, e con alcuni metodi di calcolo usa delle medie. Quando i due numeri sono diversi la pagina lo dice.
+
+Il guadagno è quello della dichiarazione archiviata. Il valore delle cripto si calcola con i movimenti di adesso e con i prezzi che il programma ha già: se di una moneta manca il prezzo, il suo valore resta fuori e la pagina dice quale. È una pagina informativa, non cambia nessun calcolo.
+
 ## Il riepilogo per la compilazione {#riepilogo}
 
-Nella sezione di un anno, il pulsante **Riepilogo per la compilazione** prepara un PDF con i righi che il programma conosce per quella dichiarazione, da ricopiare sul modulo. Usa il modello scelto nel primo passo. Per il modello Redditi Persone fisiche contiene:
+Nella sezione di un anno, il pulsante **Riepilogo per la compilazione** prepara un PDF con i righi che il programma conosce per quella dichiarazione, da ricopiare sul modulo. Prima dei righi c'è [L'anno in breve](#anno-in-breve). Usa il modello scelto nel primo passo. Per il modello Redditi Persone fisiche contiene:
 
 - **quadro RT**: corrispettivi, costi, risultato e la catena dell'imposta (RT43, RT88, RT89, RT45, RT90, RT112), e i redditi finanziari se ci sono. In un anno in perdita resta RT112, se c'è un credito dell'anno prima
 - **quadro RW, rigo RW8**: le sei colonne
 - **quadro RX**: i righi RX20, RX21 e RX27
 - **modello F24**: i righi dell'anno, con il dovuto, il versato e quello che resta
-- **note**: che cosa manca e da dove viene ogni numero.
+- **note**: da dove viene ogni numero e perché una casella non è compilata. Che cosa manca è nella prima parte.
 
 Per ogni rigo il riepilogo dice se il valore è calcolato, se vale zero (sul modulo la casella resta vuota) o se il programma non lo sa ancora.
 

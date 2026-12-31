@@ -483,6 +483,15 @@ final class PrezziIstantanei {
         }
     }
 
+    /**
+     * {@code true} se su questo thread si sta valutando la data di oggi e {@code data} è il suo istante. L'istante da solo non basta: il 1°
+     * gennaio la mezzanotte di oggi è anche quella del valore al 31/12, che è fiscale.
+     */
+    static boolean ValutaOggi(long data) {
+        Ambito a = AMBITO.get();
+        return a != null && a.marcatore() == data;
+    }
+
     /** {@code true} se su questo thread i prezzi di adesso sono attivi. */
     static boolean Attivo() {
         return AMBITO.get() != null;
@@ -524,9 +533,9 @@ final class PrezziIstantanei {
     }
 
     /**
-     * L'istante a cui si valutano i prezzi quando la data scelta è oggi: la mezzanotte di oggi, che non cambia durante la giornata. I
-     * prezzi personalizzati si salvano a questo istante (con l'istante di adesso ogni calcolo avrebbe il suo e un prezzo messo a mano
-     * smetterebbe di valere dopo un'ora), e il prezzo di adesso scatta qui ({@link #Con}).
+     * L'istante a cui si valutano i prezzi quando la data scelta è oggi: la mezzanotte di oggi, che non cambia durante la giornata, e il
+     * prezzo di adesso scatta qui ({@link #Con}). Un prezzo messo a mano per ieri è a questo istante e quindi vale anche oggi. Con la data di
+     * oggi non se ne scrivono ({@link Principale_GiacenzeaData#PrezzoAManoConsentito}): domani l'istante sarebbe un altro.
      */
     static long MezzanotteDiOggi() {
         return FunzioniDate.ConvertiDatainLongMinuto(java.time.LocalDate.now() + " 00:00");

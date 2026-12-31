@@ -147,6 +147,15 @@ public class DatabaseH2 {
                         "PRIMARY KEY (timestamp, symbol, rete, address)" +
                         ")");
 
+            //Token che pochi giorni fa non avevano una pool utile (PrezziPoolDex), con l'istante della ricerca: con la data di oggi
+            //non si ricercano a ogni calcolo. A parte da PrezziKO di proposito: quella vale per un istante e la legge anche il fiscale
+            EseguiDDL(connectionPrezzi, "CREATE TABLE IF NOT EXISTS PoolDexSenzaPool (" +
+                        "rete VARCHAR(100) NOT NULL, " +
+                        "address VARCHAR(255) NOT NULL, " +
+                        "cercato BIGINT NOT NULL, " +
+                        "PRIMARY KEY (rete, address)" +
+                        ")");
+
             //Prezzi giornalieri del grafico delle giacenze (PrezziGiornalieri): una quotazione per moneta e giorno UTC.
             //Tabella a parte di proposito: in PrezziNew un'apertura giornaliera diventerebbe la quotazione piu'
             //vicina di qualche valorizzazione fiscale. Nessun calcolo la legge. "moneta" e' il simbolo per le monete

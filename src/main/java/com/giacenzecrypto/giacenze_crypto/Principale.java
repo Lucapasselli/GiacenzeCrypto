@@ -7788,12 +7788,12 @@ private void SettaIcone(){
                 //System.out.println("Gruppo:"+Gruppo);
                 SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
                 String Data = f.format(GiacenzeaData_Data_DataChooser.getDate());
-                DataRiferimento = FunzioniDate.ConvertiDatainLong(Data) + 86400000;
-                long DatadiOggi = System.currentTimeMillis();
-                if (DatadiOggi < DataRiferimento) {
-                    //Data di oggi: il prezzo (e quello messo a mano) e' alla mezzanotte di oggi, come nella tabella
-                    DataRiferimento = PrezziIstantanei.MezzanotteDiOggi();
+                //Con la data di oggi non si scrive un prezzo a mano: varrebbe solo fino a stasera
+                if (!Principale_GiacenzeaData.PrezzoAManoConsentito(Data, System.currentTimeMillis())) {
+                    Messaggi.PrezzoAManoConDataDiOggi(this);
+                    return;
                 }
+                DataRiferimento = FunzioniDate.ConvertiDatainLong(Data) + 86400000;
                 SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH");
                 sdf.setTimeZone(java.util.TimeZone.getTimeZone(ZoneId.of("Europe/Rome")));
                // String DataconOra = sdf.format(DataRiferimento);
@@ -12750,12 +12750,12 @@ if (erroreScelto != null) {
                 //System.out.println("Gruppo:"+Gruppo);
                 SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
                 String Data = f.format(GiacenzeaData_Data_DataChooser.getDate());
-                DataRiferimento = FunzioniDate.ConvertiDatainLong(Data) + 86400000;
-                long DatadiOggi = System.currentTimeMillis();
-                if (DatadiOggi < DataRiferimento) {
-                    //Data di oggi: il prezzo e' alla mezzanotte di oggi, come nella tabella
-                    DataRiferimento = PrezziIstantanei.MezzanotteDiOggi();
+                //Con la data di oggi non si scrive un prezzo a mano: varrebbe solo fino a stasera
+                if (!Principale_GiacenzeaData.PrezzoAManoConsentito(Data, System.currentTimeMillis())) {
+                    Messaggi.PrezzoAManoConDataDiOggi(this);
+                    return;
                 }
+                DataRiferimento = FunzioniDate.ConvertiDatainLong(Data) + 86400000;
                 SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH");
                 sdf.setTimeZone(java.util.TimeZone.getTimeZone(ZoneId.of("Europe/Rome")));
 

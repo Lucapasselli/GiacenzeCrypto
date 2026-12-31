@@ -318,7 +318,9 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
             for (Principale_MieDichiarazioni.Riga x : r.risultato()) {
                 g.gridy++;
                 RigaRisultato(corpo, g, x.nome(), x.rigo(), x.importo(), x.voce() == null ? null
-                        : SpiegazioniRighi.Testo(x.voce(), r.anno()) + (x.codice() == null ? "" : "\n" + SpiegazioniRighi.Codice(x.codice())));
+                        : SpiegazioniRighi.Testo(x.voce(), r.anno()) + (x.codice() == null ? "" : "\n" + SpiegazioniRighi.Codice(x.codice())),
+                        DelGuadagno(x) ? SezioniUI.Leggero("Da dove viene", "Occhio", "Racconta l'anno in parole semplici: da dove viene il risultato e quanto valevano le cripto",
+                                () -> AnnoInBreve(r.anno())) : null);
             }
         }
         if (!r.versamenti().isEmpty()) {
@@ -647,11 +649,24 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
     }
 
     private static void RigaRisultato(JPanel corpo, GridBagConstraints g, String nome, String rigo, BigDecimal importo, String spiegazione) {
-        RigaRisultato(corpo, g, nome, rigo, importo == null ? "" : SezioniUI.Euro(importo) + " €", spiegazione);
+        RigaRisultato(corpo, g, nome, rigo, importo, spiegazione, null);
     }
 
-    /** Una riga del risultato: che cosa è, il rigo del modulo, il valore e l'icona della spiegazione. */
+    private static void RigaRisultato(JPanel corpo, GridBagConstraints g, String nome, String rigo, BigDecimal importo, String spiegazione, JButton accanto) {
+        RigaRisultato(corpo, g, nome, rigo, importo == null ? "" : SezioniUI.Euro(importo) + " €", spiegazione, accanto);
+    }
+
     private static void RigaRisultato(JPanel corpo, GridBagConstraints g, String nome, String rigo, String valore, String spiegazione) {
+        RigaRisultato(corpo, g, nome, rigo, valore, spiegazione, null);
+    }
+
+    /** @return {@code true} per la riga con il guadagno o la perdita dell'anno sulle cripto */
+    private static boolean DelGuadagno(Principale_MieDichiarazioni.Riga x) {
+        return x.voce() == SpiegazioniRighi.Voce.RT57 && !x.nome().startsWith("Perdita da riportare") || x.nome().startsWith("Perdita delle cripto");
+    }
+
+    /** Una riga del risultato: che cosa è, il rigo del modulo, il valore, l'icona della spiegazione e un pulsante facoltativo ({@code accanto}). */
+    private static void RigaRisultato(JPanel corpo, GridBagConstraints g, String nome, String rigo, String valore, String spiegazione, JButton accanto) {
         GridBagConstraints c = (GridBagConstraints) g.clone();
         c.gridwidth = 1;
         c.gridx = 0;
@@ -669,8 +684,14 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         c.gridx = 3;
         c.anchor = GridBagConstraints.WEST;
         c.weightx = 1;
-        if (spiegazione != null) {
-            JLabel info = InfoRigo.Icona(nome, spiegazione);
+        JLabel info = spiegazione == null ? null : InfoRigo.Icona(nome, spiegazione);
+        if (accanto != null) {
+            //l'icona resta in colonna con quelle delle altre righe
+            JPanel due = SchedaUI.Bordo(6, 0);
+            if (info != null) due.add(info, BorderLayout.WEST);
+            due.add(accanto, BorderLayout.CENTER);
+            corpo.add(due, c);
+        } else if (info != null) {
             corpo.add(info, c);
         } else {
             corpo.add(new JLabel(" "), c);
@@ -764,6 +785,30 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         if (!CambiatiDa.isEmpty()) Ricarica();
     }
 
+    /** L'anno in parole semplici. Il valore delle cripto si calcola su tutto il registro, quindi fuori dall'EDT. */
+    private Principale_AnnoInBreve.Pagina PreparaAnnoInBreve(int anno, Principale_MieDichiarazioni.Dati d, Principale_RiepilogoCompilazione.Modello modello) {
+        Download attesa = new Download();
+        attesa.setLocationRelativeTo(Proprietario());
+        attesa.Titolo("L'anno in breve");
+        attesa.SetLabel("Lettura dei movimenti del " + anno);
+        attesa.NascondiBarra();
+        attesa.NascondiInterrompi();
+        Principale_AnnoInBreve.Pagina[] p = new Principale_AnnoInBreve.Pagina[1];
+        Throwable errore = attesa.EseguiBloccante(() -> p[0] = Principale_AnnoInBreve.Prepara(anno, d, modello));
+        if (errore != null) LoggerGC.ScriviErrore(errore);
+        return p[0];
+    }
+
+    /** Apre la finestra che racconta l'anno, da dove viene il guadagno. */
+    private void AnnoInBreve(int anno) {
+        Principale_AnnoInBreve.Pagina p = PreparaAnnoInBreve(anno, Principale_MieDichiarazioni.Leggi(Oggi()), Principale_DichiarazioneAnno.Modello(anno));
+        if (p == null) {
+            Messaggi.WarningMessage("Le mie dichiarazioni", "Il racconto dell'anno non si è potuto preparare.", "Il dettaglio è nel file di log.", Proprietario());
+            return;
+        }
+        GUI_AnnoInBreve.Apri(p, () -> Riepilogo(anno), Proprietario());
+    }
+
     /**
      * Prepara il riepilogo per la compilazione dell'anno e lo apre. Propone di allegarlo solo alle dichiarazioni che non cambiano più: in una in
      * preparazione resterebbe vecchio alla prima risposta diversa.
@@ -778,8 +823,9 @@ public class GUI_MieDichiarazioni_Pannello extends PannelloASezioni {
         cartella.mkdirs();
         String nome = "Riepilogo_compilazione_" + anno + "_" + modello.file + "_" + LocalDate.now() + ".pdf";
         java.io.File f = new java.io.File(cartella, nome);
+        Principale_AnnoInBreve.Pagina breve = PreparaAnnoInBreve(anno, d, modello);
         try {
-            Principale_RiepilogoCompilazione.ScriviPdf(anno, d, f, modello);
+            Principale_RiepilogoCompilazione.ScriviPdf(anno, d, f, modello, breve);
         } catch (java.io.IOException | RuntimeException ex) {
             LoggerGC.ScriviErrore(ex);
             Messaggi.WarningMessage("Le mie dichiarazioni", "Il riepilogo non si è potuto preparare.", String.valueOf(ex.getMessage()), Proprietario());

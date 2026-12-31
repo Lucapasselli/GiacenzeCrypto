@@ -7,10 +7,12 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -406,5 +408,107 @@ class ValorePosizioniLiquiditaTest {
         Prezzi.InfoPrezzo aMano = Funzioni.SenzaRete(() -> Prezzi.DammiPrezzoInfoTransazione(nft, null, t, "SOL", ""));
         assertNotNull(aMano);
         assertEquals(0, new BigDecimal("300").compareTo(aMano.prezzoQta), "il prezzo messo a mano vince sul calcolato");
+    }
+
+    // ------------------------------------------------------------------------------------------------------ prezzi dalle pool DEX
+
+    private static final String USD = "0x" + "5".repeat(40), FACTORY_V2 = "0x" + "2".repeat(40), POOL_V2_A = "0x" + "6".repeat(40),
+            POOL_V2_B = "0x" + "7".repeat(40);
+
+    /**
+     * L'NFT di una posizione non ha una pool e non si cerca ({@link PrezziPoolDex#SenzaPoolSe}), i token che contiene sì: con l'opzione
+     * accesa una posizione fatta di token quotati solo nelle pool ha il suo valore.
+     */
+    @Test
+    void prezziDallePool_iTokenDellaPosizioneSiCercano_lNftNo() {
+        List<String> chiesti = new ArrayList<>();
+        Prezzi.InfoPrezzo ip = valoreConLePool("SI", "2026-02-01 00:00", chiesti);
+        assertNotNull(ip, "i due token hanno un prezzo solo nelle pool");
+        //le quantità di evm_statoAlBlocco_quantitaPiuCommissioni, 1,034553 TOKA + 1,529553 TOKB, a 0,02 euro
+        assertEquals(0, new BigDecimal("0.05128212").compareTo(ip.prezzoQta), ip.prezzoQta.toPlainString());
+        assertTrue(chiesti.contains(POOL_V2_A) && chiesti.contains(POOL_V2_B), chiesti.toString());
+        assertFalse(chiesti.contains(NPM), "un NFT non ha una pool");
+    }
+
+    @Test
+    void prezziDallePool_opzioneSpenta_nessunValoreENienteCercato() {
+        List<String> chiesti = new ArrayList<>();
+        //un'altra data, o varrebbe il prezzo salvato dal test con l'opzione accesa
+        assertNull(valoreConLePool("NO", "2026-03-01 00:00", chiesti), "valore non disponibile, mai zero");
+        assertEquals(List.of(), chiesti);
+    }
+
+    /**
+     * Il giro intero di {@link Prezzi#DammiPrezzoInfoTransazione} su {@code NFT_EVM}, con i prezzi dei token presi dal programma. Le pool
+     * danno 0,02 euro a tutti e due (20.000 USD contro 1.000.000 di token), le altre fonti niente. La connessione risulta presente ma
+     * niente va in rete: elenco di CoinGecko recente, DefiLlama già chiesto, blockchain finta.
+     * @param chiesti riceve i contratti letti, e l'indirizzo dell'NFT se compare fra i dati di una chiamata
+     */
+    private Prezzi.InfoPrezzo valoreConLePool(String opzione, String data, List<String> chiesti) {
+        riga("2026-01-10 10:00", "0xapertura", "TOKA", "TOKA", "Crypto", "-1", TOKEN0, NFT_EVM, "Uniswap V3 Positions NFT-V1", "NFT", "1", NPM);
+        riga("2026-01-10 10:00", "0xapertura", "TOKB", "TOKB", "Crypto", "-1", TOKEN1, NFT_EVM, "Uniswap V3 Positions NFT-V1", "NFT", "1", NPM);
+        statoEvm();
+        long istante = FunzioniDate.ConvertiDatainLongMinuto(data);
+        Map<String, String> risposte = new HashMap<>();
+        risposte.put(USD + "|" + PrezziPoolDex.SEL_DECIMALS, PrezziPoolDex.Parola(BigInteger.valueOf(6)));
+        for (String[] c : new String[][]{{TOKEN0, POOL_V2_A}, {TOKEN1, POOL_V2_B}}) {
+            risposte.put(c[0] + "|" + PrezziPoolDex.SEL_DECIMALS, PrezziPoolDex.Parola(BigInteger.valueOf(18)));
+            //l'indirizzo di USD viene prima di quello dei token: è il token0 della pool
+            risposte.put(FACTORY_V2 + "|" + PrezziPoolDex.SEL_GET_PAIR + PrezziPoolDex.Parola(USD) + PrezziPoolDex.Parola(c[0]), PrezziPoolDex.Parola(c[1]));
+            risposte.put(c[1] + "|" + PrezziPoolDex.SEL_GET_RESERVES, PrezziPoolDex.Parola(new BigInteger("20000000000"))
+                    + PrezziPoolDex.Parola(BigInteger.TEN.pow(24)) + PrezziPoolDex.Parola(BigInteger.ZERO));
+        }
+        PrezziPoolDex.Fonte fonte = PrezziPoolDex.Rete;
+        var quotazioni = PrezziPoolDex.PrezziQuotazione;
+        boolean disabilitata = Funzioni.ReteDisabilitataPerTest, attiva = Funzioni.ConnInternetAttiva;
+        long controllo = Funzioni.TimesTampUltimoControlloInternet;
+        try {
+            ValorePosizioniLiquidita.PrezziToken = PrezziOriginali;
+            DatabaseH2.Pers_Opzioni_Scrivi(PrezziPoolDex.OPZIONE, opzione);
+            DatabaseH2.Opzioni_Scrivi("Data_Lista_Coingecko", String.valueOf(System.currentTimeMillis()));
+            DatabaseH2.Opzioni_Scrivi("Reti_Lista_Coingecko", String.join(",", new TreeSet<>(Principale.Mappa_ChainExplorer.keySet())));
+            for (String a : List.of(NPM, TOKEN0, TOKEN1)) Prezzi.managerRichieste.addRange("DLI_" + a.toUpperCase() + "_ARB", istante, istante);
+            PrezziPoolDex.ConfigurazionePerTest(Map.of("ARB", new PrezziPoolDex.ConfigRete(List.of(new PrezziPoolDex.Quotazione("USD", USD)),
+                    List.of(new PrezziPoolDex.Dex("DexDue", PrezziPoolDex.Tipo.V2, FACTORY_V2, List.of())))));
+            PrezziPoolDex.PrezziQuotazione = (q, rete, ist) -> BigDecimal.ONE;
+            PrezziPoolDex.Rete = new PrezziPoolDex.Fonte() {
+                @Override
+                public String Chiama(String rete, String contratto, String dati, String blocco) {
+                    String d = dati.startsWith("0x") ? dati.substring(2) : dati;
+                    chiesti.add(contratto.toLowerCase());
+                    if (d.contains(NPM.substring(2))) chiesti.add(NPM);
+                    String r = risposte.get(contratto.toLowerCase() + "|" + d);
+                    return r == null ? null : "0x" + r;
+                }
+
+                @Override
+                public long BloccoPrima(String rete, long secondo) {
+                    return 100;
+                }
+
+                @Override
+                public boolean ConStorico(String rete) {
+                    return true;
+                }
+            };
+            Funzioni.ReteDisabilitataPerTest = false;
+            Funzioni.ConnInternetAttiva = true;
+            Funzioni.TimesTampUltimoControlloInternet = System.currentTimeMillis();
+            Moneta nft = new Moneta();
+            nft.Moneta = NFT_EVM;
+            nft.Tipo = "NFT";
+            nft.Qta = "1";
+            nft.MonetaAddress = NPM;
+            nft.Rete = "ARB";
+            return Prezzi.DammiPrezzoInfoTransazione(nft, null, istante, "ARB", "");
+        } finally {
+            PrezziPoolDex.Rete = fonte;
+            PrezziPoolDex.PrezziQuotazione = quotazioni;
+            PrezziPoolDex.ConfigurazionePerTest(null);
+            DatabaseH2.Pers_Opzioni_Scrivi(PrezziPoolDex.OPZIONE, "NO");
+            Funzioni.ReteDisabilitataPerTest = disabilitata;
+            Funzioni.ConnInternetAttiva = attiva;
+            Funzioni.TimesTampUltimoControlloInternet = controllo;
+        }
     }
 }

@@ -363,6 +363,11 @@ Durante il calcolo la finestra dice com'è andata per ogni token. «Nessuna pool
 dell'elenco il token non c'è. «Pool trovate: 3, nessuna utilizzabile» vuol dire che le pool ci sono, ma a quella
 data non esistevano ancora o avevano meno di 10.000 euro di liquidità.
 
+**Con la data di oggi** il programma ricorda per 7 giorni che un token non ha una pool utile, e non lo ricerca a ogni calcolo.
+La finestra lo dice con «non cercato». Se in quei giorni nasce una pool, il prezzo di oggi arriva quindi con qualche giorno di
+ritardo. Vale solo per il valore di oggi, che non entra nelle dichiarazioni: per una data passata, fine anno compresa, il
+programma cerca sempre. Per non aspettare, in [Pulizie](pulizie-backup.html) c'è *Riprova* accanto a *Prezzi non trovati*.
+
 La moneta di quotazione si prezza come ogni altra moneta, quindi il prezzo in euro del token è il prezzo
 nella pool per il prezzo in euro della moneta di quotazione allo stesso istante.
 

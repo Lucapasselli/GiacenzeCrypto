@@ -172,6 +172,16 @@ public class Messaggi {
         //Messaggi di conferma semplificati
         
         /**
+         * Spiega perché in "Giacenze a data" non si scrive un prezzo con la data di oggi ({@link Principale_GiacenzeaData#PrezzoAManoConsentito}).
+         * @param w finestra parent del dialog
+         */
+        public static void PrezzoAManoConDataDiOggi(Window w) {
+            InfoMessage("Prezzo a mano, serve una data passata",
+                    "Con la data di oggi la tabella usa i prezzi di adesso.\nUn prezzo scritto a mano varrebbe solo fino a stasera.",
+                    "Per scriverne uno scegli in Data un giorno passato e premi Calcola.\nIl prezzo resta per quel giorno.", w);
+        }
+
+        /**
          * Mostra un dialog di avviso (tipo {@code WARNING}) senza messaggio principale, solo titolo e dettaglio.
          * @param Titolo titolo del dialog
          * @param Dettaglio testo di dettaglio

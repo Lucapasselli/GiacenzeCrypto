@@ -191,6 +191,10 @@ La finestra è la stessa del prezzo di un movimento, spiegata in [Dettaglio, pre
 
 Il prezzo scelto o inserito vale per quel token a quella data e sostituisce quello di prima.
 
+**Con la data di oggi** non si può scrivere un prezzo, e nemmeno confermare lo zero: la tabella usa i prezzi di adesso, e un prezzo
+scritto a mano varrebbe solo fino a stasera. Se lo provi, il programma lo dice. Per scriverne uno scegli in *Data* un giorno passato e
+premi *Calcola*. Il prezzo resta per quel giorno, anche quando riapri il programma.
+
 L'NFT di una **posizione di liquidità** (Orca, Uniswap versione 3 e simili) senza prezzo messo a mano prende il valore
 calcolato dalla posizione: i token che conteneva alla data per i loro prezzi. La nota del prezzo dice quali token e
 se le commissioni non raccolte sono comprese (vedi
@@ -447,8 +451,8 @@ una modifica che cambia i valori compare l'avviso rosso che ricorda di premere *
 
 **Come si valuta la data di oggi?** Per oggi non esiste una quotazione già salvata, quindi il programma scarica in una o due
 chiamate i prezzi di adesso di Binance e DefiLlama, in un paio di secondi, e li tiene in memoria per dieci minuti senza salvarli
-fra i prezzi del programma. Un prezzo personalizzato vale più di quello di adesso, che si riconosce dalla colonna del prezzo e
-dall'ora scritta passando il mouse sul totale. I token che non hanno un prezzo di adesso usano l'ultimo prezzo salvato, o lo
+fra i prezzi del programma. L'ora dei prezzi si legge passando il mouse sul totale. Con la data di oggi non si possono scrivere
+[prezzi a mano](#prezzi). I token che non hanno un prezzo di adesso usano l'ultimo prezzo salvato, o lo
 cercano come per una data passata, e solo per questi il calcolo può richiedere più tempo. Senza connessione si usano solo i
 prezzi già salvati. Il prezzo di adesso non è un prezzo fiscale: serve solo a vedere il valore di oggi.
 
@@ -465,7 +469,7 @@ fra le righe in proporzione alla quantità. Non esiste un costo di carico "della
 cambia né la plusvalenza né il costo di quello che resta.
 
 **Il valore di un token è zero ma il token ha un prezzo.** Controlla la colonna *Errori*: se compare *Token senza prezzo*
-puoi assegnare un prezzo con *Modifica Valore*. Se compare un prezzo ma il valore è zero, la quantità del wallet scelto è zero.
+puoi assegnare un prezzo con *Modifica Valore*, se la data non è quella di oggi. Se compare un prezzo ma il valore è zero, la quantità del wallet scelto è zero.
 
 **Posso usare Giacenze a data per il quadro W/RW?** La scheda mostra la situazione, ma il quadro W/RW ha un calcolo proprio,
 con le sue opzioni e i suoi periodi, descritto nel manuale

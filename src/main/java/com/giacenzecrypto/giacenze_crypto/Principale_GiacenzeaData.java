@@ -2404,6 +2404,18 @@ String m = result.isAction("confirm") ? result.getInputValue() : null;
     }
 
     /**
+     * Se per il giorno scelto si può scrivere un prezzo a mano (<i>Modifica Valore</i> e <i>Conferma prezzo ZERO</i>). Un prezzo a mano vale per
+     * la mezzanotte che chiude il giorno, e con oggi, o una data futura, quella mezzanotte non c'è ancora. Fino al 31/12/2026 si salvava alla
+     * mezzanotte di oggi, e il giorno dopo non si ritrovava più, nemmeno scegliendo la data del giorno prima. Come nel T/RT, dove il prezzo di
+     * fine anno non si modifica per l'anno in corso.
+     *
+     * @param Giorno la data scelta, {@code yyyy-MM-dd}
+     */
+    static boolean PrezzoAManoConsentito(String Giorno, long Adesso) {
+        return Adesso >= FunzioniDate.ConvertiDatainLong(Giorno) + 86400000;
+    }
+
+    /**
      * Le monete della tabella con il simbolo vero, per chiedere i prezzi in blocco: una riga del conto derivati porta il suffisso
      * ({@link ContoDerivati#SUFFISSO_CHIAVE}), che e' solo l'identita' della riga e non una moneta con un prezzo.
      */

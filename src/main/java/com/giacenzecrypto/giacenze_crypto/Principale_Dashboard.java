@@ -594,21 +594,22 @@ final class Principale_Dashboard {
      *     {@code prezziIstante} è zero)
      * @param perGruppo la stessa composizione divisa per gruppo wallet (chiave = il gruppo, {@code "Wallet 04"}, mai l'alias: si
      *     risolve al momento di mostrarlo). Nasce nello stesso giro di {@code composizione}: la somma dei totali dei gruppi è {@code fine}
+     * @param inizioPerGruppo il valore a inizio anno diviso per gruppo wallet, con le stesse chiavi: la somma è {@code inizio}
      */
     record ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione,
-            long prezziIstante, int daCache, Map<String, Composizione> perGruppo) {
+            long prezziIstante, int daCache, Map<String, Composizione> perGruppo, Map<String, BigDecimal> inizioPerGruppo) {
 
         ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione,
-                Map<String, Composizione> perGruppo) {
-            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0, perGruppo);
+                Map<String, Composizione> perGruppo, Map<String, BigDecimal> inizioPerGruppo) {
+            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0, perGruppo, inizioPerGruppo);
         }
 
         ValoreAnno(BigDecimal inizio, BigDecimal fine, String fineAl, int senzaPrezzo, int negative, Composizione composizione) {
-            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0, Map.of());
+            this(inizio, fine, fineAl, senzaPrezzo, negative, composizione, 0L, 0, Map.of(), Map.of());
         }
 
         ValoreAnno ConPrezziIstantanei(long istante, int monetaDaCache) {
-            return new ValoreAnno(inizio, fine, fineAl, senzaPrezzo, negative, composizione, istante, monetaDaCache, perGruppo);
+            return new ValoreAnno(inizio, fine, fineAl, senzaPrezzo, negative, composizione, istante, monetaDaCache, perGruppo, inizioPerGruppo);
         }
 
         /** {@code true} se la fine è valutata con i prezzi di adesso. */
@@ -735,6 +736,7 @@ final class Principale_Dashboard {
         //Lo stesso, gruppo per gruppo (stessa regola, stesso giro: i totali dei gruppi sommano a `fine`)
         Map<String, Map<String, BigDecimal[]>> perGruppoMoneta = new TreeMap<>();
         Map<String, Set<String>> perGruppoSenzaPrezzo = new TreeMap<>();
+        Map<String, BigDecimal> inizioPerGruppo = new TreeMap<>();
         for (Map.Entry<String, List<String[]>> gruppo : righePerGruppo.entrySet()) {
             Map<String, BigDecimal[]> monetaDelGruppo = perGruppoMoneta.computeIfAbsent(gruppo.getKey(), k -> new TreeMap<>());
             Set<String> senzaPrezzoDelGruppo = perGruppoSenzaPrezzo.computeIfAbsent(gruppo.getKey(), k -> new TreeSet<>());
@@ -753,6 +755,7 @@ final class Principale_Dashboard {
                     if (!scam && !apertoNellAnno) senzaPrezzo.add(moneta);
                 } else {
                     inizio = inizio.add(i);
+                    inizioPerGruppo.merge(gruppo.getKey(), i, BigDecimal::add);
                 }
                 if (conFine) {
                     BigDecimal f = Importo(r[10]);
@@ -786,7 +789,7 @@ final class Principale_Dashboard {
             perGruppoMoneta.forEach((g, m) -> perGruppo.put(g, CostruisciComposizione(m, perGruppoSenzaPrezzo.get(g))));
         }
         return new ValoreAnno(inizio, conFine ? fine : null, conFine ? fineAl : null, senzaPrezzo.size(), negative.size(), composizione,
-                Collections.unmodifiableMap(perGruppo));
+                Collections.unmodifiableMap(perGruppo), Collections.unmodifiableMap(inizioPerGruppo));
     }
 
     /** Le posizioni (moneta → quantità e valore) in ordine di valore decrescente, a parità per nome. */

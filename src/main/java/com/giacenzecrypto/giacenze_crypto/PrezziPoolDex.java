@@ -63,11 +63,19 @@ public class PrezziPoolDex {
     static final BigDecimal SOGLIA_LIQUIDITA_EURO = new BigDecimal("10000");
 
     private static final String NESSUNA_POOL = "Nessuna pool del token sui DEX configurati per la rete.";
+    private static final String NON_LEGGIBILE = "Il contratto non restituisce i decimali: non è un token leggibile.";
 
     static final String MULTICALL3 = GiacenzeBlockchain.MULTICALL3;
 
     /** Prima data per cui si cercano prezzi, come per DefiLlama. */
     private static final long ANNO_2017 = 1483225200000L;
+
+    /**
+     * Per quanto si ricorda che un token non ha una pool utile (decisione dell'utente del 31/12/2026). Vale solo per la data di oggi
+     * ({@link PrezziIstantanei#ValutaOggi}), che è informativa: lì ogni giorno è un istante nuovo, e al primo calcolo di ogni giorno i token
+     * senza prezzo si ricercavano tutti.
+     */
+    static final long MEMORIA_SENZA_POOL_MS = 7 * 24 * 60 * 60 * 1000L;
 
     /** Pausa prima di riprovare un token la cui lettura è fallita nella sessione. */
     private static final long PAUSA_DOPO_ERRORE_MS = 10 * 60 * 1000L;
@@ -124,10 +132,11 @@ public class PrezziPoolDex {
         return c;
     }
 
-    /** Rilegge il file: l'aggiornamento in background ne ha portato una copia nuova. */
+    /** Rilegge il file: l'aggiornamento in background ne ha portato una copia nuova. Con DEX nuovi un token può avere una pool. */
     static void Ricarica() {
         config = null;
         SCOPERTE.clear();
+        DimenticaTutti();
     }
 
     /** La configurazione della rete, {@code null} se la rete non ha DEX configurati. */
@@ -394,7 +403,7 @@ public class PrezziPoolDex {
             String esa = recente ? "latest" : "0x" + Long.toHexString(b);
             Integer decToken = Decimali(rete, address);
             if (decToken == null) {
-                return new Analisi(rete, address, istante, blocco, elenco, null, "Il contratto non restituisce i decimali: non è un token leggibile.", false);
+                return new Analisi(rete, address, istante, blocco, elenco, null, NON_LEGGIBILE, false);
             }
             List<Candidata> candidate = Scopri(rete, address, cr);
             if (candidate.isEmpty()) {
@@ -567,7 +576,9 @@ public class PrezziPoolDex {
         /** la rete non ha risposto: niente prezzo, ma nemmeno un'informazione */
         ERRORE,
         /** fonte non interrogata (opzione spenta, rete senza DEX, già chiesto nella sessione, analisi già in corso) */
-        NON_ESEGUITO
+        NON_ESEGUITO,
+        /** fonte non interrogata perché pochi giorni fa il token non aveva una pool utile: niente prezzo, ma nemmeno un'informazione per l'istante */
+        RICORDATO
     }
 
     /**
@@ -577,6 +588,16 @@ public class PrezziPoolDex {
      * @param forza {@code true} dalla maschera dei prezzi: anche con l'opzione spenta e anche se già chiesto nella sessione
      */
     static EsitoScarico ScaricaIstante(long istante, String address, String rete, boolean forza) {
+        return ScaricaIstante(istante, address, rete, forza, false);
+    }
+
+    /**
+     * Come {@link #ScaricaIstante(long, String, String, boolean)}.
+     *
+     * @param ricorda {@code true} se, valutando la data di oggi, un token che pochi giorni fa non aveva una pool utile non si cerca
+     *                ({@link EsitoScarico#RICORDATO})
+     */
+    static EsitoScarico ScaricaIstante(long istante, String address, String rete, boolean forza, boolean ricorda) {
         if (IN_CORSO.get()) return EsitoScarico.NON_ESEGUITO;
         if (!forza && !Attiva()) return EsitoScarico.NON_ESEGUITO;
         if (address == null || rete == null || !ReteSupportata(rete) || !IndirizzoValido(address.trim())) return EsitoScarico.NON_ESEGUITO;
@@ -585,6 +606,16 @@ public class PrezziPoolDex {
             if (Prezzi.managerRichieste.isAlreadyRequested(chiaveSessione, istante, istante)) return EsitoScarico.NESSUN_PREZZO;
             Long errore = ERRORI.get(chiaveSessione + "|" + istante);
             if (errore != null && System.currentTimeMillis() - errore < PAUSA_DOPO_ERRORE_MS) return EsitoScarico.ERRORE;
+            if (ricorda && PrezziIstantanei.ValutaOggi(istante)) {
+                Long cercato = CercatoSenzaPool(address, rete, System.currentTimeMillis());
+                if (cercato != null) {
+                    if (RICORDATI.add(chiaveSessione)) {
+                        System.out.println("[PoolDex] " + rete + " " + address + ": non cercato, il " + FunzioniDate.ConvertiDatadaLong(cercato)
+                                + " non aveva una pool utile");
+                    }
+                    return EsitoScarico.RICORDATO;
+                }
+            }
         }
         Analisi a = Analizza(address, rete, istante);
         if (a.erroreLettura()) {
@@ -595,8 +626,10 @@ public class PrezziPoolDex {
         Prezzi.managerRichieste.addRange(chiaveSessione, istante, istante);
         if (a.scelta() == null) {
             System.out.println("[PoolDex] " + rete + " " + address + " " + FunzioniDate.ConvertiDatadaLongAlSecondo(istante) + ": " + SenzaPrezzo(a));
+            if (PrezziIstantanei.ValutaOggi(istante) && SenzaPoolUtile(a)) Ricorda(address, rete, System.currentTimeMillis());
             return EsitoScarico.NESSUN_PREZZO;
         }
+        Dimentica(address, rete);
         if (!Salva(istante, address, rete, a.scelta().prezzoEuro())) return EsitoScarico.ERRORE;
         System.out.println("[PoolDex] " + rete + " " + address + " " + FunzioniDate.ConvertiDatadaLongAlSecondo(istante) + ": "
                 + a.scelta().prezzoEuro().toPlainString() + " EUR da " + a.scelta().Nome() + " contro "
@@ -611,6 +644,71 @@ public class PrezziPoolDex {
                     + String.format(Locale.ITALY, "%,d", SOGLIA_LIQUIDITA_EURO.longValue()) + " euro di liquidità in quel momento)";
         }
         return a.nota().equals(NESSUNA_POOL) ? "nessuna pool trovata" : a.nota().replace('\n', ' ');
+    }
+
+    // ------------------------------------------------------------------------------------------------------ token senza una pool utile
+
+    /** Token già detti «non cercato» nella sessione: una riga di registro sola per ognuno. */
+    private static final java.util.Set<String> RICORDATI = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Se l'analisi dice davvero che il token non ha una pool utile, cioè se si può ricordare per giorni. Una pool nata dopo l'istante, o di
+     * cui non si è letto qualcosa (lo stato, il prezzo della moneta di quotazione), domani può dare un prezzo: allora no.
+     */
+    static boolean SenzaPoolUtile(Analisi a) {
+        if (a.erroreLettura() || a.scelta() != null || a.blocco() == null) return false;
+        if (a.pool().isEmpty()) return NESSUNA_POOL.equals(a.nota()) || NON_LEGGIBILE.equals(a.nota());
+        return a.pool().stream().allMatch(p -> p.liquiditaEuro() != null);
+    }
+
+    /** Quando si è visto che il token non ha una pool utile, {@code null} se mai o se è passato più di {@link #MEMORIA_SENZA_POOL_MS}. */
+    static Long CercatoSenzaPool(String address, String rete, long adesso) {
+        try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(
+                "SELECT cercato FROM PoolDexSenzaPool WHERE rete = ? AND address = ? AND cercato > ? AND cercato <= ?")) {
+            ps.setString(1, rete.trim().toUpperCase(Locale.ROOT));
+            ps.setString(2, address.trim().toLowerCase(Locale.ROOT));
+            ps.setLong(3, adesso - MEMORIA_SENZA_POOL_MS);
+            ps.setLong(4, adesso);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : null;
+            }
+        } catch (SQLException | RuntimeException ex) {
+            LoggerGC.ScriviErrore(ex);
+            return null;
+        }
+    }
+
+    static void Ricorda(String address, String rete, long adesso) {
+        try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement(
+                "MERGE INTO PoolDexSenzaPool (rete, address, cercato) KEY (rete, address) VALUES (?, ?, ?)")) {
+            ps.setString(1, rete.trim().toUpperCase(Locale.ROOT));
+            ps.setString(2, address.trim().toLowerCase(Locale.ROOT));
+            ps.setLong(3, adesso);
+            ps.executeUpdate();
+        } catch (SQLException | RuntimeException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    /** Il token si cerca di nuovo: ha dato un prezzo, o l'utente ha chiesto di riprovare. */
+    static void Dimentica(String address, String rete) {
+        if (address == null || rete == null || address.isBlank() || rete.isBlank()) return;
+        try (PreparedStatement ps = DatabaseH2.connectionPrezzi.prepareStatement("DELETE FROM PoolDexSenzaPool WHERE rete = ? AND address = ?")) {
+            ps.setString(1, rete.trim().toUpperCase(Locale.ROOT));
+            ps.setString(2, address.trim().toLowerCase(Locale.ROOT));
+            ps.executeUpdate();
+        } catch (SQLException | RuntimeException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
+    }
+
+    private static void DimenticaTutti() {
+        if (DatabaseH2.connectionPrezzi == null) return;
+        try (java.sql.Statement s = DatabaseH2.connectionPrezzi.createStatement()) {
+            s.executeUpdate("DELETE FROM PoolDexSenzaPool");
+        } catch (SQLException | RuntimeException ex) {
+            LoggerGC.ScriviErrore(ex);
+        }
     }
 
     private static String ChiaveSessione(String address, String rete) {

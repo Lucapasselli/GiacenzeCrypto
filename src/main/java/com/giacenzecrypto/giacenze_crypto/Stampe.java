@@ -75,6 +75,8 @@ public class Stampe {
       static final Color GRIGIO_TENUE = new Color(0x99, 0x99, 0x99);
       static final Color GRIGIO_FILO  = new Color(0xDD, 0xDD, 0xDD);
       static final Color FASCIA_MARGINE = new Color(0xEC, 0xEC, 0xD2);
+      /** Il fondo dei numeri in evidenza, più chiaro della fascia. */
+      static final Color FONDO_RIQUADRO = new Color(0xF8, 0xF8, 0xEE);
       /** Segnalazioni di errore sui moduli. */
       static final Color ROSSO_ERRORE = new Color(0xB0, 0x30, 0x10);
 
@@ -2103,6 +2105,104 @@ public class Stampe {
             }
         }
         doc.add(table);
+    }
+
+    /**
+     * I numeri in evidenza di una pagina di testo, uno accanto all'altro: il nome, il numero grande e una spiegazione sotto.
+     *
+     * @param Riquadri per ognuno {@code {nome, numero, spiegazione}}
+     */
+    public void AggiungiRiquadriReport(List<String[]> Riquadri) {
+        if (Riquadri.isEmpty()) return;
+        CaricaFont();
+        PdfPTable table = new PdfPTable(Riquadri.size());
+        table.setWidthPercentage(100);
+        table.setSpacingBefore(2f);
+        table.setSpacingAfter(4f);
+        for (String[] r : Riquadri) {
+            PdfPCell cell = new PdfPCell();
+            cell.setBorderColor(GRIGIO_FILO);
+            cell.setBackgroundColor(FONDO_RIQUADRO);
+            cell.setPadding(9f);
+            cell.setPaddingTop(4f);
+            cell.addElement(new Paragraph(11f, r[0], new Font(bfRegular, 8.5f, Font.NORMAL, GRIGIO_TESTO)));
+            cell.addElement(new Paragraph(21f, r[1], new Font(bfBold, 16f, Font.NORMAL, NERO)));
+            Paragraph sotto = new Paragraph(10.5f, r[2], new Font(bfRegular, 7.5f, Font.NORMAL, GRIGIO_TESTO));
+            sotto.setSpacingBefore(3f);
+            cell.addElement(sotto);
+            table.addCell(cell);
+        }
+        doc.add(table);
+    }
+
+    /** Il titolo di una sezione dentro una pagina di testo, che resta attaccato a quello che segue. */
+    private static Paragraph SottotitoloReport(String Titolo) {
+        Paragraph par = new Paragraph(15f, Titolo, new Font(bfBold, 11.5f, Font.NORMAL, NERO));
+        par.setSpacingAfter(4f);
+        return par;
+    }
+
+    /**
+     * Una sezione di una pagina di testo per chi non conosce i righi: il titolo, una tabella (facoltativa) in cui la prima colonna ha il nome in grassetto e la sua
+     * spiegazione sotto, e un testo (facoltativo). Se ci sta in una pagina non si divide fra due.
+     *
+     * @param Titoli    i titoli della tabella, vuoto se non c'è
+     * @param Larghezze pesi relativi delle colonne, uno per titolo
+     * @param Righe     per ognuna {@code {nome, spiegazione, altre colonne...}}
+     * @param Importi   le colonne dopo la prima sono importi, da allineare a destra
+     * @param ConTotale l'ultima riga è il totale
+     * @param Testo     una frase per riga, vuoto se non c'è
+     */
+    public void AggiungiSezioneReport(String Titolo, String[] Titoli, float[] Larghezze, List<String[]> Righe, boolean Importi, boolean ConTotale, String Testo) {
+        CaricaFont();
+        //una cella senza bordo tiene insieme titolo, tabella e testo
+        PdfPCell tutto = new PdfPCell();
+        tutto.setBorder(Rectangle.NO_BORDER);
+        tutto.setPadding(0f);
+        tutto.setPaddingBottom(8f);
+        tutto.addElement(SottotitoloReport(Titolo));
+        if (Titoli.length > 0) {
+            PdfPTable table = new PdfPTable(Titoli.length);
+            table.setWidthPercentage(100);
+            table.setWidths(Larghezze);
+            table.setHeaderRows(1);
+            table.setSpacingAfter(5f);
+            for (int c = 0; c < Titoli.length; c++) {
+                PdfPCell cell = CellaReport(Titoli[c], new Font(bfBold, 8f, Font.NORMAL, NERO), Importi && c > 0);
+                cell.setBackgroundColor(FASCIA_MARGINE);
+                cell.setPadding(4f);
+                table.addCell(cell);
+            }
+            for (int r = 0; r < Righe.size(); r++) {
+                String[] riga = Righe.get(r);
+                boolean totale = ConTotale && r == Righe.size() - 1;
+                for (int c = 0; c < Titoli.length; c++) {
+                    PdfPCell cell = new PdfPCell();
+                    cell.setBorderColor(GRIGIO_FILO);
+                    cell.setPadding(4f);
+                    cell.setPaddingTop(1f);
+                    Paragraph p = new Paragraph(11f, FunzioniDate.DataItaliana(riga[c == 0 ? 0 : c + 1]), new Font(totale || c == 0 ? bfBold : bfRegular, 8.5f, Font.NORMAL, NERO));
+                    if (Importi && c > 0) p.setAlignment(Element.ALIGN_RIGHT);
+                    cell.addElement(p);
+                    if (c == 0 && !riga[1].isEmpty()) cell.addElement(new Paragraph(10f, FunzioniDate.DataItaliana(riga[1]), new Font(bfRegular, 7.5f, Font.NORMAL, GRIGIO_TESTO)));
+                    table.addCell(cell);
+                }
+            }
+            tutto.addElement(table);
+        }
+        if (!Testo.isEmpty()) {
+            for (String frase : Testo.split("\n")) {
+                Paragraph p = new Paragraph(12f, frase, new Font(bfRegular, 8.5f, Font.NORMAL, GRIGIO_TESTO));
+                p.setSpacingAfter(1.5f);
+                tutto.addElement(p);
+            }
+        }
+        PdfPTable insieme = new PdfPTable(1);
+        insieme.setWidthPercentage(100);
+        insieme.setSplitLate(true);
+        insieme.setSpacingBefore(4f);
+        insieme.addCell(tutto);
+        doc.add(insieme);
     }
 
     private static PdfPCell CellaReport(String Testo, Font f, boolean ADestra) {

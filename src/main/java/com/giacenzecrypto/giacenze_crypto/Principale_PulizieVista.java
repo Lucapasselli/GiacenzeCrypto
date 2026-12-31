@@ -292,6 +292,7 @@ final class Principale_PulizieVista {
                 p.setString(2, m.rete);
                 p.setString(3, m.indirizzo);
                 n += p.executeUpdate();
+                PrezziPoolDex.Dimentica(m.indirizzo, m.rete);
             }
         } catch (SQLException e) {
             LoggerGC.ScriviErrore(e);

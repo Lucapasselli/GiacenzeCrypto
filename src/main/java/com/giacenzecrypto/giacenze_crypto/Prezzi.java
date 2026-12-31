@@ -466,9 +466,11 @@ public class Prezzi {
 
         //Fuori elenco coingecko le altre fonti non hanno il token: resta l'ultima, le pool dei DEX (opzione), poi irrecuperabile
         //come prima. Una lettura delle pool fallita non e' un'informazione: niente KO, che resterebbe fino a "Ricalcola prezzi"
+        //Con la data di oggi un token senza una pool utile da pochi giorni non si cerca (true): solo qui, dove non costa altro. Per un token
+        //dell'elenco, senza KO, ogni sessione richiederebbe di nuovo a CoinGecko, che senza chiave fa aspettare
         if (!InElencoCoingecko) {
             boolean[] ErrorePool = {false};
-            IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool);
+            IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool, true);
             if (IPrezzo != null) return IPrezzo;
             if (ErrorePool[0]) return null;
             PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
@@ -493,14 +495,14 @@ public class Prezzi {
                 if ((adesso - Datalong) > Long.parseLong("31536000000")) {
                     //Gli exchange esclusi dall'opzione: niente prezzo, ma nemmeno PrezziKO, che resterebbe anche
                     //dopo aver spento l'opzione e impedirebbe di cercarlo (lo toglie solo "Ricalcola prezzi")
-                    if (!ExchangeAmmessi) return UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, new boolean[1]);
+                    if (!ExchangeAmmessi) return UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, new boolean[1], false);
                     //Se arrivo qua il prezzo non è in memoria e 
                     //se cerco di recuperare prezzi più vecchi di 365gg li vado a cercare dagli exchange visto che coingecko non li fornisce
                     IPrezzo=CambioXXXEUR(Simbolo, Qta, Datalong,"","","",true);
                     if (IPrezzo!=null)return IPrezzo;
                     //Ultima fonte, le pool dei DEX (opzione), poi lo salvo tra i prezzi irrecuperabili (non su una lettura fallita)
                     boolean[] ErrorePool = {false};
-                    IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool);
+                    IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool, false);
                     if (IPrezzo != null) return IPrezzo;
                     if (ErrorePool[0]) return null;
                     PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
@@ -522,7 +524,7 @@ public class Prezzi {
                     //Inserisco la crypto nelle monete per cui non si può recuperare il prezzo
                     //ma solo se c'è connessione internet. Prima l'ultima fonte, le pool dei DEX (opzione): su una lettura fallita niente KO
                     boolean[] ErrorePool = {false};
-                    IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool);
+                    IPrezzo = UltimaFontePoolDex(Datalong, Address, Rete, Simbolo, qta, ErrorePool, false);
                     if (IPrezzo != null) return IPrezzo;
                     if (!ErrorePool[0] && Funzioni.CeConnessioneInternet()) PrezzoIrrecuperabileDaDB_Scrivi("",Datalong,Rete,Address);
                     
@@ -556,12 +558,13 @@ public class Prezzi {
      * L'ultima fonte di un token cercato per address, le pool dei DEX ({@link PrezziPoolDex}, solo con l'opzione attiva). Si chiama
      * dove {@link #CambioAddressEUR} si arrenderebbe, mai prima di CoinGecko o degli exchange: accendere l'opzione non cambia il
      * prezzo di un token che le altre fonti quotano. Una lettura fallita mette {@code true} in {@code Errore[0]}: allora il chiamante
-     * non scrive il token fra gli irrecuperabili.
+     * non scrive il token fra gli irrecuperabili. Lo stesso per un token non cercato perché ricordato senza pool ({@code Ricorda}): il 1°
+     * gennaio quell'istante è anche il valore al 31/12, e un KO lo toglierebbe al W/RW senza che nessuno l'abbia cercato.
      * @return il prezzo, {@code null} se le pool non lo danno
      */
-    private static InfoPrezzo UltimaFontePoolDex(long Datalong, String Address, String Rete, String Simbolo, BigDecimal qta, boolean[] Errore) {
-        PrezziPoolDex.EsitoScarico esito = PrezziPoolDex.ScaricaIstante(Datalong, Address, Rete, false);
-        if (esito == PrezziPoolDex.EsitoScarico.ERRORE) Errore[0] = true;
+    private static InfoPrezzo UltimaFontePoolDex(long Datalong, String Address, String Rete, String Simbolo, BigDecimal qta, boolean[] Errore, boolean Ricorda) {
+        PrezziPoolDex.EsitoScarico esito = PrezziPoolDex.ScaricaIstante(Datalong, Address, Rete, false, Ricorda);
+        if (esito == PrezziPoolDex.EsitoScarico.ERRORE || esito == PrezziPoolDex.EsitoScarico.RICORDATO) Errore[0] = true;
         if (esito != PrezziPoolDex.EsitoScarico.SALVATO) return null;
         InfoPrezzo IP = DammiPrezzoDaDatabase("", Datalong, "", Rete, Address, 60, qta);
         if (IP != null) IP.Moneta = Simbolo;

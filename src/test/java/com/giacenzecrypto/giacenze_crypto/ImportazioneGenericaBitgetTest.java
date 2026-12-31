@@ -136,6 +136,25 @@ class ImportazioneGenericaBitgetTest {
                 "l'API chiama 'Automatic withdrawal' le stesse righe: CSV e API devono dare la stessa forma");
     }
 
+    /** Il nome nuovo di 'Deposit credited': un deposito in euro, non una causale sconosciuta. */
+    @Test
+    void fiatBalanceIncreaseFromDeposit_depositoFiatComeDepositCredited() throws Exception {
+        for (String causale : new String[]{"Deposit credited", "Fiat balance increase from deposit"}) {
+            List<String[]> righe = new ArrayList<>();
+            righe.add(riga("50", "2026-02-10 09:15:00", "EUR", causale, "250"));
+
+            Importazioni.AzzeraContatori();
+            List<String[]> movs = importa(righe, bitget());
+            assertEquals(0, Importazioni.TrasazioniSconosciute, causale);
+            assertEquals(1, movs.size(), causale);
+            String[] m = movs.get(0);
+            assertEquals("DF", categoria(m), causale);
+            assertEquals("EUR", m[11], causale);
+            assertEquals("FIAT", m[12], causale);
+            assertEquals(0, new BigDecimal(m[13]).compareTo(new BigDecimal("250")), causale);
+        }
+    }
+
     /** Riga con importo 0 e la fee (negativa, come nell'export) nella sua colonna. */
     private static String[] rigaFee(String order, String date, String coin, String type, String fee) {
         return new String[]{order, date, coin, type, "0", fee, "0", "5.00"};

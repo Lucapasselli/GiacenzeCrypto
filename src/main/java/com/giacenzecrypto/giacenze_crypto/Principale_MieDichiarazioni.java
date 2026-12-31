@@ -228,9 +228,8 @@ public final class Principale_MieDichiarazioni {
             }
             BigDecimal netto = Principale_Riporti.NettoArchiviato(d.elenco(), anno);
             BigDecimal derivati = Principale_Riporti.DerivatiArchiviati(d.elenco(), anno);
-            BigDecimal criptoNelGruppo = Principale_Riporti.GruppoDelRisultatoCripto(anno) == Principale_Riporti.Gruppo.CRIPTO ? netto : null;
-            Principale_Riporti.Righi righi = Principale_Riporti.CalcolaRighiDelloAnno(anno, criptoNelGruppo, netto,
-                    Principale_Riporti.CorrispettiviECostiArchiviati(d.elenco(), anno), d.minus(), d.utilizzi(), d.EccedenzaRt45(anno)).righi();
+            BigDecimal criptoNelGruppo = CriptoNelGruppo(anno, netto);
+            Principale_Riporti.Righi righi = RighiCripto(anno, d);
             BigDecimal rt90 = d.Valore(VersamentiF24.CHIAVE_RT90, anno);
             if (righi.rt90() != null) {
                 Principale_Riporti.NomiRighi n = Principale_Riporti.Nomi(anno);
@@ -325,6 +324,17 @@ public final class Principale_MieDichiarazioni {
                 : daVersare.signum() > 0 ? Stato.DA_VERSARE : Stato.COMPLETA;
         return new Riquadro(anno, stato, mancanze, domande, uso, risultato, righe, daVersare.setScale(2, RoundingMode.HALF_UP), attesa,
                 RisposteDi(anno, d, anni, risultato));
+    }
+
+    private static BigDecimal CriptoNelGruppo(int anno, BigDecimal netto) {
+        return Principale_Riporti.GruppoDelRisultatoCripto(anno) == Principale_Riporti.Gruppo.CRIPTO ? netto : null;
+    }
+
+    /** La catena dei righi delle plusvalenze dell'anno con i dati di adesso, la stessa del riquadro: i campi sono {@code null} dove non si calcola. */
+    static Principale_Riporti.Righi RighiCripto(int anno, Dati d) {
+        BigDecimal netto = Principale_Riporti.NettoArchiviato(d.elenco(), anno);
+        return Principale_Riporti.CalcolaRighiDelloAnno(anno, CriptoNelGruppo(anno, netto), netto,
+                Principale_Riporti.CorrispettiviECostiArchiviati(d.elenco(), anno), d.minus(), d.utilizzi(), d.EccedenzaRt45(anno)).righi();
     }
 
     /** Il W/RW dell'anno prima, con le colonne 2 e 3 che l'utente ha scritto: dice quanto credito del bollo ha lasciato. */

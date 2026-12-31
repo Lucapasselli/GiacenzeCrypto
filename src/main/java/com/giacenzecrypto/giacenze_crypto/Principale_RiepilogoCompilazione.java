@@ -273,8 +273,13 @@ public final class Principale_RiepilogoCompilazione {
      * @param modello il modello della dichiarazione: con il 730 i righi sono quelli dei quadri T e W, senza il quadro RX
      */
     public static void ScriviPdf(int anno, Principale_MieDichiarazioni.Dati d, File f, Modello modello) throws IOException {
+        ScriviPdf(anno, d, f, modello, null);
+    }
+
+    /** @param breve l'anno in parole semplici, da mettere prima dei righi ({@link Principale_AnnoInBreve#Prepara}), {@code null} per i soli righi */
+    static void ScriviPdf(int anno, Principale_MieDichiarazioni.Dati d, File f, Modello modello, Principale_AnnoInBreve.Pagina breve) throws IOException {
         if (modello == Modello.M730) {
-            ScriviPdf730(anno, d, f);
+            ScriviPdf730(anno, d, f, breve);
             return;
         }
         Principale_MieDichiarazioni.Riquadro riquadro = null;
@@ -288,6 +293,7 @@ public final class Principale_RiepilogoCompilazione {
         stampa.ApriDocumento();
         stampa.AggiungiCopertina("Riepilogo per la compilazione", "Dichiarazione delle cripto-attività", "Anno d'imposta",
                 String.valueOf(anno), new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date()));
+        AnnoInBreve(stampa, breve);
         stampa.NuovaPagina();
         stampa.ContestoPagina("Riepilogo per la compilazione - anno " + anno, false);
         stampa.AggiungiTitoloSezione("Riepilogo per la compilazione", "Dichiarazione presentata nel " + (anno + 1));
@@ -348,7 +354,8 @@ public final class Principale_RiepilogoCompilazione {
         }
 
         List<String> note = new ArrayList<>();
-        if (riquadro != null) {
+        //l'anno in breve ha già l'elenco di quello che manca
+        if (riquadro != null && breve == null) {
             for (Principale_MieDichiarazioni.Mancanza m : riquadro.mancanze()) note.add(m.testo().replace("\n", " "));
             for (Principale_RiportiGuida.Domanda q : riquadro.domande()) note.add("Manca una risposta: " + q.titolo() + ". Si dà con Rispondi nella scheda Le mie dichiarazioni.");
             if (riquadro.attesa() != null) note.add("Prima va completata la dichiarazione del " + riquadro.attesa() + ", da cui questa dipende.");
@@ -363,8 +370,33 @@ public final class Principale_RiepilogoCompilazione {
         if (!stampa.ScriviPDF(false)) throw new IOException("il PDF del riepilogo non si è potuto scrivere");
     }
 
+    /** Le pagine dell'anno in parole semplici, prima di quelle con i righi. */
+    private static void AnnoInBreve(Stampe stampa, Principale_AnnoInBreve.Pagina p) {
+        if (p == null) return;
+        stampa.NuovaPaginaTesto(Principale_AnnoInBreve.TITOLO + " - " + p.anno(), Principale_AnnoInBreve.TITOLO, p.sotto() + " I righi da scrivere nel modulo sono nelle pagine dopo.");
+        stampa.AggiungiRiquadriReport(p.numeri().stream().map(n -> new String[] {n.nome(), n.valore(), n.sotto()}).toList());
+        for (Principale_AnnoInBreve.Sezione s : p.sezioni()) {
+            List<String[]> righe = new ArrayList<>();
+            for (Principale_AnnoInBreve.Riga r : s.righe()) {
+                String[] x = new String[2 + r.valori().length];
+                x[0] = r.nome();
+                x[1] = r.sotto();
+                System.arraycopy(r.valori(), 0, x, 2, r.valori().length);
+                righe.add(x);
+            }
+            stampa.AggiungiSezioneReport(s.titolo(), s.colonne(), Larghezze(s), righe, s.importi(), s.conTotale(), s.testo());
+        }
+    }
+
+    private static float[] Larghezze(Principale_AnnoInBreve.Sezione s) {
+        float[] l = new float[s.colonne().length];
+        java.util.Arrays.fill(l, s.importi() ? 15 : 78);
+        if (l.length > 0) l[0] = s.importi() ? 100 - 15 * (l.length - 1) : l.length == 1 ? 100 : 22;
+        return l;
+    }
+
     /** Il riepilogo per il modello 730: quadro T, rigo W8, gli altri righi del 730, quello da riscontrare nel 730-3 e i versamenti. */
-    private static void ScriviPdf730(int anno, Principale_MieDichiarazioni.Dati d, File f) throws IOException {
+    private static void ScriviPdf730(int anno, Principale_MieDichiarazioni.Dati d, File f, Principale_AnnoInBreve.Pagina breve) throws IOException {
         Principale_MieDichiarazioni.Riquadro riquadro = null;
         for (Principale_MieDichiarazioni.Riquadro r : Principale_MieDichiarazioni.Esamina(d)) if (r.anno() == anno) riquadro = r;
         Principale_RighiStampa.Rt rt = Principale_RighiStampa.CalcolaRT(anno, d);
@@ -381,6 +413,7 @@ public final class Principale_RiepilogoCompilazione {
         stampa.ApriDocumento();
         stampa.AggiungiCopertina("Riepilogo per la compilazione", "Modello 730 - cripto-attività", "Anno d'imposta",
                 String.valueOf(anno), new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date()));
+        AnnoInBreve(stampa, breve);
         stampa.NuovaPagina();
         stampa.ContestoPagina("Riepilogo per la compilazione, modello 730 - anno " + anno, false);
         stampa.AggiungiTitoloSezione("Riepilogo per la compilazione, modello 730", "Dichiarazione presentata nel " + (anno + 1));
@@ -445,7 +478,8 @@ public final class Principale_RiepilogoCompilazione {
                     new float[]{8, 27, 8, 10, 11, 11, 11, 14}, new boolean[]{false, false, false, false, true, true, true, false}, righeF24, null);
         }
         List<String> note = new ArrayList<>();
-        if (riquadro != null) {
+        //l'anno in breve ha già l'elenco di quello che manca
+        if (riquadro != null && breve == null) {
             for (Principale_MieDichiarazioni.Mancanza m : riquadro.mancanze()) note.add(m.testo().replace("\n", " "));
             for (Principale_RiportiGuida.Domanda q : riquadro.domande()) note.add("Manca una risposta: " + q.titolo() + ". Si dà con Rispondi nella scheda Le mie dichiarazioni.");
             if (riquadro.attesa() != null) note.add("Prima va completata la dichiarazione del " + riquadro.attesa() + ", da cui questa dipende.");

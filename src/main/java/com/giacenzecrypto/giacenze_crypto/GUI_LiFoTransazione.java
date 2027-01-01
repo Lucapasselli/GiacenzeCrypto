@@ -190,7 +190,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         LabelMovimento.setText(TitoloLeggibile(Movimento[5]));
          //Inizializza Label e Bottoni
         if (!Movimento[8].isBlank()){
-            LabelLifoMU.setText("<html>Pila LIFO della moneta in uscita:&nbsp; <b><span style=\"font-size: 13px;\">"+Principale_ReportHtml.Html(Principale_TransazioniVista.Gamba(Movimento, true, true))+"</span></b></html>");
+            LabelLifoMU.setText("<html>Pila LIFO della moneta in uscita:&nbsp; <b><span style=\"font-size: 13px;\">"+Principale_ReportHtml.Html(Principale_TransazioniVista.Gamba(Movimento, true, true, NomiNFT.Breve(Movimento[8])))+"</span></b></html>");
             LabelLifoMU.setToolTipText(Movimento[8]);
             this.Bottone_MU_FrecciaDestra.setEnabled(true);
             this.Bottone_MU_FrecciaDestra.setToolTipText("<html>Vedi stack relativo al movimento successivo di : <b>"+Movimento[8]+"</b></html>");
@@ -206,7 +206,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
             this.Bottone_MU_FrecciaSinistra.setToolTipText("");
         }
         if (!Movimento[11].isBlank()){
-            LabelLifoME.setText("<html>Pila LIFO della moneta in entrata:&nbsp; <b><span style=\"font-size: 13px;\">"+Principale_ReportHtml.Html(Principale_TransazioniVista.Gamba(Movimento, false, true))+"</span></b></html>");
+            LabelLifoME.setText("<html>Pila LIFO della moneta in entrata:&nbsp; <b><span style=\"font-size: 13px;\">"+Principale_ReportHtml.Html(Principale_TransazioniVista.Gamba(Movimento, false, true, NomiNFT.Breve(Movimento[11])))+"</span></b></html>");
             LabelLifoME.setToolTipText(Movimento[11]);
             this.Bottone_ME_FrecciaDestra.setEnabled(true);
             this.Bottone_ME_FrecciaDestra.setToolTipText("<html>Vedi stack relativo al movimento successivo di : <b>"+Movimento[11]+"</b></html>");
@@ -836,8 +836,8 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         Rilevanza.Imposta(Rilevante ? "RILEVANTE" : "NON RILEVANTE", Rilevante ? Arancio() : Tenue());
         Rilevanza.setToolTipText(Rilevante ? "Il valore della transazione conta ai fini fiscali"
                 : "Il movimento non genera plusvalenze: " + (ScambiMultipli.Righe(v[0]) != null ? "il costo di tutto lo scambio si divide fra le monete in entrata" : "il costo passa dalla moneta in uscita a quella in entrata"));
-        RqEsce.ImpostaMoneta(RiquadroMoneta(v, true), "nessuna moneta in uscita", Rosso());
-        RqEntra.ImpostaMoneta(RiquadroMoneta(v, false), "nessuna moneta in entrata", Verde());
+        RqEsce.ImpostaMoneta(RiquadroMoneta(v, true), "nessuna moneta in uscita", Rosso(), NomiNFT.Di(v[8]));
+        RqEntra.ImpostaMoneta(RiquadroMoneta(v, false), "nessuna moneta in entrata", Verde(), NomiNFT.Di(v[11]));
         BigDecimal Valore = Numero(v[15]);
         RqValore.Imposta(Valore == null ? "—" : TestoEuro(Valore) + " €",
                 Prestiti.CorrispettivoDiverso(v) ? "corrispettivo fiscale € " + Prestiti.CorrispettivoFiscale(v) : "valore di mercato", null, null);
@@ -873,7 +873,7 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         Principale_TransazioniVista.Quanto q = Principale_TransazioniVista.InDuePezzi(v, Esce);
         String Numero = q == null ? "" : q.numero();
         if (q != null && q.valore() != null && Numero.length() > CIFRE_NEL_RIQUADRO) Numero = Principale_PrestitiVista.QtaBreve(q.valore(), "");
-        return new String[] {Numero, MonetaCorta(Moneta), Principale_TransazioniVista.TipoMoneta(v, Esce), ((q == null ? "" : q.numero()) + " " + Moneta).trim() + ", " + Principale_TransazioniVista.TipoMoneta(v, Esce)};
+        return new String[] {Numero, MonetaCorta(Moneta), Principale_TransazioniVista.TipoMoneta(v, Esce), ((q == null ? "" : q.numero()) + " " + NomiNFT.Intero(Moneta)).trim() + ", " + Principale_TransazioniVista.TipoMoneta(v, Esce)};
     }
 
     /** Totali sotto le due pile: costo che esce e che resta, costo che entra e che c'era già. */
@@ -982,10 +982,14 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         return Character.toUpperCase(t.charAt(0)) + t.substring(1);
     }
 
-    /** Il nome di una moneta con gli indirizzi accorciati: «#77 (ARB:0x7777…7777)». Il nome intero resta nel suggerimento. */
+    /**
+     * Il nome di una moneta con gli indirizzi accorciati: «#77 (ARB:0x7777…7777)», con davanti quello della collezione se è un NFT ({@link NomiNFT}). Il nome
+     * intero resta nel suggerimento.
+     */
     static String MonetaCorta(String Moneta) {
         if (Moneta == null) return "";
-        return Moneta.replaceAll("0x([0-9a-fA-F]{4})[0-9a-fA-F]{6,}([0-9a-fA-F]{4})", "0x$1…$2");
+        NomiNFT.Nft n = NomiNFT.Di(Moneta);
+        return n != null ? n.InRiga() : Moneta.replaceAll("0x([0-9a-fA-F]{4})[0-9a-fA-F]{6,}([0-9a-fA-F]{4})", "0x$1…$2");
     }
 
     private static BigDecimal Numero(String s) {
@@ -1025,7 +1029,8 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
 
     /** Un riquadro del riepilogo: titolo piccolo, valore grande, una riga sotto. */
     private static class Riquadro extends Scheda {
-        private final javax.swing.JLabel Valore = new javax.swing.JLabel(), Sotto = new javax.swing.JLabel(), Tipo = new javax.swing.JLabel();
+        private final javax.swing.JLabel Valore = new javax.swing.JLabel(), Tipo = new javax.swing.JLabel();
+        private final SchedaUI.NomeStretto Sotto = new SchedaUI.NomeStretto();
         private final java.awt.Font Piccolo, Nome;
 
         /** @param ConTipo se accanto al titolo ci va il tipo della moneta */
@@ -1059,18 +1064,19 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         }
 
         /** @param m vedi {@link #RiquadroMoneta} */
-        void ImpostaMoneta(String[] m, String Vuoto, java.awt.Color Colore) {
+        void ImpostaMoneta(String[] m, String Vuoto, java.awt.Color Colore, NomiNFT.Nft Nft) {
             Imposta(m == null ? "—" : m[0], m == null ? Vuoto : m[1], m == null ? null : Colore, m == null ? null : SchedaUI.Suggerimento(m[3]));
             Tipo.setText(m == null ? "" : m[2]);
             Tipo.setFont(Piccolo.deriveFont(m == null || m[2].equals("Cripto") || m[2].equals("Valuta") ? java.awt.Font.PLAIN : java.awt.Font.BOLD));
             Sotto.setFont(m == null ? Piccolo : FontApplicazione.PerTesto(Nome, m[1]));
             Sotto.setForeground(m == null ? Tenue() : javax.swing.UIManager.getColor("Label.foreground"));
+            if (m != null) Sotto.Di(m[1], Nft);
         }
 
         void Imposta(String v, String s, java.awt.Color Colore, String Suggerimento) {
             Valore.setText(v);
             Valore.setForeground(Colore != null ? Colore : javax.swing.UIManager.getColor("Label.foreground"));
-            Sotto.setText(s == null || s.isBlank() ? " " : s);
+            Sotto.Di(s == null || s.isBlank() ? " " : s, null);
             setToolTipText(Suggerimento);
         }
     }

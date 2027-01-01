@@ -67,13 +67,15 @@ L'ultima colonna dice a che punto è ogni movimento:
 - la classificazione scelta, in verde, se il movimento ne ha già una.
 
 Nella colonna *Valore* la scritta *senza prezzo* indica un movimento per cui il programma non ha trovato un
-prezzo. Con il tasto destro sull'intestazione di una colonna si filtrano i suoi valori. Il pulsante
+prezzo. Un NFT ha nella colonna *Moneta* il [nome della sua collezione](giacenze-a-data.html#nome-nft), con
+sotto il numero e il contratto. Con il tasto destro sull'intestazione di una colonna si filtrano i suoi valori. Il pulsante
 **Colonne** in alto a destra aggiunge all'elenco il gruppo wallet, il dettaglio DeFi, la controparte e le
 note, e cambia l'ordine delle colonne.
 
 ### Il movimento selezionato {#movimento-selezionato}
 
-Selezionando una riga la parte destra mostra quantità, valore, data, wallet, gruppo, controparte e note. Sotto
+Selezionando una riga la parte destra mostra quantità, valore, data, wallet, gruppo, controparte e note. Di un
+NFT dice che è un NFT, e ne mostra il nome e il contratto per intero. Sotto
 ci sono le possibili controparti, con la distanza in tempo e in valore, oppure i movimenti già collegati se il
 movimento è classificato. Con il tasto destro su uno di questi si apre il menu dei movimenti, con il doppio
 clic il suo dettaglio.

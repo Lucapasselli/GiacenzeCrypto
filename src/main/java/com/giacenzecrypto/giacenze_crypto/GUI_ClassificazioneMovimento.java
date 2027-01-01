@@ -253,6 +253,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
         Tabelle.ColoraRigheTabellaCrypto(jTable1);
         String riga[]=DammiRigaTabellaDaID(ID);
         ModelloTabellaDepositiPrelievi.addRow(riga);
+        AllargaMonetaPerNft();
         //System.out.println(riga[6]);
         String tipomov=riga[6].split("-")[0].trim();
         int ntipo=0;//e' il numero di quello che deve essere evidenziato nella combobox
@@ -353,6 +354,7 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
             String riga[] = DammiRigaTabellaDaID(ID);
             ModelloTabellaDepositiPrelievi.addRow(riga);
         }
+        AllargaMonetaPerNft();
         
         
  
@@ -524,6 +526,23 @@ public class GUI_ClassificazioneMovimento extends javax.swing.JDialog {
             javax.swing.table.TableColumn c = t.getColumnModel().getColumn(3);
             c.setMinWidth(100);
             c.setPreferredWidth(140);
+        }
+    }
+
+    /**
+     * Le colonne delle monete sono larghe quanto un simbolo. Di un NFT servono nome, numero e contratto, e che è un NFT lo dice il titolo: qui nessun'altra colonna lo
+     * fa. La colonna si cerca per indice del modello, in vista non è al suo posto.
+     */
+    private void AllargaMonetaPerNft() {
+        int nft = 0, righe = jTable1.getModel().getRowCount();
+        for (int r = 0; r < righe; r++) if (NomiNFT.Di(String.valueOf(jTable1.getModel().getValueAt(r, 4))) != null) nft++;
+        if (nft == 0) return;
+        for (javax.swing.JTable t : new javax.swing.JTable[]{jTable1, Tabella_MovimentiAbbinati}) {
+            javax.swing.table.TableColumn c = t.getColumnModel().getColumn(t.convertColumnIndexToView(4));
+            c.setMaxWidth(420);
+            c.setPreferredWidth(300);
+            c.setMinWidth(200);
+            if (nft == righe) c.setHeaderValue("Moneta (NFT)");
         }
     }
 

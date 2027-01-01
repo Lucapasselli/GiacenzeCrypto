@@ -5,6 +5,16 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.07
+
+*Pubblicata il 1° gennaio 2027*
+
+Questa versione fa riconoscere gli NFT dal nome della loro collezione. Le regole di calcolo non cambiano. È una versione di prova, meglio fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati. La prossima versione definitiva sarà la 2.0.
+
+**Nuove implementazioni**
+
+- **NFT con il nome della collezione**: di un NFT si vedevano solo il numero e il contratto, e per capire che cosa fosse bisognava aprire la transazione. Ora sopra c'è il nome della sua collezione, quando la blockchain lo dà, e sotto restano il numero e il contratto. Si legge nelle tabelle, nella scheda a destra e nelle finestre di un movimento, e si può usare per cercare e filtrare. Vale anche per gli NFT già in archivio, senza importare di nuovo.
+
 ## Versione 1.0.67.06
 
 *Pubblicata il 1° gennaio 2027*

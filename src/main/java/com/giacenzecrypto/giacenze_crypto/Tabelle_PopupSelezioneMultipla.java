@@ -176,6 +176,11 @@ public Set<String> selectedValues = new HashSet<>();
 
 
 
+/** I numeri per valore, il resto in ordine alfabetico. Un NFT sta dove dice il nome della collezione, che è quello che si legge, non il suo numero. */
+static final Comparator<String[]> ORDINE_VOCI = Comparator
+        .comparing((String[] voce) -> parseSmartNumber(voce[0]), Comparator.nullsFirst(Comparator.naturalOrder()))
+        .thenComparing(voce -> NomiNFT.Esteso(voce[0]), String::compareToIgnoreCase);
+
 /**
  * Ricostruisce l'elenco di checkbox del popup a partire da una lista di coppie {@code [testo, "1"/"0"]},
  * ordinando prima le opzioni selezionate poi quelle non selezionate (ordinamento numerico se possibile,
@@ -208,13 +213,8 @@ public void updateOptions(List<String[]> valori, java.util.function.Function<Str
         }
     }
 
-    Comparator<String[]> numericAwareComparator = Comparator
-        .comparing((String[] arr) -> Tabelle_PopupSelezioneMultipla.parseSmartNumber(arr[0]),
-                   Comparator.nullsFirst(Comparator.naturalOrder()))
-        .thenComparing(arr -> arr[0], String::compareToIgnoreCase);
-
-    selected.sort(numericAwareComparator);
-    unselected.sort(numericAwareComparator);
+    selected.sort(ORDINE_VOCI);
+    unselected.sort(ORDINE_VOCI);
 
     List<String[]> combined = new ArrayList<>(selected.size() + unselected.size());
     combined.addAll(selected);
@@ -222,7 +222,10 @@ public void updateOptions(List<String[]> valori, java.util.function.Function<Str
 
     for (String[] entry : combined) {
         String testo = etichetta == null ? entry[0] : etichetta.apply(entry[0]);
-        JCheckBox cb = new JCheckBox(testo, "1".equals(entry[1]));
+        JCheckBox cb = new JCheckBox("", "1".equals(entry[1]));
+        //Il testo può venire dalla blockchain: mai interpretarlo come HTML
+        cb.putClientProperty("html.disable", Boolean.TRUE);
+        cb.setText(testo);
         cb.putClientProperty(PROP_VALORE, entry[0]);
         checkBoxes.add(cb);
         checkBoxPanel.add(cb);

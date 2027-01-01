@@ -1962,7 +1962,7 @@ Ogni riga è un token. Le colonne sono:
 
 | Colonna | Che cosa mostra |
 |---|---|
-| **Nome** | il simbolo del token. Un token marcato come SCAM ha due asterischi in coda al nome |
+| **Nome** | il simbolo del token, o il nome della collezione per un [NFT](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#nome-nft). Un token marcato come SCAM ha due asterischi in coda al nome |
 | **Rete** | la rete, se il token ha un indirizzo di contratto (token DeFi) |
 | **Address Defi del Token** | l'indirizzo di contratto, per i token DeFi |
 | **Tipo** | *Crypto*, *FIAT*, *NFT* |
@@ -2013,6 +2013,24 @@ Sopra la tabella, a destra del titolo *Token*, tre **interruttori** a forma di p
 
 - **Mostra Giacenze a Zero**: include anche i token con quantità zero, normalmente nascosti,
 - **Nascondi Token Scam**: nasconde i token marcati come SCAM. È attiva di default.
+
+### Il nome degli NFT
+
+Un NFT si legge su due righe: sopra il **nome della collezione**, sotto il numero del token, la rete e il contratto.
+
+![Alcuni NFT nella tabella dei token, con il nome della collezione sopra numero e contratto](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/giacenze-a-data/18.png)
+
+- È il nome che la blockchain dà alla **collezione**, non al singolo pezzo. Di un gioco dice quale gioco, non quale oggetto.
+- Se la blockchain non dà un nome, o dà solo un numero, sopra c'è scritto *Senza nome*.
+- Un nome lungo si accorcia, e anche un numero con più di 12 cifre, ad esempio *#5789…9967*. Passando il mouse si leggono nome, numero e
+  contratto per intero.
+- Il nome lo sceglie chi ha creato il contratto, quindi può promettere premi o contenere un sito. Il programma lo mostra come testo, e non
+  apre niente.
+- L'ordine e il filtro della colonna *Nome* seguono il nome che si legge.
+
+Lo stesso nome c'è in *Transazioni*, *Depositi e prelievi*, *Saldi negativi*, *Token scam*, *Plusvalenze (T/RT)* e *Valori e bollo (W/RW)*, nel
+dettaglio di un movimento, nella finestra del prezzo, in quella di classificazione e nel dettaglio LiFo. Dove a destra c'è la scheda della riga
+scelta, la scritta **NFT** dice che è un NFT e sotto il nome c'è il contratto per intero. Serve solo a riconoscere gli NFT: giacenze, costi di carico e plusvalenze restano gli stessi.
 
 ## Costo di carico e plus/minus latente
 
@@ -2189,7 +2207,8 @@ Con una riga selezionata sono abilitati altri due pulsanti.
   wallet o nel gruppo selezionato. Le importazioni future porteranno di nuovo il nome originale.
 - Un **NFT** delle reti compatibili con Ethereum si chiama con il numero del token, la rete e l'indirizzo del contratto,
   ad esempio *#1234 (ARB:0x…)*. Il nome scelto diventa un'etichetta che compare davanti, ad esempio
-  *Spada #1234 (ARB:0x…)*, e vale per tutti i token di quel contratto. Numero e indirizzo restano, quindi ogni token resta
+  *Spada #1234 (ARB:0x…)*, e vale per tutti i token di quel contratto. Nelle tabelle si legge insieme al
+  [nome della collezione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#nome-nft), se è diverso. Numero e indirizzo restano, quindi ogni token resta
   distinto. Quando l'archivio ha movimenti di quel contratto importati senza il numero del token, il contratto è una
   moneta sola, ad esempio *(ARB:0x…)*.
 
@@ -3119,7 +3138,7 @@ lo stesso e il pulsante si spegne. Torna acceso con *Azzera tutti* o al prossimo
 | **Data e ora** | Quando è avvenuto, al secondo. |
 | **Exchange o wallet** | L'exchange, oppure il nome del gruppo e la rete per un wallet sulla blockchain. |
 | **Tipo** | Acquisto, scambio, premio, trasferimento e così via. |
-| **Esce** e **Entra** | La quantità, con la sua moneta scritta sotto. Se il numero è lungo la colonna lo accorcia, quello esatto compare passando il mouse. Un NFT ha «NFT» davanti al nome. |
+| **Esce** e **Entra** | La quantità, con la sua moneta scritta sotto. Se il numero è lungo la colonna lo accorcia, quello esatto compare passando il mouse. Un NFT ha accanto alla quantità il [nome della sua collezione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#nome-nft), e sotto il numero e il contratto. |
 | **Valore** | Il valore in euro al momento del movimento. |
 | **Costo di carico** | Il costo con cui entra la moneta ricevuta. |
 | **Plusvalenza** | La plusvalenza o la minusvalenza calcolata. |
@@ -5351,13 +5370,15 @@ L'ultima colonna dice a che punto è ogni movimento:
 - la classificazione scelta, in verde, se il movimento ne ha già una.
 
 Nella colonna *Valore* la scritta *senza prezzo* indica un movimento per cui il programma non ha trovato un
-prezzo. Con il tasto destro sull'intestazione di una colonna si filtrano i suoi valori. Il pulsante
+prezzo. Un NFT ha nella colonna *Moneta* il [nome della sua collezione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/giacenze-a-data.html#nome-nft), con
+sotto il numero e il contratto. Con il tasto destro sull'intestazione di una colonna si filtrano i suoi valori. Il pulsante
 **Colonne** in alto a destra aggiunge all'elenco il gruppo wallet, il dettaglio DeFi, la controparte e le
 note, e cambia l'ordine delle colonne.
 
 ### Il movimento selezionato
 
-Selezionando una riga la parte destra mostra quantità, valore, data, wallet, gruppo, controparte e note. Sotto
+Selezionando una riga la parte destra mostra quantità, valore, data, wallet, gruppo, controparte e note. Di un
+NFT dice che è un NFT, e ne mostra il nome e il contratto per intero. Sotto
 ci sono le possibili controparti, con la distanza in tempo e in valore, oppure i movimenti già collegati se il
 movimento è classificato. Con il tasto destro su uno di questi si apre il menu dei movimenti, con il doppio
 clic il suo dettaglio.
@@ -8502,6 +8523,9 @@ Si possono scegliere più estratti insieme, uno per mese.
 - **Quando non decide**: se le uscite si possono dividere fra le spese in più modi che tornano ugualmente, il programma abbina solo
   quelle su cui non c'è dubbio. Le altre restano come sono e sono elencate fra le non abbinate, con il motivo. Succede nelle giornate
   con molte spese, o con una spesa di pochi centesimi accanto a una grande.
+- **Più di 14 spese nello stesso giorno**: sono troppe per guardare la giornata tutta insieme, e il programma le cerca solo una per una.
+  Può allora succedere che una spesa finisca sull'uscita di un'altra di importo quasi uguale. La differenza è di centesimi, ma
+  l'esercente è quello sbagliato, e rileggere l'estratto non lo cambia. Il valore e le note di un movimento si possono correggere a mano.
 - **Un'uscita senza spesa**: un movimento del periodo che nessuna spesa dell'estratto spiega resta com'è, ed è elencato nell'anteprima.
 - **Rimborsi** e righe non in euro si contano nell'anteprima ma non si abbinano.
 - **I premi** (*Rewards earned*) dell'estratto si mostrano accanto ai cashback del wallet nello stesso periodo, solo come confronto.

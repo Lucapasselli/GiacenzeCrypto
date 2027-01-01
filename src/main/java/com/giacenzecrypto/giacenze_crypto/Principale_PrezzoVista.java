@@ -92,7 +92,7 @@ final class Principale_PrezzoVista {
         /** {@code BTC a 74.630,05 €, OKX, stesso minuto}. */
         String Racconto() {
             if (grana == Grana.EURO) return "Sono gli euro del movimento";
-            return NomeFonte(fonte) + ", " + Quando().toLowerCase(Locale.ITALY) + ", 1 " + gamba.Nome() + " a " + Euro(unitario);
+            return NomeFonte(fonte) + ", " + Quando().toLowerCase(Locale.ITALY) + ", 1 " + NomiNFT.Uno(gamba.simbolo()) + " a " + Euro(unitario);
         }
 
         Scelta Scegli() {
@@ -297,7 +297,7 @@ final class Principale_PrezzoVista {
             if (s.valore().signum() == 0 && s.unitario() == null) return "Vale zero.";
             if (g == null) return Principale_TransazioniVista.Euro(s.valore()) + " in tutto.";
             BigDecimal una = s.unitario() != null ? s.unitario() : s.valore().divide(g.qta().abs(), 20, RoundingMode.HALF_UP);
-            return Principale_TransazioniVista.Euro(s.valore()) + " in tutto, cioè " + Euro(una) + " per 1 " + g.Nome() + ".";
+            return Principale_TransazioniVista.Euro(s.valore()) + " in tutto, cioè " + Euro(una) + " per 1 " + NomiNFT.Uno(g.simbolo()) + ".";
         }
     }
 

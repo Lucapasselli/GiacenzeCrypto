@@ -202,13 +202,18 @@ final class Principale_TransazioniVista {
 
     /** Quantità e moneta di una gamba, vuoto se la gamba non c'è. Una posizione di liquidità a quantità zero dice la quota, come nella tabella. */
     static String Gamba(String[] v, boolean esce, boolean conSegno) {
+        return Gamba(v, esce, conSegno, Moneta(v[esce ? 8 : 11]));
+    }
+
+    /** Come {@link #Gamba(String[], boolean, boolean)}, con la moneta scritta come si vuole: di un NFT c'è chi ha posto solo per il nome. */
+    static String Gamba(String[] v, boolean esce, boolean conSegno, String nome) {
         String moneta = v[esce ? 8 : 11], qta = v[esce ? 10 : 13];
         if (moneta == null || moneta.isBlank()) return "";
         String quota = PosizioniLiquidita.TestoQuantita(v, esce);
-        if (quota != null) return quota + " " + Moneta(moneta);
+        if (quota != null) return quota + " " + nome;
         BigDecimal q = NumeroDi(qta);
-        if (q == null) return (qta + " " + Moneta(moneta)).trim();
-        return Principale_PrestitiVista.Qta(conSegno ? q : q.abs(), Moneta(moneta));
+        if (q == null) return (qta + " " + nome).trim();
+        return Principale_PrestitiVista.Qta(conSegno ? q : q.abs(), nome);
     }
 
     /**
@@ -272,7 +277,7 @@ final class Principale_TransazioniVista {
         if (derivati != null) l.add(new Dato("Reddito da derivati", Euro(derivati), derivati.signum()));
         else l.add(new Dato(plus != null && plus.signum() < 0 ? "Minusvalenza" : "Plusvalenza", plus == null || plus.signum() == 0 ? "nessuna" : Euro(plus), plus == null ? 0 : plus.signum()));
         boolean uscita = PrezzoDiChiEsce(v);
-        String moneta = Moneta(uscita ? v[8] : v[11]);
+        String moneta = NomiNFT.Uno(uscita ? v[8] : v[11]);
         if (!moneta.isBlank()) l.add(new Dato("Prezzo di 1 " + moneta, Unitario(valore, NumeroDi(v[uscita ? 10 : 13])), 0));
         if (entra != null) l.add(new Dato("Costo di carico", Euro(entra), 0));
         else if (esce != null) l.add(new Dato("Costo che esce", Euro(esce), 0));

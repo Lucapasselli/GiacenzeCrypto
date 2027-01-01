@@ -70,11 +70,44 @@ public class Tabelle {
      *
      * <p>Nello stesso punto le date si disegnano in formato italiano, anche in mezzo a un testo ({@link FunzioniDate#DataItaliana}). Il
      * model resta ISO: ordinamento, filtri e chi rilegge le celle lavorano su quello.
+     *
+     * <p>Anche un NFT si scrive qui con il nome della sua collezione ({@link NomiNFT}): su due righe se la riga della tabella è alta
+     * abbastanza ({@link #AdattaRigheNft}), altrimenti su una sola, accorciando il nome e mai il numero.
      */
     public static class CellaConRipiegoFont extends DefaultTableCellRenderer {
+        private transient NomiNFT.Nft nft;
+        /** La quantità scritta davanti all'NFT nella stessa cella, con il suo spazio. */
+        private String quantita = "";
+        private boolean scelta;
+        /** Questa colonna ha solo nomi di monete ({@link #RigheNft}). */
+        private boolean soloMonete;
+        private int perDueRighe;
+        private JLabel sopra, sotto;
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            scelta = isSelected;
+            soloMonete = table != null && table.getClientProperty(PROP_COLONNA_NFT) instanceof Integer m && column >= 0 && table.convertColumnIndexToModel(column) == m;
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (nft != null) perDueRighe = SchedaUI.CellaQuantita.AltezzaTesti(table);
+            return c;
+        }
+
+        /** Di un NFT la cella mostra un nome accorciato: se nessuno ha messo un altro suggerimento, per intero sta qui. */
+        @Override
+        public String getToolTipText(java.awt.event.MouseEvent e) {
+            String t = super.getToolTipText(e);
+            return t == null && nft != null ? SchedaUI.Suggerimento(quantita + nft.Intero()) : t;
+        }
+
         @Override
         protected void setValue(Object value) {
-            super.setValue(value instanceof String s ? FunzioniDate.DataItaliana(s) : value);
+            NomiNFT.Cella c = !(value instanceof String s) ? null : soloMonete ? NomiNFT.InMoneta(s) : NomiNFT.InCella(s);
+            nft = c == null ? null : c.nft();
+            quantita = c == null ? "" : c.quantita();
+            //Il nome della collezione lo sceglie chi ha creato il contratto: mai interpretarlo come HTML
+            putClientProperty("html.disable", nft == null ? null : Boolean.TRUE);
+            super.setValue(value instanceof String s ? TestoCella(c, s) : value);
             java.awt.Font f = getFont();
             java.awt.Font r = FontApplicazione.PerTesto(f, getText());
             if (r != f) setFont(r);
@@ -90,6 +123,11 @@ public class Tabelle {
         @Override
         protected void paintComponent(java.awt.Graphics g) {
             String testo = getText();
+            //Chi sta sopra questo renderer può avere messo qualcosa davanti («NFT») o cambiato tutto il testo
+            if (nft != null && getIcon() == null && testo != null && testo.endsWith(nft.InRiga())) {
+                DisegnaNft(g, testo.substring(0, testo.length() - nft.InRiga().length()));
+                return;
+            }
             java.text.AttributedString tratti = getIcon() == null && testo != null && !testo.startsWith("<html")
                     ? FontApplicazione.PerTestoConEmoji(getFont(), testo) : null;
             if (tratti == null) {
@@ -128,6 +166,114 @@ public class Tabelle {
                 g2.dispose();
             }
         }
+
+        private void DisegnaNft(java.awt.Graphics g, String davanti) {
+            if (isOpaque()) {
+                g.setColor(getBackground());
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+            if (sopra == null) {
+                sopra = SchedaUI.Testuale(new JLabel());
+                sotto = SchedaUI.Testuale(new JLabel());
+            }
+            java.awt.Insets in = getInsets();
+            int spazio = getWidth() - in.left - in.right;
+            boolean due = getHeight() >= perDueRighe;
+            java.awt.Font piccolo = SchedaUI.CellaQuantita.Piccolo(getFont());
+            //La quantità sta davanti al nome: nella seconda riga, quando manca il posto, quello che viene prima del numero si toglie
+            String quante = davanti.endsWith(quantita) ? quantita : "";
+            Scrivi(sopra, due ? quante + nft.Sopra() : nft.CheCiSta(davanti, getFontMetrics(getFont()), spazio), getFont(), getForeground());
+            int alta = sopra.getPreferredSize().height;
+            if (!due) {
+                Disegna(g, sopra, in.left, (getHeight() - alta) / 2, spazio, alta);
+                return;
+            }
+            Scrivi(sotto, nft.Sotto(davanti.substring(0, davanti.length() - quante.length()), getFontMetrics(piccolo), spazio), piccolo, scelta ? getForeground() : Secondario());
+            int bassa = sotto.getPreferredSize().height, y = (getHeight() - alta - SchedaUI.CellaQuantita.FRA - bassa) / 2;
+            Disegna(g, sopra, in.left, y, spazio, alta);
+            Disegna(g, sotto, in.left, y + alta + SchedaUI.CellaQuantita.FRA, spazio, bassa);
+        }
+
+        private void Scrivi(JLabel l, String testo, java.awt.Font f, Color colore) {
+            l.setText(testo);
+            l.setFont(FontApplicazione.PerTesto(f, testo));
+            l.setForeground(colore);
+            l.setHorizontalAlignment(getHorizontalAlignment());
+        }
+
+        private static void Disegna(java.awt.Graphics g, JLabel l, int x, int y, int larga, int alta) {
+            if (larga <= 0) return;
+            java.awt.Graphics h = g.create(x, y, larga, alta);
+            l.setSize(larga, alta);
+            l.paint(h);
+            h.dispose();
+        }
+
+        /** Il grigio dei testi secondari, o il colore della cella se su questo sfondo non si leggerebbe. */
+        private Color Secondario() {
+            Color c = MascheraUI.ColoreSecondario();
+            return Math.abs(Chiarezza(c) - Chiarezza(getBackground())) < 70 ? getForeground() : c;
+        }
+
+        private static int Chiarezza(Color c) {
+            return (c.getRed() * 299 + c.getGreen() * 587 + c.getBlue() * 114) / 1000;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ le righe con un NFT
+
+    private static final String PROP_COLONNA_NFT = "ColonnaNft", PROP_ORDINE_NFT = "OrdineNft", PROP_ALTEZZE_IN_CODA = "AltezzeNftInCoda";
+
+    /** Il testo di una cella come si legge, anche fra le voci del filtro. @param nft quello scritto nella cella, {@code null} se non c'è */
+    static String TestoCella(NomiNFT.Cella nft, String testo) {
+        return nft != null ? nft.InRiga() : FunzioniDate.DataItaliana(testo);
+    }
+
+    /** Dice in quale colonna del <b>model</b> sta la moneta, perché {@link #AdattaRigheNft} dia due righe di testo a quelle con un NFT. */
+    static void RigheNft(JTable table, int modelCol) {
+        table.putClientProperty(PROP_COLONNA_NFT, modelCol);
+    }
+
+    /**
+     * Da chiamare dopo aver riempito la tabella. Da lì in poi le altezze seguono da sole filtri e ordinamento, e la colonna si ordina con il nome che si legge.
+     * Vale anche quando la tabella ha cambiato {@link RowSorter}.
+     */
+    static void AdattaRigheNft(JTable table) {
+        if (!(table.getClientProperty(PROP_COLONNA_NFT) instanceof Integer m)) return;
+        if (table.getRowSorter() instanceof TableRowSorter<?> s && table.getClientProperty(PROP_ORDINE_NFT) != s) {
+            table.putClientProperty(PROP_ORDINE_NFT, s);
+            s.setComparator(m, NomiNFT.ORDINE);
+            s.addRowSorterListener(e -> {
+                if (e.getType() == javax.swing.event.RowSorterEvent.Type.SORTED && table.getRowSorter() == s) AltezzeNftInCoda(table, m);
+            });
+        }
+        AltezzeNft(table, m);
+    }
+
+    /**
+     * La tabella riceve l'evento dopo di noi: le sue righe si guardano quando ha finito. Con un filtro o un ordine attivo l'evento arriva per ogni riga aggiunta, e la
+     * passata guarda tutte le righe: se ne tiene in coda una sola, o riempire la tabella costa il quadrato delle righe.
+     */
+    private static void AltezzeNftInCoda(JTable table, int modelCol) {
+        if (table.getClientProperty(PROP_ALTEZZE_IN_CODA) != null) return;
+        table.putClientProperty(PROP_ALTEZZE_IN_CODA, Boolean.TRUE);
+        SwingUtilities.invokeLater(() -> {
+            table.putClientProperty(PROP_ALTEZZE_IN_CODA, null);
+            AltezzeNft(table, modelCol);
+        });
+    }
+
+    private static void AltezzeNft(JTable table, int modelCol) {
+        int bassa = table.getRowHeight(), alta = Math.max(bassa, SchedaUI.CellaQuantita.Altezza(table));
+        for (int r = 0; r < table.getRowCount(); r++) {
+            int h = table.getModel().getValueAt(table.convertRowIndexToModel(r), modelCol) instanceof String s && NomiNFT.Di(s) != null ? alta : bassa;
+            if (table.getRowHeight(r) != h) table.setRowHeight(r, h);
+        }
+    }
+
+    /** Da chiamare prima di svuotare la tabella: con altezze diverse Swing le sposta tutte a ogni riga aggiunta. */
+    static void TogliRigheNft(JTable table) {
+        if (table.getClientProperty(PROP_COLONNA_NFT) != null) table.setRowHeight(table.getRowHeight());
     }
 
     //static Color verdeScuro=new Color (23, 114, 69);
@@ -2149,7 +2295,7 @@ public static void Tabelle_ApplicaHeaderBoldCentrato(JTable table) {
                     Object value = entry.getValue(i);
                     if (value == null) continue;
                     String testo = value.toString();
-                    if (testo.toLowerCase().contains(cercato)) return true;
+                    if (testo.toLowerCase().contains(cercato) || NomiNFT.Contiene(testo, cercato)) return true;
                     //Una data si trova sia com'è nel model (2026-12-23) sia come si vede (23/12/2026)
                     String mostrato = FunzioniDate.DataItaliana(testo);
                     if (mostrato != testo && mostrato.contains(cercato)) return true;
@@ -2385,7 +2531,9 @@ public static void Tabelle_FiltroColonne(JTable table, JTextField filtro, Tabell
         Object m = table.getClientProperty(PROP_ETICHETTE_FILTRO);
         java.util.function.Function<String, String> e = m == null ? null
                 : ((Map<Integer, java.util.function.Function<String, String>>) m).get(modelCol);
-        return e == null ? FunzioniDate::DataItaliana : e;
+        if (e != null) return e;
+        boolean soloMonete = table.getClientProperty(PROP_COLONNA_NFT) instanceof Integer c && c == modelCol;
+        return v -> TestoCella(soloMonete ? NomiNFT.InMoneta(v) : NomiNFT.InCella(v), v);
     }
 
     /**

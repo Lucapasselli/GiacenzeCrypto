@@ -1028,6 +1028,9 @@ Si possono scegliere più estratti insieme, uno per mese.
 - **Quando non decide**: se le uscite si possono dividere fra le spese in più modi che tornano ugualmente, il programma abbina solo
   quelle su cui non c'è dubbio. Le altre restano come sono e sono elencate fra le non abbinate, con il motivo. Succede nelle giornate
   con molte spese, o con una spesa di pochi centesimi accanto a una grande.
+- **Più di 14 spese nello stesso giorno**: sono troppe per guardare la giornata tutta insieme, e il programma le cerca solo una per una.
+  Può allora succedere che una spesa finisca sull'uscita di un'altra di importo quasi uguale. La differenza è di centesimi, ma
+  l'esercente è quello sbagliato, e rileggere l'estratto non lo cambia. Il valore e le note di un movimento si possono correggere a mano.
 - **Un'uscita senza spesa**: un movimento del periodo che nessuna spesa dell'estratto spiega resta com'è, ed è elencato nell'anteprima.
 - **Rimborsi** e righe non in euro si contano nell'anteprima ma non si abbinano.
 - **I premi** (*Rewards earned*) dell'estratto si mostrano accanto ai cashback del wallet nello stesso periodo, solo come confronto.

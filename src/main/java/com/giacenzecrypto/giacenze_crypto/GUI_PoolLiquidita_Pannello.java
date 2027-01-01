@@ -1158,7 +1158,10 @@ public final class GUI_PoolLiquidita_Pannello extends JPanel {
         Color colore = Segno(r);
         if (colore != null) numero.setForeground(colore);
         String accanto = r != null ? Percento(p) + (Percento(p).isEmpty() ? "" : " in ") + Durata(p, oggi) : p.Aperta && !p.Valutata ? "lettura dei prezzi" : "risultato non calcolabile";
-        List<JComponent> l = new ArrayList<>(List.of(Pillola(Principale_PoolVista.Stato(vista, p)), Titolo(NomeBreve(p)), Piccola(Famiglia(p) + ", " + vista.DoveTutti(p)),
+        JPanel stato = Pillola(Principale_PoolVista.Stato(vista, p));
+        SchedaUI.TestaMoneta testa = new SchedaUI.TestaMoneta(stato, Titolo(NomeBreve(p)));
+        testa.Mostra("", null, p.Tipo == Principale_PoolLiquidita.Tipo.NFT, null);
+        List<JComponent> l = new ArrayList<>(List.of(stato, testa.pannello, Piccola(Famiglia(p) + ", " + vista.DoveTutti(p)),
                 SezioniUI.Fila(FlowLayout.LEFT, 0, numero, javax.swing.Box.createHorizontalStrut(10), MascheraUI.EtichettaPiccola(accanto))));
         List<Controllo> suoi = Di(vista, p);
         Controllo primo = suoi.stream().filter(c -> c.azione() != Azione.GUARDA).findFirst().orElse(null);

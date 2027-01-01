@@ -114,6 +114,7 @@ final class Principale_RW_Maschera {
     private final Pastiglia pastiglia = new Pastiglia();
     private final JPanel pastiglie = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final JLabel titolo = Testuale(Grande(" ", 9f)), sotto = Testuale(new JLabel(" "));
+    private SchedaUI.TestaMoneta testa;
     private final JTextArea aiuto = GUI_Dashboard.TestoACapo("");
     private final Striscia problema = new Striscia(SezioniUI.Colore.ARANCIO);
     private final JLabel iniziale = Grande("-", 3f), finale = Grande("-", 3f), quandoIniziale = MascheraUI.EtichettaPiccola(" "),
@@ -387,9 +388,10 @@ final class Principale_RW_Maschera {
     private JScrollPane Destra() {
         pastiglie.setOpaque(false);
         pastiglie.add(pastiglia);
+        testa = new SchedaUI.TestaMoneta(pastiglie, titolo);
         aiuto.setForeground(MascheraUI.ColoreSecondario());
         Primario(c.correggi, "Correggi", "Classifica", null);
-        JPanel uno = Riquadro(MascheraUI.Colonna(8, pastiglie, titolo, sotto, aiuto, problema, c.correggi), 12);
+        JPanel uno = Riquadro(MascheraUI.Colonna(8, pastiglie, testa.pannello, sotto, aiuto, problema, c.correggi), 12);
 
         estremi = new JPanel(new GridLayout(1, 2, 8, 0));
         estremi.setOpaque(false);
@@ -585,6 +587,7 @@ final class Principale_RW_Maschera {
         for (JComponent x : new JComponent[] {pastiglie, sotto, estremi, schedaAzioni}) x.setVisible(una);
         aiuto.setVisible(!una);
         if (!una) {
+            testa.Mostra("", null, false, null);
             titolo.setText("Nessuna riga selezionata");
             Carattere(3f);
             aiuto.setText(c.soloErrori.isSelected() ? "In questo rigo non c'è niente da sistemare."
@@ -622,11 +625,13 @@ final class Principale_RW_Maschera {
         else pastiglia.Di(s.testo(), s.colore().Da());
 
         String monetaIni = Testo(m.getValueAt(r, D_MONETA_INI)), monetaFin = Testo(m.getValueAt(r, D_MONETA_FIN));
-        String fine = (Quantita(m.getValueAt(r, D_QTA_FIN)) + " " + monetaFin).trim(), inizio = (Quantita(m.getValueAt(r, D_QTA_INI)) + " " + monetaIni).trim();
+        String fine = (Quantita(m.getValueAt(r, D_QTA_FIN)) + " " + monetaFin).trim(), inizio = (Quantita(m.getValueAt(r, D_QTA_INI)) + " " + NomiNFT.InRiga(monetaIni)).trim();
         String t = fine.isEmpty() ? inizio : fine;
         titolo.setText(t);
         titolo.setToolTipText(t.length() > 26 ? Suggerimento(t) : null);
         Carattere(t.length() > 34 ? 0f : t.length() > 22 ? 4f : 9f);
+        NomiNFT.Nft nft = NomiNFT.Di(fine.isEmpty() ? monetaIni : monetaFin);
+        testa.Mostra(Quantita(m.getValueAt(r, fine.isEmpty() ? D_QTA_INI : D_QTA_FIN)), nft, nft != null, null);
         String da = Testo(m.getValueAt(r, D_DATA_INI)), a = Testo(m.getValueAt(r, D_DATA_FIN));
         String gruppoIni = NomeGruppo(Testo(m.getValueAt(r, D_GRUPPO_INI))), gruppoFin = NomeGruppo(Testo(m.getValueAt(r, D_GRUPPO_FIN)));
         String giorni = Quantita(m.getValueAt(r, D_GIORNI));

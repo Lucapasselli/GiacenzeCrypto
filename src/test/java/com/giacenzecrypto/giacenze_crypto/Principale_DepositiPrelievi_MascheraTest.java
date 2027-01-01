@@ -3,6 +3,8 @@ package com.giacenzecrypto.giacenze_crypto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -122,6 +124,42 @@ class Principale_DepositiPrelievi_MascheraTest {
         raccogli(c.pannello, l);
         for (Component x : l) if (x instanceof AbstractButton b && b.getText() != null && b.getText().startsWith(inizio)) return b;
         throw new AssertionError("manca il pulsante " + inizio);
+    }
+
+    private JLabel etichetta(String testo) {
+        List<Component> l = new ArrayList<>();
+        raccogli(c.pannello, l);
+        for (Component x : l) if (x instanceof JLabel e && e.isVisible() && e.getText() != null && testo.equals(e.getText().replace("\u200b", ""))) return e;
+        return null;
+    }
+
+    @Test
+    void unNftDiceCheLoEConIlNomeEIlContratto() {
+        String contratto = "0x07c4de918b3fa65210e7794c3bd8f12a60ce95b4", moneta = "#88 (ARB:" + contratto + ")";
+        String[] nft = movimento("2025-06-02 09:00", "Ledger", "DC", moneta, "1", "0.00");
+        nft[12] = "NFT";
+        nft[27] = "Orti Digitali";
+        //nel programma lo mette Tabelle.ColoraRigheTabellaCrypto
+        c.elenco.setDefaultRenderer(Object.class, new Tabelle.CellaConRipiegoFont());
+        carica(uscita, nft);
+        int bassa = c.elenco.getRowHeight();
+        assertEquals(bassa, c.elenco.getRowHeight(0));
+        assertTrue(c.elenco.getRowHeight(1) > bassa, "due righe di testo: il nome, e sotto numero e contratto");
+        JLabel cella = (JLabel) c.elenco.prepareRenderer(c.elenco.getCellRenderer(1, 4), 1, 4);
+        assertEquals("Orti Digitali #88 (ARB:0x07c4…95b4)", cella.getText());
+        assertEquals(moneta, c.elenco.getValueAt(1, 4), "il modello non cambia");
+
+        c.elenco.setRowSelectionInterval(1, 1);
+        assertNotNull(etichetta("NFT"), "" + testi());
+        assertNotNull(etichetta("<html>1 Orti Digitali #88</html>"), "" + testi());
+        assertNotNull(etichetta("<html>Contratto ARB:" + contratto + "</html>"), "" + testi());
+
+        c.elenco.setRowSelectionInterval(0, 0);
+        assertNull(etichetta("NFT"));
+        assertNull(etichetta("<html>Contratto ARB:" + contratto + "</html>"));
+        assertNotNull(etichetta("-0,25 BTC"), "" + testi());
+        c.elenco.setRowSelectionInterval(0, 1);
+        assertNull(etichetta("NFT"), "più movimenti insieme");
     }
 
     @Test

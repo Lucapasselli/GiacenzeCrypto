@@ -69,6 +69,10 @@ final class Principale_DepositiPrelievi_Vista {
 
     /** Quantità con segno e moneta della gamba del movimento, per esempio {@code -0,25 BTC}. */
     static String Quantita(String[] v) {
+        return Quantita(v, Principale_TransazioniVista.Moneta(GUI_ClassificazioneMovimento.MonetaGamba(v)));
+    }
+
+    static String Quantita(String[] v, String moneta) {
         String qta = GUI_ClassificazioneMovimento.QtaGamba(v);
         String testo;
         try {
@@ -76,7 +80,7 @@ final class Principale_DepositiPrelievi_Vista {
         } catch (NumberFormatException e) {
             testo = qta;
         }
-        return testo + " " + GUI_ClassificazioneMovimento.MonetaGamba(v);
+        return testo + " " + moneta;
     }
 
     static final String SENZA_PREZZO = "senza prezzo";

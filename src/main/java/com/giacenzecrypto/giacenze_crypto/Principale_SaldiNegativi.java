@@ -265,17 +265,17 @@ final class Principale_SaldiNegativi {
         Passo r = s.Rientro();
         long minuti = MinutiSotto(s);
         if (r != null && minuti >= 0) {
-            l.add(new Indizio((r.saldo().signum() == 0 ? "Torna a zero " : "Torna sopra zero ") + Dopo(minuti), "Il " + Momento(r.ora()) + " entrano " + Quantita(r.qta()) + " " + s.moneta
+            l.add(new Indizio((r.saldo().signum() == 0 ? "Torna a zero " : "Torna sopra zero ") + Dopo(minuti), "Il " + Momento(r.ora()) + " entrano " + Quantita(r.qta()) + " " + NomiNFT.InRiga(s.moneta)
                     + " (" + Tipo(r.tipo()).toLowerCase(Locale.ROOT) + ")." + (OrdineInvertito(s) ? "\nL'uscita è registrata prima dell'entrata." : "")));
         }
         if (s.Pool()) l.add(new Indizio("È una pool interna dell'exchange", "La pool restituisce le monete in proporzioni diverse da quelle versate, perché ne scambia una parte.\n"
                 + "Correggi la giacenza aggiunge una rettifica, che non corrisponde a quello che la pool ha fatto."));
-        if (s.SoloGiroconti()) l.add(new Indizio("In questo conto ci sono solo giroconti", "Entrati " + Quantita(s.Somma(1)) + " " + s.moneta + ", usciti " + Quantita(s.Somma(-1))
+        if (s.SoloGiroconti()) l.add(new Indizio("In questo conto ci sono solo giroconti", "Entrati " + Quantita(s.Somma(1)) + " " + NomiNFT.InRiga(s.moneta) + ", usciti " + Quantita(s.Somma(-1))
                 + ".\nLa differenza non ha un movimento suo."));
         Conti(l, s, true);
         //gli altri wallet solo se non c'è altro da dire: una moneta diffusa sta quasi sempre anche altrove
         if (l.isEmpty()) Conti(l, s, false);
-        if (l.isEmpty()) l.add(new Indizio("Nessun altro wallet ne aveva", "In quel momento nell'archivio non c'era altro " + s.moneta + "."));
+        if (l.isEmpty()) l.add(new Indizio("Nessun altro wallet ne aveva", "In quel momento nell'archivio non c'era altro " + NomiNFT.InRiga(s.moneta) + "."));
         return l;
     }
 
@@ -283,7 +283,7 @@ final class Principale_SaldiNegativi {
         List<Conto> c = s.altrove.stream().filter(x -> x.exchange().equalsIgnoreCase(s.exchange) == stessoWallet).toList();
         if (c.isEmpty()) return;
         StringJoiner t = new StringJoiner("\n");
-        for (Conto x : c.subList(0, Math.min(CONTI_MOSTRATI, c.size()))) t.add(NomeConto(x.exchange(), x.sotto()) + ": " + Quantita(x.qta()) + " " + s.moneta);
+        for (Conto x : c.subList(0, Math.min(CONTI_MOSTRATI, c.size()))) t.add(NomeConto(x.exchange(), x.sotto()) + ": " + Quantita(x.qta()) + " " + NomiNFT.InRiga(s.moneta));
         if (c.size() > CONTI_MOSTRATI) t.add("e altri " + (c.size() - CONTI_MOSTRATI) + " conti");
         String chi = stessoWallet ? "conto dello stesso wallet" : "wallet";
         l.add(new Indizio(c.size() == 1 ? "Un altro " + chi + " ne aveva" : "Altri " + (stessoWallet ? "conti dello stesso wallet" : "wallet") + " ne avevano", t.toString()));

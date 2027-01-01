@@ -101,7 +101,7 @@ lo stesso e il pulsante si spegne. Torna acceso con *Azzera tutti* o al prossimo
 | **Data e ora** | Quando è avvenuto, al secondo. |
 | **Exchange o wallet** | L'exchange, oppure il nome del gruppo e la rete per un wallet sulla blockchain. |
 | **Tipo** | Acquisto, scambio, premio, trasferimento e così via. |
-| **Esce** e **Entra** | La quantità, con la sua moneta scritta sotto. Se il numero è lungo la colonna lo accorcia, quello esatto compare passando il mouse. Un NFT ha «NFT» davanti al nome. |
+| **Esce** e **Entra** | La quantità, con la sua moneta scritta sotto. Se il numero è lungo la colonna lo accorcia, quello esatto compare passando il mouse. Un NFT ha accanto alla quantità il [nome della sua collezione](giacenze-a-data.html#nome-nft), e sotto il numero e il contratto. |
 | **Valore** | Il valore in euro al momento del movimento. |
 | **Costo di carico** | Il costo con cui entra la moneta ricevuta. |
 | **Plusvalenza** | La plusvalenza o la minusvalenza calcolata. |

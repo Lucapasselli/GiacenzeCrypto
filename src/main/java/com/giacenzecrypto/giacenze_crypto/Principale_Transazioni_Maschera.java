@@ -1450,6 +1450,15 @@ final class Principale_Transazioni_Maschera {
                 l.setForeground((m == 8 || m == 10) && !grezzo.isBlank() || segno < 0 ? Principale_GiacenzeaData_Maschera.Rosso() : (m == 11 || m == 13) && !grezzo.isBlank() || segno > 0 ? Principale_GiacenzeaData_Maschera.Verde()
                         : testo.equals("-") ? MascheraUI.ColoreSecondario() : UIManager.getColor("Label.foreground"));
             }
+            NomiNFT.Nft collezione = due == null ? null : NomiNFT.Di(String.valueOf(t.getModel().getValueAt(r, MONETA_DI.get(m))));
+            if (collezione != null) {
+                //il nome accanto alla quantità, sotto restano il numero e il contratto
+                String sotto = collezione.Sotto("NFT ", t.getFontMetrics(CellaQuantita.Piccolo(t.getFont())), t.getColumnModel().getColumn(colonna).getWidth() - 18);
+                quantita.Di(due.numero() + " " + collezione.Sopra(), sotto, t.getFont(), l.getForeground(), scelta ? l.getForeground() : MascheraUI.ColoreSecondario());
+                quantita.setBackground(l.getBackground());
+                quantita.setToolTipText(Suggerimento(due.numero() + " " + collezione.Intero()));
+                return quantita;
+            }
             if (due != null) {
                 quantita.Di(CheCiSta(l, due, t.getColumnModel().getColumn(colonna).getWidth() - 18), Principale_TransazioniVista.NomeInTabella(due.moneta(), nft), t.getFont(), l.getForeground(),
                         scelta ? l.getForeground() : nft ? SezioniUI.Colore.BLU.Da() : UIManager.getColor("Label.foreground"));
@@ -1634,19 +1643,27 @@ final class Principale_Transazioni_Maschera {
 
     /** @param tipo che cos'è la moneta: quelle che il calcolo tratta in modo diverso da una cripto si vedono di più */
     private static JComponent Gamba(String nome, String[] v, boolean esce, String tipo, Color colore) {
-        String testo = Principale_TransazioniVista.Gamba(v, esce, false);
-        Principale_TransazioniVista.Quanto q = Principale_TransazioniVista.InDuePezzi(v, esce);
+        NomiNFT.Nft nft = NomiNFT.Di(v[esce ? 8 : 11]);
+        String testo = nft == null ? Principale_TransazioniVista.Gamba(v, esce, false) : Principale_TransazioniVista.Gamba(v, esce, false, nft.Sopra());
+        Principale_TransazioniVista.Quanto q = nft != null ? null : Principale_TransazioniVista.InDuePezzi(v, esce);
         JPanel p = Bordo(8, 0);
         JLabel n = MascheraUI.EtichettaPiccola(nome), g = Testuale(new Quantita(testo, q == null || q.valore() == null ? testo : Principale_PrestitiVista.QtaBreve(q.valore().abs(), q.moneta())));
         g.setFont(Grande("", testo.length() > 26 ? 2f : 6f).getFont());
         n.setPreferredSize(new Dimension(40, n.getPreferredSize().height));
         g.setForeground(colore);
         g.setFont(FontApplicazione.PerTesto(g.getFont(), testo));
-        g.setToolTipText(Suggerimento(testo));
+        g.setToolTipText(Suggerimento(nft == null ? testo : Principale_TransazioniVista.Gamba(v, esce, false, nft.Intero())));
         g.setMinimumSize(new Dimension(20, g.getPreferredSize().height));
         p.add(n, BorderLayout.WEST);
         //la quantità viene prima: se non ci stanno insieme il tipo va sotto
         p.add(tipo.isEmpty() ? g : new DueEstremi(g, tipo.equals("Cripto") || tipo.equals("Valuta") ? MascheraUI.EtichettaPiccola(tipo) : SezioniUI.Pillola(tipo, SezioniUI.Colore.BLU)), BorderLayout.CENTER);
+        if (nft != null) {
+            JLabel sotto = Testuale(MascheraUI.EtichettaPiccola(" "));
+            sotto.setText(nft.Sotto());
+            sotto.setToolTipText(g.getToolTipText());
+            sotto.setBorder(BorderFactory.createEmptyBorder(0, 48, 0, 0));
+            p.add(sotto, BorderLayout.SOUTH);
+        }
         return p;
     }
 

@@ -480,12 +480,12 @@ public final class GUI_Prestiti_Pannello extends JPanel {
             ColonnaDi(garanzie, c).setCellRenderer(new Cella(Colonne.QUANTITA) {
                 @Override
                 String Testo(JTable t, Object valore, int r) {
-                    return ((BigDecimal) valore).signum() == 0 ? "-" : QtaBreve((BigDecimal) valore, righeGaranzie.get(r).moneta);
+                    return ((BigDecimal) valore).signum() == 0 ? "-" : QtaBreve((BigDecimal) valore, NomiNFT.Breve(righeGaranzie.get(r).moneta));
                 }
 
                 @Override
                 String Suggerimento(JTable t, Object valore, int r, String testo) {
-                    return Qta((BigDecimal) valore, righeGaranzie.get(r).moneta);
+                    return Qta((BigDecimal) valore, NomiNFT.Intero(righeGaranzie.get(r).moneta));
                 }
             });
         }
@@ -1064,7 +1064,11 @@ public final class GUI_Prestiti_Pannello extends JPanel {
         }
         Primario(vedi, "Vedi i movimenti", "Occhio", "Apre Transazioni con i soli movimenti di questa garanzia. Azzera tutti riporta com'era");
         Secondario(classifica, "Classifica un movimento", "Classifica", "Apre Depositi e prelievi, dove il deposito della garanzia che torna diventa uno sblocco");
-        Metti(dentroScelto, 8, List.of(Pillola(Principale_PrestitiVista.Stato(g)), Titolo(Qta(g.Resta(), g.moneta)), Piccola("ancora a garanzia su " + g.nome), vedi, classifica));
+        JPanel stato = Pillola(Principale_PrestitiVista.Stato(g));
+        NomiNFT.Nft nft = NomiNFT.Di(g.moneta);
+        SchedaUI.TestaMoneta testa = new SchedaUI.TestaMoneta(stato, Titolo(Qta(g.Resta(), g.moneta)));
+        testa.Mostra(Qta(g.Resta(), "").trim(), nft, nft != null, null);
+        Metti(dentroScelto, 8, List.of(stato, testa.pannello, Piccola("ancora a garanzia su " + g.nome), vedi, classifica));
         garanzia.Mostra(Fatti(g));
     }
 

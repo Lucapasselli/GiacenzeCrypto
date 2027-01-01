@@ -107,7 +107,8 @@ final class SchedaUI {
     static final class CellaQuantita extends JPanel {
         private static final long serialVersionUID = 1L;
         /** Le due righe si avvicinano di due pixel: fra una lettera e l'altra resta comunque lo spazio del carattere. */
-        private static final int LATO = 8, FRA = -2;
+        private static final int LATO = 8;
+        static final int FRA = -2;
         final JLabel numero = Testuale(new JLabel("", SwingConstants.RIGHT));
         final JLabel moneta = Testuale(new JLabel("", SwingConstants.RIGHT));
         private final boolean aSinistra;
@@ -125,13 +126,18 @@ final class SchedaUI {
             add(moneta);
         }
 
-        private static Font Piccolo(Font f) {
+        static Font Piccolo(Font f) {
             return f.deriveFont(Font.PLAIN, Math.max(10f, f.getSize2D() - 1.5f));
         }
 
         /** L'altezza di una riga che mostra queste celle, secondo il carattere della tabella. */
         static int Altezza(JTable t) {
-            return t.getFontMetrics(t.getFont()).getHeight() + FRA + t.getFontMetrics(Piccolo(t.getFont())).getHeight() + 7;
+            return AltezzaTesti(t) + 7;
+        }
+
+        /** L'altezza delle sole due righe di testo. */
+        static int AltezzaTesti(JComponent t) {
+            return t.getFontMetrics(t.getFont()).getHeight() + FRA + t.getFontMetrics(Piccolo(t.getFont())).getHeight();
         }
 
         void Di(String quantita, String nome, Font f, Color coloreNumero, Color coloreNome) {
@@ -348,6 +354,119 @@ final class SchedaUI {
     static JLabel Testuale(JLabel l) {
         l.putClientProperty("html.disable", Boolean.TRUE);
         return l;
+    }
+
+    /** Il nome di una moneta in poco posto: di un NFT si accorcia il nome, mai il numero. */
+    static final class NomeStretto extends JLabel {
+        private static final long serialVersionUID = 1L;
+        private transient NomiNFT.Nft nft;
+
+        NomeStretto() {
+            Testuale(this);
+        }
+
+        /** @param nft {@code null} se non è un NFT: il testo resta com'è */
+        void Di(String testo, NomiNFT.Nft nft) {
+            this.nft = nft;
+            setText(testo);
+            Stringi();
+        }
+
+        private void Stringi() {
+            if (nft == null || getWidth() <= 0) return;
+            String t = nft.CheCiSta("", getFontMetrics(getFont()), getWidth());
+            if (!t.equals(getText())) setText(t);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            //sempre quella del testo lungo, o una volta accorciato non tornerebbe come prima
+            Dimension d = super.getPreferredSize();
+            return nft == null ? d : new Dimension(getFontMetrics(getFont()).stringWidth(nft.InRiga()) + 2, d.height);
+        }
+
+        @Override
+        public void setBounds(int x, int y, int larga, int alta) {
+            super.setBounds(x, y, larga, alta);
+            Stringi();
+        }
+    }
+
+    /** Un titolo che va a capo nella larghezza che ha, con le emoji e senza interpretare il testo: il nome di un token arriva da fuori. */
+    static final class TitoloACapo extends JLabel {
+        private static final long serialVersionUID = 1L;
+
+        void Di(String testo, Font f, Color colore) {
+            setFont(f);
+            setForeground(colore);
+            //un indirizzo o un sito non hanno spazi: uno di larghezza zero ogni tanto dice dove si può andare a capo
+            String t = testo.replaceAll("(\\S{14})(?=\\S{6})", "$1\u200b");
+            setText("<html>" + FontApplicazione.HtmlConEmoji(Principale_ReportHtml.Html(t)) + "</html>");
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            if (!(getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey) instanceof javax.swing.text.View v)) return super.getPreferredSize();
+            //finché non ha una larghezza vale quella della scheda più stretta. Non ne chiede una sua: la decide la colonna
+            v.setSize(getWidth() > 0 ? getWidth() : LARGHEZZA_STRETTA - 40, 0);
+            return new Dimension(40, (int) Math.ceil(v.getPreferredSpan(javax.swing.text.View.Y_AXIS)));
+        }
+
+        @Override
+        public void setBounds(int x, int y, int larghezza, int altezza) {
+            boolean cambia = larghezza != getWidth();
+            super.setBounds(x, y, larghezza, altezza);
+            //con un'altra larghezza servono più o meno righe
+            if (cambia) javax.swing.SwingUtilities.invokeLater(this::revalidate);
+        }
+
+        @Override
+        public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+        }
+    }
+
+    /**
+     * Di che moneta parla una scheda. Se è un NFT lo dice una pastiglia accanto alle altre, e al posto del titolo di una riga ci sono il nome della collezione, che va a
+     * capo, e il contratto per intero.
+     */
+    static final class TestaMoneta {
+        /** Il titolo e quello che ne prende il posto: va nella colonna della scheda. */
+        final JPanel pannello;
+        private final JLabel titolo;
+        private final Pastiglia pastiglia = new Pastiglia();
+        private final Component spazio = javax.swing.Box.createHorizontalStrut(8);
+        private final TitoloACapo nome = new TitoloACapo(), contratto = new TitoloACapo();
+
+        TestaMoneta(JPanel pastiglie, JLabel titolo) {
+            this.titolo = titolo;
+            pastiglie.add(spazio);
+            pastiglie.add(pastiglia);
+            pannello = MascheraUI.Colonna(0, titolo, nome, contratto);
+            Mostra("", null, false, null);
+        }
+
+        /**
+         * @param quanto la quantità, senza la moneta
+         * @param n l'NFT, {@code null} per lasciare il titolo com'è
+         * @param nft se il tipo della moneta è NFT: può esserlo anche senza un contratto, scritto a mano
+         * @param colore {@code null} per quello dei testi
+         */
+        void Mostra(String quanto, NomiNFT.Nft n, boolean nft, Color colore) {
+            pastiglia.Di("NFT", SezioniUI.Colore.BLU.Da());
+            pastiglia.setVisible(nft);
+            spazio.setVisible(nft);
+            titolo.setVisible(n == null);
+            nome.setVisible(n != null);
+            contratto.setVisible(n != null);
+            if (n == null) return;
+            Font f = UIManager.getFont("Label.font");
+            nome.Di((quanto + " " + n.Sopra() + (n.numero().isEmpty() ? "" : " " + n.NumeroCorto())).trim(), f.deriveFont(Font.BOLD, f.getSize2D() + (n.nome().length() > 60 ? 0f : 3f)),
+                    colore == null ? UIManager.getColor("Label.foreground") : colore);
+            nome.setToolTipText(Suggerimento((quanto + " " + n.Intero()).trim()));
+            contratto.Di("Contratto " + n.dove(), MascheraUI.EtichettaPiccola(" ").getFont(), MascheraUI.ColoreSecondario());
+            contratto.setToolTipText(n.dove());
+        }
     }
 
     /** Il testo intero di una cella o di un dato, a capo se è lungo e mai interpretato come HTML. */
@@ -938,7 +1057,7 @@ final class SchedaUI {
         }
 
         String Suggerimento(JTable t, Object valore, int rigaModello, String testo) {
-            return SchedaUI.Suggerimento(testo);
+            return SchedaUI.Suggerimento(NomiNFT.Esteso(testo));
         }
 
         @Override

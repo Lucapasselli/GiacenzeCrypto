@@ -286,7 +286,7 @@ final class GUI_DashboardTorta {
                         .append(Principale_Dashboard.Euro(f.valore())).append("<br>Quota ").append(quota).append("<br>");
                 List<Principale_Dashboard.Posizione> c = f.contenute();
                 for (int k = 0; k < Math.min(c.size(), MONETE_NEL_SUGGERIMENTO); k++) {
-                    sb.append("<br>").append(Pulito(c.get(k).moneta())).append(" ").append(Principale_Dashboard.Euro(c.get(k).valore()));
+                    sb.append("<br>").append(Pulito(NomiNFT.InRiga(c.get(k).moneta()))).append(" ").append(Principale_Dashboard.Euro(c.get(k).valore()));
                 }
                 if (c.size() > MONETE_NEL_SUGGERIMENTO) sb.append("<br>e altre ").append(c.size() - MONETE_NEL_SUGGERIMENTO);
                 return sb.append("<br><br><i>Clic per l'elenco completo</i></html>").toString();
@@ -299,7 +299,7 @@ final class GUI_DashboardTorta {
                         + "<br>Valore " + Principale_Dashboard.Euro(p.valore()) + "<br>Quota " + quota
                         + "<br><i>Clic per le monete del gruppo</i></html>";
             }
-            return "<html><b>" + Pulito(p.moneta()) + "</b><br>Quantità " + Principale_Dashboard.Quantita(p.quantita())
+            return "<html><b>" + Pulito(NomiNFT.InRiga(p.moneta())) + "</b><br>Quantità " + Principale_Dashboard.Quantita(p.quantita())
                     + "<br>Valore " + Principale_Dashboard.Euro(p.valore()) + "<br>Quota " + quota
                     + "<br><i>Clic per l'elenco completo</i></html>";
         }
@@ -408,7 +408,7 @@ final class GUI_DashboardTorta {
                 FontMetrics fmRiga = g2.getFontMetrics();
                 String quota = Percentuale(f.valore());
                 int spazioNome = colonnaQuota - fmRiga.stringWidth(quota) - 12 - (x + 18);
-                g2.drawString(Taglia(f.etichetta(), fmRiga, spazioNome), x + 18, base);
+                g2.drawString(Taglia(NomiNFT.InRiga(f.etichetta()), fmRiga, spazioNome), x + 18, base);
                 g2.drawString(quota, colonnaQuota - fmRiga.stringWidth(quota), base);
                 if (conValore) {
                     String valore = Principale_Dashboard.Euro(f.valore());

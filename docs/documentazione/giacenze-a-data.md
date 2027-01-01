@@ -97,7 +97,7 @@ Ogni riga è un token. Le colonne sono:
 
 | Colonna | Che cosa mostra |
 |---|---|
-| **Nome** | il simbolo del token. Un token marcato come SCAM ha due asterischi in coda al nome |
+| **Nome** | il simbolo del token, o il nome della collezione per un [NFT](#nome-nft). Un token marcato come SCAM ha due asterischi in coda al nome |
 | **Rete** | la rete, se il token ha un indirizzo di contratto (token DeFi) |
 | **Address Defi del Token** | l'indirizzo di contratto, per i token DeFi |
 | **Tipo** | *Crypto*, *FIAT*, *NFT* |
@@ -148,6 +148,24 @@ Sopra la tabella, a destra del titolo *Token*, tre **interruttori** a forma di p
 
 - **Mostra Giacenze a Zero**: include anche i token con quantità zero, normalmente nascosti,
 - **Nascondi Token Scam**: nasconde i token marcati come SCAM. È attiva di default.
+
+### Il nome degli NFT {#nome-nft}
+
+Un NFT si legge su due righe: sopra il **nome della collezione**, sotto il numero del token, la rete e il contratto.
+
+![Alcuni NFT nella tabella dei token, con il nome della collezione sopra numero e contratto](immagini/giacenze-a-data/18.png)
+
+- È il nome che la blockchain dà alla **collezione**, non al singolo pezzo. Di un gioco dice quale gioco, non quale oggetto.
+- Se la blockchain non dà un nome, o dà solo un numero, sopra c'è scritto *Senza nome*.
+- Un nome lungo si accorcia, e anche un numero con più di 12 cifre, ad esempio *#5789…9967*. Passando il mouse si leggono nome, numero e
+  contratto per intero.
+- Il nome lo sceglie chi ha creato il contratto, quindi può promettere premi o contenere un sito. Il programma lo mostra come testo, e non
+  apre niente.
+- L'ordine e il filtro della colonna *Nome* seguono il nome che si legge.
+
+Lo stesso nome c'è in *Transazioni*, *Depositi e prelievi*, *Saldi negativi*, *Token scam*, *Plusvalenze (T/RT)* e *Valori e bollo (W/RW)*, nel
+dettaglio di un movimento, nella finestra del prezzo, in quella di classificazione e nel dettaglio LiFo. Dove a destra c'è la scheda della riga
+scelta, la scritta **NFT** dice che è un NFT e sotto il nome c'è il contratto per intero. Serve solo a riconoscere gli NFT: giacenze, costi di carico e plusvalenze restano gli stessi.
 
 ## Costo di carico e plus/minus latente {#costo-di-carico}
 
@@ -324,7 +342,8 @@ Con una riga selezionata sono abilitati altri due pulsanti.
   wallet o nel gruppo selezionato. Le importazioni future porteranno di nuovo il nome originale.
 - Un **NFT** delle reti compatibili con Ethereum si chiama con il numero del token, la rete e l'indirizzo del contratto,
   ad esempio *#1234 (ARB:0x…)*. Il nome scelto diventa un'etichetta che compare davanti, ad esempio
-  *Spada #1234 (ARB:0x…)*, e vale per tutti i token di quel contratto. Numero e indirizzo restano, quindi ogni token resta
+  *Spada #1234 (ARB:0x…)*, e vale per tutti i token di quel contratto. Nelle tabelle si legge insieme al
+  [nome della collezione](#nome-nft), se è diverso. Numero e indirizzo restano, quindi ogni token resta
   distinto. Quando l'archivio ha movimenti di quel contratto importati senza il numero del token, il contratto è una
   moneta sola, ad esempio *(ARB:0x…)*.
 

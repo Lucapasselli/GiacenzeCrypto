@@ -249,7 +249,7 @@ public class GUI_ModificaPrezzo extends JDialog {
             for (Gamba g : d.gambe) riquadri.add(RiquadroGamba(g));
             riquadri.add(Riquadro3("Vale adesso", d.Manca() ? "Manca" : Principale_TransazioniVista.Euro(d.adesso), FonteDiAdesso(), null));
             JButton guida = ImportUI.DiTestata("Guida", "Libro", "Apre il manuale", () -> DocumentiAiuto.Apri(DocumentiAiuto.DETTAGLIO_MOVIMENTO, "prezzo"));
-            add(MascheraUI.Colonna(12, ImportUI.Testata(d.uso == Uso.MONETA && !d.gambe.isEmpty() ? "Prezzo di " + d.gambe.get(0).Nome() : "Prezzo del movimento", Testuale(MascheraUI.EtichettaPiccola(Sotto())), guida), riquadri),
+            add(MascheraUI.Colonna(12, ImportUI.Testata(d.uso == Uso.MONETA && !d.gambe.isEmpty() ? "Prezzo di " + NomiNFT.Breve(d.gambe.get(0).simbolo()) : "Prezzo del movimento", Testuale(MascheraUI.EtichettaPiccola(Sotto())), guida), riquadri),
                     BorderLayout.NORTH);
 
             //prezzi trovati
@@ -260,7 +260,7 @@ public class GUI_ModificaPrezzo extends JDialog {
             if (d.gambe.size() > 1) {
                 monete = new JToggleButton[d.gambe.size() + 1];
                 monete[0] = new JToggleButton("Tutti", true);
-                for (int i = 0; i < d.gambe.size(); i++) monete[i + 1] = Voce(d.gambe.get(i).Nome(), "", false);
+                for (int i = 0; i < d.gambe.size(); i++) monete[i + 1] = Voce(NomiNFT.Breve(d.gambe.get(i).simbolo()), "", false);
                 titolo.add(javax.swing.Box.createHorizontalStrut(12));
                 titolo.add(Selettore(monete, this::Filtra));
             } else monete = null;
@@ -289,7 +289,7 @@ public class GUI_ModificaPrezzo extends JDialog {
             //di una moneta a una data di solito si conosce il prezzo di una
             boolean subitoUna = d.uso == Uso.MONETA && !una.isEmpty();
             modi[0] = new JToggleButton(d.uso == Uso.MONETA ? "Tutta la quantità" : "Tutto il movimento", !subitoUna);
-            for (int i = 0; i < una.size(); i++) modi[i + 1] = Voce(una.get(i).Nome(), "1 ", subitoUna && i == 0);
+            for (int i = 0; i < una.size(); i++) modi[i + 1] = Voce(una.stream().filter(Gamba::Nft).count() == 1 ? NomiNFT.Uno(una.get(i).simbolo()) : NomiNFT.Breve(una.get(i).simbolo()), "1 ", subitoUna && i == 0);
             importo.setColumns(11);
             importo.putClientProperty("JTextField.placeholderText", "Importo");
             importo.getAccessibleContext().setAccessibleName("Importo");
@@ -344,15 +344,28 @@ public class GUI_ModificaPrezzo extends JDialog {
             String quanto = g.simbolo().equalsIgnoreCase("EUR") ? Principale_TransazioniVista.Euro(q) : Principale_RW_Vista.Quantita(q) + " " + g.Nome();
             String prezzo = g.Fiat() ? "Valuta" : d.Manca() ? "Senza prezzo" : "1 " + g.Nome() + " = " + Principale_TransazioniVista.Unitario(d.adesso, g.qta());
             boolean moneta = d.uso == Uso.MONETA;
+            NomiNFT.Nft nft = NomiNFT.Di(g.simbolo());
+            if (nft != null) return Riquadro3((moneta ? "Quantità" : g.esce() ? "Esce" : "Entra") + ", NFT", Principale_RW_Vista.Quantita(q) + " " + nft.Sopra(), nft.Sotto(), d.Manca() ? prezzo : "Prezzo di 1: "
+                    + Principale_TransazioniVista.Unitario(d.adesso, g.qta()), moneta ? null : g.esce() ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde(), Principale_RW_Vista.Quantita(q) + " " + nft.Intero());
             return Riquadro3(moneta ? "Quantità" : g.esce() ? "Esce" : "Entra", quanto, prezzo, moneta ? null : g.esce() ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde());
         }
 
         /** Un riquadro in alto: che cosa è, quanto, e una nota. */
         static JComponent Riquadro3(String nome, String valore, String nota, Color colore) {
+            return Riquadro3(nome, valore, null, nota, colore, valore);
+        }
+
+        /** La gamba di un NFT: il nome accanto alla quantità, sotto il numero con il contratto, e poi il prezzo. */
+        static JComponent RiquadroNft(String nome, String[] v, boolean esce, NomiNFT.Nft nft, String prezzo, Color colore) {
+            return Riquadro3(nome, Principale_TransazioniVista.Gamba(v, esce, false, nft.Sopra()), nft.Sotto(), prezzo, colore, Principale_TransazioniVista.Gamba(v, esce, false, nft.Intero()));
+        }
+
+        /** @param sotto una riga fra il valore e la nota, {@code null} se non serve */
+        private static JComponent Riquadro3(String nome, String valore, String sotto, String nota, Color colore, String suggerimento) {
             JLabel q = Testuale(Grande(" ", valore.length() > 26 ? 1f : 5f)), n = Testuale(MascheraUI.EtichettaPiccola(" "));
             q.setText(valore);
             q.setFont(FontApplicazione.PerTesto(q.getFont(), valore));
-            q.setToolTipText(Suggerimento(valore));
+            q.setToolTipText(Suggerimento(suggerimento));
             if (colore != null) q.setForeground(colore);
             n.setText(nota);
             n.setToolTipText(Suggerimento(nota));
@@ -360,7 +373,17 @@ public class GUI_ModificaPrezzo extends JDialog {
             JPanel p = Bordo(0, 1);
             p.add(MascheraUI.EtichettaPiccola(nome), BorderLayout.NORTH);
             p.add(q, BorderLayout.CENTER);
-            p.add(n, BorderLayout.SOUTH);
+            if (sotto == null) p.add(n, BorderLayout.SOUTH);
+            else {
+                JLabel k = Testuale(MascheraUI.EtichettaPiccola(" "));
+                k.setText(sotto);
+                k.setToolTipText(q.getToolTipText());
+                k.setMinimumSize(new Dimension(20, k.getPreferredSize().height));
+                JPanel due = Bordo(0, 1);
+                due.add(k, BorderLayout.NORTH);
+                due.add(n, BorderLayout.SOUTH);
+                p.add(due, BorderLayout.SOUTH);
+            }
             return Riquadro(p, 11);
         }
 

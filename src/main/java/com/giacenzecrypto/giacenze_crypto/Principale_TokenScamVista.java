@@ -242,8 +242,8 @@ final class Principale_TokenScamVista {
     private static Token Token(String chiave, Raccolta r, TokenTruffa.Config cfg, Conosciuti conosciuti) {
         String nome = Principale_TokenScam.SenzaSegno(r.nomeRiga);
         if (r.nft && IdentitaNFT.IsNomeNFT(r.nomeRiga)) {
-            String e = IdentitaNFT.Etichetta(r.nomeRiga);
-            nome = "NFT " + (e.isEmpty() ? Corto(r.indirizzo) : e) + (r.nomi.size() > 1 ? ", " + r.nomi.size() + " pezzi" : "");
+            NomiNFT.Nft n = NomiNFT.Di(r.nomeRiga);
+            nome = "NFT " + (n.nome().isEmpty() ? Corto(r.indirizzo) : n.NomeCorto()) + (r.nomi.size() > 1 ? ", " + r.nomi.size() + " pezzi" : "");
         }
         String solo = r.nft ? "" : nome, sosia = cfg == null || r.nft ? null : TokenTruffa.TickerImitato(nome, cfg);
         Vede vede;

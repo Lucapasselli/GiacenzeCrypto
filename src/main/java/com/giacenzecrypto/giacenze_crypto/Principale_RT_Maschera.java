@@ -142,6 +142,7 @@ final class Principale_RT_Maschera {
     private final Pastiglia pastiglia = new Pastiglia(), pastigliaPrezzo = new Pastiglia();
     private final JPanel pastiglie = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final JLabel titolo = Testuale(Grande(" ", 9f)), sotto = Testuale(new JLabel(" "));
+    private SchedaUI.TestaMoneta testa;
     private final JTextArea aiuto = GUI_Dashboard.TestoACapo("");
     private final Map<String, JLabel> dati = new HashMap<>();
     private final JPanel griglia = new JPanel(new GridLayout(0, 2, 14, 6));
@@ -420,6 +421,7 @@ final class Principale_RT_Maschera {
         pastiglie.add(pastiglia);
         pastiglie.add(javax.swing.Box.createHorizontalStrut(8));
         pastiglie.add(pastigliaPrezzo);
+        testa = new SchedaUI.TestaMoneta(pastiglie, titolo);
         aiuto.setForeground(MascheraUI.ColoreSecondario());
         griglia.setOpaque(false);
         for (String nome : new String[] {"Corrispettivi", "Costi", "Plusvalenza", "Latente", "Prezzo medio di carico", "Prezzo di fine anno"}) {
@@ -430,7 +432,7 @@ final class Principale_RT_Maschera {
         Icone.Imposta(correggi, "Classifica");
         Primario(correggi, "Correggi", "Classifica", null);
         correggi.addActionListener(e -> correzione.run());
-        JPanel uno = Riquadro(MascheraUI.Colonna(8, pastiglie, titolo, sotto, aiuto, griglia, problema, correggi, c.modificaPrezzo), 12);
+        JPanel uno = Riquadro(MascheraUI.Colonna(8, pastiglie, testa.pannello, sotto, aiuto, griglia, problema, correggi, c.modificaPrezzo), 12);
 
         ComeElencoBreve(lottiBrevi, disegnoLotti);
         notaLotti.setForeground(MascheraUI.ColoreSecondario());
@@ -686,6 +688,7 @@ final class Principale_RT_Maschera {
         aiuto.setVisible(!uno);
         c.modificaPrezzo.setVisible(uno);
         if (!uno) {
+            testa.Mostra("", null, false, null);
             titolo.setText("Nessun token selezionato");
             Carattere(3f);
             aiuto.setText("Seleziona un token per vedere da dove vengono i suoi numeri, i lotti che restano e correggere gli errori.");
@@ -722,6 +725,8 @@ final class Principale_RT_Maschera {
         titolo.setText(t);
         titolo.setToolTipText(t.length() > 26 ? Suggerimento(t) : null);
         Carattere(t.length() > 34 ? 0f : t.length() > 22 ? 4f : 9f);
+        NomiNFT.Nft nft = NomiNFT.Di(moneta);
+        testa.Mostra(Principale_RW_Vista.Quantita(m.getValueAt(riga, T_GIACENZA)), nft, nft != null, null);
         String quando = inCorso ? "ai prezzi di adesso" : "al 31/12/" + anno;
         sotto.setText(Principale_GiacenzeaData_Maschera.Euro(valore) + " " + quando + ("Globale".equals(gruppo) ? "" : ", " + azioni.NomeGruppo(gruppo)));
         Dato("Corrispettivi", Principale_GiacenzeaData_Maschera.Euro(Numero(m.getValueAt(riga, T_CORRISPETTIVI))), null);
@@ -796,7 +801,7 @@ final class Principale_RT_Maschera {
 
         @Override
         void Riempi(TableModel m, int r) {
-            cosa.setText(Principale_RW_Vista.Quantita(m.getValueAt(r, 3)) + " " + m.getValueAt(r, 1));
+            cosa.setText(Principale_RW_Vista.Quantita(m.getValueAt(r, 3)) + " " + NomiNFT.Breve(String.valueOf(m.getValueAt(r, 1))));
             BigDecimal latente = Numero(m.getValueAt(r, 6));
             quanto.setText((latente.signum() > 0 ? "+" : "") + Principale_GiacenzeaData_Maschera.Euro(latente));
             if (latente.signum() != 0) quanto.setForeground(Segno(latente));

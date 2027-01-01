@@ -207,11 +207,11 @@ final class Principale_RW_Vista {
         }
     }
 
-    /** Una gamba dei movimenti coinvolti, {@code -180 DOT (Crypto)}, col numero in formato italiano e senza il tipo della moneta. */
+    /** Una gamba dei movimenti coinvolti, {@code -180 DOT (Crypto)}, col numero in formato italiano e senza il tipo della moneta. Di un NFT si legge il nome. */
     static String Gamba(Object o) {
         String t = Testo(o).replaceAll("\\s*\\((?:Crypto|FIAT|NFT|Derivato|)\\)$", "");
         int i = t.indexOf(' ');
-        return i < 0 ? t : Quantita(t.substring(0, i)) + t.substring(i);
+        return i < 0 ? t : Quantita(t.substring(0, i)) + " " + NomiNFT.Breve(t.substring(i + 1));
     }
 
     /** Il tipo di movimento con la sola iniziale maiuscola: nell'archivio è maiuscolo, a volte con una nota fra parentesi. */

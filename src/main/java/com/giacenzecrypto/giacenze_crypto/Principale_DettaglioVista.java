@@ -69,9 +69,9 @@ final class Principale_DettaglioVista {
             if (v[m].isBlank()) continue;
             String lato = esce ? "esce" : "entra";
             BigDecimal q = Principale_TransazioniVista.NumeroDi(v[m + 2]);
-            Metti(l, esce ? "Esce" : "Entra", Principale_TransazioniVista.Gamba(v, esce, true));
+            Metti(l, esce ? "Esce" : "Entra", Principale_TransazioniVista.Gamba(v, esce, true, NomiNFT.Di(v[m]) == null ? Principale_TransazioniVista.Moneta(v[m]) : NomiNFT.Intero(v[m])));
             if (!v[esce ? 25 : 27].equalsIgnoreCase(v[m])) Metti(l, "Nome completo della moneta che " + lato, v[esce ? 25 : 27]);
-            if (valore != null && valore.signum() != 0 && q != null && q.signum() != 0) Metti(l, "Prezzo di 1 " + Principale_TransazioniVista.Moneta(v[m]), Preciso(PrezzoDiUna(v, m, p, valore, q)));
+            if (valore != null && valore.signum() != 0 && q != null && q.signum() != 0) Metti(l, "Prezzo di 1 " + NomiNFT.Uno(v[m]), Preciso(PrezzoDiUna(v, m, p, valore, q)));
             Metti(l, "Tipo della moneta che " + lato, v[m + 1]);
             Metti(l, "Indirizzo della moneta che " + lato, v[esce ? 26 : 28]);
             boolean informativo = v[costo].isBlank();
@@ -80,7 +80,7 @@ final class Principale_DettaglioVista {
             String nota = informativo ? ", solo informativo" : "";
             Metti(l, "Costo di carico che " + lato, Euro(c) + nota);
             BigDecimal una = Principale_TransazioniVista.NumeroDi(GUI_DettaglioTransazione.CostoUnitario(c, v[m + 2]));
-            if (una != null) Metti(l, "Costo di carico di 1 " + Principale_TransazioniVista.Moneta(v[m]), Preciso(una) + nota);
+            if (una != null) Metti(l, "Costo di carico di 1 " + NomiNFT.Uno(v[m]), Preciso(una) + nota);
         }
         if (valore != null) Metti(l, "Valore", valore.signum() == 0 && !"SI".equalsIgnoreCase(v[32]) ? "Manca" : Principale_TransazioniVista.Euro(valore));
         Metti(l, "Valore nel file", v[14]);
@@ -154,7 +154,7 @@ final class Principale_DettaglioVista {
                 if (!saldi.inLettura()) note.add("La blockchain è a fine blocco " + (saldi.blocco() - 1) + " e " + saldi.blocco() + (saldi.altriMovimenti() > 0 ? ", quindi con " + (saldi.altriMovimenti() == 1 ? "l'altro movimento" : "gli altri "
                         + saldi.altriMovimenti() + " movimenti") + " dello stesso secondo" : "") + (Boolean.FALSE.equals(uguale) ? ".\nL'archivio agli stessi momenti ha " + Principale_RW_Vista.Quantita(saldi.Archivio(m.Chiave, false)) + " e " + Principale_RW_Vista.Quantita(saldi.Archivio(m.Chiave, true)) : "") + ".");
             }
-            l.add(new Giacenza(Principale_TransazioniVista.Moneta(m.Moneta), m.isFiat(), r, String.join("\n", note)));
+            l.add(new Giacenza(NomiNFT.Breve(m.Moneta), m.isFiat(), r, String.join("\n", note)));
         }
         return l;
     }

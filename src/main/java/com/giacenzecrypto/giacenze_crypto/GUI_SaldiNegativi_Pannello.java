@@ -258,7 +258,7 @@ public class GUI_SaldiNegativi_Pannello extends JPanel {
 
             @Override
             String Suggerimento(JTable t, int r) {
-                return "Saldo dopo l'ultimo movimento: " + Quantita(righe.get(r).Oggi()) + " " + righe.get(r).moneta;
+                return "Saldo dopo l'ultimo movimento: " + Quantita(righe.get(r).Oggi()) + " " + NomiNFT.InRiga(righe.get(r).moneta);
             }
         });
         Nascondi(elenco, CHIAVE);
@@ -476,7 +476,7 @@ public class GUI_SaldiNegativi_Pannello extends JPanel {
 
     private void MostraScelta() {
         Serie s = Scelta();
-        titoloMovimenti.setText(s == null ? " " : s.moneta + " su " + Wallet(s, Calcoli_ISEE::aliasDi));
+        titoloMovimenti.setText(s == null ? " " : NomiNFT.InRiga(s.moneta) + " su " + Wallet(s, Calcoli_ISEE::aliasDi));
         notaMovimenti.setText(s == null ? "" : NotaMovimenti(s));
         riempimento = true;
         try {
@@ -549,16 +549,20 @@ public class GUI_SaldiNegativi_Pannello extends JPanel {
     }
 
     private List<JComponent> CheCosE(Serie s) {
-        String manca = Quantita(s.Mancante()) + " " + s.moneta;
-        List<JComponent> l = new ArrayList<>(List.of(Pillola(Principale_SaldiNegativi.Stato(s)), Titolo(s.moneta), GUI_Dashboard.TestoACapo(Wallet(s, Calcoli_ISEE::aliasDi) + ", " + Principale_SaldiNegativi.Conto(s)),
+        String manca = Quantita(s.Mancante()) + " " + NomiNFT.InRiga(s.moneta);
+        JPanel stato = Pillola(Principale_SaldiNegativi.Stato(s));
+        TestaMoneta testa = new TestaMoneta(stato, Titolo(s.moneta));
+        NomiNFT.Nft nft = NomiNFT.Di(s.moneta);
+        testa.Mostra("", nft, nft != null, null);
+        List<JComponent> l = new ArrayList<>(List.of(stato, testa.pannello, GUI_Dashboard.TestoACapo(Wallet(s, Calcoli_ISEE::aliasDi) + ", " + Principale_SaldiNegativi.Conto(s)),
                 Avviso(s.AncoraSotto() ? SezioniUI.Colore.ROSSO : SezioniUI.Colore.ARANCIO, (s.AncoraSotto() ? "Mancano " : "Mancavano ") + manca,
                         s.Valore() == null ? "Il movimento che porta sotto zero non ha un valore in euro." : "Circa " + Euro(s.Valore()) + " al prezzo di quel movimento.")));
         JPanel dati = new JPanel(new GridLayout(0, 2, 14, 6));
         dati.setOpaque(false);
         Dato(dati, "Va sotto zero il", Momento(s.Sotto().ora()));
         Dato(dati, "Con", Tipo(s.Sotto().tipo()));
-        Dato(dati, "Ce n'erano", Quantita(s.Prima()) + " " + s.moneta);
-        Dato(dati, "Ne sono usciti", Quantita(s.Sotto().qta().abs()) + " " + s.moneta);
+        Dato(dati, "Ce n'erano", Quantita(s.Prima()) + " " + NomiNFT.Breve(s.moneta));
+        Dato(dati, "Ne sono usciti", Quantita(s.Sotto().qta().abs()) + " " + NomiNFT.Breve(s.moneta));
         l.add(dati);
         //con uno o due movimenti il grafico non aggiunge niente alla tabella
         if (s.passi.size() > 2) l.add(MascheraUI.Colonna(4, MascheraUI.EtichettaPiccola("Saldo dopo ogni movimento"), new AndamentoSaldo(s, i -> {

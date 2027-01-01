@@ -801,6 +801,9 @@ private static final long serialVersionUID = 3L;
         //Valore/costo unitario (7, 8) e le quattro colonne di costo del dettaglio (13-16) : sommarli non ha senso
         //e la Qta (4): ogni riga e' un token diverso, la somma sarebbe BTC piu' EUR piu' USDC
         GiacenzeaData_Tabella.putClientProperty("ColonneSenzaSomma", java.util.Set.of(4, 7, 8, 12));
+        //Un NFT si scrive su due righe, con il nome della sua collezione sopra (NomiNFT)
+        Tabelle.RigheNft(GiacenzeaData_Tabella, 0);
+        Tabelle.RigheNft(GiacenzeaData_TabellaDettaglioMovimenti, 2);
         //Qta letta dalla blockchain (colonna 12 del model, in coda per non spostare Errori e InfoPrezzo) : a video
         //subito dopo la Qta dell'archivio, larga zero finche' non si sceglie un singolo wallet DeFi
         GiacenzeaData_Tabella.moveColumn(GiacenzeaData_Tabella.convertColumnIndexToView(12), 5);
@@ -6523,6 +6526,7 @@ private void SettaIcone(){
 
         //PULIZIA TABELLA
         DefaultTableModel GiacenzeaData_ModelloTabella = (DefaultTableModel) this.GiacenzeaData_TabellaDettaglioMovimenti.getModel();
+        Tabelle.TogliRigheNft(GiacenzeaData_TabellaDettaglioMovimenti);
         Tabelle.Funzioni_PulisciTabella(GiacenzeaData_ModelloTabella);
         Tabelle.Tabelle_FiltroColonne(GiacenzeaData_TabellaDettaglioMovimenti,null,popup);
         //Proprieta' della colonna della blockchain: si decide una volta, a fine costruzione (togliere e rimettere la
@@ -6723,6 +6727,7 @@ private void SettaIcone(){
             }
             //coloro la tabella
             Tabelle.ColoraRigheTabella1GiacenzeaData(GiacenzeaData_TabellaDettaglioMovimenti);
+            Tabelle.AdattaRigheNft(GiacenzeaData_TabellaDettaglioMovimenti);
             GiacenzeaData_AggiornaMicrosaldi();
             GiacenzeaData_ImpostaGrafico(VariazioniGrafico, new String[]{mon,
                 GiacenzeaData_Tabella.getModel().getValueAt(rigaselezionata, 3).toString(), Address, Rete},
@@ -15207,6 +15212,7 @@ if (result != null && result.isAction("rename-wallet-token")) {
         if (CompiloTabella) {
            // TableRowSorter<TableModel> sorter = new TableRowSorter<>(GiacenzeaData_Tabella.getModel());
          //   GiacenzeaData_Tabella.setRowSorter(sorter);            
+            Tabelle.TogliRigheNft(GiacenzeaData_Tabella);
             Tabelle.Funzioni_PulisciTabella(GiacenzeaData_ModelloTabella);
             GiacenzeaData_AggiornaRiepilogo();
         }   
@@ -16545,7 +16551,10 @@ if (result != null && result.isAction("rename-wallet-token")) {
     /** Rifà i riquadri che dipendono dalle righe dell'elenco dei token. Accodato sul thread grafico, dopo gli {@code addRow} già in coda. */
     private void GiacenzeaData_AggiornaRiepilogo() {
         if (GiacenzeaData_Maschera != null) {
-            SwingUtilities.invokeLater(() -> GiacenzeaData_Maschera.AggiornaRiepilogo(GiacenzeaData_Tabella.getModel()));
+            SwingUtilities.invokeLater(() -> {
+                Tabelle.AdattaRigheNft(GiacenzeaData_Tabella);
+                GiacenzeaData_Maschera.AggiornaRiepilogo(GiacenzeaData_Tabella.getModel());
+            });
         }
     }
 
@@ -17821,6 +17830,8 @@ if (result != null && result.isAction("rename-wallet-token")) {
 
 
         }
+        //Togliere filtro e ordine, qui sopra, tocca la selezione, e la scheda del movimento può aver letto i nomi degli NFT prima che le rinomine arrivassero nelle righe
+        NomiNFT.Dimentica();
         final boolean commissioniInRiga = Principale_CommissioniInRiga.Attiva();
         final Principale_CommissioniInRiga.Quadro commissioni = costruisciRighe ? Principale_CommissioniInRiga.Calcola(MappaCryptoWallet.values()) : Principale_CommissioniInRiga.Quadro.VUOTO;
         if (commissioniInRiga) for (int i = 0; i < RigheTabella.size(); i++) Principale_CommissioniInRiga.Completa(RigheTabella.get(i), MappaCryptoWallet.get(String.valueOf(RigheTabella.get(i)[0])), commissioni);

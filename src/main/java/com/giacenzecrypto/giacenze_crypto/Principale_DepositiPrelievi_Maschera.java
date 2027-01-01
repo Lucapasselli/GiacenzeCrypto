@@ -110,6 +110,7 @@ final class Principale_DepositiPrelievi_Maschera {
     private final JPanel pastiglie = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final Component spazioPastiglie = Box.createHorizontalStrut(8);
     private final JLabel importo = Grande(" ", 10f), valore = new JLabel(" ");
+    private SchedaUI.TestaMoneta testa;
     private final Map<String, JLabel> dati = new HashMap<>();
     private final JPanel griglia = new JPanel(new GridLayout(3, 2, 14, 6));
     private final JTextArea aiuto = GUI_Dashboard.TestoACapo("");
@@ -260,6 +261,7 @@ final class Principale_DepositiPrelievi_Maschera {
     private void PreparaElenco() {
         JTable t = c.elenco;
         t.setRowHeight(Math.max(26, t.getFontMetrics(t.getFont()).getHeight() + 8));
+        Tabelle.RigheNft(t, COL_MONETA);
         t.setShowVerticalLines(false);
         t.setIntercellSpacing(new Dimension(0, 1));
         //La somma delle quantità ha senso solo se le righe visibili hanno la stessa moneta
@@ -304,6 +306,7 @@ final class Principale_DepositiPrelievi_Maschera {
         pastiglie.add(pastigliaVerso);
         pastiglie.add(spazioPastiglie);
         pastiglie.add(pastigliaStato);
+        testa = new SchedaUI.TestaMoneta(pastiglie, importo);
         griglia.setOpaque(false);
         for (String nome : new String[] {"Data e ora", "Exchange / Wallet", "Gruppo wallet", "Dettaglio DeFi/CSV", "Controparte", "Note"}) {
             JLabel v = Testuale(new JLabel("-"));
@@ -314,7 +317,7 @@ final class Principale_DepositiPrelievi_Maschera {
         Testuale(importo);
         aiuto.setForeground(MascheraUI.ColoreSecondario());
         Primario(c.classifica, "Classifica movimento", "Classifica", "Apre la finestra di classificazione sui movimenti selezionati");
-        JPanel movimento = Riquadro(MascheraUI.Colonna(8, pastiglie, importo, valore, aiuto, griglia, c.classifica), 12);
+        JPanel movimento = Riquadro(MascheraUI.Colonna(8, pastiglie, testa.pannello, valore, aiuto, griglia, c.classifica), 12);
 
         JTable t = c.correlati;
         t.setAutoCreateColumnsFromModel(false);
@@ -371,6 +374,7 @@ final class Principale_DepositiPrelievi_Maschera {
         sceltiPrima.clear();
         for (int r : c.elenco.getSelectedRows()) sceltiPrima.add(Id(r));
         posizionePrima = new Point(c.scrollElenco.getViewport().getViewPosition());
+        Tabelle.TogliRigheNft(c.elenco);
     }
 
     /**
@@ -380,6 +384,7 @@ final class Principale_DepositiPrelievi_Maschera {
     void FineCaricamento(Principale_DepositiPrelievi_Vista.Conteggi nuovi) {
         try {
             ApplicaDisegno();
+            Tabelle.AdattaRigheNft(c.elenco);
             if (!sceltiPrima.isEmpty()) {
                 var selezione = c.elenco.getSelectionModel();
                 selezione.setValueIsAdjusting(true);
@@ -495,6 +500,7 @@ final class Principale_DepositiPrelievi_Maschera {
         valore.setVisible(!scelti.isEmpty());
         aiuto.setVisible(scelti.isEmpty());
         griglia.setVisible(uno);
+        Nft(uno ? scelti.get(0) : null);
         schedaVoci.setVisible(!scelti.isEmpty());
         if (scelti.isEmpty()) MostraVuota();
         else if (uno) MostraUno(scelti.get(0), c.elenco.convertRowIndexToModel(prima));
@@ -542,6 +548,12 @@ final class Principale_DepositiPrelievi_Maschera {
             MostraVoci(trovate.size() > 1 ? "Possibili controparti" : "Possibile controparte", trovate, v,
                     controparti == null ? "Ricerca in corso" : "Nessun movimento opposto simile entro 24 ore");
         }
+    }
+
+    /** Il nome della collezione e il contratto al posto della riga della quantità, {@code null} se non è scelto un movimento solo. */
+    private void Nft(String[] v) {
+        boolean prelievo = v != null && Principale_DepositiPrelievi_Vista.Prelievo(v[0]), nft = v != null && "NFT".equalsIgnoreCase(v[prelievo ? 9 : 12]);
+        testa.Mostra(nft ? Principale_DepositiPrelievi_Vista.Quantita(v, "").trim() : "", nft ? NomiNFT.Di(GUI_ClassificazioneMovimento.MonetaGamba(v)) : null, nft, Verso(prelievo));
     }
 
     private void MostraPiu(List<String[]> scelti) {
@@ -651,7 +663,7 @@ final class Principale_DepositiPrelievi_Maschera {
             if (comp instanceof JLabel l) {
                 l.setHorizontalAlignment(m == COL_QTA || m == COL_VALORE ? SwingConstants.RIGHT : SwingConstants.LEFT);
                 l.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-                l.setToolTipText(Suggerimento(m == COL_WALLET || m == COL_TIPO ? grezzo : testo));
+                l.setToolTipText(Suggerimento(m == COL_WALLET || m == COL_TIPO ? grezzo : m == COL_MONETA ? NomiNFT.Intero(testo) : testo));
                 if (!scelta) {
                     if (m == COL_TIPO || m == COL_MONETA || m == COL_QTA) l.setForeground(Verso(Principale_DepositiPrelievi_Vista.Prelievo(id)));
                     else if (senzaPrezzo) l.setForeground(MascheraUI.ColoreSecondario());

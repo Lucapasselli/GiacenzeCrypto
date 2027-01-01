@@ -374,6 +374,12 @@ public class GUI_DettaglioTransazione extends JDialog {
                 int m = esce ? 8 : 11;
                 if (v[m].isBlank()) continue;
                 String una = senza ? "Senza prezzo" : "FIAT".equalsIgnoreCase(v[m + 1]) ? " " : "1 " + Principale_TransazioniVista.Moneta(v[m]) + " = " + Principale_TransazioniVista.Unitario(valore, Principale_TransazioniVista.NumeroDi(v[m + 2]));
+                NomiNFT.Nft nft = NomiNFT.Di(v[m]);
+                if (nft != null) {
+                    l.add(GUI_ModificaPrezzo.Pannello.RiquadroNft((esce ? "Esce" : "Entra") + ConVirgola(Principale_TransazioniVista.TipoMoneta(v, esce)), v, esce, nft,
+                            senza ? una : "Prezzo di 1: " + Principale_TransazioniVista.Unitario(valore, Principale_TransazioniVista.NumeroDi(v[m + 2])), esce ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde()));
+                    continue;
+                }
                 l.add(GUI_ModificaPrezzo.Pannello.Riquadro3((esce ? "Esce" : "Entra") + ConVirgola(Principale_TransazioniVista.TipoMoneta(v, esce)), Principale_TransazioniVista.Gamba(v, esce, false), una, esce ? Principale_GiacenzeaData_Maschera.Rosso() : Principale_GiacenzeaData_Maschera.Verde()));
             }
             String fonte = Principale_PrezzoVista.NomeFonte(new Prezzi.InfoPrezzo(v[40]).Fonte);

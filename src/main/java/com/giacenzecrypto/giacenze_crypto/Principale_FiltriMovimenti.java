@@ -207,7 +207,7 @@ public class Principale_FiltriMovimenti {
                                 NascondiTrasferimentiInterni, NascondiTokenScam, SoloSenzaPrezzo, SoloLifoMancante)));
             }
             if (!Token.equalsIgnoreCase(TUTTI)) {
-                r.add(new Criterio("Moneta", Token, "Moneta : " + Token, new FiltriMovimenti(Wallet, SottoWallet, TUTTI, Documento,
+                r.add(new Criterio("Moneta", Token, "Moneta : " + NomiNFT.InRiga(Token), new FiltriMovimenti(Wallet, SottoWallet, TUTTI, Documento,
                         DataInizio, DataFine, NascondiTrasferimentiInterni, NascondiTokenScam, SoloSenzaPrezzo, SoloLifoMancante)));
             }
             if (!Documento.equals(DOC_TUTTI)) {

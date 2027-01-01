@@ -807,7 +807,7 @@ final class EsecuzioneImport {
                     .showTitleInBody(true)
                     .theme()
                     .type(AppDialog.DialogType.INFO)
-                    .message("Spese abbinate: <b>" + piano.abbinamenti.size() + "</b>, movimenti che verranno corretti: <b>"
+                    .message("Spese abbinate: <b>" + piano.speseAbbinate() + "</b>, movimenti che verranno corretti: <b>"
                             + piano.movimentiCorretti() + "</b>.")
                     .details(OKX_SpeseCarta.RiepilogoHtml(piano, 15))
                     .detailsScrollable()
@@ -830,7 +830,7 @@ final class EsecuzioneImport {
             }
             int corretti = OKX_SpeseCarta.Applica(piano, idDocumenti);
             java.util.Set<Integer> usati = new java.util.HashSet<>();
-            for (OKX_SpeseCarta.Abbinamento a : piano.abbinamenti) usati.add(a.pagamento.file());
+            for (OKX_SpeseCarta.Abbinamento a : piano.abbinamenti) for (OKX_SpeseCarta.Riga r : a.pagamenti) usati.add(r.file());
             for (int i = 0; i < files.length; i++) {
                 if (nuovi[i] && idDocumenti[i] > 0 && !usati.contains(i)) DocumentiFonte.Annulla(idDocumenti[i]);
             }

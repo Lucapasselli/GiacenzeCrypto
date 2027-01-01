@@ -350,8 +350,34 @@ final class Principale_CarteVista {
         return r;
     }
 
+    /**
+     * {@link #InCripto(Principale_Carte.Voce, String[])} di una riga dell'elenco. Di una spesa in più parti la plusvalenza e il costo del cambio sono la somma: le
+     * monete uscite possono essere diverse, e le dicono le parti.
+     */
+    static List<String[]> DatiInCripto(Principale_Carte.Voce v, Function<String, String[]> cerca) {
+        if (v.parti().isEmpty()) return InCripto(v, v.idMovimento() == null ? null : cerca.apply(v.idMovimento()));
+        List<String[]> r = new ArrayList<>();
+        BigDecimal plusvalenza = BigDecimal.ZERO;
+        for (Principale_Carte.Voce p : v.parti()) {
+            String[] m = cerca.apply(p.idMovimento());
+            BigDecimal x = m == null || m.length < 20 ? null : Funzioni.NumeroONull(m[19]);
+            plusvalenza = x == null || plusvalenza == null ? null : plusvalenza.add(x);
+        }
+        if (plusvalenza != null) r.add(new String[] {"Plusvalenza", SezioniUI.ConSimbolo(plusvalenza), "Quella delle " + v.parti().size() + " parti: una spesa in cripto è una vendita"});
+        BigDecimal s = Spread(v);
+        if (s != null) r.add(new String[] {"Costo del cambio", SezioniUI.ConSimbolo(s), "Quanto valeva la cripto uscita in più dell'addebito. Negativo se è andata meglio"});
+        return r;
+    }
+
+    /** Una parte di una spesa in poco spazio: l'ora, che cosa è uscito e quanto valeva. */
+    static String Parte(Principale_Carte.Voce p, String[] m) {
+        BigDecimal q = m == null || m.length < 20 ? null : Funzioni.NumeroONull(m[10]);
+        return (p.data().length() >= 16 ? p.data().substring(11, 16) + ", " : "") + (q == null || q.signum() == 0 ? "" : Principale_PrestitiVista.QtaBreve(q.abs(), TokenPool.SimboloBase(m[8])) + ", ") + SezioniUI.ConSimbolo(p.importo().abs());
+    }
+
     /** Lo spread scritto nelle note dall'abbinamento con il file della carta ({@link MiniPay_SpeseCarta#Segno}, con la virgola), {@code null} se non c'è. */
     static BigDecimal Spread(Principale_Carte.Voce v) {
+        if (!v.parti().isEmpty()) return v.parti().stream().map(Principale_CarteVista::Spread).filter(java.util.Objects::nonNull).reduce(BigDecimal::add).orElse(null);
         Matcher x = SPREAD.matcher(v.dettaglio() == null ? "" : v.dettaglio());
         return x.find() ? new BigDecimal(x.group(1).replace("+", "").replace(',', '.')) : null;
     }

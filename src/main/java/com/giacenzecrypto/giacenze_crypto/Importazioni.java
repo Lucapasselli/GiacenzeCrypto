@@ -1658,20 +1658,21 @@ public class Importazioni {
     private static final ThreadLocal<List<String[]>> RACCOLTA = new ThreadLocal<>();
 
     /**
-     * Le righe che un importatore interno scriverebbe, senza scriverle: niente archivio, niente prezzi, niente rete. Serve al controllo
+     * Le righe che un importatore interno scriverebbe, senza scriverle: niente archivio, niente rete. Serve al controllo
      * del file prima di importarlo ({@link Principale_CaricaFile}). Funziona perché tutti gli importatori da file scrivono solo da
      * {@link #ScriviListaSuMappaCrypto}. <b>Non per le configurazioni JSON</b>: {@link ImportazioneGenerica#importa} dopo la scrittura
      * lavora su tutto l'archivio (giroconti, pool interne), per quelle c'è {@link ProvaConfigurazioneImport#LeggiMovimenti}.
      * I contatori restano quelli della lettura: li azzera chi chiama, dopo averli letti.
      *
-     * @param importazione l'importatore, con l'avanzamento a {@code null}
+     * @param importazione  l'importatore, con l'avanzamento a {@code null}
+     * @param prezziSalvati legge i prezzi che il programma ha già, come {@link ProvaConfigurazioneImport#LeggiMovimenti(java.io.File, java.io.File, String, String, boolean)}
      * @return le righe, {@code null} se l'importatore si è fermato
      */
-    static List<String[]> SoloLettura(java.util.function.BooleanSupplier importazione) {
+    static List<String[]> SoloLettura(java.util.function.BooleanSupplier importazione, boolean prezziSalvati) {
         List<String[]> righe = new ArrayList<>();
         RACCOLTA.set(righe);
         try {
-            return Prezzi.SenzaValorizzare(() -> Funzioni.SenzaRete(importazione::getAsBoolean)) ? righe : null;
+            return Funzioni.SenzaRete(() -> prezziSalvati ? importazione.getAsBoolean() : Prezzi.SenzaValorizzare(importazione::getAsBoolean)) ? righe : null;
         } finally {
             RACCOLTA.remove();
         }

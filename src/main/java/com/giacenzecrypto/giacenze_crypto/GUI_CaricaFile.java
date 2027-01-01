@@ -671,6 +671,7 @@ final class GUI_CaricaFile extends JDialog {
             return switch (f.Stato()) {
                 case LETTURA -> SezioniUI.Pillola("In lettura", SezioniUI.Colore.BLU);
                 case SCONOSCIUTO, SCEGLI, WALLET, FUSO -> SezioniUI.Pillola("Da scegliere", SezioniUI.Colore.ARANCIO);
+                case FOGLIO -> SezioniUI.Pillola("Serve il CSV", SezioniUI.Colore.ROSSO);
                 case ILLEGGIBILE -> SezioniUI.Pillola("Non si legge", SezioniUI.Colore.ROSSO);
                 case ACCESSORIO -> SezioniUI.Pillola("Pronto", SezioniUI.Colore.VERDE);
                 case PRONTO -> sovrascrivi.isSelected() && f.controllo.giaPresenti() > 0 ? SezioniUI.Pillola(Principale_CaricaFile.Quanti(f.controllo.nuovi().size() + (long) f.controllo.giaPresenti(), "movimento", "movimenti"), SezioniUI.Colore.BLU)
@@ -689,7 +690,7 @@ final class GUI_CaricaFile extends JDialog {
             if (dettaglio.getComponentCount() == 0) dettaglio.add(ImportUI.Pila(10, wallet, primo, altro), BorderLayout.NORTH);
             FileScelto f = scelto;
             Metti(primo, f == null ? List.of() : List.of(Contenuto(f)));
-            boolean chiede = f != null && f.voce != null && Principale_CaricaFile.ChiedeWallet(f.voce);
+            boolean chiede = f != null && f.foglio == null && f.voce != null && Principale_CaricaFile.ChiedeWallet(f.voce);
             if (!chiede) {
                 walletDi = null;
                 Metti(wallet, List.of());
@@ -699,7 +700,7 @@ final class GUI_CaricaFile extends JDialog {
             }
             List<JComponent> l = new ArrayList<>();
             if (f != null) {
-                if (!f.inLettura && f.voce != null && f.voce.isJson() && (f.fuso != null || Principale_CaricaFile.FusoDi(f.file, f.voce) == null)) l.add(Fuso(f));
+                if (!f.inLettura && f.foglio == null && f.voce != null && f.voce.isJson() && (f.fuso != null || Principale_CaricaFile.FusoDi(f.file, f.voce) == null)) l.add(Fuso(f));
                 List<JComponent> a = new ArrayList<>();
                 for (Principale_CaricaFile.Avviso x : Principale_CaricaFile.Avvisi(f, sovrascrivi.isSelected())) {
                     JTextArea t = OpzioniUI.Titolone(x.titolo(), 0f);
@@ -722,6 +723,13 @@ final class GUI_CaricaFile extends JDialog {
         private JComponent Contenuto(FileScelto f) {
             List<JComponent> l = new ArrayList<>();
             Stato s = f.Stato();
+            if (s == Stato.FOGLIO) {
+                //niente tendine: qualunque tipo si scelga il file non si legge
+                l.add(OpzioniUI.Titolone(f.CheFile(), 3f));
+                l.add(GUI_Dashboard.TestoACapo(Principale_CaricaFile.SPIEGA_FOGLIO));
+                l.add(ConAltezza(ImportUI.Pulsante("Come si scaricano i file", "Libro", false, 34, () -> azioni.Guida(DocumentiAiuto.EXPORT_IMPORT_CSV, null))));
+                return SchedaUI.Riquadro(MascheraUI.Colonna(9, l.toArray(JComponent[]::new)), 12);
+            }
             l.add(OpzioniUI.Titolone(f.voce != null ? Principale_CaricaFile.NomeCompleto(f.voce) : f.file.getName(), 3f));
             if (s == Stato.LETTURA) l.add(OpzioniUI.Spento("Il programma sta leggendo il file."));
             else if (f.voce == null || cambiaTipo) l.add(CheFileE(f));

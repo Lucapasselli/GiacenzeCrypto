@@ -165,12 +165,12 @@ final class GUI_OrigineCommissioni extends JDialog {
         }
 
         /** Sotto il centesimo resta la prima cifra che conta: una riga a zero non direbbe che la commissione c'è. */
-        private static BigDecimal Tondo(BigDecimal b) {
+        static BigDecimal Tondo(BigDecimal b) {
             BigDecimal t = b.setScale(2, RoundingMode.HALF_UP);
             return t.signum() != 0 || b.signum() == 0 ? t : b.round(new java.math.MathContext(1, RoundingMode.HALF_UP));
         }
 
-        private static JPanel Numeri(String[][] numeri, Color[] colori) {
+        static JPanel Numeri(String[][] numeri, Color[] colori) {
             JComponent[] c = new JComponent[numeri.length];
             for (int i = 0; i < c.length; i++) {
                 c[i] = Valore(numeri[i][0], numeri[i][1], colori == null ? null : colori[i]);
@@ -180,6 +180,12 @@ final class GUI_OrigineCommissioni extends JDialog {
         }
 
         private void Tabella(JPanel centro, String[] titoli, List<Object[]> righe, int[] larghezze, int... importi) {
+            Riempi(tabella, titoli, righe, larghezze, importi);
+            centro.add(Scorri(tabella), BorderLayout.CENTER);
+        }
+
+        /** Un elenco di sola lettura, con l'ID del movimento nell'ultima colonna, che non si vede. Si può richiamare sulla stessa tabella ({@link GUI_OrigineCosto}). */
+        static void Riempi(JTable tabella, String[] titoli, List<Object[]> righe, int[] larghezze, int... importi) {
             DefaultTableModel m = new DefaultTableModel(titoli, 0) {
                 private static final long serialVersionUID = 1L;
 
@@ -206,16 +212,21 @@ final class GUI_OrigineCommissioni extends JDialog {
             Nascondi(tabella, titoli.length - 1);
             PreparaElenco(tabella, TESTA);
             tabella.setRowSorter(new TableRowSorter<>(m));
-            int id = titoli.length - 1;
+        }
+
+        /** La tabella con le barre di scorrimento e il menu dei movimenti, in sola consultazione. Una riga senza ID non è un movimento solo, e il menu non si apre. */
+        static JScrollPane Scorri(JTable tabella) {
             tabella.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseReleased(MouseEvent e) {
-                    Principale.ApriMenuMovimenti(tabella, e, id, Funzioni.ProfiloMenuMovimenti.CONSULTAZIONE, null);
+                    int id = tabella.getModel().getColumnCount() - 1, riga = tabella.rowAtPoint(e.getPoint());
+                    if (riga < 0 || !String.valueOf(tabella.getModel().getValueAt(tabella.convertRowIndexToModel(riga), id)).isEmpty())
+                        Principale.ApriMenuMovimenti(tabella, e, id, Funzioni.ProfiloMenuMovimenti.CONSULTAZIONE, null);
                 }
             });
             JScrollPane s = new JScrollPane(tabella);
             SegueLarghezza(tabella, s, TESTA);
-            centro.add(s, BorderLayout.CENTER);
+            return s;
         }
 
         /** Un importo con il simbolo dell'euro, e «meno di 0,01 €» quando arrotondato sparirebbe. */

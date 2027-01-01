@@ -77,6 +77,11 @@ Quando la spesa è in cripto ci sono anche:
   stato a tuo favore,
 - **Movimento**: apre il dettaglio completo.
 
+Con la carta OKX una spesa può uscire dal wallet in più volte: prima l'USDG libero, poi il resto in aXlrUSDG. Se hai caricato l'estratto conto è comunque
+**una riga sola**, con l'importo intero, e conta come una spesa. A destra **Uscita dal wallet in 2 volte** elenca i movimenti, ognuno con il suo orario, la
+moneta e il valore: con un clic si apre il dettaglio. Plusvalenza e costo del cambio sono la somma. Nella pagina *Transazioni* i movimenti restano separati,
+perché sono monete diverse, ognuna con il suo costo.
+
 ## Per esercente, per categoria, per mese {#viste}
 
 ![Le spese raggruppate per esercente](immagini/tutte-le-carte/02.png)

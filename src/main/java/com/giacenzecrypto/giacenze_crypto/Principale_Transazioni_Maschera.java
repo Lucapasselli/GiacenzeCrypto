@@ -1920,8 +1920,9 @@ final class Principale_Transazioni_Maschera {
         costoAccanto = costo == null ? null : accanto;
         if (costo != null) {
             l.addAll(CostoDi(costo, accanto));
-            JPanel sotto = Bordo(8, 0);
-            sotto.add(BottoneLiFo(v), BorderLayout.EAST);
+            JButton origine = BottoneOrigine(v);
+            JPanel sotto = origine == null ? Bordo(8, 0) : new DueEstremi(origine, BottoneLiFo(v));
+            if (origine == null) sotto.add(BottoneLiFo(v), BorderLayout.EAST);
             l.add(sotto);
         } else if (k.lotti()) Lotti(l, v, dove == Posizione.BASSO && !parti.isEmpty());
         JComponent scheda = MascheraUI.Scheda(k.titolo(), MascheraUI.Colonna(8, l.toArray(JComponent[]::new)), null);
@@ -1969,6 +1970,14 @@ final class Principale_Transazioni_Maschera {
         return x;
     }
 
+    /** @return {@code null} se questo movimento non ha usato lotti */
+    private static JButton BottoneOrigine(String[] v) {
+        if (!OrigineCosto.Serve(v)) return null;
+        JButton[] b = new JButton[1];
+        b[0] = SezioniUI.Leggero(GUI_OrigineCosto.PULSANTE, "Cerca", GUI_OrigineCosto.SUGGERIMENTO, () -> GUI_OrigineCosto.Apri(v[0], SwingUtilities.getWindowAncestor(b[0])));
+        return b[0];
+    }
+
     private JButton BottoneLiFo(String[] v) {
         return SezioniUI.Leggero("Dettaglio LiFo", "Stack", "Apre la finestra con tutti i lotti, quelli usati e quelli rimasti", () -> azioni.LiFo(v[0]));
     }
@@ -1986,6 +1995,7 @@ final class Principale_Transazioni_Maschera {
     private void Lotti(List<JComponent> l, String[] v, boolean pochi) {
         List<Lotto> lotti = Principale_TransazioniVista.Lotti(v);
         if (lotti.isEmpty()) return;
+        JButton origine = BottoneOrigine(v);
         int massimo = dove == Posizione.DESTRA ? 5 : pochi ? 1 : 2;
         List<String[]> righe = new ArrayList<>();
         for (Lotto x : lotti.subList(0, Math.min(massimo, lotti.size())))
@@ -1997,9 +2007,16 @@ final class Principale_Transazioni_Maschera {
             sopra.add(BottoneLiFo(v), BorderLayout.EAST);
             l.add(sopra);
             l.add(Tabellina(new String[] {"Arrivato il", "Quantità", "Costo"}, righe, null));
+            if (origine != null) {
+                JPanel sotto = Bordo(8, 0);
+                sotto.add(origine, BorderLayout.EAST);
+                l.add(sotto);
+            }
             return;
         }
-        l.add(MascheraUI.EtichettaPiccola(lotti.size() == 1 ? "Il lotto usato" : "I lotti usati, dal più recente"));
+        JLabel nome = MascheraUI.EtichettaPiccola(lotti.size() == 1 ? "Il lotto usato" : "Lotti, dal più recente");
+        //accanto a «Dettaglio LiFo» non resterebbe posto per dire quanti altri lotti ci sono. Il titolo è corto perché in basso ci stia una riga sola
+        l.add(origine == null ? nome : new DueEstremi(nome, origine));
         l.add(Tabellina(new String[] {"Arrivato il", "Quantità", "Costo"}, righe, null));
         int altri = lotti.size() - righe.size();
         JPanel sotto = Bordo(8, 0);

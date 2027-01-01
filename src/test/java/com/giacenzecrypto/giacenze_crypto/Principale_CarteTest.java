@@ -259,6 +259,75 @@ class Principale_CarteTest {
         assertTrue(v.get(0).ConDettaglio("x").senzaPrezzo() == v.get(0).senzaPrezzo());
     }
 
+    /** Una parte di una spesa OKX abbinata all'estratto: identificativo ed esercente inventati. */
+    static String[] parte(String id, String data, String moneta, String quantita, String valore, String plusvalenza, String spesa, String quale) {
+        String[] v = mov(id, data, "0xCCCC000000000000000000000000000000000003 (XLAYER)", MovimentiCrypto.CAMPO5_SPESA_CON_CARTA, MovimentiCrypto.CAMPO18_SPESA_CON_CARTA, Trans_XLayer.CAUSALE_CARTA, valore);
+        v[8] = moneta;
+        v[10] = quantita;
+        v[19] = plusvalenza;
+        v[21] = "nota mia<br>Carta OKX" + quale + ": PANETTERIA ROSSI, spesa del 05/03/2024, rif. " + spesa + "<br>Carta OKX" + quale + ": valore salvato 1,00 EUR, valore reale 0,99 EUR, spread +0,01 EUR (+1,01%)";
+        v[24] = "hash" + id;
+        v[32] = "SI";
+        return v;
+    }
+
+    static final String SPESA_A = "124030410203077700001111", SPESA_B = "124030410203077700002222";
+
+    /** La carta OKX prende prima l'USDG libero e poi l'aXlrUSDG: sono due movimenti, ma la spesa è una. */
+    @Test
+    void unaSpesaUscitaInPiuVolteEUnaRigaSola() {
+        String[] a1 = parte("20240305064000_X_1_1_PC", "2024-03-05 06:40", "USDG", "-2", "1.80", "0.10", SPESA_A, " 1/3");
+        String[] a2 = parte("20240305072000_X_1_1_PC", "2024-03-05 07:20", "aXlrUSDG", "-40", "36.20", "-0.30", SPESA_A, " 2/3");
+        String[] a3 = parte("20240305072500_X_1_1_PC", "2024-03-05 07:25", "aXlrUSDG", "-0.0004", "0.00", "0.00", SPESA_A, " 3/3");
+        String[] b = parte("20240305072500_X_1_2_PC", "2024-03-05 07:25", "aXlrUSDG", "-10", "9.00", "0", SPESA_B, "");
+        List<Principale_Carte.Voce> v = Principale_Carte.DaMovimenti(List.of(a2, b, a3, a1));
+        assertEquals(List.of("-38.00", "-9.00"), v.stream().map(x -> x.importo().toPlainString()).toList());
+        Principale_Carte.Voce a = v.get(0);
+        assertEquals(List.of(a1[0], a2[0], a3[0]), a.parti().stream().map(Principale_Carte.Voce::idMovimento).toList());
+        assertEquals(List.of(a2[0], "2024-03-05 07:20"), List.of(a.idMovimento(), a.data()), "la parte maggiore");
+        assertEquals("PANETTERIA ROSSI", Principale_CarteCategorie.Esercente(a));
+        assertEquals(a.dettaglio().indexOf("nota mia"), a.dettaglio().lastIndexOf("nota mia"), "le note uguali una volta sola");
+        assertTrue(a.dettaglio().contains("Carta OKX 1/3: P") && a.dettaglio().contains("Carta OKX 3/3: P"), a.dettaglio());
+        assertEquals(a.parti(), a.ConDettaglio("x").parti());
+        assertTrue(v.get(1).parti().isEmpty());
+        Principale_Carte.Totali t = Principale_Carte.Somma(v);
+        assertEquals(2, t.numeroSpese());
+        assertEquals(0, bd("47.00").compareTo(t.spese()));
+
+        Map<String, String[]> m = Map.of(a1[0], a1, a2[0], a2, a3[0], a3, b[0], b);
+        Map<String, String> d = new java.util.HashMap<>();
+        for (String[] x : Principale_Carte.DettagliVoce(a, m::get)) d.put(x[0], x[1]);
+        assertEquals(List.of("2 USDG", "40 aXlrUSDG", "0.0004 aXlrUSDG"), List.of(d.get("Cripto spesa 1"), d.get("Cripto spesa 2"), d.get("Cripto spesa 3")));
+        assertEquals(List.of(a1[0], a3[0]), List.of(d.get("ID del movimento 1"), d.get("ID del movimento 3")));
+        assertEquals(java.util.Arrays.asList("0.9", "0.905", null), java.util.Arrays.asList(d.get("Prezzo unitario nel registro (euro) 1"), d.get("Prezzo unitario nel registro (euro) 2"), d.get("Prezzo unitario nel registro (euro) 3")), "il numero è quello della parte anche se una non ha il dato");
+        assertEquals("0xCCCC000000000000000000000000000000000003 (XLAYER) - Principale", d.get("Wallet"), "quello che è uguale una volta sola");
+        assertEquals("10 aXlrUSDG", Principale_Carte.DettagliVoce(v.get(1), m::get).stream().filter(x -> x[0].equals("Cripto spesa")).findFirst().orElseThrow()[1]);
+
+        assertEquals(List.of("Plusvalenza", "Costo del cambio"), Principale_CarteVista.DatiInCripto(a, m::get).stream().map(x -> x[0]).toList());
+        assertEquals(List.of("-0,20 €", "0,03 €"), Principale_CarteVista.DatiInCripto(a, m::get).stream().map(x -> x[1]).toList());
+        assertEquals("È uscito", Principale_CarteVista.DatiInCripto(v.get(1), m::get).get(0)[0]);
+        assertEquals("06:40, 2 USDG, 1,80 €", Principale_CarteVista.Parte(a.parti().get(0), a1));
+        a1[19] = "";
+        assertEquals(List.of("Costo del cambio"), Principale_CarteVista.DatiInCripto(a, m::get).stream().map(x -> x[0]).toList(), "una plusvalenza non ancora calcolata non si somma");
+    }
+
+    @Test
+    void nonSiUnisceQuelloCheNonEUnaSpesaSola() {
+        String[] a1 = parte("20240305064000_X_1_1_PC", "2024-03-05 06:40", "USDG", "-2", "1.80", "0", SPESA_A, " 1/2");
+        //un movimento che paga due spese, e che non si è potuto dividere
+        String[] due = parte("20240305072000_X_1_1_PC", "2024-03-05 07:20", "aXlrUSDG", "-40", "36.20", "0", SPESA_B, "");
+        due[21] += "<br>Carta OKX 2/2: PANETTERIA ROSSI, spesa del 05/03/2024, rif. " + SPESA_A;
+        //due spese senza estratto, e un rimborso
+        String[] c1 = parte("20240306072000_X_1_1_PC", "2024-03-06 07:20", "aXlrUSDG", "-5", "4.50", "0", SPESA_A, ""), c2 = c1.clone();
+        c2[0] = "20240306072000_X_1_2_PC";
+        c1[21] = c2[21] = "";
+        assertEquals(4, Principale_Carte.DaMovimenti(List.of(a1, due, c1, c2)).size());
+        //senza il prezzo di una parte il totale della spesa non è intero: resta da dire
+        String[] a2 = parte("20240305072000_X_1_1_PC", "2024-03-05 07:20", "aXlrUSDG", "-40", "0", "0", SPESA_A, " 2/2");
+        a2[32] = "NO";
+        assertEquals(List.of(false, true), Principale_Carte.DaMovimenti(List.of(a1, a2)).stream().map(Principale_Carte.Voce::senzaPrezzo).toList());
+    }
+
     @Test
     void ilWalletSiMostraAbbreviato() {
         assertEquals("OP", Principale_Carte.WalletBreve(WALLET_EVM));

@@ -9,13 +9,20 @@ import com.giacenzecrypto.giacenze_crypto.Principale_CaricaFile.Controllo;
 import com.giacenzecrypto.giacenze_crypto.Principale_CaricaFile.FileScelto;
 import com.giacenzecrypto.giacenze_crypto.Principale_CaricaFile.Stato;
 import java.io.File;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -159,6 +166,79 @@ class Principale_CaricaFileTest {
         assertEquals(1, Principale_CaricaFile.Controlla(f, v, null, null, null, List.of()).TornanoDaClassificare());
     }
 
+    /** Due cripto cedute per una, e una per due, nello stesso secondo: l'importazione le divide secondo il valore. */
+    private static final String SCAMBI_MULTIPLI = """
+            User_ID,UTC_Time,Account,Operation,Coin,Change,Remark
+            10000001,2025-03-03 08:15:00,Spot,Transaction Sold,BTC,-0.0001,
+            10000001,2025-03-03 08:15:00,Spot,Transaction Sold,ETH,-0.01,
+            10000001,2025-03-03 08:15:00,Spot,Transaction Revenue,USDC,31.5,
+            10000001,2025-03-04 08:15:00,Spot,Transaction Spend,USDC,-20,
+            10000001,2025-03-04 08:15:00,Spot,Transaction Buy,BTC,0.0001,
+            10000001,2025-03-04 08:15:00,Spot,Transaction Buy,ETH,0.0045,
+            """;
+
+    private static void prezzo(String moneta, String quando, String euro) throws Exception {
+        try (PreparedStatement p = DatabaseH2.connectionPrezzi.prepareStatement("INSERT INTO PrezziNew (timestamp, exchange, symbol, prezzo, rete, address) VALUES (?, 'binance', ?, ?, '', '')")) {
+            p.setLong(1, Instant.parse(quando).toEpochMilli());
+            p.setString(2, moneta);
+            p.setBigDecimal(3, new BigDecimal(euro));
+            p.executeUpdate();
+        }
+    }
+
+    private static List<Long> righeDeiPrezzi() throws Exception {
+        List<Long> l = new ArrayList<>();
+        for (String t : new String[] {"PrezziNew", "PrezziKO"}) {
+            try (Statement s = DatabaseH2.connectionPrezzi.createStatement(); ResultSet r = s.executeQuery("SELECT COUNT(*) FROM " + t)) {
+                r.next();
+                l.add(r.getLong(1));
+            }
+        }
+        return l;
+    }
+
+    /** Senza i prezzi il controllo divideva in parti uguali, e un file già importato sembrava portare movimenti nuovi. */
+    @Test
+    void unoScambioConPiuMoneteGiaImportatoNonSembraNuovo() throws Exception {
+        for (String g : new String[] {"2025-03-03T08:15:00Z", "2025-03-04T08:15:00Z"}) {
+            prezzo("BTC", g, "85000");
+            prezzo("ETH", g, "2100");
+            prezzo("USDC", g, "0.95");
+        }
+        List<Long> prima = righeDeiPrezzi();
+        File f = scrivi("multipli.csv", SCAMBI_MULTIPLI);
+        VoceImport json = voce("Binance CSV"), interno = voce(Importazioni_Gestione.NAT_BINANCE_OLD);
+        for (VoceImport v : List.of(json, interno)) {
+            Principale.MappaCryptoWallet.clear();
+            assertTrue(v.isJson() ? ImportazioneGenerica.importa(f.getAbsolutePath(), v.fileJson.getAbsolutePath(), false, null, "", "UTC") : Importazioni.Ex_Binance_Importa(f.getAbsolutePath(), false, null, null));
+            assertEquals(4, Importazioni.TransazioniAggiunte, v.estrazione);
+            assertEquals(List.of(), Principale.MappaCryptoWallet.values().stream().filter(x -> x[13].startsWith("15.75")).toList(), "diviso per valore, non a metà");
+
+            Controllo c = Principale_CaricaFile.Controlla(f, v, null, null, null, List.of());
+            assertEquals(List.of(), c.nuovi().stream().map(x -> x[0]).toList(), v.estrazione);
+            assertEquals(4, c.giaPresenti());
+        }
+        assertEquals(4, Importazioni.F_ritornaSoloElementiNuovi(new ArrayList<>(ProvaConfigurazioneImport.LeggiMovimenti(json.fileJson, f, null, "UTC", false).movimenti())).size(), "senza prezzi sembrerebbero nuovi");
+        assertEquals(prima, righeDeiPrezzi());
+    }
+
+    /** Un prezzo che manca non si cerca in rete e non si segna fra gli introvabili: lo cercherà l'importazione. */
+    @Test
+    void ilControlloNonCercaPrezziInRete() throws Exception {
+        List<Long> prima = righeDeiPrezzi();
+        File f = scrivi("senza prezzi.csv", SCAMBI_MULTIPLI.replace("2025-03-", "2025-05-"));
+        boolean rete = Funzioni.ReteDisabilitataPerTest;
+        Funzioni.ReteDisabilitataPerTest = false;
+        try {
+            for (VoceImport v : List.of(voce("Binance CSV"), voce(Importazioni_Gestione.NAT_BINANCE_OLD))) {
+                assertEquals(4, Principale_CaricaFile.Controlla(f, v, null, null, null, List.of()).nuovi().size(), v.estrazione);
+            }
+        } finally {
+            Funzioni.ReteDisabilitataPerTest = rete;
+        }
+        assertEquals(prima, righeDeiPrezzi());
+    }
+
     @Test
     void ilSecondoFileNonContaQuelloChePortaIlPrimo() throws Exception {
         VoceImport v = voce("Binance CSV");
@@ -234,6 +314,61 @@ class Principale_CaricaFileTest {
         assertNull(Principale_CaricaFile.NomeSbagliatoDiPrima(voce("Binance CSV"), Contenitore.BLOCKCHAIN, "Ethereum (ETH)"));
     }
 
+    /** Uno zip con le voci date, nome e contenuto alternati. */
+    private static File zip(String nome, String... voci) throws Exception {
+        Path f = tempDir.resolve(nome);
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(f))) {
+            for (int i = 0; i < voci.length; i += 2) {
+                z.putNextEntry(new ZipEntry(voci[i]));
+                z.write(voci[i + 1].getBytes(StandardCharsets.UTF_8));
+                z.closeEntry();
+            }
+        }
+        return f.toFile();
+    }
+
+    private static File excel(String nome) throws Exception {
+        return zip(nome, "[Content_Types].xml", "<Types/>", "xl/workbook.xml", "<workbook/>", "xl/worksheets/sheet1.xml", "<worksheet>" + BINANCE + "</worksheet>");
+    }
+
+    @Test
+    void unFoglioDiCalcoloSiRiconosceDalContenuto() throws Exception {
+        assertEquals("file Excel", Principale_CaricaFile.FoglioDiCalcolo(excel("export.xlsx")));
+        assertEquals("file Excel", Principale_CaricaFile.FoglioDiCalcolo(excel("rinominato.csv")));
+        Path xls = tempDir.resolve("vecchio.xls");
+        Files.write(xls, new byte[] {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1, 0, 0});
+        assertEquals("file Excel", Principale_CaricaFile.FoglioDiCalcolo(xls.toFile()));
+        assertEquals("file ODS", Principale_CaricaFile.FoglioDiCalcolo(zip("export.ods", "mimetype", "application/vnd.oasis.opendocument.spreadsheet", "content.xml", "<a/>")));
+
+        assertNull(Principale_CaricaFile.FoglioDiCalcolo(zip("export.zip", "export.csv", BINANCE)), "uno zip qualsiasi non è un foglio di calcolo");
+        assertNull(Principale_CaricaFile.FoglioDiCalcolo(scrivi("rovinato.xlsx", "PK\u0003\u0004 e poi niente")));
+        assertNull(Principale_CaricaFile.FoglioDiCalcolo(scrivi("vuoto.xlsx", "")));
+        assertNull(Principale_CaricaFile.FoglioDiCalcolo(tempDir.resolve("non c'è.xlsx").toFile()));
+        File testo = scrivi("testo.xls", BINANCE);
+        assertNull(Principale_CaricaFile.FoglioDiCalcolo(testo), "un file di testo si legge, comunque si chiami");
+        assertEquals(List.of("Binance CSV.json"), riconosciuto(testo));
+    }
+
+    /** Il caso segnalato: l'esportazione di Binance in Excel, con il tipo scelto a mano, dava centinaia di righe sconosciute e l'invito a segnalarle. */
+    @Test
+    void unFileExcelNonSiLeggeNemmenoScegliendoIlTipo() throws Exception {
+        for (String tipo : new String[] {null, "Binance CSV", "Cointraking", Importazioni_Gestione.NAT_BINANCE_DUAL_INVESTMENT}) {
+            FileScelto f = new FileScelto(excel("user_operation_detail.xlsx"));
+            f.voce = tipo == null ? null : voce(tipo);
+            f.detto = tipo != null;
+            f.fuso = "UTC";
+            f.Controlla(List.of());
+            f.inLettura = false;
+            assertEquals(Stato.FOGLIO, f.Stato(), tipo);
+            assertFalse(f.Pronto(), tipo);
+            assertNull(f.controllo, tipo);
+            assertEquals("È un file Excel, serve il CSV", f.CheFile());
+            assertEquals(List.of(), Principale_CaricaFile.Avvisi(f, false), "nessuna riga sconosciuta da segnalare");
+            assertEquals("Per user_operation_detail.xlsx scarica il CSV, o toglilo dall'elenco.", Principale_CaricaFile.Nota(List.of(f), false));
+        }
+        assertEquals(0, Importazioni.TrasazioniSconosciute);
+    }
+
     // ------------------------------------------------------------------------------------------------ la finestra
 
     private final List<List<FileScelto>> importati = new ArrayList<>();
@@ -307,6 +442,39 @@ class Principale_CaricaFileTest {
         p.Avanti();
         assertEquals("KuCoin", p.file.get(0).voce.fornitore);
         assertTrue(testo(p).contains("Sembra un altro file") && testo(p).contains("Binance, file delle transazioni"));
+    }
+
+    @Test
+    void unFileExcelFermaLImportazioneFinchéNonSiToglie() throws Exception {
+        GUI_CaricaFile.Pannello p = pannello();
+        p.Aggiungi(List.of(excel("export2.xlsx"), scrivi("b3.csv", BINANCE)), null);
+        String t = testo(p);
+        assertTrue(t.contains("È un file Excel, serve il CSV") && t.contains("Serve il CSV") && t.contains("scegli CSV come tipo di file") && t.contains("Come si scaricano i file"), t);
+        assertFalse(p.avanti.isEnabled());
+        p.file.remove(0);
+        p.scelto = p.file.get(0);
+        p.File();
+        assertFalse(testo(p).contains("Excel"));
+        assertTrue(p.avanti.isEnabled());
+    }
+
+    /** Il tipo scelto prima del file fa altre domande: con un foglio di calcolo sarebbero inutili. Le stesse domande ci sono con un CSV. */
+    @Test
+    void perUnFileExcelNonSiChiedeNientAltro() throws Exception {
+        for (String[] x : new String[][] {{"Cointraking", COINTRACKING, "Blockchain"}, {"Binance CSV", BINANCE, "Di solito gli exchange scrivono gli orari in UTC."}, {"Bitget CSV", BINANCE, "Formato in prova"}}) {
+            GUI_CaricaFile.Pannello csv = pannello(), foglio = pannello();
+            csv.Aggiungi(List.of(scrivi("senza fuso.csv", x[1])), voce(x[0]));
+            foglio.Aggiungi(List.of(excel("senza fuso.xlsx")), voce(x[0]));
+            for (GUI_CaricaFile.Pannello p : List.of(csv, foglio)) {
+                //il fuso detto dall'utente: la sua tendina resta, per cambiarlo
+                p.file.get(0).fuso = "UTC";
+                p.File();
+            }
+            assertTrue(testo(csv).contains(x[2]), x[0] + ": " + testo(csv));
+            String t = testo(foglio);
+            assertFalse(t.contains(x[2]) || t.contains("Non è questo file? Cambia"), x[0] + ": " + t);
+            assertTrue(t.contains("È un file Excel, serve il CSV"), t);
+        }
     }
 
     @Test

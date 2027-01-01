@@ -1157,17 +1157,23 @@ final class GUI_Carte extends JPanel {
         List<JComponent> dati = new ArrayList<>();
         if (Principale_CarteCategorie.Categorizzabile(v)) dati.add(Dato("Categoria", categoria, Principale_CarteCategorie.SceltaDallUtente(v, archivio.scelte) ? "Scelta da te" : null, categoria.equals(Principale_CarteCategorie.DA_CLASSIFICARE) ? Principale_GiacenzeaData_Maschera.Arancio() : null));
         if (g != null) dati.add(Dato(anno == 0 ? "Qui, in tutto" : "Qui nel " + anno, SezioniUI.ConSimbolo(g.Speso()), null, null));
-        for (String[] x : InCripto(v, m)) dati.add(Dato(x[0], x[1], x[2], null));
+        for (String[] x : DatiInCripto(v, Principale.MappaCryptoWallet::get)) dati.add(Dato(x[0], x[1], x[2], null));
         if (!dati.isEmpty()) l.add(Griglia(dati));
         if (v.senzaPrezzo() && m != null) {
             l.add(InGrigio("Non è nei totali finché il suo valore non c'è.\nScrivere il prezzo cambia il movimento, e può cambiare anche le plusvalenze."));
             l.add(Pulsante("Scrivi il prezzo che manca", "Prezzo", true, "Apre la scelta del prezzo del movimento", () -> azioni.ScriviPrezzo(v.idMovimento())));
         }
+        if (!v.parti().isEmpty()) {
+            List<JComponent> parti = new ArrayList<>(List.of(Riga("Uscita dal wallet in " + v.parti().size() + " volte")));
+            for (Principale_Carte.Voce x : v.parti()) parti.add(Pulsante(Parte(x, Principale.MappaCryptoWallet.get(x.idMovimento())), "Dettagli", false, "Apre il dettaglio completo di questo movimento", () -> azioni.ApriMovimento(x.idMovimento())));
+            l.add(MascheraUI.Colonna(5, parti.toArray(JComponent[]::new)));
+        }
         if (Principale_CarteCategorie.Categorizzabile(v)) l.add(CambiaCategoria(v, !v.senzaPrezzo()));
         List<JComponent> sotto = new ArrayList<>();
         boolean tutti = g != null && g.righe().size() > 1;
-        if (m != null) sotto.add(Pulsante(stretto || tutti ? "Movimento" : "Apri il movimento", "Dettagli", false, "Apre il dettaglio completo del movimento", () -> azioni.ApriMovimento(v.idMovimento())));
-        else if (!v.dettaglio().isBlank()) sotto.add(Pulsante("Tutti i dati", "Dettagli", false, "Tutto quello che il file dice di questa riga", () -> TuttiIDati(v)));
+        //ogni parte ha già il suo pulsante
+        if (m != null && v.parti().isEmpty()) sotto.add(Pulsante(stretto || tutti ? "Movimento" : "Apri il movimento", "Dettagli", false, "Apre il dettaglio completo del movimento", () -> azioni.ApriMovimento(v.idMovimento())));
+        else if (m == null && !v.dettaglio().isBlank()) sotto.add(Pulsante("Tutti i dati", "Dettagli", false, "Tutto quello che il file dice di questa riga", () -> TuttiIDati(v)));
         if (tutti) sotto.add(Pulsante("Tutti i " + g.righe().size(), "Occhio", false, "Apre questo esercente con i suoi " + g.righe().size() + " movimenti", () -> Vai(Vista.ESERCENTE, g.chiave())));
         if (!sotto.isEmpty()) {
             JPanel due = new JPanel(new GridLayout(1, 0, 8, 0));
@@ -1389,7 +1395,7 @@ final class GUI_Carte extends JPanel {
     private void TuttiIDati(Principale_Carte.Voce v) {
         String[] m = v.idMovimento() == null || v.idMovimento().isBlank() ? null : Principale.MappaCryptoWallet.get(v.idMovimento());
         if (m == null) GUI_CarteDettaglio.Mostra(Finestra(), v, archivio.Categoria(v));
-        else GUI_CarteDettaglio.Mostra(Finestra(), v, archivio.Categoria(v), Principale_Carte.DettagliMovimento(m, Principale.MappaCryptoWallet::get), () -> azioni.ApriMovimento(v.idMovimento()));
+        else GUI_CarteDettaglio.Mostra(Finestra(), v, archivio.Categoria(v), Principale_Carte.DettagliVoce(v, Principale.MappaCryptoWallet::get), v.parti().isEmpty() ? () -> azioni.ApriMovimento(v.idMovimento()) : null);
     }
 
     private Window Finestra() {

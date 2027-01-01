@@ -11,6 +11,7 @@ title: Calcolo delle plusvalenze e opzioni
 - [Valore degli scambi](#valore-degli-scambi)
 - [Metodo di valutazione: LIFO](#metodo-di-valutazione-lifo)
 - [Esempi di calcolo con metodo LIFO](#esempi-di-calcolo-con-metodo-lifo)
+- [Da dove viene il costo](#origine-costo)
 - [Plusvalenze globali o per gruppo wallet](#plusvalenze-globali-o-per-gruppo-wallet)
 - [La pagina Opzioni di calcolo](#le-opzioni-di-calcolo)
 - [Scambi con più monete insieme](#scambi-piu-monete)
@@ -492,6 +493,57 @@ diventano il nuovo costo di carico dei 0,1 ETH ricevuti.
 Al punto **3**: 200 € − 300 € = **−100 €**.
 
 La plusvalenza totale di fine anno è quindi **200 €**.
+
+## Da dove viene il costo {#origine-costo}
+
+I lotti dicono quando è arrivata la moneta che hai venduto. Se era arrivata da uno scambio che non genera plusvalenza, però, il suo costo viene
+da prima, a volte da molti scambi prima. **Origine del costo** risale fino a dove il costo è nato. Il pulsante è nella scheda del movimento, in
+*Transazioni*, e nella finestra *Dettaglio LiFo*. C'è per ogni vendita e ogni scambio che ha usato dei lotti. Non cambia nessun numero.
+
+![Da dove viene il costo di una vendita](immagini/calcolo-plusvalenze-opzioni/16.png)
+
+Il costo nasce in uno di questi modi:
+
+- **Acquisti**: quello che hai speso
+- **Scambi con plusvalenza**: il costo riparte dal valore dello scambio, perché quello di prima è già servito a calcolare la sua plusvalenza.
+  **Segui lo scambio** apre la stessa finestra per lui, e mostra da dove veniva il suo
+- **Premi**: il valore quando sono arrivati, o zero, secondo le [opzioni](#le-opzioni-di-calcolo)
+- **Depositi**: per esempio un prestito ricevuto, o un deposito non ancora classificato
+- **Acquisti che mancano**: per una parte di quanto è uscito il programma non trova l'arrivo, e il suo costo è zero
+
+*Costo iniziale* è il costo di tutta la moneta arrivata quel giorno, *Nel costo* la parte finita in questa vendita.
+**Scambi attraversati** elenca gli scambi senza plusvalenza che hanno passato il costo da una moneta all'altra. Se le plusvalenze si calcolano per
+[gruppo wallet](#calcoli-per-gruppo-wallet) può chiamarsi *Passaggi*, perché ci sono anche i trasferimenti fra i gruppi.
+
+**Esempio.** È quello dell'immagine, con USDC che è un E-Money token.
+
+| Data | Movimento | Valore | Costo |
+|---|---|---|---|
+| 10/01/2024 | Compri 2 ETH | 4.500 € | 4.500 € |
+| 05/03/2024 | Compri 1 ETH | 3.000 € | 3.000 € |
+| 20/06/2024 | Ricevi 0,1 ETH di premio | 300 € | 300 € |
+| 15/09/2024 | Scambi 1,5 ETH con 30 SOL, senza plusvalenza | 4.800 € | 4.200 € |
+| 01/02/2025 | Compri 1.000 USDC | 950 € | 950 € |
+| 12/02/2025 | Scambi 1.000 USDC con 10 SOL, con 10 € di plusvalenza | 960 € | 960 € |
+| 20/05/2025 | Scambi 20 SOL con 500 DOT, senza plusvalenza | 3.000 € | 2.360 € |
+| 10/09/2026 | Vendi 250 DOT | 1.500 € | 1.180 € |
+
+1. I 250 DOT sono metà dei 500 arrivati dallo scambio con SOL: 2.360 / 2 = **1.180 €**. Vengono da 10 dei 20 SOL ceduti.
+2. In LIFO i 20 SOL erano i 10 arrivati dallo scambio con USDC (960 €) e 10 dei 30 arrivati dallo scambio con ETH (4.200 × 10 / 30 = 1.400 €).
+   Metà dei primi fa **480 €**, e ci si ferma, perché quello scambio ha generato plusvalenza. Metà degli altri fa **700 €**, cioè un sesto
+   dello scambio con ETH, e si va ancora indietro.
+3. In LIFO gli 1,5 ETH erano lo 0,1 di premio (300 €), 1 ETH comprato a marzo (3.000 €) e 0,4 dei 2 comprati a gennaio (4.500 × 0,4 / 2 = 900 €).
+   Un sesto di ognuno fa **50 €**, **500 €** e **150 €**.
+
+In tutto 500 + 480 + 150 + 50 = **1.180 €**. La plusvalenza è 1.500 - 1.180 = 320 €.
+
+**Quando le origini sono tante**, per esempio con un premio al giorno, quelle che valgono meno dell'1% del costo si riuniscono per tipo e per
+anno. Succede solo quando sono più di 12, e **Mostra tutte una per una** le apre.
+
+![Una vendita con 733 origini](immagini/calcolo-plusvalenze-opzioni/17.png)
+
+La somma può scostarsi di qualche centesimo dal costo scritto in alto, perché il calcolo arrotonda al centesimo ogni scambio. Le
+[commissioni dedotte](#deduzione-commissioni) non sono comprese: hanno [la loro finestra](#origine-commissioni).
 
 ## Plusvalenze per aliquota: 26% e 33% {#plusvalenze-per-aliquota}
 

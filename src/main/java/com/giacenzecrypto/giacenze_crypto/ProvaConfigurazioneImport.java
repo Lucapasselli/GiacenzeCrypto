@@ -253,18 +253,25 @@ public class ProvaConfigurazioneImport {
     }
 
     /**
-     * Le righe che l'importazione vera scriverebbe per un file, senza prezzi e senza toccare l'archivio: la stessa lettura
+     * Le righe che l'importazione vera scriverebbe per un file, senza toccare l'archivio: la stessa lettura
      * della prova, ma con il nome dell'exchange e il fuso che l'utente ha usato importando, perche' la chiave con cui un
-     * movimento si riconosce in archivio ({@code Importazioni.F_buildKeyMovimento}) ne dipende. Non cerca niente in rete.
+     * movimento si riconosce in archivio ({@code Importazioni.F_buildKeyMovimento}) ne dipende. Non cerca prezzi in rete.
      * Come {@link #Esegui} azzera i contatori di {@link Importazioni}: va lanciata quando non e' in corso un'importazione.
+     *
+     * <p><b>Chi confronta le righe con l'archivio passa {@code prezziSalvati} vero</b> (B81): uno scambio con piu' monete nello stesso
+     * secondo si divide secondo il valore, e senza prezzi si divide in parti uguali. Le quantita' non sono quelle che l'importazione
+     * ha scritto, e un movimento gia' presente sembra nuovo.
      *
      * @param json la configurazione con cui il file e' stato (o sarebbe stato) importato
      * @param csv il file
      * @param nomeExchange il nome dell'exchange; se vuoto vale quello della configurazione
      * @param fuso il fuso orario del file; se vuoto vale quello della configurazione
+     * @param prezziSalvati vero per leggere i prezzi che il programma ha gia', senza cercarne in rete e senza scriverne
+     *        ({@link Funzioni#SenzaRete}): solo i cambi euro-dollaro della Banca d'Italia si possono aggiornare, al massimo una volta al
+     *        giorno. Falso per non leggerne nessuno, quando serve solo sapere se il file si legge
      * @return le righe, o l'errore che ha impedito di leggerle
      */
-    static Lettura LeggiMovimenti(File json, File csv, String nomeExchange, String fuso) {
+    static Lettura LeggiMovimenti(File json, File csv, String nomeExchange, String fuso, boolean prezziSalvati) {
         if (csv == null || !csv.isFile()) return Lettura.errore("File CSV non trovato: " + csv);
         ConfigurazioneImport cfg;
         try {
@@ -282,7 +289,7 @@ public class ProvaConfigurazioneImport {
         e.fileCSV = csv;
         Importazioni.AzzeraContatori();
         try {
-            List<Movimento> movimenti = Prezzi.SenzaValorizzare(() -> CostruisciMovimenti(cfg, csv, e));
+            List<Movimento> movimenti = prezziSalvati ? Funzioni.SenzaRete(() -> CostruisciMovimenti(cfg, csv, e)) : Prezzi.SenzaValorizzare(() -> CostruisciMovimenti(cfg, csv, e));
             if (movimenti == null) return Lettura.errore(e.errore == null ? "Il file non si puo' leggere." : e.errore);
             List<String[]> righe = new ArrayList<>();
             for (Movimento m : movimenti) righe.add(m.v());

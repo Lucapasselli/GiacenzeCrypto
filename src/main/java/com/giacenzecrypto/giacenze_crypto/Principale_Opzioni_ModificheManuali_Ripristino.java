@@ -592,8 +592,8 @@ public class Principale_Opzioni_ModificheManuali_Ripristino {
                 carta |= f[C_OPERAZIONE] != null && f[C_OPERAZIONE].contains(MiniPay_SpeseCarta.OP_DIVISIONE);
             }
             piano.aggiungi(new Voce("Separazione", idIniz, Esito.MANUALE, carta
-                    ? "il movimento della catena è stato diviso in " + finali.size() + " per pagamento con la carta MiniPay: si rifà"
-                    + " importando di nuovo il CSV della carta"
+                    ? "il movimento della catena è stato diviso in " + finali.size() + " per spesa con la carta: si rifà"
+                    + " importando di nuovo il file della carta (il CSV di MiniPay o l'estratto di OKX)"
                     : "il movimento è stato separato in " + finali.size() + " dopo la modifica: la separazione va rifatta a mano"), null);
             return;
         }

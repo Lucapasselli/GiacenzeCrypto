@@ -86,8 +86,13 @@ final class Principale_Carte {
      * @param dettaglio il testo in più (note del movimento, abbinamento della ricarica), vuoto se non c'è
      * @param idMovimento l'ID del movimento nel registro, {@code null} per le righe del CSV Crypto.com
      * @param senzaPrezzo il movimento non ha un valore in euro: l'importo è zero e la riga è fuori dai totali (B33). Uno zero confermato è un prezzo
+     * @param parti i movimenti di una spesa uscita dal wallet in più volte ({@link #Unisci}), in ordine di tempo. Vuoto se il movimento è uno
      */
-    record Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento, boolean senzaPrezzo) {
+    record Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento, boolean senzaPrezzo, List<Voce> parti) {
+
+        Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento, boolean senzaPrezzo) {
+            this(carta, data, tipo, descrizione, importo, dettaglio, idMovimento, senzaPrezzo, List.of());
+        }
 
         Voce(String carta, String data, Tipo tipo, String descrizione, BigDecimal importo, String dettaglio, String idMovimento) {
             this(carta, data, tipo, descrizione, importo, dettaglio, idMovimento, false);
@@ -115,7 +120,7 @@ final class Principale_Carte {
         }
 
         Voce ConDettaglio(String nuovo) {
-            return new Voce(carta, data, tipo, descrizione, importo, nuovo, idMovimento, senzaPrezzo);
+            return new Voce(carta, data, tipo, descrizione, importo, nuovo, idMovimento, senzaPrezzo, parti);
         }
     }
 
@@ -273,6 +278,9 @@ final class Principale_Carte {
      * Il nome della carta viene dalla causale (ether.fi, MiniPay, OKX) o dall'exchange (Binance). Una spesa classificata a mano
      * tiene la causale originale e non lo dice: allora vale la carta già riconosciuta sullo stesso wallet, altrimenti «Altra carta».
      *
+     * <p>Una spesa che la carta OKX ha preso in più volte (prima l'USDG libero, poi l'aXlrUSDG) è <b>una riga sola</b>, se l'estratto conto l'ha
+     * riconosciuta: i movimenti restano separati nel registro, perché sono monete diverse, e stanno in {@link Voce#parti}.</p>
+     *
      * @param movimenti le righe del registro (una copia: il chiamante gestisce la concorrenza)
      */
     static List<Voce> DaMovimenti(Collection<String[]> movimenti) {
@@ -285,18 +293,38 @@ final class Principale_Carte {
             if (nome != null) cartaDelWallet.putIfAbsent(ChiaveWallet(v), nome);
         }
         List<Voce> voci = new ArrayList<>(righe.size());
+        Map<String, List<Voce>> spese = new java.util.LinkedHashMap<>();
         for (String[] v : righe) {
             String nome = NomeDaCausale(v);
             if (nome == null) nome = cartaDelWallet.get(ChiaveWallet(v));
             if (nome == null) nome = "Altra carta (" + WalletBreve(v[3]) + ")";
             boolean rimborso = !Spesa(v);
             BigDecimal valore = NumeroOZero(v[15]).abs();
-            voci.add(new Voce(nome, v[1] == null ? "" : v[1].trim(), rimborso ? Tipo.RIMBORSO : Tipo.SPESA,
+            Voce voce = new Voce(nome, v[1] == null ? "" : v[1].trim(), rimborso ? Tipo.RIMBORSO : Tipo.SPESA,
                     v[7] == null ? "" : v[7].trim(), rimborso ? valore : valore.negate(), PulisciNote(v.length > 21 ? v[21] : ""), v[0],
-                    valore.signum() == 0 && (v.length <= 32 || v[32] == null || !v[32].trim().equalsIgnoreCase("SI"))));
+                    valore.signum() == 0 && (v.length <= 32 || v[32] == null || !v[32].trim().equalsIgnoreCase("SI")));
+            //Una parte senza prezzo resta una riga: unita alle altre nasconderebbe che il totale della spesa non è intero
+            String spesa = rimborso || voce.senzaPrezzo() || v.length <= 21 ? null : OKX_SpeseCarta.RiferimentoUnico(v[21]);
+            if (spesa == null) voci.add(voce);
+            else spese.computeIfAbsent(nome + "|" + spesa, k -> new ArrayList<>()).add(voce);
         }
+        for (List<Voce> parti : spese.values()) voci.add(parti.size() == 1 ? parti.get(0) : Unisci(parti));
         voci.sort(Comparator.comparing(Voce::data));
         return voci;
+    }
+
+    /** Le parti di una spesa in una riga: la somma degli importi, con la data e l'ID della parte maggiore e le note di tutte, senza ripetizioni. */
+    private static Voce Unisci(List<Voce> parti) {
+        List<Voce> l = new ArrayList<>(parti);
+        l.sort(Comparator.comparing(Voce::data));
+        Voce maggiore = l.stream().max(Comparator.comparing(v -> v.importo().abs())).orElseThrow();
+        BigDecimal importo = BigDecimal.ZERO;
+        java.util.LinkedHashSet<String> note = new java.util.LinkedHashSet<>();
+        for (Voce v : l) {
+            importo = importo.add(v.importo());
+            note.addAll(List.of(v.dettaglio().split(" \\| ")));
+        }
+        return new Voce(maggiore.carta(), maggiore.data(), maggiore.tipo(), maggiore.descrizione(), importo, String.join(" | ", note), maggiore.idMovimento(), false, List.copyOf(l));
     }
 
     // ===================================================================================================================
@@ -501,6 +529,24 @@ final class Principale_Carte {
             Aggiungi(r, "Commissioni collegate", fee.toString());
         }
         Aggiungi(r, "Identificativo esterno", v[24]);
+        return r;
+    }
+
+    /**
+     * {@link #DettagliMovimento} di una riga dell'elenco. Di una spesa in più parti una voce uguale per tutte c'è una volta sola, le altre sono numerate
+     * nell'ordine in cui le parti sono uscite: in fila gli ID allargherebbero la finestra fino a nascondere l'importo.
+     */
+    static List<String[]> DettagliVoce(Voce v, java.util.function.Function<String, String[]> cerca) {
+        if (v.parti().isEmpty()) return DettagliMovimento(v.idMovimento() == null ? null : cerca.apply(v.idMovimento()), cerca);
+        Map<String, String[]> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < v.parti().size(); i++) {
+            for (String[] x : DettagliMovimento(cerca.apply(v.parti().get(i).idMovimento()), cerca)) m.computeIfAbsent(x[0], k -> new String[v.parti().size()])[i] = x[1];
+        }
+        List<String[]> r = new ArrayList<>();
+        m.forEach((k, valori) -> {
+            if (java.util.Arrays.stream(valori).distinct().count() == 1) r.add(new String[] {k, valori[0]});
+            else for (int i = 0; i < valori.length; i++) if (valori[i] != null) r.add(new String[] {k + " " + (i + 1), valori[i]});
+        });
         return r;
     }
 

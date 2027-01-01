@@ -15,6 +15,7 @@ Fonte: https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plus
 - [Valore degli scambi](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#valore-degli-scambi)
 - [Metodo di valutazione: LIFO](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#metodo-di-valutazione-lifo)
 - [Esempi di calcolo con metodo LIFO](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#esempi-di-calcolo-con-metodo-lifo)
+- [Da dove viene il costo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#origine-costo)
 - [Plusvalenze globali o per gruppo wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#plusvalenze-globali-o-per-gruppo-wallet)
 - [La pagina Opzioni di calcolo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#le-opzioni-di-calcolo)
 - [Scambi con più monete insieme](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#scambi-piu-monete)
@@ -496,6 +497,57 @@ diventano il nuovo costo di carico dei 0,1 ETH ricevuti.
 Al punto **3**: 200 € − 300 € = **−100 €**.
 
 La plusvalenza totale di fine anno è quindi **200 €**.
+
+## Da dove viene il costo
+
+I lotti dicono quando è arrivata la moneta che hai venduto. Se era arrivata da uno scambio che non genera plusvalenza, però, il suo costo viene
+da prima, a volte da molti scambi prima. **Origine del costo** risale fino a dove il costo è nato. Il pulsante è nella scheda del movimento, in
+*Transazioni*, e nella finestra *Dettaglio LiFo*. C'è per ogni vendita e ogni scambio che ha usato dei lotti. Non cambia nessun numero.
+
+![Da dove viene il costo di una vendita](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/16.png)
+
+Il costo nasce in uno di questi modi:
+
+- **Acquisti**: quello che hai speso
+- **Scambi con plusvalenza**: il costo riparte dal valore dello scambio, perché quello di prima è già servito a calcolare la sua plusvalenza.
+  **Segui lo scambio** apre la stessa finestra per lui, e mostra da dove veniva il suo
+- **Premi**: il valore quando sono arrivati, o zero, secondo le [opzioni](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#le-opzioni-di-calcolo)
+- **Depositi**: per esempio un prestito ricevuto, o un deposito non ancora classificato
+- **Acquisti che mancano**: per una parte di quanto è uscito il programma non trova l'arrivo, e il suo costo è zero
+
+*Costo iniziale* è il costo di tutta la moneta arrivata quel giorno, *Nel costo* la parte finita in questa vendita.
+**Scambi attraversati** elenca gli scambi senza plusvalenza che hanno passato il costo da una moneta all'altra. Se le plusvalenze si calcolano per
+[gruppo wallet](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#calcoli-per-gruppo-wallet) può chiamarsi *Passaggi*, perché ci sono anche i trasferimenti fra i gruppi.
+
+**Esempio.** È quello dell'immagine, con USDC che è un E-Money token.
+
+| Data | Movimento | Valore | Costo |
+|---|---|---|---|
+| 10/01/2024 | Compri 2 ETH | 4.500 € | 4.500 € |
+| 05/03/2024 | Compri 1 ETH | 3.000 € | 3.000 € |
+| 20/06/2024 | Ricevi 0,1 ETH di premio | 300 € | 300 € |
+| 15/09/2024 | Scambi 1,5 ETH con 30 SOL, senza plusvalenza | 4.800 € | 4.200 € |
+| 01/02/2025 | Compri 1.000 USDC | 950 € | 950 € |
+| 12/02/2025 | Scambi 1.000 USDC con 10 SOL, con 10 € di plusvalenza | 960 € | 960 € |
+| 20/05/2025 | Scambi 20 SOL con 500 DOT, senza plusvalenza | 3.000 € | 2.360 € |
+| 10/09/2026 | Vendi 250 DOT | 1.500 € | 1.180 € |
+
+1. I 250 DOT sono metà dei 500 arrivati dallo scambio con SOL: 2.360 / 2 = **1.180 €**. Vengono da 10 dei 20 SOL ceduti.
+2. In LIFO i 20 SOL erano i 10 arrivati dallo scambio con USDC (960 €) e 10 dei 30 arrivati dallo scambio con ETH (4.200 × 10 / 30 = 1.400 €).
+   Metà dei primi fa **480 €**, e ci si ferma, perché quello scambio ha generato plusvalenza. Metà degli altri fa **700 €**, cioè un sesto
+   dello scambio con ETH, e si va ancora indietro.
+3. In LIFO gli 1,5 ETH erano lo 0,1 di premio (300 €), 1 ETH comprato a marzo (3.000 €) e 0,4 dei 2 comprati a gennaio (4.500 × 0,4 / 2 = 900 €).
+   Un sesto di ognuno fa **50 €**, **500 €** e **150 €**.
+
+In tutto 500 + 480 + 150 + 50 = **1.180 €**. La plusvalenza è 1.500 - 1.180 = 320 €.
+
+**Quando le origini sono tante**, per esempio con un premio al giorno, quelle che valgono meno dell'1% del costo si riuniscono per tipo e per
+anno. Succede solo quando sono più di 12, e **Mostra tutte una per una** le apre.
+
+![Una vendita con 733 origini](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/calcolo-plusvalenze-opzioni/17.png)
+
+La somma può scostarsi di qualche centesimo dal costo scritto in alto, perché il calcolo arrotonda al centesimo ogni scambio. Le
+[commissioni dedotte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#deduzione-commissioni) non sono comprese: hanno [la loro finestra](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#origine-commissioni).
 
 ## Plusvalenze per aliquota: 26% e 33%
 
@@ -2735,6 +2787,11 @@ Quando la spesa è in cripto ci sono anche:
   stato a tuo favore,
 - **Movimento**: apre il dettaglio completo.
 
+Con la carta OKX una spesa può uscire dal wallet in più volte: prima l'USDG libero, poi il resto in aXlrUSDG. Se hai caricato l'estratto conto è comunque
+**una riga sola**, con l'importo intero, e conta come una spesa. A destra **Uscita dal wallet in 2 volte** elenca i movimenti, ognuno con il suo orario, la
+moneta e il valore: con un clic si apre il dettaglio. Plusvalenza e costo del cambio sono la somma. Nella pagina *Transazioni* i movimenti restano separati,
+perché sono monete diverse, ognuna con il suo costo.
+
 ## Per esercente, per categoria, per mese
 
 ![Le spese raggruppate per esercente](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/tutte-le-carte/02.png)
@@ -3144,7 +3201,8 @@ Token*. Una quantità con molti decimali si accorcia se non ci sta, e quella esa
 - **Stessa operazione**: gli altri movimenti nati insieme, per esempio la commissione di uno scambio o l'altra metà di un
   trasferimento. Con un clic ci vai, anche se un filtro li nasconde: in quel caso i filtri si tolgono.
 - **Come nasce la plusvalenza**: il corrispettivo, il costo dei lotti usati e la differenza. Sotto ci sono i lotti che il calcolo LIFO ha
-  scaricato, dal più recente. **Dettaglio LiFo** li mostra tutti. Se la plusvalenza non c'è, la scheda dice perché.
+  scaricato, dal più recente. **Dettaglio LiFo** li mostra tutti, e **Origine del costo** dice [dove è nato il loro costo](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/calcolo-plusvalenze-opzioni.html#origine-costo),
+  anche molti scambi prima. Se la plusvalenza non c'è, la scheda dice perché.
 - **Da dove viene**: il documento da cui è stato importato, la causale originale, la classificazione, la fonte del prezzo e le note.
   **Vedi sulla blockchain** apre la transazione, quando c'è.
 
@@ -7208,7 +7266,7 @@ che ordine importarli sono descritti in
 
 5. Nella maschera che si apre fare attenzione ai parametri evidenziati in rosso: in alto a destra
    selezionare **UTC** (il fuso orario da utilizzare), scegliere il periodo da esportare premendo
-   **Personalizza**, scegliere **CSV** come tipo di file e premere **Genera**.
+   **Personalizza**, scegliere **CSV** come tipo di file (dalla versione 2.0 va bene anche **Excel**) e premere **Genera**.
 
 ![Stato della generazione](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/immagini/export-import-csv/13.png)
 
@@ -7216,7 +7274,7 @@ che ordine importarli sono descritti in
    può chiudere e tornare più tardi nella stessa maschera, dove comparirà **Scarica** accanto allo stato.
 
 > **NB** — il programma tenta di individuare il fuso orario dal nome del file: se possibile, non
-> rinominarlo.
+> rinominarlo. Nel file Excel il fuso è scritto anche dentro, e vale quello.
 
 ### 2 – Come esportare il report finanziario
 
@@ -7317,6 +7375,9 @@ Con i file scelti la finestra mostra che cosa succederebbe. Fino a qui non è st
 - **Da sapere prima** dice che cosa merita attenzione: righe sconosciute, depositi e prelievi che resteranno da classificare, un file già caricato.
 - **Da scegliere** compare quando due file hanno la stessa forma, come i depositi e i prelievi di KuCoin, o quando il programma non riconosce il file. Si sceglie a destra che
   cosa contiene, oppure si toglie il file dall'elenco.
+- **Serve il CSV** compare con un foglio di calcolo, per esempio un file Excel. Il programma ne legge uno solo, quello delle [transazioni di Binance](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/export-import-csv.html#binance). Gli altri si
+  scaricano di nuovo dalla piattaforma scegliendo CSV come tipo di file, e intanto si tolgono dall'elenco. Meglio non salvarli in CSV con Excel, che può cambiare le date e i
+  numeri.
 - *Non è questo file? Cambia* corregge un riconoscimento sbagliato.
 - Se il file non dice in che fuso sono gli orari, la finestra lo chiede.
 
@@ -7485,7 +7546,10 @@ scheda dei movimenti, con una chiave in **sola lettura** (vedi [più sotto](http
 
 È l'export *Storico Asset – Esporta i registri delle transazioni* del sito di Binance. Come
 scaricarlo è spiegato nel [manuale con le schermate](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/export-import-csv.html#binance): va scelto il fuso
-**UTC** e il formato **CSV**, e il file non va rinominato. Con *Personalizza* si può scegliere anche
+**UTC** e il formato **CSV**, e il file non va rinominato. Dalla versione 2.0 va bene anche il formato
+**Excel**: ha le stesse righe, e dà gli stessi movimenti. Chi ha già importato il CSV di un periodo può
+caricare l'Excel dello stesso periodo, e viceversa, senza creare doppioni. Se l'Excel è stato modificato
+il programma può chiedere il CSV, perché date e numeri potrebbero non essere più quelli di Binance. Con *Personalizza* si può scegliere anche
 tutta la storia del conto in un solo export, lasciando *Account* e *Coin* su tutti. Con moltissimi
 movimenti (alcune decine di migliaia di righe) Binance può non riuscire a generare il file: in quel caso
 si divide il periodo in più export di qualche anno ciascuno e li si importa tutti. Binance limita anche
@@ -8423,15 +8487,27 @@ Si possono scegliere più estratti insieme, uno per mese.
   dell'autorizzazione, addebito e spread (la differenza fra il valore che il movimento aveva e quello reale).
   L'orario del movimento non cambia: resta quello in cui la spesa è stata regolata sulla blockchain.
 - **Una spesa in due movimenti**: quando sul wallet c'è dell'USDG libero (cashback, interessi), la carta lo usa per primo e il resto
-  esce in aXlrUSDG pochi minuti dopo. Il programma riconosce la coppia e divide l'addebito fra i due movimenti in proporzione al loro
-  valore. Un residuo sotto il centesimo uscito accanto a una spesa si aggrega a quella spesa.
-- **Come si abbina**: l'estratto dà il giorno senza ora. Il programma cerca i movimenti di quel giorno, del giorno prima o del giorno
-  dopo, non anteriori all'autorizzazione, con un valore entro il 3% dall'addebito. Se due spese possono usare gli stessi movimenti,
-  o due combinazioni sono ugualmente plausibili, non sceglie: la spesa resta com'è ed è elencata fra le non abbinate.
+  esce in aXlrUSDG pochi minuti dopo. Il programma riconosce la coppia e divide l'addebito fra i due movimenti in proporzione alla
+  quantità. Un residuo sotto il centesimo uscito accanto a una spesa si aggrega a quella spesa. Nella pagina
+  [Tutte le carte](https://lucapasselli.github.io/GiacenzeCrypto/documentazione/tutte-le-carte.html#movimenti) la spesa è una riga sola.
+- **Più spese in un movimento**: la carta può regolare insieme le spese dello stesso giorno. Sulla blockchain si vede un'uscita sola, e
+  il programma la **divide** in un movimento per spesa, ognuno con il suo esercente, il suo addebito e la quantità in proporzione.
+  Tutti restano all'orario del regolamento, e lo storico delle modifiche conserva il movimento com'era. Nelle note c'è scritto quanto
+  era grande e quante spese pagava. Un movimento già legato ad altri, per esempio classificato, non si divide: riceve il valore e le
+  note di tutte le sue spese.
+- **Come si abbina**: l'estratto dà il giorno senza ora. Il programma cerca prima come le uscite di quel giorno spiegano tutte le
+  spese dello stesso giorno, con una differenza entro l'1%. Le spese di pari importo si prendono in ordine di autorizzazione, e le note
+  lo dicono. Se ne manca qualcuna le cerca una per una, e guarda anche il giorno prima e il giorno dopo, dove la somma deve tornare
+  ancora meglio. Un'uscita anteriore all'autorizzazione non viene mai usata.
+- **Quando non decide**: se le uscite si possono dividere fra le spese in più modi che tornano ugualmente, il programma abbina solo
+  quelle su cui non c'è dubbio. Le altre restano come sono e sono elencate fra le non abbinate, con il motivo. Succede nelle giornate
+  con molte spese, o con una spesa di pochi centesimi accanto a una grande.
+- **Un'uscita senza spesa**: un movimento del periodo che nessuna spesa dell'estratto spiega resta com'è, ed è elencato nell'anteprima.
 - **Rimborsi** e righe non in euro si contano nell'anteprima ma non si abbinano.
 - **I premi** (*Rewards earned*) dell'estratto si mostrano accanto ai cashback del wallet nello stesso periodo, solo come confronto.
 - **L'anteprima** mostra ogni movimento con il valore salvato, quello reale e lo spread: niente cambia finché non si conferma.
-- **Rileggere un estratto** è sicuro: le spese già abbinate si riconoscono dalle note e non si duplicano. Gli estratti si conservano
+- **Rileggere un estratto** è sicuro: le spese già abbinate si riconoscono dalle note e non si duplicano, e quelle lasciate in dubbio
+  restano in dubbio. Entrano solo le spese nuove, per esempio dopo aver scaricato altri movimenti. Gli estratti si conservano
   fra i documenti di supporto dei movimenti.
 
 ## Tatax

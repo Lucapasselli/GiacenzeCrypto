@@ -76,7 +76,7 @@ public class GUI_RaccordoDocumentale extends JDialog {
         titolo.setFont(titolo.getFont().deriveFont(Font.BOLD, titolo.getFont().getSize2D() + 5f));
         testa.add(titolo, BorderLayout.NORTH);
         testa.add(GUI_Dashboard.TestoACapo("Collega un estratto già importato per un'altra strada ai movimenti dell'archivio.\n"
-                + "Il file si legge come in importazione, senza prezzi e senza scrivere movimenti.\n"
+                + "Il file si legge come in importazione, senza cercare prezzi in rete e senza scrivere movimenti.\n"
                 + "I movimenti riconosciuti ricevono il file come documento di supporto, l'origine non cambia.\n"
                 + "Il nome dell'exchange e il fuso sono quelli usati importando: fanno parte di come un movimento si riconosce."),
                 BorderLayout.CENTER);

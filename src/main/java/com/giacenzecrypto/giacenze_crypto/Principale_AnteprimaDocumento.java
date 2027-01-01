@@ -80,8 +80,10 @@ final class Principale_AnteprimaDocumento {
     static Anteprima Leggi(File compresso, Tipo tipo) {
         if (tipo == Tipo.NESSUNA) return Anteprima.Vuota(tipo);
         if (compresso == null) return Anteprima.Vuota(Tipo.ILLEGGIBILE);
-        try (InputStream in = new BufferedInputStream(new GZIPInputStream(new FileInputStream(compresso)), BYTE_PER_LA_CODIFICA);
-                BufferedReader r = new BufferedReader(new InputStreamReader(in, Codifica(in)))) {
+        try (InputStream in = new BufferedInputStream(new GZIPInputStream(new FileInputStream(compresso)), BYTE_PER_LA_CODIFICA)) {
+            //le transazioni di Binance in Excel sono le stesse righe del suo CSV
+            Binance_Excel.Foglio excel = tipo == Tipo.TABELLA ? Binance_Excel.Leggi(in) : null;
+            BufferedReader r = new BufferedReader(excel != null ? new StringReader(String.join("\n", excel.righe())) : new InputStreamReader(in, Codifica(in)));
             return switch (tipo) {
                 case RICHIESTE -> Richieste(r);
                 case TABELLA -> Tabella(r);

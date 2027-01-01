@@ -123,6 +123,22 @@ class Principale_CarteVistaTest {
         assertEquals(LocalDate.of(2026, 6, 1), Principale_CarteVista.Fine(0, LocalDate.of(2026, 6, 1)));
     }
 
+    /** Un abbonamento pagato ogni mese in due volte è una spesa al mese: contando le parti erano due, e non si ripeteva. */
+    @Test
+    void siRipeteAncheChiEscePerDueVolteDalWallet() {
+        java.util.List<String[]> l = new java.util.ArrayList<>();
+        for (int mese = 1; mese <= 4; mese++) {
+            String spesa = "12403" + String.format("%02d", mese) + "10203077700001111", giorno = "2024-0" + mese + "-05";
+            l.add(Principale_CarteTest.parte("20240" + mese + "05064000_X_1_1_PC", giorno + " 06:40", "USDG", "-" + mese, mese + ".00", "0", spesa, " 1/2"));
+            l.add(Principale_CarteTest.parte("20240" + mese + "05072000_X_1_1_PC", giorno + " 07:20", "aXlrUSDG", "-9", 9 - mese + ".00", "0", spesa, " 2/2"));
+        }
+        Archivio x = a(Principale_Carte.DaMovimenti(l).toArray(Voce[]::new));
+        assertEquals(4, x.voci.size());
+        List<Principale_CarteVista.Ripetuta> r = Principale_CarteVista.Ripetute(x, null, 2024, LocalDate.of(2024, 4, 20));
+        assertEquals(1, r.size());
+        uguale("9", r.get(0).importo());
+    }
+
     @Test
     void cheCosaMancaDiceSoloQuelloCheManca() {
         Voce ricarica = v("Crypto.com", "2026-02-01 09:00:00", Tipo.RICARICA, "EUR Deposit", "120");

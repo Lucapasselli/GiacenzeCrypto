@@ -346,8 +346,15 @@ public class ImportazioneGenerica {
         //Le stesse contando anche quelle vuote in coda: il campo in piu' di 12,5 puo' cadere in una colonna vuota
         int campiIntestazione = -1;
 
+        //L'esportazione di Binance in Excel da' le stesse righe del suo CSV. Il fuso scritto nel file vince, come piu' sotto
+        Binance_Excel.Foglio excel = Binance_Excel.Leggi(new java.io.File(fileCSV));
+        if (excel != null && excel.fuso() != null) {
+            cfg.fuso = excel.fuso();
+        }
+
         // FASE 1 – estraggo le righe con dati
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(fileCSV), encoding))) {
+        try (BufferedReader br = new BufferedReader(excel != null ? new java.io.StringReader(String.join("\n", excel.righe()))
+                : new InputStreamReader(new FileInputStream(fileCSV), encoding))) {
             String riga;
             int numRiga = 0;
             while ((riga = br.readLine()) != null) {

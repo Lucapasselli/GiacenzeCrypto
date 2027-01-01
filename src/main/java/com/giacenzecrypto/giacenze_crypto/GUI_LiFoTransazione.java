@@ -742,7 +742,10 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
             Icone.Imposta(b, "Cerca");
             b.addActionListener(e -> GUI_OrigineCommissioni.Apri(vista, String.valueOf(jTable1.getModel().getValueAt(0, 0)), this));
         }
-        Intestazione.add(ImportUI.AlCentro(ImportUI.Fila(6, BottoniCommissioni)), java.awt.BorderLayout.EAST);
+        Icone.Imposta(BottoneCosto, "Cerca");
+        BottoneCosto.setToolTipText(GUI_OrigineCosto.SUGGERIMENTO);
+        BottoneCosto.addActionListener(e -> GUI_OrigineCosto.Apri(String.valueOf(jTable1.getModel().getValueAt(0, 0)), this));
+        Intestazione.add(ImportUI.AlCentro(ImportUI.Fila(6, BottoneCosto, ImportUI.Fila(6, BottoniCommissioni))), java.awt.BorderLayout.EAST);
 
         javax.swing.JPanel Riquadri = new javax.swing.JPanel(new java.awt.GridLayout(1, 5, 10, 0));
         Riquadri.setOpaque(false);
@@ -815,12 +818,16 @@ public class GUI_LiFoTransazione extends javax.swing.JFrame {
         return p;
     }
 
+    /** Dove è nato il costo dei lotti usati ({@link GUI_OrigineCosto}), quando questo movimento ne ha. */
+    private final javax.swing.JButton BottoneCosto = new javax.swing.JButton(GUI_OrigineCosto.PULSANTE);
+
     /** Le commissioni dedotte una per una ({@link GUI_OrigineCommissioni}), quando questo movimento ne ha. */
     private final javax.swing.JButton[] BottoniCommissioni = new javax.swing.JButton[GUI_OrigineCommissioni.Vista.values().length];
 
     /** Sottotitolo, rilevanza e riquadri del riepilogo per il movimento mostrato. */
     private void AggiornaIntestazione(String[] v, boolean Rilevante) {
         for (GUI_OrigineCommissioni.Vista vista : GUI_OrigineCommissioni.Vista.values()) BottoniCommissioni[vista.ordinal()].setVisible(vista.Serve(v));
+        BottoneCosto.setVisible(OrigineCosto.Serve(v));
         StringBuilder sb = new StringBuilder(FunzioniDate.DataItaliana(FunzioniDate.DataOraAlSecondo(v[0], v[1])));
         if (!v[3].isBlank()) sb.append("  ·  ").append(v[3]);
         if (!v[4].isBlank()) sb.append("  ·  wallet ").append(v[4]);

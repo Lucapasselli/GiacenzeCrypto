@@ -183,7 +183,8 @@ Token*. Una quantità con molti decimali si accorcia se non ci sta, e quella esa
 - **Stessa operazione**: gli altri movimenti nati insieme, per esempio la commissione di uno scambio o l'altra metà di un
   trasferimento. Con un clic ci vai, anche se un filtro li nasconde: in quel caso i filtri si tolgono.
 - **Come nasce la plusvalenza**: il corrispettivo, il costo dei lotti usati e la differenza. Sotto ci sono i lotti che il calcolo LIFO ha
-  scaricato, dal più recente. **Dettaglio LiFo** li mostra tutti. Se la plusvalenza non c'è, la scheda dice perché.
+  scaricato, dal più recente. **Dettaglio LiFo** li mostra tutti, e **Origine del costo** dice [dove è nato il loro costo](calcolo-plusvalenze-opzioni.html#origine-costo),
+  anche molti scambi prima. Se la plusvalenza non c'è, la scheda dice perché.
 - **Da dove viene**: il documento da cui è stato importato, la causale originale, la classificazione, la fonte del prezzo e le note.
   **Vedi sulla blockchain** apre la transazione, quando c'è.
 

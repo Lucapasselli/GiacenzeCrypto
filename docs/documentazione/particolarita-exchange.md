@@ -72,7 +72,10 @@ scheda dei movimenti, con una chiave in **sola lettura** (vedi [più sotto](#bin
 
 È l'export *Storico Asset – Esporta i registri delle transazioni* del sito di Binance. Come
 scaricarlo è spiegato nel [manuale con le schermate](export-import-csv.html#binance): va scelto il fuso
-**UTC** e il formato **CSV**, e il file non va rinominato. Con *Personalizza* si può scegliere anche
+**UTC** e il formato **CSV**, e il file non va rinominato. Dalla versione 2.0 va bene anche il formato
+**Excel**: ha le stesse righe, e dà gli stessi movimenti. Chi ha già importato il CSV di un periodo può
+caricare l'Excel dello stesso periodo, e viceversa, senza creare doppioni. Se l'Excel è stato modificato
+il programma può chiedere il CSV, perché date e numeri potrebbero non essere più quelli di Binance. Con *Personalizza* si può scegliere anche
 tutta la storia del conto in un solo export, lasciando *Account* e *Coin* su tutti. Con moltissimi
 movimenti (alcune decine di migliaia di righe) Binance può non riuscire a generare il file: in quel caso
 si divide il periodo in più export di qualche anno ciascuno e li si importa tutti. Binance limita anche
@@ -1010,15 +1013,27 @@ Si possono scegliere più estratti insieme, uno per mese.
   dell'autorizzazione, addebito e spread (la differenza fra il valore che il movimento aveva e quello reale).
   L'orario del movimento non cambia: resta quello in cui la spesa è stata regolata sulla blockchain.
 - **Una spesa in due movimenti**: quando sul wallet c'è dell'USDG libero (cashback, interessi), la carta lo usa per primo e il resto
-  esce in aXlrUSDG pochi minuti dopo. Il programma riconosce la coppia e divide l'addebito fra i due movimenti in proporzione al loro
-  valore. Un residuo sotto il centesimo uscito accanto a una spesa si aggrega a quella spesa.
-- **Come si abbina**: l'estratto dà il giorno senza ora. Il programma cerca i movimenti di quel giorno, del giorno prima o del giorno
-  dopo, non anteriori all'autorizzazione, con un valore entro il 3% dall'addebito. Se due spese possono usare gli stessi movimenti,
-  o due combinazioni sono ugualmente plausibili, non sceglie: la spesa resta com'è ed è elencata fra le non abbinate.
+  esce in aXlrUSDG pochi minuti dopo. Il programma riconosce la coppia e divide l'addebito fra i due movimenti in proporzione alla
+  quantità. Un residuo sotto il centesimo uscito accanto a una spesa si aggrega a quella spesa. Nella pagina
+  [Tutte le carte](tutte-le-carte.html#movimenti) la spesa è una riga sola.
+- **Più spese in un movimento**: la carta può regolare insieme le spese dello stesso giorno. Sulla blockchain si vede un'uscita sola, e
+  il programma la **divide** in un movimento per spesa, ognuno con il suo esercente, il suo addebito e la quantità in proporzione.
+  Tutti restano all'orario del regolamento, e lo storico delle modifiche conserva il movimento com'era. Nelle note c'è scritto quanto
+  era grande e quante spese pagava. Un movimento già legato ad altri, per esempio classificato, non si divide: riceve il valore e le
+  note di tutte le sue spese.
+- **Come si abbina**: l'estratto dà il giorno senza ora. Il programma cerca prima come le uscite di quel giorno spiegano tutte le
+  spese dello stesso giorno, con una differenza entro l'1%. Le spese di pari importo si prendono in ordine di autorizzazione, e le note
+  lo dicono. Se ne manca qualcuna le cerca una per una, e guarda anche il giorno prima e il giorno dopo, dove la somma deve tornare
+  ancora meglio. Un'uscita anteriore all'autorizzazione non viene mai usata.
+- **Quando non decide**: se le uscite si possono dividere fra le spese in più modi che tornano ugualmente, il programma abbina solo
+  quelle su cui non c'è dubbio. Le altre restano come sono e sono elencate fra le non abbinate, con il motivo. Succede nelle giornate
+  con molte spese, o con una spesa di pochi centesimi accanto a una grande.
+- **Un'uscita senza spesa**: un movimento del periodo che nessuna spesa dell'estratto spiega resta com'è, ed è elencato nell'anteprima.
 - **Rimborsi** e righe non in euro si contano nell'anteprima ma non si abbinano.
 - **I premi** (*Rewards earned*) dell'estratto si mostrano accanto ai cashback del wallet nello stesso periodo, solo come confronto.
 - **L'anteprima** mostra ogni movimento con il valore salvato, quello reale e lo spread: niente cambia finché non si conferma.
-- **Rileggere un estratto** è sicuro: le spese già abbinate si riconoscono dalle note e non si duplicano. Gli estratti si conservano
+- **Rileggere un estratto** è sicuro: le spese già abbinate si riconoscono dalle note e non si duplicano, e quelle lasciate in dubbio
+  restano in dubbio. Entrano solo le spese nuove, per esempio dopo aver scaricato altri movimenti. Gli estratti si conservano
   fra i documenti di supporto dei movimenti.
 
 ## Tatax {#tatax}

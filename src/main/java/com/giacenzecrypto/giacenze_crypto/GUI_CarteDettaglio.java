@@ -81,9 +81,11 @@ final class GUI_CarteDettaglio extends JDialog {
         super(owner, "Dettaglio della spesa con carta", ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        JPanel pagina = new JPanel();
-        pagina.setLayout(new BoxLayout(pagina, BoxLayout.Y_AXIS));
-        pagina.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
+        //Larga quanto la finestra: le note vanno a capo e gli identificativi si accorciano, invece di portare l'importo fuori a destra
+        JPanel vista = new SchedaUI.Colonna(), pagina = new JPanel(new SchedaUI.Pila(0));
+        pagina.setOpaque(false);
+        vista.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
+        vista.add(pagina, BorderLayout.NORTH);
         Aggiungi(pagina, Intestazione(v), 8);
         Aggiungi(pagina, Pillole(v, categoria), 12);
         String[] note = Note(v);
@@ -120,7 +122,7 @@ final class GUI_CarteDettaglio extends JDialog {
         }
         pulsanti.add(chiudi);
         getContentPane().setLayout(new BorderLayout());
-        JScrollPane scorrimento = new JScrollPane(pagina);
+        JScrollPane scorrimento = new JScrollPane(vista);
         scorrimento.setBorder(null);
         scorrimento.getVerticalScrollBar().setUnitIncrement(16);
         getContentPane().add(scorrimento, BorderLayout.CENTER);
@@ -128,14 +130,20 @@ final class GUI_CarteDettaglio extends JDialog {
         getRootPane().registerKeyboardAction(e -> dispose(), javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
                 javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
         Icone.AdattaIconeAlTema(getContentPane());
-        //Larghezza dai contenuti (da 720 a 1100), altezza quella che serve (al massimo 80% dello schermo): le note vanno a capo,
-        //quindi la loro altezza si conosce solo dopo aver fissato la larghezza
+        //Larghezza dai contenuti (da 720 a 1100, di più con i caratteri grandi), altezza quella che serve (al massimo 80% dello schermo): le note
+        //vanno a capo, quindi la loro altezza si conosce solo dopo aver fissato la larghezza, e serve un secondo giro
         pack();
-        int larghezza = Math.min(1100, Math.max(720, getWidth()));
-        int massimo = (int) (java.awt.Toolkit.getDefaultToolkit().getScreenSize().height * 0.8);
-        setSize(larghezza, massimo);
-        validate();
-        setSize(larghezza, Math.min(massimo, pagina.getPreferredSize().height + pulsanti.getPreferredSize().height + getInsets().top + getInsets().bottom + 8));
+        Dimension schermo = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
+        int larghezza = (int) Math.min(schermo.width * 0.9, Math.min(1100 * Math.max(1, UIManager.getFont("Label.font").getSize2D() / 12), Math.max(720, getWidth())));
+        int massimo = (int) (schermo.height * 0.8);
+        for (int giro = 0; giro < 2; giro++) {
+            setSize(larghezza, massimo);
+            validate();
+            for (java.awt.Component c : pagina.getComponents()) c.invalidate();
+            pagina.revalidate();
+            validate();
+        }
+        setSize(larghezza, Math.min(massimo, vista.getPreferredSize().height + pulsanti.getPreferredSize().height + getInsets().top + getInsets().bottom + 8));
         setLocationRelativeTo(owner);
     }
 
@@ -190,18 +198,16 @@ final class GUI_CarteDettaglio extends JDialog {
 
     /** Le note del dettaglio, una per riga con un puntino, a capo se lunghe. */
     private static JPanel ElencoNote(String[] note) {
-        JPanel p = new JPanel();
+        JPanel p = new JPanel(new SchedaUI.Pila(3));
         p.setOpaque(false);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         for (String n : note) {
             JPanel riga = new JPanel(new BorderLayout(6, 0));
             riga.setOpaque(false);
-            riga.add(new JLabel("\u2022"), BorderLayout.WEST);
+            JLabel punto = new JLabel("\u2022");
+            punto.setVerticalAlignment(JLabel.TOP);
+            riga.add(punto, BorderLayout.WEST);
             riga.add(GUI_Dashboard.TestoACapo(FunzioniDate.DataItaliana(n)), BorderLayout.CENTER);
-            riga.setAlignmentX(0f);
-            riga.setMaximumSize(new Dimension(Integer.MAX_VALUE, riga.getPreferredSize().height));
             p.add(riga);
-            p.add(Box.createVerticalStrut(3));
         }
         return p;
     }
@@ -226,6 +232,7 @@ final class GUI_CarteDettaglio extends JDialog {
             //Una riga sola: un identificativo lungo andato a capo in mezzo alla parola non si legge
             JLabel valore = new JLabel(FunzioniDate.DataItaliana(e[1]));
             valore.setToolTipText(FunzioniDate.DataItaliana(e[1]));
+            valore.setMinimumSize(new Dimension(40, valore.getPreferredSize().height));
             p.add(valore, g);
         }
         return p;
@@ -258,8 +265,6 @@ final class GUI_CarteDettaglio extends JDialog {
     }
 
     private static void Aggiungi(JPanel pagina, JComponent c, int dopo) {
-        c.setAlignmentX(0f);
-        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
         pagina.add(c);
         pagina.add(Box.createVerticalStrut(dopo));
     }

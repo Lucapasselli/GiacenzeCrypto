@@ -6,10 +6,12 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -22,6 +24,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * La finestra <i>Carica un file</i> senza la finestra ({@link GUI_CaricaFile}, 26/12/2026): che cosa contiene ogni tipo di file, da dove arriva un file, che cosa
@@ -225,6 +229,8 @@ final class Principale_CaricaFile {
     private static List<VoceImport> Possibili(File file, Collection<VoceImport> voci) {
         if (file == null || !file.isFile() || file.length() == 0) return List.of();
         if (file.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) return EstrattoOkx(file) ? Native(voci, NAT_OKX_CARTA) : List.of();
+        Binance_Excel.Foglio excel = Binance_Excel.Leggi(file);
+        if (excel != null) return ProvandoTutti(file, excel.righe().subList(0, Math.min(RIGHE_DI_PROVA, excel.righe().size())), voci);
         List<String> testa = PrimeRighe(file);
         //uno zip o un foglio di calcolo: non è testo, e provarlo riga per riga non serve
         if (testa.isEmpty() || testa.stream().anyMatch(r -> r.indexOf('\0') >= 0)) return List.of();
@@ -269,6 +275,38 @@ final class Principale_CaricaFile {
         }
     }
 
+    /**
+     * Che foglio di calcolo è un file che il programma non sa leggere. Lo dice il contenuto, mai l'estensione: c'è chi chiama «.xls» un file di testo, e quello si legge.
+     *
+     * @return {@code null} se non è un foglio di calcolo, o se è quello di Binance ({@link Binance_Excel})
+     */
+    static String FoglioDiCalcolo(File file) {
+        try (InputStream in = new FileInputStream(file)) {
+            byte[] b = in.readNBytes(FIRMA_XLS.length);
+            if (Arrays.equals(b, FIRMA_XLS)) return "file Excel";
+            if (b.length < 4 || b[0] != 'P' || b[1] != 'K' || b[2] != 3 || b[3] != 4) return null;
+        } catch (IOException ex) {
+            return null;
+        }
+        try (ZipFile z = new ZipFile(file)) {
+            if (z.stream().anyMatch(e -> e.getName().startsWith("xl/"))) return Binance_Excel.Leggi(file) != null ? null : "file Excel";
+            ZipEntry tipo = z.getEntry("mimetype");
+            if (tipo == null) return null;
+            try (InputStream in = z.getInputStream(tipo)) {
+                return new String(in.readNBytes(100), StandardCharsets.US_ASCII).startsWith("application/vnd.oasis.opendocument.spreadsheet") ? "file ODS" : null;
+            }
+        } catch (IOException ex) {
+            //uno zip rovinato: resta un file che il programma non riconosce
+            return null;
+        }
+    }
+
+    /** I primi byte di un file Excel fino al 2003, o di uno con la password. */
+    private static final byte[] FIRMA_XLS = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1};
+
+    static final String SPIEGA_FOGLIO = "Il programma legge i file CSV. Di quelli Excel legge solo le transazioni di Binance, così come si scaricano.\nTorna nella pagina da cui l'hai scaricato e scegli CSV come tipo di file.\n"
+            + "Non salvarlo in CSV con Excel, che può cambiare le date e i numeri.";
+
     private static List<String> PrimeRighe(File file) {
         List<String> righe = new ArrayList<>();
         try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -294,7 +332,7 @@ final class Principale_CaricaFile {
             for (VoceImport v : voci) {
                 if (!v.isJson() && !v.isNativo(NAT_CDC_EXCHANGE) && !v.isNativo(NAT_BINANCE_REPORT)) continue;
                 try {
-                    Righe r = LeggiRighe(prova, v, "Prova", "UTC");
+                    Righe r = LeggiRighe(prova, v, "Prova", "UTC", false);
                     int tutte = v.isJson() ? r.lette() : r.movimenti().size() + r.scarti().size();
                     if (r.errore() == null && !r.movimenti().isEmpty() && r.scarti().size() * 2 < Math.max(1, tutte)) scarto.put(v, r.scarti().size() / (double) tutte);
                 } catch (RuntimeException ex) {
@@ -319,10 +357,15 @@ final class Principale_CaricaFile {
     private record Righe(List<String[]> movimenti, int lette, List<String> scarti, String fuso, String errore) {
     }
 
-    /** Va chiamato quando non è in corso un'importazione: usa e azzera i contatori di {@link Importazioni}. */
-    private static Righe LeggiRighe(File file, VoceImport v, String wallet, String fuso) {
+    /**
+     * Va chiamato quando non è in corso un'importazione: usa e azzera i contatori di {@link Importazioni}.
+     *
+     * @param prezziSalvati servono per confrontare le righe con l'archivio ({@link ProvaConfigurazioneImport#LeggiMovimenti(File, File, String, String, boolean)}), non per
+     *                      riconoscere il file
+     */
+    private static Righe LeggiRighe(File file, VoceImport v, String wallet, String fuso, boolean prezziSalvati) {
         if (v.isJson()) {
-            ProvaConfigurazioneImport.Lettura l = ProvaConfigurazioneImport.LeggiMovimenti(v.fileJson, file, wallet, fuso);
+            ProvaConfigurazioneImport.Lettura l = ProvaConfigurazioneImport.LeggiMovimenti(v.fileJson, file, wallet, fuso, prezziSalvati);
             return new Righe(l.movimenti(), l.righeLette(), l.righeScartate(), l.fuso(), l.errore());
         }
         String percorso = file.getAbsolutePath();
@@ -337,7 +380,7 @@ final class Principale_CaricaFile {
                 case NAT_BINANCE_REPORT -> Importazioni.Ex_BinanceTaxReport_Importa(percorso, false, null, null);
                 case NAT_OKX_OLD -> Importazioni.Ex_OKX_Importa(percorso, false, null, null);
                 default -> false;
-            });
+            }, prezziSalvati);
             List<String> scarti = Importazioni.Sconosciuti().lines().filter(r -> !r.isBlank()).toList();
             return righe == null ? new Righe(List.of(), 0, scarti, "", "Il file non si può leggere.") : new Righe(righe, righe.size() + scarti.size(), scarti, "", null);
         } finally {
@@ -377,7 +420,7 @@ final class Principale_CaricaFile {
      */
     static Controllo Controlla(File file, VoceImport v, String wallet, String fuso, String nomeDiPrima, Collection<String[]> giaContati) {
         String f = v.isJson() ? fuso != null ? fuso : FusoDi(file, v) : "";
-        Righe r = LeggiRighe(file, v, wallet, f);
+        Righe r = LeggiRighe(file, v, wallet, f, true);
         if (r.errore() != null) return new Controllo(0, List.of(), 0, List.of(), r.scarti(), "", "", "", null, 0, r.errore());
         Set<String> chiavi = giaContati.stream().map(Importazioni::F_buildKeyMovimento).collect(Collectors.toCollection(HashSet::new));
         List<String[]> nuovi = Importazioni.F_ritornaSoloElementiNuovi(new ArrayList<>(r.movimenti())).stream().filter(x -> !chiavi.contains(Importazioni.F_buildKeyMovimento(x))).toList();
@@ -411,7 +454,7 @@ final class Principale_CaricaFile {
 
     // ------------------------------------------------------------------------------------------------ un file scelto
 
-    enum Stato { LETTURA, SCONOSCIUTO, SCEGLI, WALLET, FUSO, ILLEGGIBILE, ACCESSORIO, PRONTO }
+    enum Stato { LETTURA, FOGLIO, SCONOSCIUTO, SCEGLI, WALLET, FUSO, ILLEGGIBILE, ACCESSORIO, PRONTO }
 
     /** Un file scelto dall'utente, con quello che se ne sa e quello che l'utente ha detto. */
     static final class FileScelto {
@@ -430,6 +473,10 @@ final class Principale_CaricaFile {
         Controllo controllo;
         /** Il documento con lo stesso contenuto già in archivio. */
         DocumentiFonte.Documento gia;
+        /** Vedi {@link Principale_CaricaFile#FoglioDiCalcolo}: vale più del tipo scelto, perché nessuno lo sa leggere. */
+        String foglio;
+        /** Un Excel che si legge ({@link Binance_Excel}), ma solo con una configurazione: gli importatori interni aprono il file per conto loro e vogliono il CSV. */
+        boolean excel;
 
         FileScelto(File file) {
             this.file = file;
@@ -441,7 +488,9 @@ final class Principale_CaricaFile {
 
         Stato Stato() {
             if (inLettura) return Principale_CaricaFile.Stato.LETTURA;
+            if (foglio != null) return Principale_CaricaFile.Stato.FOGLIO;
             if (voce == null) return possibili.isEmpty() ? Principale_CaricaFile.Stato.SCONOSCIUTO : Principale_CaricaFile.Stato.SCEGLI;
+            if (excel && !voce.isJson()) return Principale_CaricaFile.Stato.ILLEGGIBILE;
             if (Accessorio(voce)) return Principale_CaricaFile.Stato.ACCESSORIO;
             if (ChiedeWallet(voce) && Wallet() == null) return Principale_CaricaFile.Stato.WALLET;
             if (fuso == null && FusoDi(file, voce) == null) return Principale_CaricaFile.Stato.FUSO;
@@ -456,7 +505,9 @@ final class Principale_CaricaFile {
         /** Legge quello che si può leggere con quello che si sa. */
         void Controlla(Collection<String[]> giaContati) {
             controllo = null;
-            if (voce == null || Accessorio(voce) || ChiedeWallet(voce) && Wallet() == null || fuso == null && FusoDi(file, voce) == null) return;
+            foglio = FoglioDiCalcolo(file);
+            excel = foglio == null && Binance_Excel.Leggi(file) != null;
+            if (foglio != null || voce == null || excel && !voce.isJson() || Accessorio(voce) || ChiedeWallet(voce) && Wallet() == null || fuso == null && FusoDi(file, voce) == null) return;
             controllo = Principale_CaricaFile.Controlla(file, voce, Wallet(), fuso, NomeSbagliatoDiPrima(voce, contenitore, scelta), giaContati);
         }
 
@@ -469,6 +520,7 @@ final class Principale_CaricaFile {
         String CheFile() {
             return switch (Stato()) {
                 case LETTURA -> "Lettura in corso";
+                case FOGLIO -> "È un " + foglio + ", serve il CSV";
                 case SCONOSCIUTO -> "Il programma non lo riconosce: scegli da dove arriva";
                 case SCEGLI -> possibili.stream().map(v -> v.fornitore).distinct().count() == 1
                         ? possibili.get(0).fornitore + ", " + possibili.stream().map(v -> DiVoce(v).nome().toLowerCase(Locale.ROOT)).collect(Collectors.joining(" o ")) + ": i file hanno la stessa forma"
@@ -481,10 +533,11 @@ final class Principale_CaricaFile {
         String Fatti() {
             return switch (Stato()) {
                 case LETTURA -> "";
+                case FOGLIO -> "Scaricalo di nuovo in formato CSV";
                 case SCONOSCIUTO, SCEGLI -> "Scegli che cosa contiene";
                 case WALLET -> "Scegli di chi sono i movimenti";
                 case FUSO -> "Scegli il fuso degli orari";
-                case ILLEGGIBILE -> controllo == null ? "Non si può leggere" : controllo.errore();
+                case ILLEGGIBILE -> controllo == null ? excel ? "Il file è un Excel, questo tipo si legge solo in CSV" : "Non si può leggere" : controllo.errore();
                 case ACCESSORIO -> "Completa i movimenti che hai già";
                 case PRONTO -> controllo.dal().isEmpty() ? "Nessun movimento" : (controllo.dal().equals(controllo.al()) ? "Il " + FunzioniDate.DataItaliana(controllo.dal())
                         : "Dal " + FunzioniDate.DataItaliana(controllo.dal()) + " al " + FunzioniDate.DataItaliana(controllo.al())) + ", "
@@ -507,6 +560,7 @@ final class Principale_CaricaFile {
         FileScelto manca = file.stream().filter(f -> f.Stato() != Stato.LETTURA && !f.Pronto()).findFirst().orElse(null);
         if (manca != null) {
             return "Per " + manca.file.getName() + " " + switch (manca.Stato()) {
+                case FOGLIO -> "scarica il CSV";
                 case WALLET -> "scegli di chi sono i movimenti";
                 case FUSO -> "scegli il fuso";
                 case ILLEGGIBILE -> "scegli un altro tipo di file";
@@ -525,7 +579,7 @@ final class Principale_CaricaFile {
 
     static List<Avviso> Avvisi(FileScelto f, boolean sovrascrivi) {
         List<Avviso> l = new ArrayList<>();
-        if (f.voce == null || f.inLettura) return l;
+        if (f.voce == null || f.inLettura || f.foglio != null) return l;
         VoceImport v = f.voce;
         if (f.Stato() == Stato.ACCESSORIO) {
             l.add(new Avviso("Non aggiunge movimenti", DiVoce(v).sotto() + (v.isNativo(NAT_BYBIT_DEPOSITI_PRELIEVI) || v.isNativo(NAT_BYBIT_EU_DEPOSITI_PRELIEVI) || v.isNativo(NAT_BINANCE_DUAL_INVESTMENT)

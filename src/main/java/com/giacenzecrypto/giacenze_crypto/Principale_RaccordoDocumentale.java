@@ -11,8 +11,8 @@ import java.util.TreeSet;
  * quando sono arrivati da un'altra strada (l'API, un altro file), così il documento che li dimostra finisce fra gli originali di
  * una dichiarazione senza reimportare niente.
  *
- * <p>Il file si legge con la <b>stessa configurazione di importazione</b> ({@link ProvaConfigurazioneImport#LeggiMovimenti}: nessun
- * prezzo, nessuna rete, niente scritto in archivio) e ogni movimento che ne esce si cerca in archivio con la <b>stessa chiave
+ * <p>Il file si legge con la <b>stessa configurazione di importazione</b> ({@link ProvaConfigurazioneImport#LeggiMovimenti}: solo i
+ * prezzi già salvati, che servono a dividere come l'importazione gli scambi con più monete, niente scritto in archivio) e ogni movimento che ne esce si cerca in archivio con la <b>stessa chiave
  * della deduplica</b> ({@link Importazioni#F_riconosciMovimenti}), uno a uno: una riga che porta a più movimenti, o più righe
  * che portano allo stesso, non collegano niente e si contano come ambigue. Per la stessa ragione il nome dell'exchange e il fuso
  * devono essere quelli usati importando: sono parte della chiave.
@@ -132,7 +132,7 @@ public final class Principale_RaccordoDocumentale {
      * @param fuso il fuso usato importando, vuoto se lo fissa la configurazione
      */
     public static Analisi Analizza(File configurazione, File csv, String nomeExchange, String fuso) {
-        ProvaConfigurazioneImport.Lettura lettura = ProvaConfigurazioneImport.LeggiMovimenti(configurazione, csv, nomeExchange, fuso);
+        ProvaConfigurazioneImport.Lettura lettura = ProvaConfigurazioneImport.LeggiMovimenti(configurazione, csv, nomeExchange, fuso, true);
         if (lettura.errore() != null) return new Analisi(csv, lettura.errore(), 0, 0, 0, List.of(), 0, 0);
         return Confronta(csv, lettura, Principale.MappaCryptoWallet.values(), DocumentiFonte.IdArchiviato(csv));
     }

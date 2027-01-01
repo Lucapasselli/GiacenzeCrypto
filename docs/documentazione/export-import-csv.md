@@ -120,7 +120,7 @@ che ordine importarli sono descritti in
 
 5. Nella maschera che si apre fare attenzione ai parametri evidenziati in rosso: in alto a destra
    selezionare **UTC** (il fuso orario da utilizzare), scegliere il periodo da esportare premendo
-   **Personalizza**, scegliere **CSV** come tipo di file e premere **Genera**.
+   **Personalizza**, scegliere **CSV** come tipo di file (dalla versione 2.0 va bene anche **Excel**) e premere **Genera**.
 
 ![Stato della generazione](immagini/export-import-csv/13.png)
 
@@ -128,7 +128,7 @@ che ordine importarli sono descritti in
    può chiudere e tornare più tardi nella stessa maschera, dove comparirà **Scarica** accanto allo stato.
 
 > **NB** — il programma tenta di individuare il fuso orario dal nome del file: se possibile, non
-> rinominarlo.
+> rinominarlo. Nel file Excel il fuso è scritto anche dentro, e vale quello.
 
 ### 2 – Come esportare il report finanziario {#2--come-esportare-il-report-finanziario}
 
@@ -229,6 +229,9 @@ Con i file scelti la finestra mostra che cosa succederebbe. Fino a qui non è st
 - **Da sapere prima** dice che cosa merita attenzione: righe sconosciute, depositi e prelievi che resteranno da classificare, un file già caricato.
 - **Da scegliere** compare quando due file hanno la stessa forma, come i depositi e i prelievi di KuCoin, o quando il programma non riconosce il file. Si sceglie a destra che
   cosa contiene, oppure si toglie il file dall'elenco.
+- **Serve il CSV** compare con un foglio di calcolo, per esempio un file Excel. Il programma ne legge uno solo, quello delle [transazioni di Binance](#binance). Gli altri si
+  scaricano di nuovo dalla piattaforma scegliendo CSV come tipo di file, e intanto si tolgono dall'elenco. Meglio non salvarli in CSV con Excel, che può cambiare le date e i
+  numeri.
 - *Non è questo file? Cambia* corregge un riconoscimento sbagliato.
 - Se il file non dice in che fuso sono gli orari, la finestra lo chiede.
 

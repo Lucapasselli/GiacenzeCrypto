@@ -153,10 +153,10 @@ final class OrigineCommissioni {
     }
 
     /**
-     * Passa a un lotto usato per una parte. Quello di uno scambio con più monete ha in comune con gli altri della stessa moneta quello che portano, quindi la parte si divide
+     * Passa a un lotto usato per una parte ({@link OrigineCosto} risale i lotti allo stesso modo). Quello di uno scambio con più monete ha in comune con gli altri della stessa moneta quello che portano, quindi la parte si divide
      * fra tutti.
      */
-    private static void Usa(TreeMap<String, BigDecimal> usati, String lotto, BigDecimal parte) {
+    static void Usa(TreeMap<String, BigDecimal> usati, String lotto, BigDecimal parte) {
         Quote(lotto).forEach((id, quota) -> usati.merge(id, parte.multiply(quota, MC), BigDecimal::add));
     }
 
@@ -246,17 +246,17 @@ final class OrigineCommissioni {
     }
 
     /** Quanta parte del lotto com'era entrato c'è in questa uscita, fra zero e uno. */
-    private static BigDecimal ParteDelLotto(String[] uscita) {
+    static BigDecimal ParteDelLotto(String[] uscita) {
         BigDecimal entrata = Entrata(uscita[3]);
         return entrata.signum() == 0 ? BigDecimal.ONE : Principale_OpzioniVista.Numero(uscita[1]).abs().divide(entrata, MC);
     }
 
-    private static BigDecimal Entrata(String id) {
+    static BigDecimal Entrata(String id) {
         String[] l = Lifo(id).Get_CryptoStackEntrato().peek();
         return l == null ? BigDecimal.ZERO : Principale_OpzioniVista.Numero(l[1]).abs();
     }
 
-    private static Calcoli_PlusvalenzeNew.LifoXID Lifo(String id) {
+    static Calcoli_PlusvalenzeNew.LifoXID Lifo(String id) {
         Calcoli_PlusvalenzeNew.LifoXID l = Calcoli_PlusvalenzeNew.getIDLiFo(id);
         return l == null ? new Calcoli_PlusvalenzeNew.LifoXID() : l;
     }

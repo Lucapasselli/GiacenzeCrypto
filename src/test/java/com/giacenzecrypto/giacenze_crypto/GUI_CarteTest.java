@@ -84,6 +84,7 @@ class GUI_CarteTest {
     void pulisce() {
         for (String k : Principale_CarteCategorie.LeggiScelte().keySet()) Principale_CarteCategorie.SalvaScelta(k, null);
         Principale.MappaCryptoWallet.remove("ID2");
+        Principale.MappaCryptoWallet.keySet().removeIf(k -> k.contains("_X_1_"));
     }
 
     private static List<Voce> righe() {
@@ -185,6 +186,23 @@ class GUI_CarteTest {
             JTable m = p.Tabelle_().get(0);
             Component x = m.prepareRenderer(m.getCellRenderer(m.getSelectedRow(), 4), m.getSelectedRow(), 4);
             assertEquals("senza prezzo", ((JLabel) x).getText());
+        });
+    }
+
+    /** Una spesa uscita dal wallet in due volte è una riga, e ogni movimento si apre dal suo pulsante. */
+    @Test
+    void unaSpesaInPiuPartiApreOgniMovimento() throws Exception {
+        String[] a = Principale_CarteTest.parte("20240305064000_X_1_1_PC", "2024-03-05 06:40", "USDG", "-2", "1.80", "0.10", Principale_CarteTest.SPESA_A, " 1/2");
+        String[] b = Principale_CarteTest.parte("20240305072000_X_1_1_PC", "2024-03-05 07:20", "aXlrUSDG", "-40", "36.20", "-0.30", Principale_CarteTest.SPESA_A, " 2/2");
+        for (String[] v : List.of(a, b)) Principale.MappaCryptoWallet.put(v[0], v);
+        sullEdt(() -> {
+            imposta(Principale_Carte.DaMovimenti(List.of(a, b)));
+            assertEquals(1, p.Tabelle_().get(0).getRowCount());
+            assertTrue(testi().contains("1 spesa") && testi().contains("38,00 €") && testi().contains("Uscita dal wallet in 2 volte"), testi());
+            bottone("06:40, 2 USDG, 1,80 €").doClick();
+            bottone("07:20, 40 aXlrUSDG, 36,20 €").doClick();
+            assertEquals(List.of("apri " + a[0], "apri " + b[0]), chiesto);
+            assertFalse(testi().contains("Apri il movimento"), testi());
         });
     }
 

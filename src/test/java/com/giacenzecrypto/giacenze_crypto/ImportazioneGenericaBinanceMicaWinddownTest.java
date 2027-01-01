@@ -10,8 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,12 +51,14 @@ class ImportazioneGenericaBinanceMicaWinddownTest {
         return "1," + time + ",Spot," + operation + "," + coin + "," + change + ",,,,1.00";
     }
 
-    @Test
-    void laCommissioneDiChiusuraNonESconosciutaERiduceLaGiacenza() throws Exception {
+    /** Il secondo nome è quello dell'esportazione in Excel del 31/12/2026, per la stessa riga ({@code Binance CSV.json} dalla 1.025). */
+    @ParameterizedTest
+    @ValueSource(strings = {"MiCA Winddown Fee Debit", "Pay - MiCA Winddown Fee Debit"})
+    void laCommissioneDiChiusuraNonESconosciutaERiduceLaGiacenza(String causale) throws Exception {
         Path f = Files.createTempFile(tempDir, "binance", ".csv");
         List<String> testo = List.of("User_ID,UTC_Time,Account,Operation,Coin,Change,Remark,Appoggio1,Appoggio2,Valore",
                 riga("2026-11-20 09:00:00", "Deposit", "USDC", "10"),
-                riga("2026-12-03 07:00:00", "MiCA Winddown Fee Debit", "USDC", "-2.5"));
+                riga("2026-12-03 07:00:00", causale, "USDC", "-2.5"));
         Files.write(f, testo, StandardCharsets.UTF_8);
         ConfigurazioneImport c = ConfigurazioneImport.carica("config/import/Binance CSV.json");
         c.colonnaValoreEuro = 9;
@@ -72,7 +75,7 @@ class ImportazioneGenericaBinanceMicaWinddownTest {
         assertEquals(2, Importazioni.ScriviListaSuMappaCrypto(movs, false, 0)[0]);
 
         String[] fee = Principale.MappaCryptoWallet.values().stream()
-                .filter(m -> "MiCA Winddown Fee Debit".equals(m[7])).findFirst().orElseThrow();
+                .filter(m -> causale.equals(m[7])).findFirst().orElseThrow();
         assertEquals("CM", fee[0].substring(fee[0].lastIndexOf('_') + 1), "è una commissione: " + fee[0]);
         assertEquals("USDC", fee[8]);
         assertEquals(0, new BigDecimal("-2.5").compareTo(new BigDecimal(fee[10])), "quantità in uscita: " + fee[10]);

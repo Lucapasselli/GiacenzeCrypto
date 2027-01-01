@@ -3,9 +3,14 @@ package com.giacenzecrypto.giacenze_crypto;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
@@ -23,6 +28,8 @@ import org.junit.jupiter.api.io.TempDir;
  *       ripetere il raccordo non cambia niente;</li>
  *   <li>il riconoscimento è <b>uno a uno</b>: una chiave che due movimenti dell'archivio condividono, o due righe del file che
  *       portano allo stesso movimento, non collegano niente;</li>
+ *   <li>uno scambio con più monete si divide secondo il valore, come quando è stato importato: la lettura usa i prezzi già salvati
+ *       (B81), senza scriverne;</li>
  *   <li>senza nessun movimento riconosciuto il file non si archivia, e se l'archivio cambia fra analisi e collegamento si collega
  *       solo la riga che c'è ancora;</li>
  *   <li>la deduplica dell'importazione continua a trattare come presente una chiave condivisa da più movimenti.</li>
@@ -89,7 +96,7 @@ class Principale_RaccordoDocumentaleTest {
 
     /** Mette in archivio i movimenti che l'importazione scriverebbe per il file, come se fossero arrivati da un'altra strada. */
     private static List<String[]> inArchivio(File cfg, File csv, String exchange) {
-        ProvaConfigurazioneImport.Lettura l = ProvaConfigurazioneImport.LeggiMovimenti(cfg, csv, exchange, "");
+        ProvaConfigurazioneImport.Lettura l = ProvaConfigurazioneImport.LeggiMovimenti(cfg, csv, exchange, "", true);
         assertNull(l.errore(), l.errore());
         for (String[] v : l.movimenti()) Principale.MappaCryptoWallet.put(v[0], v);
         return l.movimenti();
@@ -123,6 +130,62 @@ class Principale_RaccordoDocumentaleTest {
             assertEquals(0, DocumentiFonte.IdDaCampo41(v[41]), "il documento è un supporto, non l'origine");
         }
         assertEquals(1, DocumentiFonte.Elenco().size());
+    }
+
+    private static void prezzo(String moneta, String quando, String euro) throws Exception {
+        try (PreparedStatement p = DatabaseH2.connectionPrezzi.prepareStatement(
+                "INSERT INTO PrezziNew (timestamp, exchange, symbol, prezzo, rete, address) VALUES (?, 'binance', ?, ?, '', '')")) {
+            p.setLong(1, Instant.parse(quando).toEpochMilli());
+            p.setString(2, moneta);
+            p.setBigDecimal(3, new BigDecimal(euro));
+            p.executeUpdate();
+        }
+    }
+
+    private static List<Long> righeDeiPrezzi() throws Exception {
+        List<Long> l = new ArrayList<>();
+        for (String t : new String[] {"PrezziNew", "PrezziKO"}) {
+            try (Statement s = DatabaseH2.connectionPrezzi.createStatement(); ResultSet r = s.executeQuery("SELECT COUNT(*) FROM " + t)) {
+                r.next();
+                l.add(r.getLong(1));
+            }
+        }
+        return l;
+    }
+
+    /** L'archivio nasce dall'importazione vera, che divide secondo il valore: letto senza prezzi, il file dava quantità diverse e non si raccordava. */
+    @Test
+    void unoScambioConPiuMoneteSiRiconosce() throws Exception {
+        for (String g : new String[] {"2025-04-07T08:15:00Z", "2025-04-08T08:15:00Z"}) {
+            prezzo("BTC", g, "72000");
+            prezzo("ETH", g, "1400");
+            prezzo("USDT", g, "0.91");
+        }
+        File cfg = scrivi("cfg.json", CFG), csv = scrivi("multipli.csv", """
+                "User_ID","UTC_Time","Account","Operation","Coin","Change","Remark"
+                "1","2025-04-07 08:15:00","Spot","Transaction Spend","BTC","-0.0001",""
+                "1","2025-04-07 08:15:00","Spot","Transaction Spend","ETH","-0.01",""
+                "1","2025-04-07 08:15:00","Spot","Transaction Buy","USDT","23.2",""
+                "1","2025-04-08 08:15:00","Spot","Transaction Spend","USDT","-20",""
+                "1","2025-04-08 08:15:00","Spot","Transaction Buy","BTC","0.0001",""
+                "1","2025-04-08 08:15:00","Spot","Transaction Buy","ETH","0.0073",""
+                """);
+        assertTrue(ImportazioneGenerica.importa(csv.getAbsolutePath(), cfg.getAbsolutePath(), false, null, "", "UTC"));
+        List<String[]> archivio = new ArrayList<>(Principale.MappaCryptoWallet.values());
+        assertEquals(4, archivio.size());
+        assertTrue(archivio.stream().noneMatch(v -> v[13].startsWith("11.6") || v[10].startsWith("-10")), "diviso per valore, non a metà");
+        assertEquals(0, Importazioni.F_riconosciMovimenti(ProvaConfigurazioneImport.LeggiMovimenti(cfg, csv, "", "UTC", false).movimenti(), archivio)
+                .collegamenti().size(), "senza prezzi non si riconoscerebbe");
+
+        List<Long> prezzi = righeDeiPrezzi();
+        var analisi = Principale_RaccordoDocumentale.Analizza(cfg, csv, "", "UTC");
+        assertNull(analisi.errore());
+        assertEquals(4, analisi.daCollegare().size());
+        assertEquals(0, analisi.senzaCorrispondenza());
+        assertEquals(0, analisi.ambigui());
+        assertEquals(prezzi, righeDeiPrezzi());
+
+        assertEquals(4, Principale_RaccordoDocumentale.Collega(analisi, cfg).collegati());
     }
 
     @Test
@@ -174,7 +237,7 @@ class Principale_RaccordoDocumentaleTest {
     @Test
     void ilFusoCambiaLIstanteQuindiLaChiave() throws Exception {
         File cfg = scrivi("cfg.json", CFG.replace("\"fuso\": \"UTC\"", "\"fuso\": \"\"")), csv = scrivi("estratto.csv", CSV);
-        ProvaConfigurazioneImport.Lettura l = ProvaConfigurazioneImport.LeggiMovimenti(cfg, csv, "", "UTC");
+        ProvaConfigurazioneImport.Lettura l = ProvaConfigurazioneImport.LeggiMovimenti(cfg, csv, "", "UTC", true);
         assertNull(l.errore(), l.errore());
         for (String[] v : l.movimenti()) Principale.MappaCryptoWallet.put(v[0], v);
         assertEquals(3, Principale_RaccordoDocumentale.Analizza(cfg, csv, "", "UTC").daCollegare().size());

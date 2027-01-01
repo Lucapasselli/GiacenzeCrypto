@@ -5,6 +5,30 @@ programma all'avvio di una beta, ed è la descrizione della beta su GitHub. L'el
 in preparazione è nella sezione "in lavorazione" di docs/documentazione/changelog.md, dove ogni voce di questo file
 compare con lo stesso titolo. Questo file non è una pagina del sito.
 
+## Versione 1.0.67.06
+
+*Pubblicata il 1° gennaio 2027*
+
+Questa versione legge anche l'Excel di Binance, riconosce anche le spese della carta OKX regolate insieme e spiega da dove viene il costo di una vendita. Le regole di calcolo non cambiano. È una versione di prova, meglio fare un backup prima di usarla. Anche i derivati restano in versione di prova e possono cambiare, pure nei valori calcolati. La prossima versione definitiva sarà la 2.0.
+
+**Nuove implementazioni**
+
+- **Da dove viene il costo**: nella scheda di un movimento e nel *Dettaglio LiFo* il pulsante *Origine del costo* dice in quali acquisti, premi o scambi con plusvalenza è nato il costo di una vendita o di uno scambio, anche molti passaggi prima, e quanti euro porta ognuno. Prima si vedevano solo i lotti, cioè un passo indietro. Nessun calcolo cambia.
+
+- **Binance, transazioni in formato Excel**: il file delle transazioni si può caricare anche se lo hai scaricato in Excel invece che in CSV. Dà gli stessi movimenti, e chi ha già importato il CSV dello stesso periodo non si ritrova doppioni.
+
+**Correzione di bug**
+
+- **Estratto conto della carta OKX**: la carta può regolare più spese insieme, e queste restavano non abbinate. Ora il movimento si divide in uno per spesa, ognuno con il suo esercente e il suo addebito. Chi ha già caricato un estratto lo ricarica: si aggiungono solo le spese che mancavano. Nella pagina *Tutte le carte* una spesa uscita dal wallet in più volte è una riga sola.
+
+- **Carica un file, al posto di Carica CSV**: prima di importare, il programma poteva contare come nuovi dei movimenti che avevi già. Succedeva con gli scambi di più monete nello stesso secondo. Sbagliava solo il conteggio, non l'importazione.
+
+- **Raccordo di un estratto ai movimenti già importati**: gli stessi scambi di più monete risultavano senza corrispondenza, e il file non si collegava a quei movimenti. Ora si riconoscono. Per completare un raccordo già fatto si ripete con lo stesso file.
+
+- **File Excel al posto del CSV**: un file Excel veniva letto come testo, con centinaia di righe sconosciute da segnalare. Ora quello delle transazioni di Binance si legge, e per gli altri *Carica un file* dice subito che serve il CSV e come scaricarlo.
+
+- **Tutte le carte, tutti i dati di una spesa**: la finestra che si apre con un doppio clic tagliava le ultime note quando erano lunghe, e con i caratteri grandi lasciava fuori l'importo. Ora si legge tutto.
+
 ## Versione 1.0.67.05
 
 *Pubblicata il 31 dicembre 2026*
